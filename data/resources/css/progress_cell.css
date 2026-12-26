@@ -28,7 +28,6 @@
     background-color: color-mix(in srgb, var(--accent-bg-color) 45%, transparent);
 }
 .download-progress-label {
-    padding: 0 8px;
     font-size: smaller;
     font-feature-settings: "tnum";
 }

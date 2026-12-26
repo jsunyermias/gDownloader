@@ -16,14 +16,15 @@ pub fn install_css() {
     }
 }
 
+/// Space between the bar's edges and the text on it.
+pub const TEXT_PADDING: i32 = 8;
+
 /// What a progress cell shows.
 pub struct Progress {
     /// 0.0-1.0.
     pub fraction: f64,
     /// Size left to download, empty when there's nothing to show.
     pub remaining: String,
-    /// Time left, empty when unknown.
-    pub eta: String,
     /// Total size.
     pub size: String,
     /// Number of links, for packages.
@@ -31,7 +32,7 @@ pub struct Progress {
 }
 
 /// The widgets of one progress cell: a bar filling the cell with the
-/// percentage, what's left (size and time) and the total size written on it.
+/// percentage, the size left and the total size written on it.
 #[derive(Clone)]
 pub struct ProgressCell {
     root: gtk4::Overlay,
@@ -53,6 +54,8 @@ impl ProgressCell {
         let size = gtk4::Label::new(None);
         let line = gtk4::CenterBox::new();
         line.add_css_class("download-progress-label");
+        line.set_margin_start(TEXT_PADDING);
+        line.set_margin_end(TEXT_PADDING);
         line.set_start_widget(Some(&percent));
         line.set_center_widget(Some(&left));
         line.set_end_widget(Some(&size));
@@ -79,19 +82,7 @@ impl ProgressCell {
         self.bar.set_fraction(progress.fraction);
         self.percent.set_text(&percent);
 
-        // The minus sign tells what's left from the total size.
-        let mut left = String::new();
-        if !progress.remaining.is_empty() {
-            left = format!("\u{2212}{}", progress.remaining);
-        }
-        if !progress.eta.is_empty() {
-            if !left.is_empty() {
-                left.push_str(" · ");
-            }
-            left.push_str(&progress.eta);
-        }
-        self.left.set_text(&left);
-
+        self.left.set_text(&progress.remaining);
         self.size.set_text(&match progress.links {
             Some(links) if links > 1 => format!("[{links}] {}", progress.size),
             _ => progress.size.clone(),
@@ -104,7 +95,6 @@ impl ProgressCell {
             }
         };
         add(tr!("Remaining").as_ref(), &progress.remaining);
-        add(tr!("ETA").as_ref(), &progress.eta);
         add(tr!("Size").as_ref(), &progress.size);
         if let Some(links) = progress.links {
             add(tr!("Links").as_ref(), &links.to_string());

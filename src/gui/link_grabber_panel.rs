@@ -10,7 +10,8 @@ use gtk4::glib;
 use serde_json::Value;
 
 use crate::gui::package_tree::{
-    build_name_column, sync_store, sync_store_keep_expanded, tree_item, PackageTree,
+    align_header, append_button_spacer, build_name_column, sync_store, sync_store_keep_expanded,
+    tree_item, HeaderAlign, NAME_OFFSET, PackageTree,
 };
 use crate::jd::{
     AddLinksOptions, GraphicalUserInterfaceSettings, JdApi, LinkFilterSettings, LinkgrabberSettings,
@@ -380,6 +381,7 @@ impl LinkGrabberPanel {
                 (|r| &r.file_icon, |r| &r.file),
             );
             view.append_column(&col);
+            align_header(&view, &col, HeaderAlign::Start(NAME_OFFSET));
         }
         // Variant: mirrors JDownloader's in-cell variant chooser (e.g. video
         // resolution/format). Shown only for links whose plugin supports
@@ -588,6 +590,8 @@ impl LinkGrabberPanel {
             col.set_expand(true);
             togglable_columns.push(("variant", tr!("Variant").to_string(), col.clone()));
             view.append_column(&col);
+            // The button's own padding.
+            align_header(&view, &col, HeaderAlign::Start(6));
         }
         let save_to_col = dual_text_col(
             |p| &p.save_to,
@@ -614,6 +618,7 @@ impl LinkGrabberPanel {
         );
         togglable_columns.push(("size", tr!("Size").to_string(), size_col.clone()));
         view.append_column(&size_col);
+        align_header(&view, &size_col, HeaderAlign::End);
 
         // Icon columns: link-only (Hoster/Availability are blank on package rows).
         let icon_col = |accessor: fn(&LinkGrabberRow) -> &gtk4::gio::Icon,
@@ -695,6 +700,7 @@ impl LinkGrabberPanel {
             availability_col.clone(),
         ));
         view.append_column(&availability_col);
+        append_button_spacer(&view);
 
         let table_scroll = gtk4::ScrolledWindow::builder()
             .child(&view)

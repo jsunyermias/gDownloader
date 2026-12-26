@@ -226,6 +226,86 @@ impl PackageTree {
     }
 }
 
+/// Where a column's data sits, for [`align_header`].
+pub(crate) enum HeaderAlign<'a> {
+    /// Starts this many pixels after the cell's own start.
+    Start(i32),
+    End,
+    /// Several values in one cell: one title each at the start, the center
+    /// and the end, these many pixels away from the cell's start and end.
+    Spread([&'a str; 3], i32, i32),
+}
+
+/// Lines `col`'s title up with its data. `GtkColumnView` always puts titles at
+/// the start and has no API to change it, so this reaches for the title's
+/// label inside `view`'s header row. `col` must already be in `view`.
+pub(crate) fn align_header(
+    view: &gtk4::ColumnView,
+    col: &gtk4::ColumnViewColumn,
+    align: HeaderAlign,
+) {
+    fn find_label(widget: &gtk4::Widget, text: &str) -> Option<gtk4::Label> {
+        if let Some(label) = widget.downcast_ref::<gtk4::Label>() {
+            return (label.text() == text).then(|| label.clone());
+        }
+        std::iter::successors(widget.first_child(), |child| child.next_sibling())
+            .find_map(|child| find_label(&child, text))
+    }
+    let title = col.title().unwrap_or_default();
+    let Some(label) = view.first_child().and_then(|header| find_label(&header, &title)) else {
+        log::warn!("no header found for column {}", title);
+        return;
+    };
+    label.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+    match align {
+        HeaderAlign::Start(offset) => label.set_margin_start(offset),
+        HeaderAlign::End => {
+            label.set_hexpand(true);
+            label.set_xalign(1.0);
+        }
+        HeaderAlign::Spread(titles, margin_start, margin_end) => {
+            let Some(parent) = label.parent() else {
+                return;
+            };
+            let [start, center, end] = titles.map(|text| {
+                let part = gtk4::Label::new(Some(text));
+                part.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+                part
+            });
+            let row = gtk4::CenterBox::new();
+            row.set_hexpand(true);
+            row.set_margin_start(margin_start);
+            row.set_margin_end(margin_end);
+            row.set_start_widget(Some(&start));
+            row.set_center_widget(Some(&center));
+            row.set_end_widget(Some(&end));
+            label.set_visible(false);
+            row.insert_after(&parent, Some(&label));
+        }
+    }
+}
+
+/// Distance from the start of the name column to a package's name: the
+/// expander arrow and the package icon.
+pub(crate) const NAME_OFFSET: i32 = 42;
+
+/// Room the "choose visible columns" button takes at the end of the header.
+pub(crate) const COLUMNS_BUTTON_WIDTH: i32 = 28;
+
+/// Appends an empty column that keeps the last title clear of the "choose
+/// visible columns" button.
+pub(crate) fn append_button_spacer(view: &gtk4::ColumnView) {
+    // GTK complains about cells without a child, hence the empty box.
+    let factory = gtk4::SignalListItemFactory::new();
+    factory.connect_setup(|_, list_item| {
+        let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
+        list_item.set_child(Some(&gtk4::Box::new(gtk4::Orientation::Horizontal, 0)));
+    });
+    let col = gtk4::ColumnViewColumn::new(None, Some(factory));
+    col.set_fixed_width(COLUMNS_BUTTON_WIDTH);
+    view.append_column(&col);
+}
+
 /// A child row's icon/label accessors, as passed to [`build_name_column`].
 pub(crate) type ChildAccessors<C> = (fn(&C) -> &gio::Icon, fn(&C) -> &str);
 

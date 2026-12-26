@@ -11,7 +11,8 @@ use serde_json::Value;
 
 use crate::gui::cells::progress_cell::Progress;
 use crate::gui::package_tree::{
-    build_name_column, sync_store, sync_store_keep_expanded, tree_item, PackageTree,
+    align_header, append_button_spacer, build_name_column, sync_store, sync_store_keep_expanded,
+    tree_item, COLUMNS_BUTTON_WIDTH, HeaderAlign, NAME_OFFSET, PackageTree,
 };
 use crate::jd::{GeneralSettings, GraphicalUserInterfaceSettings, JdApi};
 
@@ -42,6 +43,7 @@ pub struct DownloadRow {
     /// didn't change meanwhile.
     pub has_status_icon: bool,
     pub speed_text: String,
+    /// JDownloader's estimate of the time left, empty when unknown.
     pub eta_text: String,
     pub loaded_text: String,
     pub save_to: String,
@@ -108,6 +110,7 @@ pub struct PackageRow {
     /// `DownloadRow::has_status_icon`).
     pub has_status_icon: bool,
     pub speed_text: String,
+    /// JDownloader's estimate of the time left, empty when unknown.
     pub eta_text: String,
     pub enabled: bool,
     pub finished: bool,
@@ -403,7 +406,6 @@ fn package_progress(pkg: &PackageRow) -> Progress {
             Some(_) => String::new(),
             None => remaining_text(pkg.bytes_total, pkg.bytes_loaded),
         },
-        eta: pkg.eta_text.clone(),
         size: pkg.size_text.clone(),
         links: Some(pkg.child_count),
     }
@@ -423,7 +425,6 @@ fn link_progress(row: &DownloadRow) -> Progress {
     Progress {
         fraction,
         remaining,
-        eta: row.eta_text.clone(),
         size: row.size_text.clone(),
         links: None,
     }
@@ -613,9 +614,10 @@ impl DownloadsPanel {
                 (|r| &r.file_type_icon, |r| &r.name),
             );
             view.append_column(&col);
+            align_header(&view, &col, HeaderAlign::Start(NAME_OFFSET));
         }
 
-        // Progress, remaining size, time left and total size in one column (see
+        // Progress, remaining size and total size in one column (see
         // `gui::cells::progress_cell`).
         {
             let progress_live: PackageLiveRefresh = Rc::default();
@@ -627,7 +629,7 @@ impl DownloadsPanel {
             );
             let col = crate::gui::cells::progress_cell::build_column(
                 &title,
-                330,
+                250,
                 |list_item| {
                     let (tree_row, obj) = tree_item(list_item)?;
                     Some(if tree_row.depth() == 0 {
@@ -670,13 +672,41 @@ impl DownloadsPanel {
             );
             togglable_columns.push(("progress", title, col.clone()));
             view.append_column(&col);
+            align_header(
+                &view,
+                &col,
+                HeaderAlign::Spread(
+                    [
+                        tr!("Progress").as_ref(),
+                        tr!("Remaining").as_ref(),
+                        tr!("Size").as_ref(),
+                    ],
+                    crate::gui::cells::progress_cell::TEXT_PADDING,
+                    crate::gui::cells::progress_cell::TEXT_PADDING,
+                ),
+            );
             package_live.push(progress_live);
         }
+
+        let (eta_col, eta_live) = dual_text_col(
+            |p| &p.eta_text,
+            |r| &r.eta_text,
+            1.0,
+            100,
+            tr!("ETA").as_ref(),
+            false,
+            false,
+            false,
+        );
+        togglable_columns.push(("eta", tr!("ETA").to_string(), eta_col.clone()));
+        view.append_column(&eta_col);
+        align_header(&view, &eta_col, HeaderAlign::End);
+        package_live.push(eta_live);
 
         let hoster_col = icon_col(
             |r| &r.host_icon,
             |r| &r.host_name,
-            90,
+            75,
             tr!("Hoster").as_ref(),
         );
         togglable_columns.push(("hoster", tr!("Hoster").to_string(), hoster_col.clone()));
@@ -731,7 +761,7 @@ impl DownloadsPanel {
                 }
             });
             let col = gtk4::ColumnViewColumn::new(Some(tr!("Connection").as_ref()), Some(factory));
-            col.set_fixed_width(80);
+            col.set_fixed_width(75);
             col.set_resizable(false);
             togglable_columns.push(("connection", tr!("Connection").to_string(), col.clone()));
             view.append_column(&col);
@@ -768,6 +798,8 @@ impl DownloadsPanel {
             factory.connect_setup(move |_, list_item| {
                 let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
                 let hbox = gtk4::Box::new(gtk4::Orientation::Horizontal, 4);
+                // Usually the last column in view, next to the columns button.
+                hbox.set_margin_end(COLUMNS_BUTTON_WIDTH);
                 let icon = gtk4::Image::new();
                 icon.set_pixel_size(14);
                 icon.set_valign(gtk4::Align::Center);
@@ -836,10 +868,15 @@ impl DownloadsPanel {
             });
             let title = format!("{} · {}", tr!("Status"), tr!("Speed"));
             let col = gtk4::ColumnViewColumn::new(Some(&title), Some(factory));
-            col.set_fixed_width(220);
+            col.set_fixed_width(230);
             col.set_resizable(false);
             togglable_columns.push(("status", title, col.clone()));
             view.append_column(&col);
+            align_header(
+                &view,
+                &col,
+                HeaderAlign::Spread([tr!("Status").as_ref(), "", tr!("Speed").as_ref()], 0, COLUMNS_BUTTON_WIDTH),
+            );
             package_live.push(status_live);
         }
 
@@ -855,6 +892,7 @@ impl DownloadsPanel {
         );
         togglable_columns.push(("loaded", tr!("Loaded").to_string(), loaded_col.clone()));
         view.append_column(&loaded_col);
+        align_header(&view, &loaded_col, HeaderAlign::End);
         package_live.push(loaded_live);
 
         let (save_to_col, save_to_live) = dual_text_col(
@@ -883,6 +921,7 @@ impl DownloadsPanel {
         );
         togglable_columns.push(("comment", tr!("Comment").to_string(), comment_col.clone()));
         view.append_column(&comment_col);
+        append_button_spacer(&view);
         package_live.push(comment_live);
 
         let table_scroll = gtk4::ScrolledWindow::builder()

@@ -231,6 +231,29 @@ impl SettingsPanel {
         self.tab.borrow().clone()
     }
 
+    /// Adds a settings tab right before the donate tab, without selecting it.
+    ///
+    /// The panel is reused across openings, but a closed tab page can outlive
+    /// `close_page_finish` with its child still attached, and
+    /// `AdwTabView::insert` returns NULL (aborting the app) for a child that
+    /// already has a parent. So each tab gets its own fresh holder, and the
+    /// panel is taken out of the previous one first.
+    fn insert_tab(&self, tab_view: &adw::TabView, donate_tab: &adw::TabPage) -> adw::TabPage {
+        if let Some(old_holder) = self.widget.parent().and_downcast::<adw::Bin>() {
+            old_holder.set_child(None::<&gtk4::Widget>);
+        }
+        let holder = adw::Bin::new();
+        holder.set_child(Some(&self.widget));
+
+        let pos = tab_view.page_position(donate_tab);
+        let tab = tab_view.insert(&holder, pos);
+        tab.set_title(tr!("Settings").as_ref());
+        tab.set_icon(Some(&crate::gui::jd_icon::resolve(
+            crate::gui::icon_key::ICON_SETTINGS,
+        )));
+        tab
+    }
+
     /// Toggles the settings tab: opens it if closed, closes it if open.
     pub fn toggle(
         &self,
@@ -239,17 +262,16 @@ impl SettingsPanel {
         last_tab: &Rc<RefCell<adw::TabPage>>,
         gui_settings: &GraphicalUserInterfaceSettings,
     ) {
-        if let Some(tab) = self.tab.borrow().clone() {
+        // Bound first: a `borrow()` in the `if let` itself would stay alive
+        // through both branches, and both end up mutating `self.tab`
+        // (closing goes through `on_close`), panicking with BorrowMutError.
+        let open_tab = self.current_tab();
+        if let Some(tab) = open_tab {
             tab_view.close_page(&tab);
         } else {
             let g = gui_settings.clone();
             crate::gui::spawn::api_fire(move || { let _ = g.set_config_view_visible(true); });
-            let pos = tab_view.page_position(donate_tab);
-            let tab = tab_view.insert(&self.widget, pos);
-            tab.set_title(tr!("Settings").as_ref());
-            tab.set_icon(Some(&crate::gui::jd_icon::resolve(
-                crate::gui::icon_key::ICON_SETTINGS,
-            )));
+            let tab = self.insert_tab(tab_view, donate_tab);
             self.before_tab.replace(Some(last_tab.borrow().clone()));
             tab_view.set_selected_page(&tab);
             self.tab.replace(Some(tab));
@@ -259,12 +281,7 @@ impl SettingsPanel {
     /// Inserts the settings tab without navigating to it (used on startup restore).
     pub fn restore(&self, tab_view: &adw::TabView, donate_tab: &adw::TabPage) {
         if self.tab.borrow().is_none() {
-            let pos = tab_view.page_position(donate_tab);
-            let tab = tab_view.insert(&self.widget, pos);
-            tab.set_title(tr!("Settings").as_ref());
-            tab.set_icon(Some(&crate::gui::jd_icon::resolve(
-                crate::gui::icon_key::ICON_SETTINGS,
-            )));
+            let tab = self.insert_tab(tab_view, donate_tab);
             self.tab.replace(Some(tab));
         }
     }

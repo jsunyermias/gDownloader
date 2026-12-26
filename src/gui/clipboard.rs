@@ -147,7 +147,10 @@ pub fn setup(
                         }
                         // If the window is hidden, blink the tray icon.
                         if window_hidden {
-                            if let Some(handle) = tray_handle_for_tray.lock().unwrap().clone() {
+                            // Bound first so the lock isn't held while
+                            // blinking: the UI thread takes it too.
+                            let handle = tray_handle_for_tray.lock().unwrap().clone();
+                            if let Some(handle) = handle {
                                 let _ = handle.update(|tray| {
                                     tray.trigger_alert(Duration::from_secs(3));
                                 });

@@ -111,7 +111,19 @@ fn latest_update_message(content: &str) -> Option<String> {
         let rest = &content[pos..];
         let end = rest.find('\n').unwrap_or(rest.len());
         message = Some(rest[..end].trim().to_string());
-        start = pos + end + 1;
+        // Not past the newline: the log may still be mid-line, without one.
+        start = pos + end;
     }
     message
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn update_message_without_trailing_newline() {
+        let log = "Update Message: first\nUpdate Message: second";
+        assert_eq!(latest_update_message(log).as_deref(), Some("second"));
+    }
 }

@@ -734,7 +734,10 @@ pub fn build_ui(app: &adw::Application) {
                     return glib::Propagation::Stop;
                 }
             }
-            glib::Propagation::Proceed
+            // Every other tab is permanent: nothing could reopen it, and the
+            // rest of the UI assumes it's still attached to the tab view.
+            tv.close_page_finish(page, false);
+            glib::Propagation::Stop
         }
     });
 }

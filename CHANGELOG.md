@@ -2,6 +2,19 @@
 
 All notable changes to gDownloader are documented in this file.
 
+## [Unreleased]
+
+### Fixed
+- The app no longer crashes when opening Settings from the menu, when
+  toggling it closed, or when reopening it after closing its tab.
+- The Download and Link Collector tabs can no longer be closed, which left
+  no way to get them back short of restarting.
+- Startup no longer hangs on the splash screen if JDownloader's log is read
+  in the middle of an update message.
+- The window no longer freezes for a few seconds while the tray icon blinks
+  for newly captured links.
+- A `config.json` that isn't a JSON object no longer crashes the app.
+
 ## [0.5.0] - 2026-11-14
 
 ### Added

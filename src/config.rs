@@ -41,7 +41,12 @@ fn load() -> Value {
     let Ok(text) = std::fs::read_to_string(&path) else {
         return Value::Object(Default::default());
     };
-    serde_json::from_str(&text).unwrap_or_else(|_| Value::Object(Default::default()))
+    // Anything but an object (corrupt or hand-edited file) counts as empty,
+    // so callers can rely on the root being one.
+    serde_json::from_str(&text)
+        .ok()
+        .filter(Value::is_object)
+        .unwrap_or_else(|| Value::Object(Default::default()))
 }
 
 fn save(value: &Value) {

@@ -17,6 +17,7 @@ All notable changes to gDownloader are documented in this file.
   speed while downloading; the size column shows the downloaded and total
   size; the speed, progress, loaded, remaining, hoster and connection columns
   are gone; and "Save To" and "Comment" are hidden by default.
+- The button that expands a package is now at the right end of its row.
 - Column titles line up with the data below them.
 - The speed limit moved to Settings > General, next to the other download
   limits, which are no longer repeated in the Downloads view.

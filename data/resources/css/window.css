@@ -38,3 +38,6 @@ popover button.menu-toggle:checked:not(:hover):not(:active) { background: none; 
 
 /* In-cell buttons (variant chooser) must not make their row taller. */
 columnview listview button { min-height: 0; padding: 0 6px; font-weight: normal; }
+
+/* Expands and collapses a package, at the end of its row. */
+columnview listview button.expander-button { min-width: 28px; min-height: 28px; padding: 0; }

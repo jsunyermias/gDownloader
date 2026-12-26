@@ -11,7 +11,7 @@ use serde_json::Value;
 
 use crate::gui::cells::row_progress::{set_row_progress, setup_view, RowState};
 use crate::gui::package_tree::{
-    align_header, append_button_spacer, build_name_column, sync_store, sync_store_keep_expanded,
+    align_header, append_expander_column, build_name_column, sync_store, sync_store_keep_expanded,
     tree_item, HeaderAlign, NAME_OFFSET, PackageTree,
 };
 use crate::jd::{GeneralSettings, GraphicalUserInterfaceSettings, JdApi};
@@ -563,7 +563,7 @@ impl DownloadsPanel {
         // Name column itself always stays visible, matching JDownloader).
         let mut togglable_columns: Vec<(&'static str, String, gtk4::ColumnViewColumn)> = Vec::new();
 
-        // Name: TreeExpander (package/link indentation + expand triangle) +
+        // Name: TreeExpander (package/link indentation) +
         // file/package icon + label.
         {
             let col = build_name_column::<PackageRow, DownloadRow>(
@@ -799,7 +799,7 @@ impl DownloadsPanel {
         view.append_column(&eta_col);
         align_header(&view, &eta_col, HeaderAlign::End);
         package_live.push(eta_live);
-        append_button_spacer(&view);
+        append_expander_column(&view);
 
         let table_scroll = gtk4::ScrolledWindow::builder()
             .child(&view)

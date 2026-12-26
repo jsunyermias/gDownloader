@@ -264,31 +264,74 @@ pub(crate) fn align_header(
 }
 
 /// Distance from the start of the name column to a package's name: the
-/// expander arrow and the package icon.
-pub(crate) const NAME_OFFSET: i32 = 42;
+/// package icon.
+pub(crate) const NAME_OFFSET: i32 = 22;
 
-/// Room the "choose visible columns" button takes at the end of the header.
-const COLUMNS_BUTTON_WIDTH: i32 = 28;
-
-/// Appends an empty column that keeps the last title clear of the "choose
+/// Appends the column with the button that expands and collapses each package,
+/// at the end of its row. It also keeps the last title clear of the "choose
 /// visible columns" button.
-pub(crate) fn append_button_spacer(view: &gtk4::ColumnView) {
-    // GTK complains about cells without a child, hence the empty box.
+pub(crate) fn append_expander_column(view: &gtk4::ColumnView) {
     let factory = gtk4::SignalListItemFactory::new();
     factory.connect_setup(|_, list_item| {
         let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
-        list_item.set_child(Some(&gtk4::Box::new(gtk4::Orientation::Horizontal, 0)));
+        let button = gtk4::Button::new();
+        button.add_css_class("flat");
+        button.add_css_class("circular");
+        button.add_css_class("expander-button");
+        button.set_halign(gtk4::Align::Center);
+        button.set_valign(gtk4::Align::Center);
+        // The keyboard expands rows through the name column's `TreeExpander`.
+        button.set_can_focus(false);
+        let item = list_item.downgrade();
+        button.connect_clicked(move |_| {
+            let row = item.upgrade().and_then(|item| item.item()).and_downcast::<gtk4::TreeListRow>();
+            if let Some(row) = row {
+                row.set_expanded(!row.is_expanded());
+            }
+        });
+        list_item.set_child(Some(&button));
+    });
+    // Keeps each bound button's icon in step with its row.
+    let bindings: Rc<RefCell<HashMap<gtk4::ListItem, glib::Binding>>> = Rc::default();
+    factory.connect_bind({
+        let bindings = bindings.clone();
+        move |_, list_item| {
+            let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
+            let Some(button) = list_item.child() else {
+                return;
+            };
+            let Some(row) = list_item.item().and_downcast::<gtk4::TreeListRow>() else {
+                return;
+            };
+            button.set_visible(row.depth() == 0);
+            let binding = row
+                .bind_property("expanded", &button, "icon-name")
+                .transform_to(|_, expanded: bool| {
+                    Some(if expanded { "pan-up-symbolic" } else { "pan-down-symbolic" })
+                })
+                .sync_create()
+                .build();
+            if let Some(old) = bindings.borrow_mut().insert(list_item.clone(), binding) {
+                old.unbind();
+            }
+        }
+    });
+    factory.connect_unbind(move |_, list_item| {
+        let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
+        if let Some(binding) = bindings.borrow_mut().remove(list_item) {
+            binding.unbind();
+        }
     });
     let col = gtk4::ColumnViewColumn::new(None, Some(factory));
-    col.set_fixed_width(COLUMNS_BUTTON_WIDTH);
+    col.set_fixed_width(44);
     view.append_column(&col);
 }
 
 /// A child row's icon/label accessors, as passed to [`build_name_column`].
 pub(crate) type ChildAccessors<C> = (fn(&C) -> &gio::Icon, fn(&C) -> &str);
 
-/// Builds the tree's leading name column: a `GtkTreeExpander` (indentation +
-/// expand triangle) wrapping an icon + label, showing `package_icon`/
+/// Builds the tree's leading name column: a `GtkTreeExpander` (indentation and
+/// keyboard shortcuts) wrapping an icon + label, showing `package_icon`/
 /// `package_name` for package rows (depth 0, row type `P`) and `child_icon`/
 /// `child_label` for child rows (depth 1, row type `C`).
 ///
@@ -327,6 +370,10 @@ pub(crate) fn build_name_column<P: 'static, C: 'static>(
         let expander = gtk4::TreeExpander::new();
         expander.set_hexpand(true);
         expander.set_child(Some(&hbox));
+        // The button to expand is at the end of the row instead (see
+        // `append_expander_column`).
+        expander.set_hide_expander(true);
+        expander.set_indent_for_icon(false);
 
         list_item.set_child(Some(&expander));
     });

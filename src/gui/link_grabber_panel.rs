@@ -10,7 +10,7 @@ use gtk4::glib;
 use serde_json::Value;
 
 use crate::gui::package_tree::{
-    align_header, append_button_spacer, build_name_column, sync_store, sync_store_keep_expanded,
+    align_header, append_expander_column, build_name_column, sync_store, sync_store_keep_expanded,
     tree_item, HeaderAlign, NAME_OFFSET, PackageTree,
 };
 use crate::jd::{
@@ -369,7 +369,7 @@ impl LinkGrabberPanel {
         // File column itself always stays visible, matching JDownloader).
         let mut togglable_columns: Vec<(&'static str, String, gtk4::ColumnViewColumn)> = Vec::new();
 
-        // File: TreeExpander (package/link indentation + expand triangle) + icon + label.
+        // File: TreeExpander (package/link indentation) + icon + label.
         {
             let col = build_name_column::<LinkGrabberPackageRow, LinkGrabberRow>(
                 tr!("File").as_ref(),
@@ -691,7 +691,7 @@ impl LinkGrabberPanel {
         let availability_col = icon_col(
             |r| &r.avail_icon,
             |r| &r.avail_tooltip,
-            90,
+            104,
             tr!("Availability").as_ref(),
         );
         togglable_columns.push((
@@ -700,7 +700,7 @@ impl LinkGrabberPanel {
             availability_col.clone(),
         ));
         view.append_column(&availability_col);
-        append_button_spacer(&view);
+        append_expander_column(&view);
 
         let table_scroll = gtk4::ScrolledWindow::builder()
             .child(&view)

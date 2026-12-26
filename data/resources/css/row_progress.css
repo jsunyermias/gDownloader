@@ -21,6 +21,8 @@
  * `progress-step-N` classes that `gui::cells::row_progress` generates. */
 .progress-rows { margin: 0 12px; }
 .progress-rows > header > button { min-height: 32px; }
+.progress-rows > header > button:first-child,
+.progress-rows > listview > row > cell:first-child { padding-left: 14px; }
 /* The list as a whole has round corners, not each row. */
 .progress-rows > listview { border-radius: 12px; }
 .progress-rows > listview > row {

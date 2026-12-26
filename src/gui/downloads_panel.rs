@@ -11,7 +11,7 @@ use serde_json::Value;
 
 use crate::gui::cells::row_progress::{set_row_progress, setup_view, RowState};
 use crate::gui::package_tree::{
-    align_header, build_name_column, sync_store, sync_store_keep_expanded,
+    align_header, append_button_spacer, build_name_column, sync_store, sync_store_keep_expanded,
     tree_item, HeaderAlign, NAME_OFFSET, PackageTree,
 };
 use crate::jd::{GeneralSettings, GraphicalUserInterfaceSettings, JdApi};
@@ -25,18 +25,12 @@ pub struct DownloadRow {
     pub url: String,
     pub priority: String,
     pub file_type_icon: gio::Icon,
-    pub host_icon: gio::Icon,
-    pub host_name: String,
-    /// True when a real PNG was resolved for this host (false = using fallback icon).
-    /// Included in PartialEq so the store rebuilds when a favicon download completes.
-    pub has_host_icon: bool,
     pub bytes_total: i64,
     pub bytes_loaded: i64,
     pub size_text: String,
     /// See `progress_of`.
     pub progress: f64,
     pub progress_text: String,
-    pub remaining_text: String,
     pub state: RowState,
     pub status: String,
     pub status_icon: gio::Icon,
@@ -85,8 +79,6 @@ impl PartialEq for DownloadRow {
             && self.name == other.name
             && self.url == other.url
             && self.priority == other.priority
-            && self.host_name == other.host_name
-            && self.has_host_icon == other.has_host_icon
             && self.bytes_total == other.bytes_total
             && self.bytes_loaded == other.bytes_loaded
             && self.size_text == other.size_text
@@ -121,7 +113,6 @@ pub struct PackageRow {
     /// See `progress_of`.
     pub progress: f64,
     pub progress_text: String,
-    pub remaining_text: String,
     pub state: RowState,
     pub status: String,
     pub status_icon: gio::Icon,
@@ -402,31 +393,21 @@ fn properties_actions(
 /// This panel's package row type, bound to [`crate::gui::package_tree::PackageLiveRefresh`].
 type PackageLiveRefresh = crate::gui::package_tree::PackageLiveRefresh<PackageRow>;
 
-/// How far a row's download or extraction is: 0.0-1.0, and the size left to
-/// download (empty when done or unknown). While extracting, the progress is
-/// the extraction's, so there's no download left to show next to it.
-fn progress_of(
-    extraction: Option<(i64, i64)>,
-    bytes_total: i64,
-    bytes_loaded: i64,
-) -> (f64, String) {
-    let ratio = |current: i64, total: i64| {
-        if total > 0 {
-            (current as f64 / total as f64).clamp(0.0, 1.0)
-        } else {
-            // Also "finished" links of 0 bytes, which is how JDownloader
-            // reports files that failed before their size was known.
-            0.0
-        }
-    };
-    match extraction {
-        Some((current, total)) => (ratio(current, total), String::new()),
-        None => {
-            let left = bytes_total - bytes_loaded;
-            let left = if left > 0 { format_size_jd(left) } else { String::new() };
-            (ratio(bytes_loaded, bytes_total), left)
-        }
+/// How far a row's download or extraction is: 0.0-1.0.
+fn progress_of(extraction: Option<(i64, i64)>, bytes_total: i64, bytes_loaded: i64) -> f64 {
+    let (current, total) = extraction.unwrap_or((bytes_loaded, bytes_total));
+    if total > 0 {
+        (current as f64 / total as f64).clamp(0.0, 1.0)
+    } else {
+        // Also "finished" links of 0 bytes, which is how JDownloader reports
+        // files that failed before their size was known.
+        0.0
     }
+}
+
+/// What the Size column shows: downloaded / total.
+fn loaded_of_total(bytes_loaded: i64, bytes_total: i64) -> String {
+    format!("{} / {}", format_size_jd(bytes_loaded), format_size_jd(bytes_total))
 }
 
 fn percent_text(fraction: f64) -> String {
@@ -644,7 +625,7 @@ impl DownloadsPanel {
             |p| &p.size_text,
             |r| &r.size_text,
             1.0,
-            115,
+            215,
             tr!("Size").as_ref(),
             false,
             false,
@@ -655,104 +636,13 @@ impl DownloadsPanel {
         align_header(&view, &size_col, HeaderAlign::End);
         package_live.push(size_live);
 
-        let (remaining_col, remaining_live) = dual_text_col(
-            |p| &p.remaining_text,
-            |r| &r.remaining_text,
-            1.0,
-            94,
-            tr!("Remaining").as_ref(),
-            false,
-            false,
-            false,
-        );
-        togglable_columns.push(("remaining", tr!("Remaining").to_string(), remaining_col.clone()));
-        view.append_column(&remaining_col);
-        align_header(&view, &remaining_col, HeaderAlign::End);
-        package_live.push(remaining_live);
-
-        let (eta_col, eta_live) = dual_text_col(
-            |p| &p.eta_text,
-            |r| &r.eta_text,
-            1.0,
-            118,
-            tr!("ETA").as_ref(),
-            false,
-            false,
-            false,
-        );
-        togglable_columns.push(("eta", tr!("ETA").to_string(), eta_col.clone()));
-        view.append_column(&eta_col);
-        align_header(&view, &eta_col, HeaderAlign::End);
-        package_live.push(eta_live);
-
-        // Hoster and connection: the hoster's favicon plus the connection
-        // icons. Link-only (JDownloader also keeps both blank on package
-        // rows). The connection part mirrors `ConnectionColumn.configureRendererComponent`: the
-        // cell is blank by default (`resetRenderer`), and each icon is a
-        // narrow, specific condition rather than a general link-state
-        // summary — notably there's *no* icon for finished or disabled;
-        // those show nothing here (a finished link's checkmark lives in the
-        // Status column instead, via `FinalLinkState`'s own icon).
-        {
-            let factory = gtk4::SignalListItemFactory::new();
-            factory.connect_setup(move |_, list_item| {
-                let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
-                let row_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
-                row_box.set_halign(gtk4::Align::Start);
-                let host = gtk4::Image::new();
-                host.set_pixel_size(16);
-                row_box.append(&host);
-                let icons: [&'static str; 2] = [
-                    crate::gui::icon_key::ICON_SKIPPED,
-                    crate::gui::icon_key::ICON_MEDIA_PLAYBACK_START,
-                ];
-                for icon in icons {
-                    let img = gtk4::Image::from_gicon(&crate::gui::jd_icon::resolve(icon));
-                    img.set_pixel_size(14);
-                    img.set_visible(false);
-                    row_box.append(&img);
-                }
-                list_item.set_child(Some(&row_box));
-            });
-            factory.connect_bind(move |_, list_item| {
-                let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
-                let Some((tree_row, obj)) = tree_item(list_item) else {
-                    return;
-                };
-                let Some(row_box) = list_item.child().and_downcast::<gtk4::Box>() else {
-                    return;
-                };
-                let is_link = tree_row.depth() != 0;
-                row_box.set_visible(is_link);
-                if !is_link {
-                    return;
-                }
-                let row = obj.borrow::<DownloadRow>();
-                let Some(host) = row_box.first_child().and_downcast::<gtk4::Image>() else {
-                    return;
-                };
-                host.set_from_gicon(&row.host_icon);
-                host.set_tooltip_text(Some(&row.host_name));
-                let mut icon = host.next_sibling();
-                for visible in [row.skipped, row.running && !row.finished] {
-                    if let Some(current) = icon {
-                        current.set_visible(visible);
-                        icon = current.next_sibling();
-                    }
-                }
-            });
-            let col = gtk4::ColumnViewColumn::new(Some(tr!("Hoster").as_ref()), Some(factory));
-            col.set_fixed_width(75);
-            col.set_resizable(false);
-            togglable_columns.push(("hoster", tr!("Hoster").to_string(), col.clone()));
-            view.append_column(&col);
-        }
-
         // Status: icon + progress + text. `status`/`statusIconKey` as returned by the API
         // are already the exact label/icon JDownloader's own column would
         // show, for both links and packages. While downloading, the current
         // speed takes the place of the text.
         {
+            // Sets it apart from the size, which ends right before it.
+            const STATUS_MARGIN: i32 = 18;
             let status_live: PackageLiveRefresh = Rc::default();
             // The speed turns red whenever a global speed limit is on,
             // regardless of any row's actual speed, as in JDownloader's own
@@ -790,6 +680,7 @@ impl DownloadsPanel {
             factory.connect_setup(move |_, list_item| {
                 let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
                 let hbox = gtk4::Box::new(gtk4::Orientation::Horizontal, 4);
+                hbox.set_margin_start(STATUS_MARGIN);
                 let icon = gtk4::Image::new();
                 icon.set_pixel_size(14);
                 icon.set_valign(gtk4::Align::Center);
@@ -858,10 +749,11 @@ impl DownloadsPanel {
                 }
             });
             let col = gtk4::ColumnViewColumn::new(Some(tr!("Status").as_ref()), Some(factory));
-            col.set_fixed_width(300);
+            col.set_fixed_width(318);
             col.set_resizable(false);
             togglable_columns.push(("status", tr!("Status").to_string(), col.clone()));
             view.append_column(&col);
+            align_header(&view, &col, HeaderAlign::Start(STATUS_MARGIN));
             package_live.push(status_live);
         }
 
@@ -892,6 +784,22 @@ impl DownloadsPanel {
         togglable_columns.push(("comment", tr!("Comment").to_string(), comment_col.clone()));
         view.append_column(&comment_col);
         package_live.push(comment_live);
+
+        let (eta_col, eta_live) = dual_text_col(
+            |p| &p.eta_text,
+            |r| &r.eta_text,
+            1.0,
+            118,
+            tr!("ETA").as_ref(),
+            false,
+            false,
+            false,
+        );
+        togglable_columns.push(("eta", tr!("ETA").to_string(), eta_col.clone()));
+        view.append_column(&eta_col);
+        align_header(&view, &eta_col, HeaderAlign::End);
+        package_live.push(eta_live);
+        append_button_spacer(&view);
 
         let table_scroll = gtk4::ScrolledWindow::builder()
             .child(&view)
@@ -1203,8 +1111,6 @@ impl DownloadsPanel {
         let last_links_by_package: Rc<RefCell<HashMap<i64, Vec<DownloadRow>>>> =
             Rc::new(RefCell::new(HashMap::new()));
         let had_running = Rc::new(Cell::new(false));
-        let fetching: Arc<Mutex<std::collections::HashSet<String>>> =
-            Arc::new(Mutex::new(std::collections::HashSet::new()));
         let icon_fetching: Arc<Mutex<std::collections::HashSet<String>>> =
             Arc::new(Mutex::new(std::collections::HashSet::new()));
 
@@ -1221,7 +1127,6 @@ impl DownloadsPanel {
             let last_packages = last_packages.clone();
             let last_links_by_package = last_links_by_package.clone();
             let had_running = had_running.clone();
-            let fetching = fetching.clone();
             let icon_fetching = icon_fetching.clone();
             let window = window.clone();
             let app = app.clone();
@@ -1259,27 +1164,6 @@ impl DownloadsPanel {
                             package_row_from_json(pkg, package_state(links.into_iter()))
                         })
                         .collect();
-
-                    // Trigger favicon downloads for hosts not yet cached.
-                    for row in &new_links {
-                        let host = &row.host_name;
-                        if !host.is_empty()
-                            && crate::gui::jd_icon::resolve_path(host).is_none()
-                            && crate::gui::favicon::cached(host).is_none()
-                            && !fetching.lock().unwrap().contains(host)
-                        {
-                            fetching.lock().unwrap().insert(host.clone());
-                            let host = host.clone();
-                            let api = api.clone();
-                            let fetching = fetching.clone();
-                            std::thread::spawn(move || {
-                                if let Err(e) = crate::gui::favicon::resolve(&api, &host) {
-                                    log::warn!("favicon for {}: {}", host, e);
-                                }
-                                fetching.lock().unwrap().remove(&host);
-                            });
-                        }
-                    }
 
                     // Trigger fetches for status icon keys that couldn't be
                     // resolved locally: JDownloader hands out an opaque
@@ -1890,8 +1774,8 @@ fn package_row_from_json(pkg: &Value, state: RowState) -> PackageRow {
     };
     let extraction_progress =
         get_num_at(pkg, "extractionCurrent").zip(get_num_at(pkg, "extractionTotal"));
-    let (progress, remaining_text) = progress_of(extraction_progress, bytes_total, bytes_loaded);
-    let mut size_text = format_size_jd(bytes_total);
+    let progress = progress_of(extraction_progress, bytes_total, bytes_loaded);
+    let mut size_text = loaded_of_total(bytes_loaded, bytes_total);
     if child_count > 1 {
         size_text = format!("[{child_count}] {size_text}");
     }
@@ -1905,7 +1789,6 @@ fn package_row_from_json(pkg: &Value, state: RowState) -> PackageRow {
         size_text,
         progress,
         progress_text: percent_text(progress),
-        remaining_text,
         state,
         status,
         status_icon: status_icon_resolved
@@ -1927,7 +1810,6 @@ fn row_from_json(link: &Value, state: RowState) -> DownloadRow {
     let get_num = |key: &str| get_num_at(link, key);
     let get_bool = |key: &str| get_bool_at(link, key);
     let name = get_str("name");
-    let host = get_str("host");
     let uuid = get_num("uuid").map(|n| n.to_string()).unwrap_or_default();
     let package_uuid = get_num("packageUUID").unwrap_or(0);
     let package_name = get_str("packageName");
@@ -1938,7 +1820,7 @@ fn row_from_json(link: &Value, state: RowState) -> DownloadRow {
     };
     let bytes_total = get_num("bytesTotal").unwrap_or(0);
     let bytes_loaded = get_num("bytesLoaded").unwrap_or(0);
-    let size_text = format_size_jd(bytes_total);
+    let size_text = loaded_of_total(bytes_loaded, bytes_total);
     let status = get_str("status");
     let status_icon_key = get_str("statusIconKey");
     let status_icon_resolved = crate::gui::remote_icon::resolve(&status_icon_key);
@@ -1995,9 +1877,7 @@ fn row_from_json(link: &Value, state: RowState) -> DownloadRow {
         .filter(|p| p.get("id").and_then(Value::as_str) == Some("EXTRACTION"))
         .and_then(|p| p.get("current").and_then(Value::as_i64).zip(p.get("total").and_then(Value::as_i64)));
 
-    let has_host_icon = !host.is_empty() && crate::gui::jd_icon::resolve_path(&host).is_some();
-
-    let (progress, remaining_text) = progress_of(extraction_progress, bytes_total, bytes_loaded);
+    let progress = progress_of(extraction_progress, bytes_total, bytes_loaded);
 
     DownloadRow {
         uuid,
@@ -2007,15 +1887,11 @@ fn row_from_json(link: &Value, state: RowState) -> DownloadRow {
         url,
         priority,
         file_type_icon: crate::gui::jd_icon::resolve(file_type_icon_key(&name)),
-        host_icon: crate::gui::jd_icon::resolve_or(&host, crate::gui::icon_key::ICON_BROWSE),
-        host_name: host,
-        has_host_icon,
         bytes_total,
         bytes_loaded,
         size_text,
         progress,
         progress_text: percent_text(progress),
-        remaining_text,
         state,
         status,
         status_icon: status_icon_resolved

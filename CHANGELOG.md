@@ -13,8 +13,8 @@ All notable changes to gDownloader are documented in this file.
 - Downloads list: each row is now its own progress bar, in blue while
   downloading, yellow when paused or stopped, green when finished and red on
   errors. The rows are taller, and the list has round corners.
-- Downloads list: the status column shows the speed while downloading, hoster
-  and connection share one column, the loaded size column is gone, and "Save
+- Downloads list: the status column shows the progress, and the speed while
+  downloading, hoster and connection share one column, the loaded size column is gone, and "Save
   To" and "Comment" are hidden by default.
 - Column titles line up with the data below them.
 - The speed limit moved to Settings > General, next to the other download

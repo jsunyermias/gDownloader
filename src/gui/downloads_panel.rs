@@ -655,29 +655,6 @@ impl DownloadsPanel {
         align_header(&view, &size_col, HeaderAlign::End);
         package_live.push(size_live);
 
-        let (progress_col, progress_live) = dual_text_col(
-            |p| &p.progress_text,
-            |r| &r.progress_text,
-            1.0,
-            80,
-            tr!("Progress").as_ref(),
-            false,
-            false,
-            false,
-        );
-        if let Some(factory) = progress_col.factory().and_downcast::<gtk4::SignalListItemFactory>() {
-            factory.connect_setup(|_, list_item| {
-                let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
-                if let Some(label) = list_item.child() {
-                    label.add_css_class("progress-percent");
-                }
-            });
-        }
-        togglable_columns.push(("progress", tr!("Progress").to_string(), progress_col.clone()));
-        view.append_column(&progress_col);
-        align_header(&view, &progress_col, HeaderAlign::End);
-        package_live.push(progress_live);
-
         let (remaining_col, remaining_live) = dual_text_col(
             |p| &p.remaining_text,
             |r| &r.remaining_text,
@@ -771,7 +748,7 @@ impl DownloadsPanel {
             view.append_column(&col);
         }
 
-        // Status: icon + text. `status`/`statusIconKey` as returned by the API
+        // Status: icon + progress + text. `status`/`statusIconKey` as returned by the API
         // are already the exact label/icon JDownloader's own column would
         // show, for both links and packages. While downloading, the current
         // speed takes the place of the text.
@@ -781,7 +758,8 @@ impl DownloadsPanel {
             // regardless of any row's actual speed, as in JDownloader's own
             // `SpeedColumn`.
             let speed_limited = speed_limited.clone();
-            let update = move |(icon, label): &(gtk4::Image, gtk4::Label),
+            let update = move |(icon, percent, label): &(gtk4::Image, gtk4::Label, gtk4::Label),
+                               progress: &str,
                                status: &str,
                                status_icon: &gio::Icon,
                                speed: Option<&str>| {
@@ -798,8 +776,11 @@ impl DownloadsPanel {
                     )),
                     None => icon.set_from_gicon(status_icon),
                 }
-                icon.set_visible(speed.is_some() || !status.is_empty());
+                // Transparent rather than hidden, so that the figures next to it
+                // line up in every row.
+                icon.set_opacity(if speed.is_some() || !status.is_empty() { 1.0 } else { 0.0 });
                 set_class(icon, "accent", speed.is_some());
+                percent.set_text(&format!("({progress})"));
                 label.set_text(speed.unwrap_or(status));
                 label.set_tooltip_text(Some(status));
                 set_class(label, "numeric", speed.is_some());
@@ -817,7 +798,11 @@ impl DownloadsPanel {
                 label.set_hexpand(true);
                 label.set_ellipsize(gtk4::pango::EllipsizeMode::End);
                 label.set_has_tooltip(true);
+                let percent = gtk4::Label::new(None);
+                percent.add_css_class("progress-percent");
+                percent.add_css_class("numeric");
                 hbox.append(&icon);
+                hbox.append(&percent);
                 hbox.append(&label);
                 list_item.set_child(Some(&hbox));
             });
@@ -834,24 +819,27 @@ impl DownloadsPanel {
                     let Some(icon) = hbox.first_child().and_downcast::<gtk4::Image>() else {
                         return;
                     };
-                    let Some(label) = icon.next_sibling().and_downcast::<gtk4::Label>() else {
+                    let Some(percent) = icon.next_sibling().and_downcast::<gtk4::Label>() else {
                         return;
                     };
-                    let widgets = (icon, label);
+                    let Some(label) = percent.next_sibling().and_downcast::<gtk4::Label>() else {
+                        return;
+                    };
+                    let widgets = (icon, percent, label);
                     if tree_row.depth() == 0 {
                         let pkg = obj.borrow::<PackageRow>();
-                        update(&widgets, &pkg.status, &pkg.status_icon, pkg.shown_speed());
+                        update(&widgets, &pkg.progress_text, &pkg.status, &pkg.status_icon, pkg.shown_speed());
                         let update = update.clone();
                         status_live.borrow_mut().insert(
                             pkg.uuid,
                             list_item,
                             move |pkg: &PackageRow| {
-                                update(&widgets, &pkg.status, &pkg.status_icon, pkg.shown_speed())
+                                update(&widgets, &pkg.progress_text, &pkg.status, &pkg.status_icon, pkg.shown_speed())
                             },
                         );
                     } else {
                         let row = obj.borrow::<DownloadRow>();
-                        update(&widgets, &row.status, &row.status_icon, row.shown_speed());
+                        update(&widgets, &row.progress_text, &row.status, &row.status_icon, row.shown_speed());
                     }
                 }
             });
@@ -870,7 +858,7 @@ impl DownloadsPanel {
                 }
             });
             let col = gtk4::ColumnViewColumn::new(Some(tr!("Status").as_ref()), Some(factory));
-            col.set_fixed_width(235);
+            col.set_fixed_width(300);
             col.set_resizable(false);
             togglable_columns.push(("status", tr!("Status").to_string(), col.clone()));
             view.append_column(&col);

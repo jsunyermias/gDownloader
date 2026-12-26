@@ -128,7 +128,40 @@ pub(crate) fn sync_store_keep_expanded<T, K: PartialEq>(
 /// refresh loop can call straight into it — via `sync_store_keep_expanded`'s
 /// `on_kept_in_place` hook — to repaint an expanded package's row without a
 /// real GTK rebind.
-pub(crate) type PackageLiveRefresh<P> = Rc<RefCell<HashMap<i64, Box<dyn Fn(&P)>>>>;
+pub(crate) type PackageLiveRefresh<P> = Rc<RefCell<LiveRows<P>>>;
+
+/// The contents of a [`PackageLiveRefresh`]. Each entry remembers which list
+/// item registered it: when a row is replaced, GTK may bind the new list item
+/// before unbinding the old one, and that late unbind must not drop the new
+/// item's entry.
+pub(crate) struct LiveRows<P> {
+    rows: HashMap<i64, (gtk4::ListItem, Box<dyn Fn(&P)>)>,
+}
+
+impl<P> Default for LiveRows<P> {
+    fn default() -> Self {
+        Self { rows: HashMap::new() }
+    }
+}
+
+impl<P> LiveRows<P> {
+    pub fn insert(&mut self, uuid: i64, item: &gtk4::ListItem, update: impl Fn(&P) + 'static) {
+        self.rows.insert(uuid, (item.clone(), Box::new(update)));
+    }
+
+    /// Called when `item` is unbound from package `uuid`.
+    pub fn remove(&mut self, uuid: i64, item: &gtk4::ListItem) {
+        if self.rows.get(&uuid).is_some_and(|(owner, _)| owner == item) {
+            self.rows.remove(&uuid);
+        }
+    }
+
+    pub fn update(&self, uuid: i64, package: &P) {
+        if let Some((_, update)) = self.rows.get(&uuid) {
+            update(package);
+        }
+    }
+}
 
 /// The tree scaffolding shared by the Downloads and Link Grabber panels:
 /// a top-level store of package rows, each package's child store of link

@@ -19,12 +19,16 @@
 .download-progress-cell { padding: 3px 6px; }
 .download-progress-bar trough,
 .download-progress-bar progress {
-    min-height: 18px;
+    min-height: 22px;
     border-radius: 6px;
 }
-/* Translucent, so the percentage on top stays readable over both halves in
- * the light and the dark style. */
+/* Translucent, so the text on top stays readable over both halves in the
+ * light and the dark style. */
 .download-progress-bar progress {
     background-color: color-mix(in srgb, var(--accent-bg-color) 45%, transparent);
 }
-.download-progress-label { font-size: smaller; font-feature-settings: "tnum"; }
+.download-progress-label {
+    padding: 0 8px;
+    font-size: smaller;
+    font-feature-settings: "tnum";
+}

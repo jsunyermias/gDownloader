@@ -9,6 +9,7 @@ use gtk4::gio;
 use gtk4::glib;
 use serde_json::Value;
 
+use crate::gui::cells::progress_cell::Progress;
 use crate::gui::package_tree::{
     build_name_column, sync_store, sync_store_keep_expanded, tree_item, PackageTree,
 };
@@ -385,6 +386,49 @@ fn package_progress_fraction(pkg: &PackageRow) -> f64 {
     }
 }
 
+/// Size left to download, or empty when done or the size is unknown.
+fn remaining_text(bytes_total: i64, bytes_loaded: i64) -> String {
+    match bytes_total - bytes_loaded {
+        left if left > 0 => format_size_jd(left),
+        _ => String::new(),
+    }
+}
+
+/// While extracting, the bar tracks the extraction, so there's no remaining
+/// download to show next to it.
+fn package_progress(pkg: &PackageRow) -> Progress {
+    Progress {
+        fraction: package_progress_fraction(pkg),
+        remaining: match pkg.extraction_progress {
+            Some(_) => String::new(),
+            None => remaining_text(pkg.bytes_total, pkg.bytes_loaded),
+        },
+        eta: pkg.eta_text.clone(),
+        size: pkg.size_text.clone(),
+        links: Some(pkg.child_count),
+    }
+}
+
+/// Link-row counterpart of [`package_progress`].
+fn link_progress(row: &DownloadRow) -> Progress {
+    let (fraction, remaining) = match row.extraction_progress {
+        Some((current, total)) if total > 0 => (current as f64 / total as f64, String::new()),
+        Some(_) => (0.0, String::new()),
+        None if row.bytes_total > 0 => (
+            row.bytes_loaded as f64 / row.bytes_total as f64,
+            remaining_text(row.bytes_total, row.bytes_loaded),
+        ),
+        None => (if row.finished { 1.0 } else { 0.0 }, String::new()),
+    };
+    Progress {
+        fraction,
+        remaining,
+        eta: row.eta_text.clone(),
+        size: row.size_text.clone(),
+        links: None,
+    }
+}
+
 impl DownloadsPanel {
     pub fn build(
         api: Arc<JdApi>,
@@ -417,24 +461,9 @@ impl DownloadsPanel {
                              title: &str,
                              resizable: bool,
                              expand: bool,
-                             ellipsize: bool,
-                             red_when_limited: Option<Rc<Cell<bool>>>|
+                             ellipsize: bool|
          -> (gtk4::ColumnViewColumn, PackageLiveRefresh) {
-            let live: PackageLiveRefresh = Rc::new(RefCell::new(HashMap::new()));
-            // Only the Speed column passes `Some` here — mirrors
-            // `SpeedColumn.configureRendererComponent`, which colors the
-            // whole column red whenever a global download speed cap is on,
-            // regardless of any row's actual speed value.
-            let set_text = move |label: &gtk4::Label, text: &str| {
-                if red_when_limited.as_ref().is_some_and(|f| f.get()) {
-                    label.set_markup(&format!(
-                        "<span foreground=\"red\">{}</span>",
-                        glib::markup_escape_text(text)
-                    ));
-                } else {
-                    label.set_text(text);
-                }
-            };
+            let live: PackageLiveRefresh = Rc::default();
             let factory = gtk4::SignalListItemFactory::new();
             factory.connect_setup(move |_, list_item| {
                 let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
@@ -453,7 +482,6 @@ impl DownloadsPanel {
             });
             factory.connect_bind({
                 let live = live.clone();
-                let set_text = set_text.clone();
                 move |_, list_item| {
                     let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
                     let Some((tree_row, obj)) = tree_item(list_item) else {
@@ -464,27 +492,27 @@ impl DownloadsPanel {
                     };
                     if tree_row.depth() == 0 {
                         let pkg = obj.borrow::<PackageRow>();
-                        set_text(&label, pkg_accessor(&pkg));
+                        label.set_text(pkg_accessor(&pkg));
                         if ellipsize {
                             label.set_tooltip_text(Some(pkg_accessor(&pkg)));
                         }
                         let uuid = pkg.uuid;
                         let label = label.clone();
-                        let set_text = set_text.clone();
                         live.borrow_mut().insert(
                             uuid,
-                            Box::new(move |pkg: &PackageRow| {
+                            list_item,
+                            move |pkg: &PackageRow| {
                                 let text = pkg_accessor(pkg);
-                                set_text(&label, text);
+                                label.set_text(text);
                                 if ellipsize {
                                     label.set_tooltip_text(Some(text));
                                 }
-                            }),
+                            },
                         );
                     } else {
                         let row = obj.borrow::<DownloadRow>();
                         let text = link_accessor(&row);
-                        set_text(&label, text);
+                        label.set_text(text);
                         if ellipsize {
                             label.set_tooltip_text(Some(text));
                         }
@@ -502,7 +530,7 @@ impl DownloadsPanel {
                         // `BoxedAnyObject`'s actual type is checked directly
                         // instead — `borrow` would panic on a mismatch.
                         if let Ok(pkg) = obj.try_borrow::<PackageRow>() {
-                            live.borrow_mut().remove(&pkg.uuid);
+                            live.borrow_mut().remove(pkg.uuid, list_item);
                         }
                     }
                 }
@@ -514,7 +542,7 @@ impl DownloadsPanel {
             (col, live)
         };
         let mut package_live: Vec<PackageLiveRefresh> = Vec::new();
-        // Set by `start_refresh`'s poll; only the Speed column reads it.
+        // Set by `start_refresh`'s poll; only the speed figure reads it.
         let speed_limited: Rc<Cell<bool>> = Rc::new(Cell::new(false));
 
         // Icon column: only meaningful for link rows (e.g. the hoster favicon);
@@ -587,40 +615,30 @@ impl DownloadsPanel {
             view.append_column(&col);
         }
 
-        // Progress: see `gui::cells::progress_cell` for how the bar/label
-        // overlay is built; only the fraction computation is specific to
-        // download rows here.
+        // Progress, remaining size, time left and total size in one column (see
+        // `gui::cells::progress_cell`).
         {
-            let progress_live: PackageLiveRefresh = Rc::new(RefCell::new(HashMap::new()));
+            let progress_live: PackageLiveRefresh = Rc::default();
+            let title = format!(
+                "{} · {} · {}",
+                tr!("Progress"),
+                tr!("Remaining"),
+                tr!("Size")
+            );
             let col = crate::gui::cells::progress_cell::build_column(
-                tr!("Progress").as_ref(),
-                165,
-                false,
+                &title,
+                330,
                 |list_item| {
                     let (tree_row, obj) = tree_item(list_item)?;
-                    let fraction = if tree_row.depth() == 0 {
-                        package_progress_fraction(&obj.borrow::<PackageRow>())
+                    Some(if tree_row.depth() == 0 {
+                        package_progress(&obj.borrow::<PackageRow>())
                     } else {
-                        let row = obj.borrow::<DownloadRow>();
-                        if let Some((current, total)) = row.extraction_progress {
-                            if total > 0 {
-                                current as f64 / total as f64
-                            } else {
-                                0.0
-                            }
-                        } else if row.bytes_total > 0 {
-                            row.bytes_loaded as f64 / row.bytes_total as f64
-                        } else if row.finished {
-                            1.0
-                        } else {
-                            0.0
-                        }
-                    };
-                    Some(fraction)
+                        link_progress(&obj.borrow::<DownloadRow>())
+                    })
                 },
                 {
                     let progress_live = progress_live.clone();
-                    move |list_item, bar, label| {
+                    move |list_item, cell| {
                         let Some((tree_row, obj)) = tree_item(list_item) else {
                             return;
                         };
@@ -628,15 +646,11 @@ impl DownloadsPanel {
                             return;
                         }
                         let uuid = obj.borrow::<PackageRow>().uuid;
-                        let bar = bar.clone();
-                        let label = label.clone();
+                        let cell = cell.clone();
                         progress_live.borrow_mut().insert(
                             uuid,
-                            Box::new(move |pkg: &PackageRow| {
-                                let fraction = package_progress_fraction(pkg);
-                                bar.set_fraction(fraction);
-                                label.set_text(&format!("{:.1}%", fraction * 100.0));
-                            }),
+                            list_item,
+                            move |pkg: &PackageRow| cell.update(&package_progress(pkg)),
                         );
                     }
                 },
@@ -648,98 +662,15 @@ impl DownloadsPanel {
                             // this checks the object's actual type instead
                             // of `tree_row.depth()`.
                             if let Ok(pkg) = obj.try_borrow::<PackageRow>() {
-                                progress_live.borrow_mut().remove(&pkg.uuid);
+                                progress_live.borrow_mut().remove(pkg.uuid, list_item);
                             }
                         }
                     }
                 },
             );
-            togglable_columns.push(("progress", tr!("Progress").to_string(), col.clone()));
+            togglable_columns.push(("progress", title, col.clone()));
             view.append_column(&col);
             package_live.push(progress_live);
-        }
-
-        // Size: a package row shows the child count in brackets next to the
-        // total size, mirroring `SizeColumn`'s two-`RenderLabel` layout
-        // (`countRenderer` left-aligned, `sizeRenderer` right-aligned in the
-        // same cell) — `isFileCountInSizeColumnVisible` gates this in JD,
-        // defaulting (and always, here) to on. A link row has no count of
-        // its own, matching JD leaving `countRenderer` blank there.
-        {
-            let size_live: PackageLiveRefresh = Rc::new(RefCell::new(HashMap::new()));
-            let factory = gtk4::SignalListItemFactory::new();
-            factory.connect_setup(move |_, list_item| {
-                let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
-                let hbox = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
-                hbox.set_hexpand(true);
-                let count_label = gtk4::Label::new(None);
-                count_label.set_halign(gtk4::Align::Start);
-                let size_label = gtk4::Label::new(None);
-                size_label.set_halign(gtk4::Align::End);
-                size_label.set_hexpand(true);
-                hbox.append(&count_label);
-                hbox.append(&size_label);
-                list_item.set_child(Some(&hbox));
-            });
-            factory.connect_bind({
-                let size_live = size_live.clone();
-                move |_, list_item| {
-                    let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
-                    let Some((tree_row, obj)) = tree_item(list_item) else {
-                        return;
-                    };
-                    let Some(hbox) = list_item.child().and_downcast::<gtk4::Box>() else {
-                        return;
-                    };
-                    let Some(count_label) = hbox.first_child().and_downcast::<gtk4::Label>()
-                    else {
-                        return;
-                    };
-                    let Some(size_label) = count_label.next_sibling().and_downcast::<gtk4::Label>()
-                    else {
-                        return;
-                    };
-                    if tree_row.depth() == 0 {
-                        let pkg = obj.borrow::<PackageRow>();
-                        count_label.set_text(&format!("[{}]", pkg.child_count));
-                        size_label.set_text(&pkg.size_text);
-                        let uuid = pkg.uuid;
-                        let count_label = count_label.clone();
-                        let size_label = size_label.clone();
-                        size_live.borrow_mut().insert(
-                            uuid,
-                            Box::new(move |pkg: &PackageRow| {
-                                count_label.set_text(&format!("[{}]", pkg.child_count));
-                                size_label.set_text(&pkg.size_text);
-                            }),
-                        );
-                    } else {
-                        let row = obj.borrow::<DownloadRow>();
-                        count_label.set_text("");
-                        size_label.set_text(&row.size_text);
-                    }
-                }
-            });
-            factory.connect_unbind({
-                let size_live = size_live.clone();
-                move |_, list_item| {
-                    let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
-                    if let Some((_, obj)) = tree_item(list_item) {
-                        // See `dual_text_col`'s `connect_unbind` for why
-                        // this checks the object's actual type instead of
-                        // `tree_row.depth()`.
-                        if let Ok(pkg) = obj.try_borrow::<PackageRow>() {
-                            size_live.borrow_mut().remove(&pkg.uuid);
-                        }
-                    }
-                }
-            });
-            let size_col = gtk4::ColumnViewColumn::new(Some(tr!("Size").as_ref()), Some(factory));
-            size_col.set_fixed_width(110);
-            size_col.set_resizable(false);
-            togglable_columns.push(("size", tr!("Size").to_string(), size_col.clone()));
-            view.append_column(&size_col);
-            package_live.push(size_live);
         }
 
         let hoster_col = icon_col(
@@ -806,26 +737,50 @@ impl DownloadsPanel {
             view.append_column(&col);
         }
 
-        // Status: icon + text, mirroring JDownloader's TaskColumn (the
-        // `status`/`statusIconKey` fields returned by the API are already
-        // the exact rich label/icon JD's own column would show, for both
-        // links and packages).
+        // Status and speed: icon + text, plus the current speed on the right
+        // while there is one. `status`/`statusIconKey` as returned by the API
+        // are already the exact label/icon JDownloader's own column would
+        // show, for both links and packages.
         {
-            let status_live: PackageLiveRefresh = Rc::new(RefCell::new(HashMap::new()));
+            let status_live: PackageLiveRefresh = Rc::default();
+            // The speed turns red whenever a global speed limit is on,
+            // regardless of any row's actual speed, as in JDownloader's own
+            // `SpeedColumn`.
+            let speed_limited = speed_limited.clone();
+            let update = move |widgets: &(gtk4::Image, gtk4::Label, gtk4::Label),
+                               status: &str,
+                               status_icon: &gio::Icon,
+                               speed: &str| {
+                let (icon, label, speed_label) = widgets;
+                icon.set_from_gicon(status_icon);
+                icon.set_visible(!status.is_empty());
+                label.set_text(status);
+                label.set_tooltip_text(Some(status));
+                speed_label.set_text(speed);
+                speed_label.set_visible(!speed.is_empty());
+                if speed_limited.get() {
+                    speed_label.add_css_class("error");
+                } else {
+                    speed_label.remove_css_class("error");
+                }
+            };
             let factory = gtk4::SignalListItemFactory::new();
             factory.connect_setup(move |_, list_item| {
                 let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
                 let hbox = gtk4::Box::new(gtk4::Orientation::Horizontal, 4);
-                hbox.set_halign(gtk4::Align::Start);
                 let icon = gtk4::Image::new();
                 icon.set_pixel_size(14);
                 icon.set_valign(gtk4::Align::Center);
                 let label = gtk4::Label::new(None);
                 label.set_xalign(0.0);
+                label.set_hexpand(true);
                 label.set_ellipsize(gtk4::pango::EllipsizeMode::End);
                 label.set_has_tooltip(true);
+                let speed_label = gtk4::Label::new(None);
+                speed_label.add_css_class("numeric");
                 hbox.append(&icon);
                 hbox.append(&label);
+                hbox.append(&speed_label);
                 list_item.set_child(Some(&hbox));
             });
             factory.connect_bind({
@@ -844,30 +799,24 @@ impl DownloadsPanel {
                     let Some(label) = icon.next_sibling().and_downcast::<gtk4::Label>() else {
                         return;
                     };
-                    let (status, status_icon) = if tree_row.depth() == 0 {
+                    let Some(speed) = label.next_sibling().and_downcast::<gtk4::Label>() else {
+                        return;
+                    };
+                    let widgets = (icon, label, speed);
+                    if tree_row.depth() == 0 {
                         let pkg = obj.borrow::<PackageRow>();
-                        (pkg.status.clone(), pkg.status_icon.clone())
+                        update(&widgets, &pkg.status, &pkg.status_icon, &pkg.speed_text);
+                        let update = update.clone();
+                        status_live.borrow_mut().insert(
+                            pkg.uuid,
+                            list_item,
+                            move |pkg: &PackageRow| {
+                                update(&widgets, &pkg.status, &pkg.status_icon, &pkg.speed_text)
+                            },
+                        );
                     } else {
                         let row = obj.borrow::<DownloadRow>();
-                        (row.status.clone(), row.status_icon.clone())
-                    };
-                    icon.set_from_gicon(&status_icon);
-                    icon.set_visible(!status.is_empty());
-                    label.set_text(&status);
-                    label.set_tooltip_text(Some(&status));
-                    if tree_row.depth() == 0 {
-                        let uuid = obj.borrow::<PackageRow>().uuid;
-                        let icon = icon.clone();
-                        let label = label.clone();
-                        status_live.borrow_mut().insert(
-                            uuid,
-                            Box::new(move |pkg: &PackageRow| {
-                                icon.set_from_gicon(&pkg.status_icon);
-                                icon.set_visible(!pkg.status.is_empty());
-                                label.set_text(&pkg.status);
-                                label.set_tooltip_text(Some(&pkg.status));
-                            }),
-                        );
+                        update(&widgets, &row.status, &row.status_icon, &row.speed_text);
                     }
                 }
             });
@@ -880,47 +829,19 @@ impl DownloadsPanel {
                         // checks the object's actual type instead of
                         // `tree_row.depth()`.
                         if let Ok(pkg) = obj.try_borrow::<PackageRow>() {
-                            status_live.borrow_mut().remove(&pkg.uuid);
+                            status_live.borrow_mut().remove(pkg.uuid, list_item);
                         }
                     }
                 }
             });
-            let col = gtk4::ColumnViewColumn::new(Some(tr!("Status").as_ref()), Some(factory));
-            col.set_fixed_width(110);
+            let title = format!("{} · {}", tr!("Status"), tr!("Speed"));
+            let col = gtk4::ColumnViewColumn::new(Some(&title), Some(factory));
+            col.set_fixed_width(220);
             col.set_resizable(false);
-            togglable_columns.push(("status", tr!("Status").to_string(), col.clone()));
+            togglable_columns.push(("status", title, col.clone()));
             view.append_column(&col);
             package_live.push(status_live);
         }
-        let (speed_col, speed_live) = dual_text_col(
-            |p| &p.speed_text,
-            |r| &r.speed_text,
-            1.0,
-            90,
-            tr!("Speed").as_ref(),
-            false,
-            false,
-            false,
-            Some(speed_limited.clone()),
-        );
-        togglable_columns.push(("speed", tr!("Speed").to_string(), speed_col.clone()));
-        view.append_column(&speed_col);
-        package_live.push(speed_live);
-
-        let (eta_col, eta_live) = dual_text_col(
-            |p| &p.eta_text,
-            |r| &r.eta_text,
-            1.0,
-            90,
-            tr!("ETA").as_ref(),
-            false,
-            false,
-            false,
-            None,
-        );
-        togglable_columns.push(("eta", tr!("ETA").to_string(), eta_col.clone()));
-        view.append_column(&eta_col);
-        package_live.push(eta_live);
 
         let (loaded_col, loaded_live) = dual_text_col(
             |p| &p.loaded_text,
@@ -931,7 +852,6 @@ impl DownloadsPanel {
             false,
             false,
             false,
-            None,
         );
         togglable_columns.push(("loaded", tr!("Loaded").to_string(), loaded_col.clone()));
         view.append_column(&loaded_col);
@@ -946,7 +866,6 @@ impl DownloadsPanel {
             false,
             true,
             true,
-            None,
         );
         togglable_columns.push(("save_to", tr!("Save To").to_string(), save_to_col.clone()));
         view.append_column(&save_to_col);
@@ -961,7 +880,6 @@ impl DownloadsPanel {
             false,
             false,
             true,
-            None,
         );
         togglable_columns.push(("comment", tr!("Comment").to_string(), comment_col.clone()));
         view.append_column(&comment_col);
@@ -1447,9 +1365,7 @@ impl DownloadsPanel {
                         },
                         |p| {
                             for live in &package_live {
-                                if let Some(update) = live.borrow().get(&p.uuid) {
-                                    update(p);
-                                }
+                                live.borrow().update(p.uuid, p);
                             }
                         },
                     );

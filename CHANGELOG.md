@@ -10,6 +10,8 @@ All notable changes to gDownloader are documented in this file.
   switcher, a tools menu (clipboard monitoring, premium accounts, silent
   mode, reconnect, updates) and a main menu, and the window adapts to narrow
   sizes.
+- Downloads list: the progress bar now also shows the remaining size, time
+  left and total size, and status and speed share one column.
 - The speed limit moved to Settings > General, next to the other download
   limits, which are no longer repeated in the Downloads view.
 - Icons are now symbolic, in the Adwaita style, and follow the light, dark
@@ -26,6 +28,8 @@ All notable changes to gDownloader are documented in this file.
   Collector, and permanently disabled menu entries.
 
 ### Fixed
+- An expanded package could stop updating its progress and speed while its
+  files kept downloading.
 - The properties panel no longer keeps showing a link after it is removed.
 - Translations that showed the same sentence twice in 17 languages, and
   several wrong Spanish ones.

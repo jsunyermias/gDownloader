@@ -49,6 +49,7 @@ impl ProgressCell {
         bar.set_valign(gtk4::Align::Fill);
 
         let percent = gtk4::Label::new(None);
+        percent.add_css_class("download-progress-percent");
         let left = gtk4::Label::new(None);
         left.set_ellipsize(gtk4::pango::EllipsizeMode::End);
         let size = gtk4::Label::new(None);

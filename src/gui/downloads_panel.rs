@@ -606,7 +606,7 @@ impl DownloadsPanel {
         {
             let col = build_name_column::<PackageRow, DownloadRow>(
                 tr!("Name").as_ref(),
-                220,
+                202,
                 "downloads",
                 expanded_state.clone(),
                 |p| p.uuid,
@@ -692,7 +692,7 @@ impl DownloadsPanel {
             |p| &p.eta_text,
             |r| &r.eta_text,
             1.0,
-            100,
+            118,
             tr!("ETA").as_ref(),
             false,
             false,

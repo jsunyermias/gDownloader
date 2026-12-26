@@ -31,3 +31,4 @@
     font-size: smaller;
     font-feature-settings: "tnum";
 }
+.download-progress-percent { font-weight: bold; }

@@ -140,8 +140,7 @@ impl GeneralSettingsPage {
         folder_form.add_row(tr!("Download Folder").as_ref(), None, &folder_box);
 
         let folder_section = ConfigSection::new(
-            crate::gui::icon_key::ICON_DOWNLOADPATH,
-            tr!("Download Folder").as_ref(),
+            Some(tr!("Download Folder").as_ref()),
             Some(
                 tr!("Set the default download path here. Changing default path here, affects only new downloads.").as_ref(),
             ),
@@ -197,8 +196,7 @@ impl GeneralSettingsPage {
         mgmt_form.add_row(tr!("If the file already exists").as_ref(), None, &exists_combo);
 
         let mgmt_section = ConfigSection::new(
-            crate::gui::icon_key::ICON_DOWNLOADMANAGMENT,
-            tr!("Download Management").as_ref(),
+            Some(tr!("Download Management").as_ref()),
             Some(
                 tr!("Connection limits, Download order, Priorities, ... Set up the Download controller details.").as_ref(),
             ),
@@ -234,8 +232,7 @@ impl GeneralSettingsPage {
         );
 
         let autostart_section = ConfigSection::new(
-            crate::gui::icon_key::ICON_RESUME,
-            tr!("Autostart Downloads").as_ref(),
+            Some(tr!("Autostart Downloads").as_ref()),
             Some(
                 tr!("Choose if, and when JDownloader should start pending downloads without user interaction.").as_ref(),
             ),
@@ -255,8 +252,7 @@ impl GeneralSettingsPage {
         );
 
         let lg_section = ConfigSection::new(
-            crate::gui::icon_key::ICON_LINKGRABBER,
-            tr!("LinkGrabber").as_ref(),
+            Some(tr!("LinkGrabber").as_ref()),
             None,
             &lg_form,
         );
@@ -277,8 +273,7 @@ impl GeneralSettingsPage {
         );
 
         let fw_section = ConfigSection::new(
-            crate::gui::icon_key::ICON_HASHSUM,
-            tr!("File Writing").as_ref(),
+            Some(tr!("File Writing").as_ref()),
             Some(
                 tr!("JDownloader will verify your downloads for correctness after download using the hash/check option").as_ref(),
             ),
@@ -298,8 +293,7 @@ impl GeneralSettingsPage {
         );
 
         let misc_section = ConfigSection::new(
-            crate::gui::icon_key::ICON_SETTINGS,
-            tr!("Miscellaneous").as_ref(),
+            Some(tr!("Miscellaneous").as_ref()),
             None,
             &misc_form,
         );

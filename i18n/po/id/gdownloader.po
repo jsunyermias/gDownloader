@@ -631,16 +631,11 @@ msgstr[0] "{n} berkas ({}) di disk"
 
 #: src/gui/downloads_panel.rs:2305
 msgid "Keep all downloaded files - just remove links from JDownloader"
-msgstr ""
-"Simpan semua berkas yang diunduh - hanya hapus tautan dari JDownloaderSimpan "
-"semua berkas yang telah diunduh - hanya hapus tautan dari JDownloader"
+msgstr "Simpan semua berkas yang diunduh - hanya hapus tautan dari JDownloader"
 
 #: src/gui/downloads_panel.rs:2306
 msgid "Move downloaded files to Trash & remove links from JDownloader"
-msgstr ""
-"Pindahkan berkas yang diunduh ke Tempat Sampah dan hapus tautan dari "
-"JDownloaderPindahkan berkas yang telah diunduh ke Tempat Sampah & hapus "
-"tautan dari JDownloader"
+msgstr "Pindahkan berkas yang diunduh ke Tempat Sampah dan hapus tautan dari JDownloader"
 
 #: src/gui/downloads_panel.rs:2307
 msgid ""
@@ -1843,6 +1838,26 @@ msgstr "Tombol bilah bawah pengumpul tautan ditekan"
 #: src/jd/settings/event_scripter_settings.rs:168
 msgid "Traymenu Button Pressed"
 msgstr "Tombol menu baki sistem ditekan"
+
+#: src/gui/header.rs
+msgid "About gDownloader"
+msgstr "Tentang gDownloader"
+
+#: src/gui/header.rs
+msgid "Main Menu"
+msgstr "Menu Utama"
+
+#: src/gui/downloads_panel.rs
+msgid "No Downloads"
+msgstr "Tidak Ada Unduhan"
+
+#: src/gui/link_grabber_panel.rs
+msgid "No Links"
+msgstr "Tidak Ada Tautan"
+
+#: src/gui/package_tree.rs
+msgid "View Options"
+msgstr "Opsi Tampilan"
 
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar tidak ditemukan. Atur JDOWNLOADER_JAR."

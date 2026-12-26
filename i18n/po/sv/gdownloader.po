@@ -640,10 +640,7 @@ msgstr "Behåll alla hämtade filer – ta bara bort länkarna från JDownloader
 
 #: src/gui/downloads_panel.rs:2306
 msgid "Move downloaded files to Trash & remove links from JDownloader"
-msgstr ""
-"Flytta hämtade filer till papperskorgen och ta bort länkarna från "
-"JDownloaderFlytta hämtade filer till papperskorgen och ta bort länkarna från "
-"JDownloader"
+msgstr "Flytta hämtade filer till papperskorgen och ta bort länkarna från JDownloader"
 
 #: src/gui/downloads_panel.rs:2307
 msgid ""
@@ -1845,6 +1842,26 @@ msgstr "Nedre fältknapp för länkinsamlare tryckt"
 #: src/jd/settings/event_scripter_settings.rs:168
 msgid "Traymenu Button Pressed"
 msgstr "Aktivitetsfältsmenyknapp tryckt"
+
+#: src/gui/header.rs
+msgid "About gDownloader"
+msgstr "Om gDownloader"
+
+#: src/gui/header.rs
+msgid "Main Menu"
+msgstr "Huvudmeny"
+
+#: src/gui/downloads_panel.rs
+msgid "No Downloads"
+msgstr "Inga hämtningar"
+
+#: src/gui/link_grabber_panel.rs
+msgid "No Links"
+msgstr "Inga länkar"
+
+#: src/gui/package_tree.rs
+msgid "View Options"
+msgstr "Visningsalternativ"
 
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar hittades inte. Ange JDOWNLOADER_JAR."

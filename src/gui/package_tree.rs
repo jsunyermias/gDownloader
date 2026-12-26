@@ -311,3 +311,49 @@ pub(crate) fn build_name_column<P: 'static, C: 'static>(
     col.set_expand(true);
     col
 }
+
+/// Wraps a package table so that a placeholder with an "Add Links" button
+/// shows in its place while `store` has no packages.
+pub(crate) fn with_empty_state(
+    table: &impl IsA<gtk4::Widget>,
+    store: &gio::ListStore,
+    icon_key: &str,
+    title: &str,
+) -> gtk4::Stack {
+    let add_btn = gtk4::Button::with_label(tr!("Add Links").as_ref());
+    add_btn.set_action_name(Some("win.add-links"));
+    add_btn.set_halign(gtk4::Align::Center);
+    add_btn.add_css_class("pill");
+    add_btn.add_css_class("suggested-action");
+
+    let empty = adw::StatusPage::new();
+    empty.set_icon_name(crate::gui::jd_icon::symbolic_name(icon_key));
+    empty.set_title(title);
+    empty.set_child(Some(&add_btn));
+
+    let stack = gtk4::Stack::new();
+    stack.set_transition_type(gtk4::StackTransitionType::Crossfade);
+    stack.set_vexpand(true);
+    stack.set_hexpand(true);
+    stack.add_named(table, Some("table"));
+    stack.add_named(&empty, Some("empty"));
+
+    let update = {
+        let stack = stack.clone();
+        move |store: &gio::ListStore| {
+            stack.set_visible_child_name(if store.n_items() == 0 { "empty" } else { "table" });
+        }
+    };
+    update(store);
+    store.connect_items_changed(move |store, _, _, _| update(store));
+    stack
+}
+
+/// Header-bar button opening a view's options popover.
+pub(crate) fn options_button(popover: &gtk4::Popover) -> gtk4::MenuButton {
+    let btn = gtk4::MenuButton::new();
+    btn.set_icon_name("gdl-sliders-symbolic");
+    btn.set_tooltip_text(Some(tr!("View Options").as_ref()));
+    btn.set_popover(Some(popover));
+    btn
+}

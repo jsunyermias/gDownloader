@@ -39,7 +39,7 @@ impl OverviewFieldDef {
     }
 }
 
-/// Fires when the user toggles a field's visibility from the wrench menu, so
+/// Fires when the user toggles a field's visibility from the "visible fields" menu, so
 /// the caller can persist it via JDownloader's own config — mirrors
 /// `properties_panel::PropertiesActions::set_field_visible`.
 pub struct OverviewActions {
@@ -48,132 +48,71 @@ pub struct OverviewActions {
 
 struct FieldRow {
     def: OverviewFieldDef,
-    label_widget: gtk4::Label,
+    widget: gtk4::Box,
     value_widget: gtk4::Label,
-    visible: Cell<bool>,
 }
 
-/// Re-attaches every visible field to `grid`, two at a time (label + value)
-/// filling row 0 then row 1 before moving to the next column pair — e.g. the
-/// first visible field goes to (row 0, col 0), the second to (row 1, col 0),
-/// the third to (row 0, col 2), and so on. Mirrors the row1/row2 packing in
-/// JDownloader's `AbstractOverviewPanel.layoutInfoPanel`.
-fn relayout(grid: &gtk4::Grid, fields: &[Rc<FieldRow>]) {
-    for field in fields {
-        if field.label_widget.parent().is_some() {
-            grid.remove(&field.label_widget);
-        }
-        if field.value_widget.parent().is_some() {
-            grid.remove(&field.value_widget);
-        }
-    }
-    let mut i: i32 = 0;
-    for field in fields {
-        if !field.visible.get() {
-            continue;
-        }
-        let row = i % 2;
-        let col = (i / 2) * 2;
-        grid.attach(&field.label_widget, col, row, 1, 1);
-        grid.attach(&field.value_widget, col + 1, row, 1, 1);
-        i += 1;
-    }
-}
-
-/// A JDownloader-style "Overview" panel: a two-row grid of label/value stat
-/// pairs, with the set of visible stats chosen via a wrench menu in the
-/// header — mirrors `AbstractOverviewPanel`/`DataEntry`/`DownloadOverViewHeader`
-/// from JDownloader. Shared by the downloads and link grabber panels, each
-/// passing its own list of stats and default visibility.
+/// A strip of figures about the current list (packages, links, sizes, speed,
+/// ...), wrapping onto more lines as the window narrows. Which ones show is
+/// chosen from the menu at its end. Same data as JDownloader's
+/// `AbstractOverviewPanel`; shared by the downloads and link grabber panels,
+/// each passing its own list of stats and default visibility.
 pub struct OverviewPanel {
-    pub widget: gtk4::Frame,
+    pub widget: gtk4::Box,
     fields: Vec<Rc<FieldRow>>,
     field_checks: Vec<(Rc<FieldRow>, gtk4::CheckButton)>,
     visibility_loading: Rc<Cell<bool>>,
 }
 
 impl OverviewPanel {
-    pub fn build(title: &str, icon_key: &str, defs: Vec<OverviewFieldDef>, actions: OverviewActions) -> Self {
+    pub fn build(defs: Vec<OverviewFieldDef>, actions: OverviewActions) -> Self {
         let actions = Rc::new(actions);
 
-        // Header: icon + static title on the left, discreet "visible fields"
-        // button pinned to the right, same layout as `PropertiesPanel`'s
-        // header (a plain full-width box rather than `Frame`'s label-widget
-        // slot, which only ever sizes to its natural width).
-        let header_icon = gtk4::Image::from_gicon(&crate::gui::jd_icon::resolve(icon_key));
-        header_icon.set_pixel_size(16);
-        let header_label = gtk4::Label::new(Some(title));
-        header_label.set_xalign(0.0);
-        header_label.set_hexpand(true);
         let fields_btn = gtk4::MenuButton::new();
-        let fields_btn_icon =
-            gtk4::Image::from_gicon(&crate::gui::jd_icon::resolve(crate::gui::icon_key::ICON_WRENCH));
-        fields_btn_icon.set_pixel_size(10);
-        fields_btn.set_child(Some(&fields_btn_icon));
+        fields_btn.set_icon_name("view-more-symbolic");
         fields_btn.set_has_frame(false);
+        fields_btn.set_valign(gtk4::Align::Center);
         fields_btn.set_tooltip_text(Some(tr!("Choose visible fields").as_ref()));
-        let header_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
-        header_box.set_margin_start(6);
-        header_box.set_margin_end(6);
-        header_box.set_margin_top(4);
-        header_box.set_margin_bottom(4);
-        header_box.append(&header_icon);
-        header_box.append(&header_label);
-        header_box.append(&fields_btn);
 
-        let frame = gtk4::Frame::new(None);
-        let panel_box = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
-        panel_box.append(&header_box);
-        panel_box.append(&gtk4::Separator::new(gtk4::Orientation::Horizontal));
-
-        // Column gap is the base 6px cell padding plus 1em (~16px at the
-        // default UI font size) of extra breathing room between stats.
-        let grid = gtk4::Grid::new();
-        grid.set_row_spacing(4);
-        grid.set_column_spacing(22);
-        grid.set_margin_start(6);
-        grid.set_margin_end(6);
-        grid.set_margin_top(6);
-        grid.set_margin_bottom(6);
+        let wrap = adw::WrapBox::new();
+        wrap.set_child_spacing(24);
+        wrap.set_line_spacing(6);
+        wrap.set_hexpand(true);
+        wrap.set_valign(gtk4::Align::Center);
 
         let mut fields: Vec<Rc<FieldRow>> = Vec::new();
         for def in defs {
-            let label_widget = gtk4::Label::new(Some(&format!("{}:", def.label)));
-            label_widget.set_xalign(1.0);
-            label_widget.set_halign(gtk4::Align::End);
+            let label_widget = gtk4::Label::new(Some(&def.label));
+            label_widget.set_xalign(0.0);
             label_widget.add_css_class("caption");
+            label_widget.add_css_class("dim-label");
             let value_widget = gtk4::Label::new(Some("-"));
             value_widget.set_xalign(0.0);
-            value_widget.set_halign(gtk4::Align::Start);
-            value_widget.add_css_class("body");
-            let visible = Cell::new(def.default_visible);
-            fields.push(Rc::new(FieldRow { def, label_widget, value_widget, visible }));
+            value_widget.add_css_class("numeric");
+            let widget = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+            widget.append(&label_widget);
+            widget.append(&value_widget);
+            widget.set_visible(def.default_visible);
+            wrap.append(&widget);
+            fields.push(Rc::new(FieldRow { def, widget, value_widget }));
         }
-        relayout(&grid, &fields);
 
         // "Visible fields" popover, listing a checkbutton per field. Toggling
-        // one relayouts the grid and persists it via
+        // one shows/hides its figure and persists it via
         // `actions.set_field_visible`, unless the change is being applied
         // programmatically (see `set_field_visible` below).
         let visibility_loading = Rc::new(Cell::new(false));
         let fields_box = gtk4::Box::new(gtk4::Orientation::Vertical, 4);
-        fields_box.set_margin_start(8);
-        fields_box.set_margin_end(8);
-        fields_box.set_margin_top(8);
-        fields_box.set_margin_bottom(8);
         let mut field_checks: Vec<(Rc<FieldRow>, gtk4::CheckButton)> = Vec::new();
         for field in &fields {
             let check = gtk4::CheckButton::with_label(&field.def.label);
-            check.set_active(field.visible.get());
+            check.set_active(field.def.default_visible);
             check.connect_toggled({
                 let field = field.clone();
                 let actions = actions.clone();
                 let visibility_loading = visibility_loading.clone();
-                let grid = grid.clone();
-                let fields = fields.clone();
                 move |c| {
-                    field.visible.set(c.is_active());
-                    relayout(&grid, &fields);
+                    field.widget.set_visible(c.is_active());
                     if !visibility_loading.get() {
                         (actions.set_field_visible)(field.def.key, c.is_active());
                     }
@@ -186,10 +125,12 @@ impl OverviewPanel {
         fields_popover.set_child(Some(&fields_box));
         fields_btn.set_popover(Some(&fields_popover));
 
-        panel_box.append(&grid);
-        frame.set_child(Some(&panel_box));
+        let widget = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
+        widget.add_css_class("info-panel");
+        widget.append(&wrap);
+        widget.append(&fields_btn);
 
-        Self { widget: frame, fields, field_checks, visibility_loading }
+        Self { widget, fields, field_checks, visibility_loading }
     }
 
     /// Updates a stat's displayed value (its label stays fixed).
@@ -201,11 +142,11 @@ impl OverviewPanel {
 
     /// Applies a previously-persisted field visibility (fetched from
     /// JDownloader's config), without triggering `actions.set_field_visible`
-    /// back. Assumes the grid it's attached to hasn't been rebuilt since.
+    /// back.
     pub fn set_field_visible(&self, key: &str, visible: bool) {
         if let Some((field, check)) = self.field_checks.iter().find(|(f, _)| f.def.key == key) {
             self.visibility_loading.set(true);
-            field.visible.set(visible);
+            field.widget.set_visible(visible);
             check.set_active(visible);
             self.visibility_loading.set(false);
         }

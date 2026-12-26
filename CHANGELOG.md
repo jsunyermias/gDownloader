@@ -4,7 +4,27 @@ All notable changes to gDownloader are documented in this file.
 
 ## [Unreleased]
 
+### Changed
+- The interface now follows the GNOME design guidelines. The menu bar, tool
+  bar, tabs and status bar are replaced by a single header bar with a view
+  switcher and one main menu, and the window adapts to narrow sizes.
+- Icons are now symbolic, in the Adwaita style, and follow the light, dark
+  and accent colours. Those missing from the Adwaita icon theme come from
+  the GNOME Icon Development Kit (CC0).
+- Settings opens as a dialog with a sidebar instead of a tab.
+- Confirmation, donation and About dialogs use the standard GNOME ones.
+- Keyboard shortcuts: Ctrl+L adds links, Ctrl+comma opens Settings, Ctrl+Q
+  quits, and Alt+Home/Up/Down/End move the selected packages.
+
+### Removed
+- Controls that had no effect: the search fields, the filter and "Clear
+  list" of the Downloads bottom bar, the sample filter sidebar of the Link
+  Collector, and permanently disabled menu entries.
+
 ### Fixed
+- The properties panel no longer keeps showing a link after it is removed.
+- Translations that showed the same sentence twice in 17 languages, and
+  several wrong Spanish ones.
 - The app no longer crashes when opening Settings from the menu, when
   toggling it closed, or when reopening it after closing its tab.
 - The Download and Link Collector tabs can no longer be closed, which left

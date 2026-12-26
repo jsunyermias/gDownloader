@@ -1814,6 +1814,26 @@ msgstr "已按下链接采集器底部栏按钮"
 msgid "Traymenu Button Pressed"
 msgstr "已按下系统托盘菜单按钮"
 
+#: src/gui/header.rs
+msgid "About gDownloader"
+msgstr "关于 gDownloader"
+
+#: src/gui/header.rs
+msgid "Main Menu"
+msgstr "主菜单"
+
+#: src/gui/downloads_panel.rs
+msgid "No Downloads"
+msgstr "没有下载"
+
+#: src/gui/link_grabber_panel.rs
+msgid "No Links"
+msgstr "没有链接"
+
+#: src/gui/package_tree.rs
+msgid "View Options"
+msgstr "视图选项"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "未找到 JDownloader.jar。请设置 JDOWNLOADER_JAR。"
 

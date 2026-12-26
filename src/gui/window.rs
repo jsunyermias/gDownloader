@@ -34,14 +34,18 @@ pub struct SplashWindow {
     pub progress: gtk4::ProgressBar,
 }
 
-/// Registers the JDownloader image directories into the GTK icon theme.
+/// Registers the bundled symbolic icons and the JDownloader image directories
+/// into the GTK icon theme.
 pub fn setup_icon_theme() {
     let mut candidates = vec![
+        PathBuf::from("data/resources/icons"),
         PathBuf::from("data/resources/jd/images"),
         PathBuf::from("data/resources/jd/images/logo"),
     ];
     if let Ok(exe) = std::env::current_exe() {
         if let Some(exe_dir) = exe.parent() {
+            candidates.push(exe_dir.join("data/resources/icons"));
+            candidates.push(exe_dir.join("../share/gdownloader/data/resources/icons"));
             candidates.push(exe_dir.join("data/resources/jd/images"));
             candidates.push(exe_dir.join("data/resources/jd/images/logo"));
             candidates.push(exe_dir.join("../share/gdownloader/data/resources/jd/images"));
@@ -85,11 +89,26 @@ pub fn create_main_window(
         .title(title)
         .default_width(960)
         .default_height(700)
+        .width_request(360)
+        .height_request(300)
         .build();
     if is_dev {
         window.add_css_class("devel");
     }
     window
+}
+
+/// Shows the "About" dialog.
+pub fn show_about(parent: &adw::ApplicationWindow) {
+    let about = adw::AboutDialog::builder()
+        .application_name("gDownloader")
+        .application_icon("io.github.xfuentes.gdownloader")
+        .version(env!("CARGO_PKG_VERSION"))
+        .developer_name("Xavier Fuentes")
+        .comments(tr!("The power of JDownloader, the elegance of GNOME").to_string())
+        .license_type(gtk4::License::Gpl30)
+        .build();
+    about.present(Some(parent));
 }
 
 /// Creates the splash screen window with its progress bar.

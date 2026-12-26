@@ -19,7 +19,7 @@ impl ConfigSectionForm {
     ) -> Self {
         let grid = gtk4::Grid::new();
         grid.set_column_spacing(12);
-        grid.set_row_spacing(6);
+        grid.set_row_spacing(12);
         grid.set_hexpand(true);
         grid.set_halign(gtk4::Align::Fill);
 
@@ -105,7 +105,7 @@ impl ConfigSectionForm {
         let input_widget = input.clone();
         input_widget.set_valign(gtk4::Align::Center);
         if input.is::<gtk4::Switch>() {
-            input_widget.set_hexpand(false);
+            input_widget.set_hexpand(true);
             input_widget.set_halign(gtk4::Align::End);
         } else {
             input_widget.set_hexpand(true);
@@ -119,6 +119,11 @@ impl ConfigSectionForm {
 
         self.next_row.set(row + 1);
         row_widgets
+    }
+
+    /// True while no row has been added.
+    pub fn is_empty(&self) -> bool {
+        self.next_row.get() == 0
     }
 
     pub fn widget(&self) -> &gtk4::Grid {

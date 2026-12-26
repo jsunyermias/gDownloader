@@ -28,7 +28,7 @@ fn wait_ready(accounts: &JdAccounts) -> bool {
 
 fn account_status(acc: &AccountStorable) -> (String, gtk4::gio::Icon) {
     if !acc.enabled {
-        return (tr!("Disabled").to_string(), jd_icon::resolve(crate::gui::icon_key::ICON_FALSE));
+        return (tr!("Disabled").to_string(), jd_icon::resolve("action-unavailable-symbolic"));
     }
     if !acc.valid {
         let text = if let Some(err) = &acc.error_string {
@@ -246,7 +246,7 @@ impl AccountTable {
 
         let overview_page =
             view_stack.add_titled(&page, Some("overview"), tr!("Overview").as_ref());
-        overview_page.set_icon_name(Some(crate::gui::icon_key::ICON_LIST));
+        overview_page.set_icon_name(jd_icon::symbolic_name(crate::gui::icon_key::ICON_LIST));
 
         container.append(&view_switcher);
         container.append(&view_stack);
@@ -283,7 +283,7 @@ impl AccountTable {
                     store_for_load.set_value(&iter, 6, &progress_text.to_value());
                     store_for_load.set_value(&iter, 7, &show_progress.to_value());
                     store_for_load.set_value(&iter, 8, &(!show_progress).to_value());
-                    let icon = jd_icon::resolve_or(&acc.hostname, "premium");
+                    let icon = jd_icon::resolve_or(&acc.hostname, "browse");
                     store_for_load.set_value(&iter, 9, &icon.to_value());
                     store_for_load.set_value(&iter, 10, &status_icon.to_value());
 

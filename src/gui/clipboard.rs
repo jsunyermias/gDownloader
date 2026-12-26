@@ -20,25 +20,26 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use adw::prelude::*;
+use gtk4::gio;
 use gtk4::glib;
 
 use crate::jd::JdApi;
 
+use super::header::{is_on, PAGE_COLLECTOR};
 use super::tray::GDownloaderTray;
 
 /// Sets up clipboard monitoring: detects URLs copied by the user, adds them to
 /// JDownloader's link collector, and notifies via toast or tray blink.
 ///
 /// Returns a channel sender that can be used to disable/enable clipboard
-/// monitoring from outside (mirrors the toggle button state).
+/// monitoring from outside (mirrors the menu item's state).
 pub fn setup(
     api: &Arc<JdApi>,
-    clipboard_toggle: &gtk4::ToggleButton,
+    clipboard_toggle: &gio::SimpleAction,
     window: &adw::ApplicationWindow,
     app: &adw::Application,
     toast_overlay: &adw::ToastOverlay,
-    tab_view: &adw::TabView,
-    collector_tab: &adw::TabPage,
+    stack: &adw::ViewStack,
     tray_handle: &Arc<Mutex<Option<ksni::blocking::Handle<GDownloaderTray>>>>,
 ) {
     let (toast_tx, toast_rx) = async_channel::unbounded::<(usize, String)>();
@@ -173,9 +174,9 @@ pub fn setup(
         display.clipboard().connect_changed(move |_cb| {
             log::info!(
                 "Clipboard changed; monitoring active={}",
-                clipboard_toggle.is_active()
+                is_on(&clipboard_toggle)
             );
-            if clipboard_toggle.is_active() {
+            if is_on(&clipboard_toggle) {
                 check_clipboard();
             }
         });
@@ -186,11 +187,11 @@ pub fn setup(
     // whatever's on it is treated as freshly copied (mirrors JDownloader:
     // toggling the clipboard watcher off and back on always re-evaluates
     // current content).
-    clipboard_toggle.connect_toggled({
+    clipboard_toggle.connect_state_notify({
         let last_clipboard = last_clipboard.clone();
         let check_clipboard = check_clipboard.clone();
-        move |btn| {
-            if btn.is_active() {
+        move |action| {
+            if is_on(action) {
                 check_clipboard();
             } else {
                 last_clipboard.replace(String::new());
@@ -202,8 +203,7 @@ pub fn setup(
     {
         let window = window.clone();
         let app = app.clone();
-        let tab_view = tab_view.clone();
-        let collector_tab = collector_tab.clone();
+        let stack = stack.clone();
         let toast_overlay = toast_overlay.clone();
         glib::MainContext::default().spawn_local(async move {
             while let Ok((count, host)) = toast_rx.recv().await {
@@ -228,10 +228,9 @@ pub fn setup(
                     tr!("Show").as_ref(),
                     {
                         let window = window.clone();
-                        let tab_view = tab_view.clone();
-                        let collector_tab = collector_tab.clone();
+                        let stack = stack.clone();
                         move || {
-                            tab_view.set_selected_page(&collector_tab);
+                            stack.set_visible_child_name(PAGE_COLLECTOR);
                             window.present();
                         }
                     },

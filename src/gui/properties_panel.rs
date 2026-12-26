@@ -201,47 +201,36 @@ impl PropertiesPanel {
 
         // Header: file-type icon + dynamic title on the left, discreet
         // "visible fields" button pinned all the way to the right. Built as
-        // a plain full-width box (not `Frame`'s label-widget slot, which
-        // only ever sizes to its natural width) so the button truly reaches
-        // the right edge.
+        // a plain full-width box so the button reaches the right edge.
         let header_icon = gtk4::Image::new();
         header_icon.set_pixel_size(16);
         let header_label = gtk4::Label::new(None);
         header_label.set_xalign(0.0);
         header_label.set_hexpand(true);
+        header_label.set_ellipsize(gtk4::pango::EllipsizeMode::Middle);
+        header_label.add_css_class("heading");
         let fields_btn = gtk4::MenuButton::new();
-        let fields_btn_icon =
-            gtk4::Image::from_gicon(&crate::gui::jd_icon::resolve(crate::gui::icon_key::ICON_WRENCH));
-        fields_btn_icon.set_pixel_size(10);
-        fields_btn.set_child(Some(&fields_btn_icon));
+        fields_btn.set_icon_name("view-more-symbolic");
         fields_btn.set_has_frame(false);
         fields_btn.set_tooltip_text(Some(tr!("Choose visible fields").as_ref()));
         let header_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
-        header_box.set_margin_start(6);
-        header_box.set_margin_end(6);
-        header_box.set_margin_top(4);
-        header_box.set_margin_bottom(4);
         header_box.append(&header_icon);
         header_box.append(&header_label);
         header_box.append(&fields_btn);
 
-        let frame = gtk4::Frame::new(None);
-        let panel_box = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+        let panel_box = gtk4::Box::new(gtk4::Orientation::Vertical, 6);
+        panel_box.add_css_class("info-panel");
         panel_box.append(&header_box);
-        panel_box.append(&gtk4::Separator::new(gtk4::Orientation::Horizontal));
 
         let grid = gtk4::Grid::new();
-        grid.set_row_spacing(4);
-        grid.set_column_spacing(6);
-        grid.set_margin_start(6);
-        grid.set_margin_end(6);
-        grid.set_margin_top(6);
-        grid.set_margin_bottom(6);
+        grid.set_row_spacing(6);
+        grid.set_column_spacing(12);
 
         let label = |text: &str| {
             let l = gtk4::Label::new(Some(text));
             l.set_xalign(0.0);
             l.set_halign(gtk4::Align::Start);
+            l.add_css_class("dim-label");
             l
         };
 
@@ -361,8 +350,7 @@ impl PropertiesPanel {
         fields_btn.set_popover(Some(&fields_popover));
 
         panel_box.append(&grid);
-        frame.set_child(Some(&panel_box));
-        revealer.set_child(Some(&frame));
+        revealer.set_child(Some(&panel_box));
 
         // Package name.
         {

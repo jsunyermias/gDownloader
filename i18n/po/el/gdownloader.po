@@ -637,10 +637,7 @@ msgstr[1] "{n} αρχεία ({}) στον δίσκο"
 
 #: src/gui/downloads_panel.rs:2305
 msgid "Keep all downloaded files - just remove links from JDownloader"
-msgstr ""
-"Διατήρηση όλων των ληφθέντων αρχείων - αφαίρεση μόνο των συνδέσμων από το "
-"JDownloaderΔιατήρηση όλων των ληφθέντων αρχείων — αφαίρεση μόνο των "
-"συνδέσμων από το JDownloader"
+msgstr "Διατήρηση όλων των ληφθέντων αρχείων - αφαίρεση μόνο των συνδέσμων από το JDownloader"
 
 #: src/gui/downloads_panel.rs:2306
 msgid "Move downloaded files to Trash & remove links from JDownloader"
@@ -878,10 +875,7 @@ msgstr "Αφαίρεση επέκτασης…"
 
 #: src/gui/components/settings/extension_manager.rs:362
 msgid "This extension is built into JDownloader and cannot be removed."
-msgstr ""
-"Αυτή η επέκταση είναι ενσωματωμένη στο JDownloader και δεν μπορεί να "
-"αφαιρεθεί.Αυτή η επέκταση είναι ενσωματωμένη στο JDownloader και δεν μπορεί "
-"να αφαιρεθεί."
+msgstr "Αυτή η επέκταση είναι ενσωματωμένη στο JDownloader και δεν μπορεί να αφαιρεθεί."
 
 #: src/gui/components/settings/extension_manager.rs:369
 msgid "Install"
@@ -1085,10 +1079,7 @@ msgstr "αντίγραφο"
 
 #: src/gui/components/settings/scripts.rs:26
 msgid "Create an Info-File in the Download-Folder with detailed information"
-msgstr ""
-"Δημιουργία αρχείου πληροφοριών στον φάκελο λήψεων με λεπτομερείς "
-"πληροφορίεςΔημιουργία αρχείου πληροφοριών στον φάκελο λήψης με λεπτομερείς "
-"πληροφορίες"
+msgstr "Δημιουργία αρχείου πληροφοριών στον φάκελο λήψεων με λεπτομερείς πληροφορίες"
 
 #: src/gui/components/settings/scripts.rs:32
 msgid "Play a Wav File"
@@ -1862,6 +1853,26 @@ msgstr "Πατήθηκε το κουμπί κάτω γραμμής του συλ
 #: src/jd/settings/event_scripter_settings.rs:168
 msgid "Traymenu Button Pressed"
 msgstr "Πατήθηκε το κουμπί μενού περιοχής ειδοποιήσεων"
+
+#: src/gui/header.rs
+msgid "About gDownloader"
+msgstr "Σχετικά με το gDownloader"
+
+#: src/gui/header.rs
+msgid "Main Menu"
+msgstr "Κύριο μενού"
+
+#: src/gui/downloads_panel.rs
+msgid "No Downloads"
+msgstr "Δεν υπάρχουν λήψεις"
+
+#: src/gui/link_grabber_panel.rs
+msgid "No Links"
+msgstr "Δεν υπάρχουν σύνδεσμοι"
+
+#: src/gui/package_tree.rs
+msgid "View Options"
+msgstr "Επιλογές προβολής"
 
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr ""

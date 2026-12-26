@@ -644,17 +644,11 @@ msgstr[2] "{n} файлів ({}) на диску"
 
 #: src/gui/downloads_panel.rs:2305
 msgid "Keep all downloaded files - just remove links from JDownloader"
-msgstr ""
-"Зберегти всі завантажені файли - лише вилучити посилання з "
-"JDownloaderЗберегти всі завантажені файли — просто видалити посилання з "
-"JDownloader"
+msgstr "Зберегти всі завантажені файли - лише вилучити посилання з JDownloader"
 
 #: src/gui/downloads_panel.rs:2306
 msgid "Move downloaded files to Trash & remove links from JDownloader"
-msgstr ""
-"Перемістити завантажені файли в кошик і вилучити посилання з "
-"JDownloaderПеремістити завантажені файли в кошик і видалити посилання з "
-"JDownloader"
+msgstr "Перемістити завантажені файли в кошик і вилучити посилання з JDownloader"
 
 #: src/gui/downloads_panel.rs:2307
 msgid ""
@@ -1862,6 +1856,26 @@ msgstr "Натиснуто кнопку нижньої панелі збирач
 #: src/jd/settings/event_scripter_settings.rs:168
 msgid "Traymenu Button Pressed"
 msgstr "Натиснуто кнопку меню в треї"
+
+#: src/gui/header.rs
+msgid "About gDownloader"
+msgstr "Про gDownloader"
+
+#: src/gui/header.rs
+msgid "Main Menu"
+msgstr "Головне меню"
+
+#: src/gui/downloads_panel.rs
+msgid "No Downloads"
+msgstr "Немає завантажень"
+
+#: src/gui/link_grabber_panel.rs
+msgid "No Links"
+msgstr "Немає посилань"
+
+#: src/gui/package_tree.rs
+msgid "View Options"
+msgstr "Параметри вигляду"
 
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar не знайдено. Встановіть JDOWNLOADER_JAR."

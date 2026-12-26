@@ -39,8 +39,7 @@ impl AccountManagerPage {
         );
 
         let section = ConfigSection::new(
-            crate::gui::icon_key::ICON_PREMIUM,
-            tr!("Account Manager").as_ref(),
+            None,
             Some(
                 tr!("Enter and manage all your Premium/Gold/Platinum accounts.").as_ref(),
             ),

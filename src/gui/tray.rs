@@ -141,7 +141,7 @@ impl ksni::Tray for GDownloaderTray {
             MenuItem::Separator,
             StandardItem {
                 label: tr!("Start downloads").to_string(),
-                icon_data: Self::jd_icon_data(crate::gui::icon_key::ICON_MEDIA_PLAYBACK_START),
+                icon_name: Self::menu_icon(crate::gui::icon_key::ICON_MEDIA_PLAYBACK_START),
                 visible: !self.running,
                 activate: Box::new(|tray: &mut Self| tray.send(TrayMessage::StartDownloads)),
                 ..Default::default()
@@ -149,7 +149,7 @@ impl ksni::Tray for GDownloaderTray {
             .into(),
             StandardItem {
                 label: tr!("Stop downloads").to_string(),
-                icon_data: Self::jd_icon_data(crate::gui::icon_key::ICON_MEDIA_PLAYBACK_STOP),
+                icon_name: Self::menu_icon(crate::gui::icon_key::ICON_MEDIA_PLAYBACK_STOP),
                 visible: self.running,
                 activate: Box::new(|tray: &mut Self| tray.send(TrayMessage::StopDownloads)),
                 ..Default::default()
@@ -157,7 +157,7 @@ impl ksni::Tray for GDownloaderTray {
             .into(),
             CheckmarkItem {
                 label: tr!("Pause downloads").to_string(),
-                icon_data: Self::jd_icon_data(crate::gui::icon_key::ICON_MEDIA_PLAYBACK_PAUSE),
+                icon_name: Self::menu_icon(crate::gui::icon_key::ICON_MEDIA_PLAYBACK_PAUSE),
                 visible: self.running || self.paused,
                 checked: self.paused,
                 activate: Box::new(|tray: &mut Self| tray.send(TrayMessage::TogglePause)),
@@ -167,16 +167,16 @@ impl ksni::Tray for GDownloaderTray {
             MenuItem::Separator,
             StandardItem {
                 // Mirrors JDownloader's own tray menu entry
-                // (`TrayOpenDefaultDownloadDirectory` / `IconKey.ICON_SAVE`).
+                // (`TrayOpenDefaultDownloadDirectory`).
                 label: tr!("Open download folder").to_string(),
-                icon_data: Self::jd_icon_data(crate::gui::icon_key::ICON_SAVE),
+                icon_name: Self::menu_icon(crate::gui::icon_key::ICON_FOLDER_OPEN),
                 activate: Box::new(|tray: &mut Self| tray.send(TrayMessage::OpenDownloadFolder)),
                 ..Default::default()
             }
             .into(),
             CheckmarkItem {
                 label: tr!("Clipboard monitoring").to_string(),
-                icon_data: Self::jd_icon_data(crate::gui::icon_key::ICON_CLIPBOARD),
+                icon_name: Self::menu_icon(crate::gui::icon_key::ICON_CLIPBOARD),
                 checked: self.clipboard_monitored,
                 activate: Box::new(|tray: &mut Self| tray.send(TrayMessage::ToggleClipboardMonitoring)),
                 ..Default::default()
@@ -184,7 +184,7 @@ impl ksni::Tray for GDownloaderTray {
             .into(),
             CheckmarkItem {
                 label: tr!("Auto reconnect").to_string(),
-                icon_data: Self::jd_icon_data(crate::gui::icon_key::ICON_AUTO_RECONNECT),
+                icon_name: Self::menu_icon(crate::gui::icon_key::ICON_AUTO_RECONNECT),
                 checked: self.auto_reconnect_enabled,
                 enabled: self.auto_reconnect_available,
                 activate: Box::new(|tray: &mut Self| tray.send(TrayMessage::ToggleAutoReconnect)),
@@ -193,7 +193,7 @@ impl ksni::Tray for GDownloaderTray {
             .into(),
             CheckmarkItem {
                 label: tr!("Use premium accounts").to_string(),
-                icon_data: Self::jd_icon_data(crate::gui::icon_key::ICON_PREMIUM),
+                icon_name: Self::menu_icon(crate::gui::icon_key::ICON_PREMIUM),
                 checked: self.use_premium_accounts,
                 activate: Box::new(|tray: &mut Self| tray.send(TrayMessage::TogglePremium)),
                 ..Default::default()
@@ -202,7 +202,7 @@ impl ksni::Tray for GDownloaderTray {
             MenuItem::Separator,
             StandardItem {
                 label: tr!("Exit").to_string(),
-                icon_data: Self::jd_icon_data(crate::gui::icon_key::ICON_EXIT),
+                icon_name: Self::menu_icon(crate::gui::icon_key::ICON_EXIT),
                 activate: Box::new(|tray: &mut Self| tray.send(TrayMessage::Exit)),
                 ..Default::default()
             }
@@ -212,10 +212,13 @@ impl ksni::Tray for GDownloaderTray {
 }
 
 impl GDownloaderTray {
-    /// Loads a JDownloader theme icon as raw PNG bytes for the DBus menu.
-    fn jd_icon_data(name: &str) -> Vec<u8> {
-        crate::gui::jd_icon::resolve_path(name)
-            .and_then(|path| std::fs::read(path).ok())
+    /// Icon name for a menu entry. The tray menu is drawn by the desktop,
+    /// not by us, so only icons from the standard theme can be used here:
+    /// the ones bundled with the app wouldn't be found.
+    fn menu_icon(key: &str) -> String {
+        crate::gui::jd_icon::symbolic_name(key)
+            .filter(|name| !name.starts_with("gdl-"))
             .unwrap_or_default()
+            .to_string()
     }
 }

@@ -16,26 +16,15 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-.download-progress-cell { padding: 0; margin: 0; }
-.download-progress-bar trough { padding: 0;  }
-.download-progress-bar, .download-progress-bar trough, .download-progress-bar progress {
-    border-radius: 2px;
-    margin: 0;
-}
-.download-progress-bar, .download-progress-bar trough, .download-progress-bar progress { min-height: 20px; }
-.download-progress-bar trough {
-    background-image: linear-gradient(to bottom,
-        mix(@theme_bg_color, white, 0.65) 0%,
-        @theme_bg_color 30%,
-        mix(@theme_bg_color, white, 0.65) 100%);
-    background-color: @theme_bg_color;
-    border: 1px solid @borders;
-}
+.download-progress-cell { padding: 3px 6px; }
+.download-progress-bar trough,
 .download-progress-bar progress {
-    background-image: linear-gradient(to bottom,
-        mix(@accent_bg_color, white, 0.65) 0%,
-        @accent_bg_color 30%,
-        mix(@accent_bg_color, white, 0.65) 100%);
-    background-color: @accent_bg_color;
+    min-height: 18px;
+    border-radius: 6px;
 }
-.download-progress-label { color: @theme_fg_color; font-weight: normal; }
+/* Translucent, so the percentage on top stays readable over both halves in
+ * the light and the dark style. */
+.download-progress-bar progress {
+    background-color: color-mix(in srgb, var(--accent-bg-color) 45%, transparent);
+}
+.download-progress-label { font-size: smaller; font-feature-settings: "tnum"; }

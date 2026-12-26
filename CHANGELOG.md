@@ -11,7 +11,8 @@ All notable changes to gDownloader are documented in this file.
   mode, reconnect, updates) and a main menu, and the window adapts to narrow
   sizes.
 - Downloads list: the progress bar now also shows the remaining and total
-  size, and status and speed share one column.
+  size, the status column shows the speed while downloading, hoster and
+  connection share one column, and the loaded size column is gone.
 - Column titles line up with the data below them.
 - The speed limit moved to Settings > General, next to the other download
   limits, which are no longer repeated in the Downloads view.
@@ -31,6 +32,8 @@ All notable changes to gDownloader are documented in this file.
 ### Fixed
 - An expanded package could stop updating its progress and speed while its
   files kept downloading.
+- Expanded packages no longer collapse by themselves when a download starts,
+  stops or finishes.
 - The properties panel no longer keeps showing a link after it is removed.
 - Translations that showed the same sentence twice in 17 languages, and
   several wrong Spanish ones.

@@ -290,7 +290,7 @@ pub(crate) fn align_header(
 pub(crate) const NAME_OFFSET: i32 = 42;
 
 /// Room the "choose visible columns" button takes at the end of the header.
-pub(crate) const COLUMNS_BUTTON_WIDTH: i32 = 28;
+const COLUMNS_BUTTON_WIDTH: i32 = 28;
 
 /// Appends an empty column that keeps the last title clear of the "choose
 /// visible columns" button.
@@ -401,6 +401,12 @@ pub(crate) fn build_name_column<P: 'static, C: 'static>(
                     let expanded_state = expanded_state.clone();
                     let icon = icon.clone();
                     move |row| {
+                        // A row that is being replaced (its package changed)
+                        // also reports itself as collapsed. That isn't the
+                        // user's doing, and it's no longer expandable then.
+                        if !row.is_expandable() {
+                            return;
+                        }
                         expanded_state.borrow_mut().insert(uuid, row.is_expanded());
                         crate::config::set_expanded(config_key, uuid, row.is_expanded());
                         icon.set_from_gicon(&package_icon(row.is_expanded()));

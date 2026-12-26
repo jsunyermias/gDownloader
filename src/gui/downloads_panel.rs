@@ -12,7 +12,7 @@ use serde_json::Value;
 use crate::gui::cells::progress_cell::Progress;
 use crate::gui::package_tree::{
     align_header, append_button_spacer, build_name_column, sync_store, sync_store_keep_expanded,
-    tree_item, COLUMNS_BUTTON_WIDTH, HeaderAlign, NAME_OFFSET, PackageTree,
+    tree_item, HeaderAlign, NAME_OFFSET, PackageTree,
 };
 use crate::jd::{GeneralSettings, GraphicalUserInterfaceSettings, JdApi};
 
@@ -42,10 +42,12 @@ pub struct DownloadRow {
     /// rebinds once that fetch completes, even if `status` text itself
     /// didn't change meanwhile.
     pub has_status_icon: bool,
+    /// Transferring data right now, as opposed to connecting, waiting,
+    /// extracting...
+    pub downloading: bool,
     pub speed_text: String,
     /// JDownloader's estimate of the time left, empty when unknown.
     pub eta_text: String,
-    pub loaded_text: String,
     pub save_to: String,
     pub comment: String,
     pub skipped: bool,
@@ -63,6 +65,13 @@ pub struct DownloadRow {
     pub extraction_progress: Option<(i64, i64)>,
 }
 
+impl DownloadRow {
+    /// The speed to show instead of the status, while downloading.
+    fn shown_speed(&self) -> Option<&str> {
+        self.downloading.then_some(self.speed_text.as_str())
+    }
+}
+
 impl PartialEq for DownloadRow {
     fn eq(&self, other: &Self) -> bool {
         self.uuid == other.uuid
@@ -78,9 +87,9 @@ impl PartialEq for DownloadRow {
             && self.size_text == other.size_text
             && self.status == other.status
             && self.has_status_icon == other.has_status_icon
+            && self.downloading == other.downloading
             && self.speed_text == other.speed_text
             && self.eta_text == other.eta_text
-            && self.loaded_text == other.loaded_text
             && self.save_to == other.save_to
             && self.comment == other.comment
             && self.skipped == other.skipped
@@ -103,12 +112,14 @@ pub struct PackageRow {
     pub bytes_total: i64,
     pub bytes_loaded: i64,
     pub size_text: String,
-    pub loaded_text: String,
     pub status: String,
     pub status_icon: gio::Icon,
     /// True when the status icon key actually resolved to a real image (see
     /// `DownloadRow::has_status_icon`).
     pub has_status_icon: bool,
+    /// Transferring data right now, as opposed to connecting, waiting,
+    /// extracting...
+    pub downloading: bool,
     pub speed_text: String,
     /// JDownloader's estimate of the time left, empty when unknown.
     pub eta_text: String,
@@ -125,6 +136,13 @@ pub struct PackageRow {
     pub extraction_progress: Option<(i64, i64)>,
 }
 
+impl PackageRow {
+    /// The speed to show instead of the status, while downloading.
+    fn shown_speed(&self) -> Option<&str> {
+        self.downloading.then_some(self.speed_text.as_str())
+    }
+}
+
 impl PartialEq for PackageRow {
     fn eq(&self, other: &Self) -> bool {
         self.uuid == other.uuid
@@ -134,9 +152,9 @@ impl PartialEq for PackageRow {
             && self.bytes_total == other.bytes_total
             && self.bytes_loaded == other.bytes_loaded
             && self.size_text == other.size_text
-            && self.loaded_text == other.loaded_text
             && self.status == other.status
             && self.has_status_icon == other.has_status_icon
+            && self.downloading == other.downloading
             && self.speed_text == other.speed_text
             && self.eta_text == other.eta_text
             && self.enabled == other.enabled
@@ -546,57 +564,6 @@ impl DownloadsPanel {
         // Set by `start_refresh`'s poll; only the speed figure reads it.
         let speed_limited: Rc<Cell<bool>> = Rc::new(Cell::new(false));
 
-        // Icon column: only meaningful for link rows (e.g. the hoster favicon);
-        // package rows show nothing, matching JDownloader.
-        let icon_col = |accessor: fn(&DownloadRow) -> &gio::Icon,
-                        tooltip: fn(&DownloadRow) -> &str,
-                        min_width: i32,
-                        title: &str|
-         -> gtk4::ColumnViewColumn {
-            let factory = gtk4::SignalListItemFactory::new();
-            factory.connect_setup(move |_, list_item| {
-                let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
-                let image = gtk4::Image::new();
-                image.set_halign(gtk4::Align::Start);
-                image.set_pixel_size(16);
-                image.set_has_tooltip(true);
-                let list_item_obj = list_item.clone();
-                image.connect_query_tooltip(move |_, _x, _y, _kb, ttip| {
-                    let list_item = list_item_obj.downcast_ref::<gtk4::ListItem>().unwrap();
-                    let Some((tree_row, obj)) = tree_item(list_item) else {
-                        return false;
-                    };
-                    if tree_row.depth() == 0 {
-                        return false;
-                    }
-                    let row = obj.borrow::<DownloadRow>();
-                    ttip.set_text(Some(tooltip(&row)));
-                    true
-                });
-                list_item.set_child(Some(&image));
-            });
-            factory.connect_bind(move |_, list_item| {
-                let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
-                let Some((tree_row, obj)) = tree_item(list_item) else {
-                    return;
-                };
-                let Some(image) = list_item.child().and_downcast::<gtk4::Image>() else {
-                    return;
-                };
-                if tree_row.depth() == 0 {
-                    image.set_visible(false);
-                } else {
-                    let row = obj.borrow::<DownloadRow>();
-                    image.set_from_gicon(accessor(&row));
-                    image.set_visible(true);
-                }
-            });
-            let col = gtk4::ColumnViewColumn::new(Some(title), Some(factory));
-            col.set_fixed_width(min_width);
-            col.set_resizable(false);
-            col
-        };
-
         // Columns the "choose visible columns" header menu can toggle (the
         // Name column itself always stays visible, matching JDownloader).
         let mut togglable_columns: Vec<(&'static str, String, gtk4::ColumnViewColumn)> = Vec::new();
@@ -606,7 +573,7 @@ impl DownloadsPanel {
         {
             let col = build_name_column::<PackageRow, DownloadRow>(
                 tr!("Name").as_ref(),
-                202,
+                242,
                 "downloads",
                 expanded_state.clone(),
                 |p| p.uuid,
@@ -703,16 +670,9 @@ impl DownloadsPanel {
         align_header(&view, &eta_col, HeaderAlign::End);
         package_live.push(eta_live);
 
-        let hoster_col = icon_col(
-            |r| &r.host_icon,
-            |r| &r.host_name,
-            75,
-            tr!("Hoster").as_ref(),
-        );
-        togglable_columns.push(("hoster", tr!("Hoster").to_string(), hoster_col.clone()));
-        view.append_column(&hoster_col);
-        // Connection: link-only (JDownloader also keeps this blank on package
-        // rows). Mirrors `ConnectionColumn.configureRendererComponent`: the
+        // Hoster and connection: the hoster's favicon plus the connection
+        // icons. Link-only (JDownloader also keeps both blank on package
+        // rows). The connection part mirrors `ConnectionColumn.configureRendererComponent`: the
         // cell is blank by default (`resetRenderer`), and each icon is a
         // narrow, specific condition rather than a general link-state
         // summary — notably there's *no* icon for finished or disabled;
@@ -722,8 +682,11 @@ impl DownloadsPanel {
             let factory = gtk4::SignalListItemFactory::new();
             factory.connect_setup(move |_, list_item| {
                 let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
-                let row_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 2);
+                let row_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
                 row_box.set_halign(gtk4::Align::Start);
+                let host = gtk4::Image::new();
+                host.set_pixel_size(16);
+                row_box.append(&host);
                 let icons: [&'static str; 2] = [
                     crate::gui::icon_key::ICON_SKIPPED,
                     crate::gui::icon_key::ICON_MEDIA_PLAYBACK_START,
@@ -744,62 +707,70 @@ impl DownloadsPanel {
                 let Some(row_box) = list_item.child().and_downcast::<gtk4::Box>() else {
                     return;
                 };
-                let visibilities = if tree_row.depth() == 0 {
-                    [false, false]
-                } else {
-                    let row = obj.borrow::<DownloadRow>();
-                    [row.skipped, row.running && !row.finished]
+                let is_link = tree_row.depth() != 0;
+                row_box.set_visible(is_link);
+                if !is_link {
+                    return;
+                }
+                let row = obj.borrow::<DownloadRow>();
+                let Some(host) = row_box.first_child().and_downcast::<gtk4::Image>() else {
+                    return;
                 };
-                let mut child = row_box.first_child();
-                for visible in visibilities {
-                    if let Some(ref c) = child {
-                        if let Some(img) = c.downcast_ref::<gtk4::Image>() {
-                            img.set_visible(visible);
-                        }
-                        child = c.next_sibling();
+                host.set_from_gicon(&row.host_icon);
+                host.set_tooltip_text(Some(&row.host_name));
+                let mut icon = host.next_sibling();
+                for visible in [row.skipped, row.running && !row.finished] {
+                    if let Some(current) = icon {
+                        current.set_visible(visible);
+                        icon = current.next_sibling();
                     }
                 }
             });
-            let col = gtk4::ColumnViewColumn::new(Some(tr!("Connection").as_ref()), Some(factory));
+            let col = gtk4::ColumnViewColumn::new(Some(tr!("Hoster").as_ref()), Some(factory));
             col.set_fixed_width(75);
             col.set_resizable(false);
-            togglable_columns.push(("connection", tr!("Connection").to_string(), col.clone()));
+            togglable_columns.push(("hoster", tr!("Hoster").to_string(), col.clone()));
             view.append_column(&col);
         }
 
-        // Status and speed: icon + text, plus the current speed on the right
-        // while there is one. `status`/`statusIconKey` as returned by the API
+        // Status: icon + text. `status`/`statusIconKey` as returned by the API
         // are already the exact label/icon JDownloader's own column would
-        // show, for both links and packages.
+        // show, for both links and packages. While downloading, the current
+        // speed takes the place of the text.
         {
             let status_live: PackageLiveRefresh = Rc::default();
             // The speed turns red whenever a global speed limit is on,
             // regardless of any row's actual speed, as in JDownloader's own
             // `SpeedColumn`.
             let speed_limited = speed_limited.clone();
-            let update = move |widgets: &(gtk4::Image, gtk4::Label, gtk4::Label),
+            let update = move |(icon, label): &(gtk4::Image, gtk4::Label),
                                status: &str,
                                status_icon: &gio::Icon,
-                               speed: &str| {
-                let (icon, label, speed_label) = widgets;
-                icon.set_from_gicon(status_icon);
-                icon.set_visible(!status.is_empty());
-                label.set_text(status);
-                label.set_tooltip_text(Some(status));
-                speed_label.set_text(speed);
-                speed_label.set_visible(!speed.is_empty());
-                if speed_limited.get() {
-                    speed_label.add_css_class("error");
-                } else {
-                    speed_label.remove_css_class("error");
+                               speed: Option<&str>| {
+                fn set_class(widget: &impl IsA<gtk4::Widget>, class: &str, on: bool) {
+                    if on {
+                        widget.add_css_class(class);
+                    } else {
+                        widget.remove_css_class(class);
+                    }
                 }
+                match speed {
+                    Some(_) => icon.set_from_gicon(&crate::gui::jd_icon::resolve(
+                        crate::gui::icon_key::ICON_DOWNLOAD,
+                    )),
+                    None => icon.set_from_gicon(status_icon),
+                }
+                icon.set_visible(speed.is_some() || !status.is_empty());
+                set_class(icon, "accent", speed.is_some());
+                label.set_text(speed.unwrap_or(status));
+                label.set_tooltip_text(Some(status));
+                set_class(label, "numeric", speed.is_some());
+                set_class(label, "error", speed.is_some() && speed_limited.get());
             };
             let factory = gtk4::SignalListItemFactory::new();
             factory.connect_setup(move |_, list_item| {
                 let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
                 let hbox = gtk4::Box::new(gtk4::Orientation::Horizontal, 4);
-                // Usually the last column in view, next to the columns button.
-                hbox.set_margin_end(COLUMNS_BUTTON_WIDTH);
                 let icon = gtk4::Image::new();
                 icon.set_pixel_size(14);
                 icon.set_valign(gtk4::Align::Center);
@@ -808,11 +779,8 @@ impl DownloadsPanel {
                 label.set_hexpand(true);
                 label.set_ellipsize(gtk4::pango::EllipsizeMode::End);
                 label.set_has_tooltip(true);
-                let speed_label = gtk4::Label::new(None);
-                speed_label.add_css_class("numeric");
                 hbox.append(&icon);
                 hbox.append(&label);
-                hbox.append(&speed_label);
                 list_item.set_child(Some(&hbox));
             });
             factory.connect_bind({
@@ -831,24 +799,21 @@ impl DownloadsPanel {
                     let Some(label) = icon.next_sibling().and_downcast::<gtk4::Label>() else {
                         return;
                     };
-                    let Some(speed) = label.next_sibling().and_downcast::<gtk4::Label>() else {
-                        return;
-                    };
-                    let widgets = (icon, label, speed);
+                    let widgets = (icon, label);
                     if tree_row.depth() == 0 {
                         let pkg = obj.borrow::<PackageRow>();
-                        update(&widgets, &pkg.status, &pkg.status_icon, &pkg.speed_text);
+                        update(&widgets, &pkg.status, &pkg.status_icon, pkg.shown_speed());
                         let update = update.clone();
                         status_live.borrow_mut().insert(
                             pkg.uuid,
                             list_item,
                             move |pkg: &PackageRow| {
-                                update(&widgets, &pkg.status, &pkg.status_icon, &pkg.speed_text)
+                                update(&widgets, &pkg.status, &pkg.status_icon, pkg.shown_speed())
                             },
                         );
                     } else {
                         let row = obj.borrow::<DownloadRow>();
-                        update(&widgets, &row.status, &row.status_icon, &row.speed_text);
+                        update(&widgets, &row.status, &row.status_icon, row.shown_speed());
                     }
                 }
             });
@@ -866,34 +831,13 @@ impl DownloadsPanel {
                     }
                 }
             });
-            let title = format!("{} · {}", tr!("Status"), tr!("Speed"));
-            let col = gtk4::ColumnViewColumn::new(Some(&title), Some(factory));
-            col.set_fixed_width(230);
+            let col = gtk4::ColumnViewColumn::new(Some(tr!("Status").as_ref()), Some(factory));
+            col.set_fixed_width(265);
             col.set_resizable(false);
-            togglable_columns.push(("status", title, col.clone()));
+            togglable_columns.push(("status", tr!("Status").to_string(), col.clone()));
             view.append_column(&col);
-            align_header(
-                &view,
-                &col,
-                HeaderAlign::Spread([tr!("Status").as_ref(), "", tr!("Speed").as_ref()], 0, COLUMNS_BUTTON_WIDTH),
-            );
             package_live.push(status_live);
         }
-
-        let (loaded_col, loaded_live) = dual_text_col(
-            |p| &p.loaded_text,
-            |r| &r.loaded_text,
-            1.0,
-            90,
-            tr!("Loaded").as_ref(),
-            false,
-            false,
-            false,
-        );
-        togglable_columns.push(("loaded", tr!("Loaded").to_string(), loaded_col.clone()));
-        view.append_column(&loaded_col);
-        align_header(&view, &loaded_col, HeaderAlign::End);
-        package_live.push(loaded_live);
 
         let (save_to_col, save_to_live) = dual_text_col(
             |p| &p.save_to,
@@ -1895,9 +1839,8 @@ fn package_row_from_json(pkg: &Value) -> PackageRow {
     let status_icon_resolved = crate::gui::remote_icon::resolve(&status_icon_key);
     let has_status_icon = status_icon_resolved.is_some();
     let speed_text = if running {
-        get_num_at(pkg, "speed")
-            .map(|s| format!("{}/s", format_size_jd(s)))
-            .unwrap_or_default()
+        // Unknown for a moment when a download starts.
+        format!("{}/s", format_size_jd(get_num_at(pkg, "speed").unwrap_or(0)))
     } else {
         String::new()
     };
@@ -1909,11 +1852,11 @@ fn package_row_from_json(pkg: &Value) -> PackageRow {
         bytes_total,
         bytes_loaded,
         size_text: format_size_jd(bytes_total),
-        loaded_text: format_size_jd(bytes_loaded),
         status,
         status_icon: status_icon_resolved
             .unwrap_or_else(|| crate::gui::jd_icon::resolve(&status_icon_key)),
         has_status_icon,
+        downloading: running && get_bool_at(pkg, "downloading"),
         speed_text,
         eta_text: get_num_at(pkg, "eta").map(format_seconds).unwrap_or_default(),
         enabled: get_bool_at(pkg, "enabled"),
@@ -1948,14 +1891,12 @@ fn row_from_json(link: &Value) -> DownloadRow {
     let has_status_icon = status_icon_resolved.is_some();
     let running = get_bool("running");
     let speed_text = if running {
-        get_num("speed")
-            .map(|s| format!("{}/s", format_size_jd(s)))
-            .unwrap_or_default()
+        // Unknown for a moment when a download starts.
+        format!("{}/s", format_size_jd(get_num("speed").unwrap_or(0)))
     } else {
         String::new()
     };
     let eta_text = get_num("eta").map(format_seconds).unwrap_or_default();
-    let loaded_text = format_size_jd(bytes_loaded);
     let save_to = get_str("downloadPath");
     let comment = get_str("comment");
     let skipped = get_bool("skipped");
@@ -2020,9 +1961,11 @@ fn row_from_json(link: &Value) -> DownloadRow {
         status_icon: status_icon_resolved
             .unwrap_or_else(|| crate::gui::jd_icon::resolve(&status_icon_key)),
         has_status_icon,
+        downloading: running
+            && link.pointer("/advancedStatus/PluginProgress/id").and_then(Value::as_str)
+                == Some("DOWNLOAD"),
         speed_text,
         eta_text,
-        loaded_text,
         save_to,
         comment,
         skipped,

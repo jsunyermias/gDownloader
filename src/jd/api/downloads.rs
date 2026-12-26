@@ -14,7 +14,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use anyhow::Result;
 use serde_json::Value;
@@ -108,6 +108,9 @@ impl JdApi {
         // `current`/`total` of whichever children are mid-extraction
         // (`id: "EXTRACTION"`) into each package.
         let mut extraction_progress_by_package: HashMap<u64, (i64, i64)> = HashMap::new();
+        // Same for whether any child is actually transferring data, as
+        // opposed to connecting, waiting, extracting...
+        let mut downloading_packages: HashSet<u64> = HashSet::new();
         for link in &links {
             let Some(package_uuid) = link.get("packageUUID").and_then(Value::as_u64) else {
                 continue;
@@ -115,8 +118,13 @@ impl JdApi {
             let Some(progress) = link.pointer("/advancedStatus/PluginProgress") else {
                 continue;
             };
-            if progress.get("id").and_then(Value::as_str) != Some("EXTRACTION") {
-                continue;
+            match progress.get("id").and_then(Value::as_str) {
+                Some("EXTRACTION") => {}
+                Some("DOWNLOAD") => {
+                    downloading_packages.insert(package_uuid);
+                    continue;
+                }
+                _ => continue,
             }
             let current = progress.get("current").and_then(Value::as_i64).unwrap_or(0);
             let total = progress.get("total").and_then(Value::as_i64).unwrap_or(0);
@@ -130,6 +138,7 @@ impl JdApi {
                 pkg["extractionCurrent"] = Value::from(*current);
                 pkg["extractionTotal"] = Value::from(*total);
             }
+            pkg["downloading"] = Value::from(downloading_packages.contains(&uuid));
         }
 
         let mut result = Vec::new();

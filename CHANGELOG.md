@@ -10,9 +10,12 @@ All notable changes to gDownloader are documented in this file.
   switcher, a tools menu (clipboard monitoring, premium accounts, silent
   mode, reconnect, updates) and a main menu, and the window adapts to narrow
   sizes.
-- Downloads list: the progress bar now also shows the remaining and total
-  size, the status column shows the speed while downloading, hoster and
-  connection share one column, and the loaded size column is gone.
+- Downloads list: each row is now its own progress bar, in blue while
+  downloading, yellow when paused or stopped, green when finished and red on
+  errors. The rows are taller, and the list has round corners.
+- Downloads list: the status column shows the speed while downloading, hoster
+  and connection share one column, the loaded size column is gone, and "Save
+  To" and "Comment" are hidden by default.
 - Column titles line up with the data below them.
 - The speed limit moved to Settings > General, next to the other download
   limits, which are no longer repeated in the Downloads view.

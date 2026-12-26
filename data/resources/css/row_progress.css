@@ -1,0 +1,67 @@
+/*
+ * gDownloader
+ * Copyright (c) 2026. Xavier Fuentes <xfuentes-dev@serviam.cc>
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/* The downloads table: each row is its own progress bar, tinted from the left
+ * in a color that tells its state. The width of the tint comes from the
+ * `progress-step-N` classes that `gui::cells::row_progress` generates. */
+.progress-rows { margin: 0 12px; }
+.progress-rows > header > button { min-height: 32px; }
+/* The list as a whole has round corners, not each row. */
+.progress-rows > listview { border-radius: 12px; }
+.progress-rows > listview > row {
+    --row-fill: transparent;
+    min-height: 46px;
+    border-bottom: 1px solid color-mix(in srgb, currentColor 9%, transparent);
+    background-color: color-mix(in srgb, currentColor 3%, transparent);
+    background-image: image(var(--row-fill));
+    background-repeat: no-repeat;
+    background-size: 0 0;
+    background-clip: padding-box;
+    transition: none;
+}
+.progress-rows > listview > row:first-child {
+    border-top-left-radius: 12px;
+    border-top-right-radius: 12px;
+}
+.progress-rows > listview > row:last-child {
+    border-bottom: none;
+    border-bottom-left-radius: 12px;
+    border-bottom-right-radius: 12px;
+}
+.progress-rows > listview > row:hover {
+    background-color: color-mix(in srgb, currentColor 6%, transparent);
+}
+.progress-rows > listview > row.progress-active {
+    --row-fill: color-mix(in srgb, var(--accent-blue) 24%, transparent);
+}
+.progress-rows > listview > row.progress-paused {
+    --row-fill: color-mix(in srgb, var(--yellow-3) 32%, transparent);
+}
+.progress-rows > listview > row.progress-finished {
+    --row-fill: color-mix(in srgb, var(--accent-green) 20%, transparent);
+}
+/* Failed downloads are often still at 0%, so the whole row takes the color. */
+.progress-rows > listview > row.progress-failed {
+    --row-fill: color-mix(in srgb, var(--accent-red) 16%, transparent);
+    background-color: color-mix(in srgb, var(--accent-red) 12%, transparent);
+}
+.progress-rows > listview > row:selected {
+    background-color: color-mix(in srgb, currentColor 10%, transparent);
+    box-shadow: inset 4px 0 0 0 var(--accent-bg-color);
+}
+.progress-rows .progress-percent { font-weight: bold; }

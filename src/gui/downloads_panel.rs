@@ -9,9 +9,9 @@ use gtk4::gio;
 use gtk4::glib;
 use serde_json::Value;
 
-use crate::gui::cells::progress_cell::Progress;
+use crate::gui::cells::row_progress::{set_row_progress, setup_view, RowState};
 use crate::gui::package_tree::{
-    align_header, append_button_spacer, build_name_column, sync_store, sync_store_keep_expanded,
+    align_header, build_name_column, sync_store, sync_store_keep_expanded,
     tree_item, HeaderAlign, NAME_OFFSET, PackageTree,
 };
 use crate::jd::{GeneralSettings, GraphicalUserInterfaceSettings, JdApi};
@@ -33,6 +33,11 @@ pub struct DownloadRow {
     pub bytes_total: i64,
     pub bytes_loaded: i64,
     pub size_text: String,
+    /// See `progress_of`.
+    pub progress: f64,
+    pub progress_text: String,
+    pub remaining_text: String,
+    pub state: RowState,
     pub status: String,
     pub status_icon: gio::Icon,
     /// True when the status icon key actually resolved to a real image.
@@ -85,6 +90,7 @@ impl PartialEq for DownloadRow {
             && self.bytes_total == other.bytes_total
             && self.bytes_loaded == other.bytes_loaded
             && self.size_text == other.size_text
+            && self.state == other.state
             && self.status == other.status
             && self.has_status_icon == other.has_status_icon
             && self.downloading == other.downloading
@@ -112,6 +118,11 @@ pub struct PackageRow {
     pub bytes_total: i64,
     pub bytes_loaded: i64,
     pub size_text: String,
+    /// See `progress_of`.
+    pub progress: f64,
+    pub progress_text: String,
+    pub remaining_text: String,
+    pub state: RowState,
     pub status: String,
     pub status_icon: gio::Icon,
     /// True when the status icon key actually resolved to a real image (see
@@ -152,6 +163,7 @@ impl PartialEq for PackageRow {
             && self.bytes_total == other.bytes_total
             && self.bytes_loaded == other.bytes_loaded
             && self.size_text == other.size_text
+            && self.state == other.state
             && self.status == other.status
             && self.has_status_icon == other.has_status_icon
             && self.downloading == other.downloading
@@ -390,62 +402,64 @@ fn properties_actions(
 /// This panel's package row type, bound to [`crate::gui::package_tree::PackageLiveRefresh`].
 type PackageLiveRefresh = crate::gui::package_tree::PackageLiveRefresh<PackageRow>;
 
-/// 0.0-1.0 download fraction for a package row, shared between the Progress
-/// column's initial bind and its `PackageLiveRefresh` repaint closure.
-fn package_progress_fraction(pkg: &PackageRow) -> f64 {
-    if let Some((current, total)) = pkg.extraction_progress {
+/// How far a row's download or extraction is: 0.0-1.0, and the size left to
+/// download (empty when done or unknown). While extracting, the progress is
+/// the extraction's, so there's no download left to show next to it.
+fn progress_of(
+    extraction: Option<(i64, i64)>,
+    bytes_total: i64,
+    bytes_loaded: i64,
+) -> (f64, String) {
+    let ratio = |current: i64, total: i64| {
         if total > 0 {
-            return current as f64 / total as f64;
+            (current as f64 / total as f64).clamp(0.0, 1.0)
+        } else {
+            // Also "finished" links of 0 bytes, which is how JDownloader
+            // reports files that failed before their size was known.
+            0.0
+        }
+    };
+    match extraction {
+        Some((current, total)) => (ratio(current, total), String::new()),
+        None => {
+            let left = bytes_total - bytes_loaded;
+            let left = if left > 0 { format_size_jd(left) } else { String::new() };
+            (ratio(bytes_loaded, bytes_total), left)
         }
     }
-    if pkg.bytes_total > 0 {
-        pkg.bytes_loaded as f64 / pkg.bytes_total as f64
-    } else if pkg.finished {
-        1.0
+}
+
+fn percent_text(fraction: f64) -> String {
+    format!("{:.1}%", fraction * 100.0)
+}
+
+/// `paused` is whether JDownloader as a whole is paused, which keeps its
+/// links running at a crawl.
+fn link_state(link: &Value, paused: bool) -> RowState {
+    let extraction_failed = link
+        .pointer("/advancedStatus/ExtractionStatus/id")
+        .and_then(Value::as_str)
+        .is_some_and(|id| id.starts_with("ERROR"));
+    if is_failed_link(link) || extraction_failed {
+        RowState::Failed
+    } else if get_bool_at(link, "running") {
+        if paused { RowState::Paused } else { RowState::Active }
+    } else if get_bool_at(link, "finished") {
+        RowState::Finished
     } else {
-        0.0
+        RowState::Paused
     }
 }
 
-/// Size left to download, or empty when done or the size is unknown.
-fn remaining_text(bytes_total: i64, bytes_loaded: i64) -> String {
-    match bytes_total - bytes_loaded {
-        left if left > 0 => format_size_jd(left),
-        _ => String::new(),
-    }
-}
-
-/// While extracting, the bar tracks the extraction, so there's no remaining
-/// download to show next to it.
-fn package_progress(pkg: &PackageRow) -> Progress {
-    Progress {
-        fraction: package_progress_fraction(pkg),
-        remaining: match pkg.extraction_progress {
-            Some(_) => String::new(),
-            None => remaining_text(pkg.bytes_total, pkg.bytes_loaded),
-        },
-        size: pkg.size_text.clone(),
-        links: Some(pkg.child_count),
-    }
-}
-
-/// Link-row counterpart of [`package_progress`].
-fn link_progress(row: &DownloadRow) -> Progress {
-    let (fraction, remaining) = match row.extraction_progress {
-        Some((current, total)) if total > 0 => (current as f64 / total as f64, String::new()),
-        Some(_) => (0.0, String::new()),
-        None if row.bytes_total > 0 => (
-            row.bytes_loaded as f64 / row.bytes_total as f64,
-            remaining_text(row.bytes_total, row.bytes_loaded),
-        ),
-        None => (if row.finished { 1.0 } else { 0.0 }, String::new()),
+/// A package's state from its links': any failure shows, then any activity.
+fn package_state(links: impl Iterator<Item = RowState>) -> RowState {
+    let rank = |state: &RowState| match state {
+        RowState::Failed => 3,
+        RowState::Active => 2,
+        RowState::Paused => 1,
+        RowState::Finished => 0,
     };
-    Progress {
-        fraction,
-        remaining,
-        size: row.size_text.clone(),
-        links: None,
-    }
+    links.max_by_key(rank).unwrap_or(RowState::Paused)
 }
 
 impl DownloadsPanel {
@@ -468,7 +482,7 @@ impl DownloadsPanel {
         let view = gtk4::ColumnView::new(Some(selection.clone()));
         view.set_vexpand(true);
         view.set_hexpand(true);
-        view.set_show_row_separators(true);
+        setup_view(&view);
         view.set_show_column_separators(false);
 
         // Text column showing `pkg_accessor(&PackageRow)` for package rows
@@ -573,87 +587,111 @@ impl DownloadsPanel {
         {
             let col = build_name_column::<PackageRow, DownloadRow>(
                 tr!("Name").as_ref(),
-                242,
+                200,
                 "downloads",
                 expanded_state.clone(),
                 |p| p.uuid,
                 |p| &p.name,
                 (|r| &r.file_type_icon, |r| &r.name),
             );
-            view.append_column(&col);
-            align_header(&view, &col, HeaderAlign::Start(NAME_OFFSET));
-        }
-
-        // Total size, progress and remaining size in one column (see
-        // `gui::cells::progress_cell`).
-        {
-            let progress_live: PackageLiveRefresh = Rc::default();
-            let title = format!(
-                "{} · {} · {}",
-                tr!("Size"),
-                tr!("Progress"),
-                tr!("Remaining")
-            );
-            let col = crate::gui::cells::progress_cell::build_column(
-                &title,
-                250,
-                |list_item| {
-                    let (tree_row, obj) = tree_item(list_item)?;
-                    Some(if tree_row.depth() == 0 {
-                        package_progress(&obj.borrow::<PackageRow>())
-                    } else {
-                        link_progress(&obj.borrow::<DownloadRow>())
-                    })
-                },
-                {
-                    let progress_live = progress_live.clone();
-                    move |list_item, cell| {
+            // Every row is its own progress bar. This hangs from the name
+            // column because it's the only one that can't be hidden.
+            let row_live: PackageLiveRefresh = Rc::default();
+            if let Some(factory) = col.factory().and_downcast::<gtk4::SignalListItemFactory>() {
+                factory.connect_bind({
+                    let row_live = row_live.clone();
+                    move |_, list_item| {
+                        let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
                         let Some((tree_row, obj)) = tree_item(list_item) else {
                             return;
                         };
                         if tree_row.depth() != 0 {
+                            let row = obj.borrow::<DownloadRow>();
+                            set_row_progress(list_item, row.progress, row.state);
                             return;
                         }
-                        let uuid = obj.borrow::<PackageRow>().uuid;
-                        let cell = cell.clone();
-                        progress_live.borrow_mut().insert(
-                            uuid,
+                        let pkg = obj.borrow::<PackageRow>();
+                        set_row_progress(list_item, pkg.progress, pkg.state);
+                        let item = list_item.clone();
+                        row_live.borrow_mut().insert(
+                            pkg.uuid,
                             list_item,
-                            move |pkg: &PackageRow| cell.update(&package_progress(pkg)),
+                            move |pkg: &PackageRow| set_row_progress(&item, pkg.progress, pkg.state),
                         );
                     }
-                },
-                {
-                    let progress_live = progress_live.clone();
-                    move |list_item| {
+                });
+                factory.connect_unbind({
+                    let row_live = row_live.clone();
+                    move |_, list_item| {
+                        let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
                         if let Some((_, obj)) = tree_item(list_item) {
                             // See `dual_text_col`'s `connect_unbind` for why
                             // this checks the object's actual type instead
                             // of `tree_row.depth()`.
                             if let Ok(pkg) = obj.try_borrow::<PackageRow>() {
-                                progress_live.borrow_mut().remove(pkg.uuid, list_item);
+                                row_live.borrow_mut().remove(pkg.uuid, list_item);
                             }
                         }
                     }
-                },
-            );
-            togglable_columns.push(("progress", title, col.clone()));
+                });
+            }
+            package_live.push(row_live);
             view.append_column(&col);
-            align_header(
-                &view,
-                &col,
-                HeaderAlign::Spread(
-                    [
-                        tr!("Size").as_ref(),
-                        tr!("Progress").as_ref(),
-                        tr!("Remaining").as_ref(),
-                    ],
-                    crate::gui::cells::progress_cell::TEXT_PADDING,
-                    crate::gui::cells::progress_cell::TEXT_PADDING,
-                ),
-            );
-            package_live.push(progress_live);
+            align_header(&view, &col, HeaderAlign::Start(NAME_OFFSET));
         }
+
+        let (size_col, size_live) = dual_text_col(
+            |p| &p.size_text,
+            |r| &r.size_text,
+            1.0,
+            115,
+            tr!("Size").as_ref(),
+            false,
+            false,
+            false,
+        );
+        togglable_columns.push(("size", tr!("Size").to_string(), size_col.clone()));
+        view.append_column(&size_col);
+        align_header(&view, &size_col, HeaderAlign::End);
+        package_live.push(size_live);
+
+        let (progress_col, progress_live) = dual_text_col(
+            |p| &p.progress_text,
+            |r| &r.progress_text,
+            1.0,
+            80,
+            tr!("Progress").as_ref(),
+            false,
+            false,
+            false,
+        );
+        if let Some(factory) = progress_col.factory().and_downcast::<gtk4::SignalListItemFactory>() {
+            factory.connect_setup(|_, list_item| {
+                let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
+                if let Some(label) = list_item.child() {
+                    label.add_css_class("progress-percent");
+                }
+            });
+        }
+        togglable_columns.push(("progress", tr!("Progress").to_string(), progress_col.clone()));
+        view.append_column(&progress_col);
+        align_header(&view, &progress_col, HeaderAlign::End);
+        package_live.push(progress_live);
+
+        let (remaining_col, remaining_live) = dual_text_col(
+            |p| &p.remaining_text,
+            |r| &r.remaining_text,
+            1.0,
+            94,
+            tr!("Remaining").as_ref(),
+            false,
+            false,
+            false,
+        );
+        togglable_columns.push(("remaining", tr!("Remaining").to_string(), remaining_col.clone()));
+        view.append_column(&remaining_col);
+        align_header(&view, &remaining_col, HeaderAlign::End);
+        package_live.push(remaining_live);
 
         let (eta_col, eta_live) = dual_text_col(
             |p| &p.eta_text,
@@ -832,7 +870,7 @@ impl DownloadsPanel {
                 }
             });
             let col = gtk4::ColumnViewColumn::new(Some(tr!("Status").as_ref()), Some(factory));
-            col.set_fixed_width(265);
+            col.set_fixed_width(235);
             col.set_resizable(false);
             togglable_columns.push(("status", tr!("Status").to_string(), col.clone()));
             view.append_column(&col);
@@ -865,7 +903,6 @@ impl DownloadsPanel {
         );
         togglable_columns.push(("comment", tr!("Comment").to_string(), comment_col.clone()));
         view.append_column(&comment_col);
-        append_button_spacer(&view);
         package_live.push(comment_live);
 
         let table_scroll = gtk4::ScrolledWindow::builder()
@@ -887,12 +924,18 @@ impl DownloadsPanel {
         columns_btn.set_tooltip_text(Some(tr!("Choose visible columns").as_ref()));
         columns_btn.set_halign(gtk4::Align::End);
         columns_btn.set_valign(gtk4::Align::Start);
+        // Level with the titles, which are in a taller header here.
+        columns_btn.set_margin_top(4);
         columns_btn.add_css_class("columns-button");
         {
             let saved = crate::config::get_bool_map("downloads_columns");
             let columns_box = gtk4::Box::new(gtk4::Orientation::Vertical, 4);
             for (key, title, col) in &togglable_columns {
-                let visible = saved.get(*key).copied().unwrap_or(true);
+                // Hidden unless asked for: with them the rows would be
+                // wider than the window, and since each row is a progress
+                // bar, its fill would look further along than it is.
+                let default = !matches!(*key, "save_to" | "comment");
+                let visible = saved.get(*key).copied().unwrap_or(default);
                 col.set_visible(visible);
                 let check = gtk4::CheckButton::with_label(title);
                 check.set_active(visible);
@@ -1196,25 +1239,38 @@ impl DownloadsPanel {
             let app = app.clone();
             let toast_overlay = toast_overlay.clone();
 
-            let (tx, rx) = async_channel::bounded::<(Vec<Value>, Vec<Value>, bool)>(1);
+            let (tx, rx) = async_channel::bounded::<(Vec<Value>, Vec<Value>, bool, bool)>(1);
             let api_fetch = api.clone();
             std::thread::spawn(move || {
                 if let Ok((packages, links)) = api_fetch.query_downloads() {
                     let limit_enabled = GeneralSettings::new(api_fetch.clone())
                         .get_download_speed_limit_enabled()
                         .unwrap_or(false);
-                    let _ = tx.try_send((packages, links, limit_enabled));
+                    let paused = api_fetch.get_toolbar_status().is_ok_and(|status| status.pause);
+                    let _ = tx.try_send((packages, links, limit_enabled, paused));
                 }
             });
 
             glib::MainContext::default().spawn_local(async move {
-                if let Ok((packages_json, links_json, limit_enabled)) = rx.recv().await {
+                if let Ok((packages_json, links_json, limit_enabled, paused)) = rx.recv().await {
                     speed_limited.set(limit_enabled);
                     update_overview_values(&overview, packages_json.len(), &links_json);
-                    let new_packages: Vec<PackageRow> =
-                        packages_json.iter().map(package_row_from_json).collect();
-                    let new_links: Vec<DownloadRow> =
-                        links_json.iter().map(row_from_json).collect();
+                    let new_links: Vec<DownloadRow> = links_json
+                        .iter()
+                        .map(|link| row_from_json(link, link_state(link, paused)))
+                        .collect();
+                    let mut states: HashMap<i64, Vec<RowState>> = HashMap::new();
+                    for row in &new_links {
+                        states.entry(row.package_uuid).or_default().push(row.state);
+                    }
+                    let new_packages: Vec<PackageRow> = packages_json
+                        .iter()
+                        .map(|pkg| {
+                            let uuid = get_num_at(pkg, "uuid").unwrap_or(0);
+                            let links = states.remove(&uuid).unwrap_or_default();
+                            package_row_from_json(pkg, package_state(links.into_iter()))
+                        })
+                        .collect();
 
                     // Trigger favicon downloads for hosts not yet cached.
                     for row in &new_links {
@@ -1826,7 +1882,7 @@ fn format_seconds(seconds: i64) -> String {
     format!("{:02}:{:02}:{:02}", h, m, s)
 }
 
-fn package_row_from_json(pkg: &Value) -> PackageRow {
+fn package_row_from_json(pkg: &Value, state: RowState) -> PackageRow {
     let uuid = get_num_at(pkg, "uuid").unwrap_or(0);
     let name = get_str_at(pkg, "name");
     let save_to = get_str_at(pkg, "saveTo");
@@ -1844,6 +1900,13 @@ fn package_row_from_json(pkg: &Value) -> PackageRow {
     } else {
         String::new()
     };
+    let extraction_progress =
+        get_num_at(pkg, "extractionCurrent").zip(get_num_at(pkg, "extractionTotal"));
+    let (progress, remaining_text) = progress_of(extraction_progress, bytes_total, bytes_loaded);
+    let mut size_text = format_size_jd(bytes_total);
+    if child_count > 1 {
+        size_text = format!("[{child_count}] {size_text}");
+    }
     PackageRow {
         uuid,
         name,
@@ -1851,7 +1914,11 @@ fn package_row_from_json(pkg: &Value) -> PackageRow {
         child_count,
         bytes_total,
         bytes_loaded,
-        size_text: format_size_jd(bytes_total),
+        size_text,
+        progress,
+        progress_text: percent_text(progress),
+        remaining_text,
+        state,
         status,
         status_icon: status_icon_resolved
             .unwrap_or_else(|| crate::gui::jd_icon::resolve(&status_icon_key)),
@@ -1863,12 +1930,11 @@ fn package_row_from_json(pkg: &Value) -> PackageRow {
         finished: get_bool_at(pkg, "finished"),
         running,
         comment: get_str_at(pkg, "comment"),
-        extraction_progress: get_num_at(pkg, "extractionCurrent")
-            .zip(get_num_at(pkg, "extractionTotal")),
+        extraction_progress,
     }
 }
 
-fn row_from_json(link: &Value) -> DownloadRow {
+fn row_from_json(link: &Value, state: RowState) -> DownloadRow {
     let get_str = |key: &str| get_str_at(link, key);
     let get_num = |key: &str| get_num_at(link, key);
     let get_bool = |key: &str| get_bool_at(link, key);
@@ -1943,6 +2009,8 @@ fn row_from_json(link: &Value) -> DownloadRow {
 
     let has_host_icon = !host.is_empty() && crate::gui::jd_icon::resolve_path(&host).is_some();
 
+    let (progress, remaining_text) = progress_of(extraction_progress, bytes_total, bytes_loaded);
+
     DownloadRow {
         uuid,
         package_uuid,
@@ -1957,6 +2025,10 @@ fn row_from_json(link: &Value) -> DownloadRow {
         bytes_total,
         bytes_loaded,
         size_text,
+        progress,
+        progress_text: percent_text(progress),
+        remaining_text,
+        state,
         status,
         status_icon: status_icon_resolved
             .unwrap_or_else(|| crate::gui::jd_icon::resolve(&status_icon_key)),

@@ -74,7 +74,7 @@ pub fn setup_css() {
         );
     }
 
-    super::cells::progress_cell::install_css();
+    super::cells::row_progress::install_css();
 }
 
 /// Creates the main application window.

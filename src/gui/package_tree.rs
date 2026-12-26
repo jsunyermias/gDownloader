@@ -227,13 +227,10 @@ impl PackageTree {
 }
 
 /// Where a column's data sits, for [`align_header`].
-pub(crate) enum HeaderAlign<'a> {
+pub(crate) enum HeaderAlign {
     /// Starts this many pixels after the cell's own start.
     Start(i32),
     End,
-    /// Several values in one cell: one title each at the start, the center
-    /// and the end, these many pixels away from the cell's start and end.
-    Spread([&'a str; 3], i32, i32),
 }
 
 /// Lines `col`'s title up with its data. `GtkColumnView` always puts titles at
@@ -262,25 +259,6 @@ pub(crate) fn align_header(
         HeaderAlign::End => {
             label.set_hexpand(true);
             label.set_xalign(1.0);
-        }
-        HeaderAlign::Spread(titles, margin_start, margin_end) => {
-            let Some(parent) = label.parent() else {
-                return;
-            };
-            let [start, center, end] = titles.map(|text| {
-                let part = gtk4::Label::new(Some(text));
-                part.set_ellipsize(gtk4::pango::EllipsizeMode::End);
-                part
-            });
-            let row = gtk4::CenterBox::new();
-            row.set_hexpand(true);
-            row.set_margin_start(margin_start);
-            row.set_margin_end(margin_end);
-            row.set_start_widget(Some(&start));
-            row.set_center_widget(Some(&center));
-            row.set_end_widget(Some(&end));
-            label.set_visible(false);
-            row.insert_after(&parent, Some(&label));
         }
     }
 }

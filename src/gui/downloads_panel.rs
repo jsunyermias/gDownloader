@@ -617,15 +617,15 @@ impl DownloadsPanel {
             align_header(&view, &col, HeaderAlign::Start(NAME_OFFSET));
         }
 
-        // Progress, remaining size and total size in one column (see
+        // Total size, progress and remaining size in one column (see
         // `gui::cells::progress_cell`).
         {
             let progress_live: PackageLiveRefresh = Rc::default();
             let title = format!(
                 "{} · {} · {}",
+                tr!("Size"),
                 tr!("Progress"),
-                tr!("Remaining"),
-                tr!("Size")
+                tr!("Remaining")
             );
             let col = crate::gui::cells::progress_cell::build_column(
                 &title,
@@ -677,9 +677,9 @@ impl DownloadsPanel {
                 &col,
                 HeaderAlign::Spread(
                     [
+                        tr!("Size").as_ref(),
                         tr!("Progress").as_ref(),
                         tr!("Remaining").as_ref(),
-                        tr!("Size").as_ref(),
                     ],
                     crate::gui::cells::progress_cell::TEXT_PADDING,
                     crate::gui::cells::progress_cell::TEXT_PADDING,

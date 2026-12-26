@@ -56,9 +56,9 @@ impl ProgressCell {
         line.add_css_class("download-progress-label");
         line.set_margin_start(TEXT_PADDING);
         line.set_margin_end(TEXT_PADDING);
-        line.set_start_widget(Some(&percent));
-        line.set_center_widget(Some(&left));
-        line.set_end_widget(Some(&size));
+        line.set_start_widget(Some(&size));
+        line.set_center_widget(Some(&percent));
+        line.set_end_widget(Some(&left));
 
         let root = gtk4::Overlay::new();
         root.set_child(Some(&bar));
@@ -71,9 +71,9 @@ impl ProgressCell {
     fn from_root(root: gtk4::Overlay) -> Option<Self> {
         let bar = root.child().and_downcast::<gtk4::ProgressBar>()?;
         let line = bar.next_sibling().and_downcast::<gtk4::CenterBox>()?;
-        let percent = line.start_widget().and_downcast::<gtk4::Label>()?;
-        let left = line.center_widget().and_downcast::<gtk4::Label>()?;
-        let size = line.end_widget().and_downcast::<gtk4::Label>()?;
+        let size = line.start_widget().and_downcast::<gtk4::Label>()?;
+        let percent = line.center_widget().and_downcast::<gtk4::Label>()?;
+        let left = line.end_widget().and_downcast::<gtk4::Label>()?;
         Some(Self { root, bar, percent, left, size })
     }
 
@@ -88,14 +88,18 @@ impl ProgressCell {
             _ => progress.size.clone(),
         });
 
-        let mut tooltip = format!("{}: {}", tr!("Progress"), percent);
+        let mut tooltip = String::new();
         let mut add = |label: &str, value: &str| {
             if !value.is_empty() {
-                tooltip.push_str(&format!("\n{label}: {value}"));
+                if !tooltip.is_empty() {
+                    tooltip.push('\n');
+                }
+                tooltip.push_str(&format!("{label}: {value}"));
             }
         };
-        add(tr!("Remaining").as_ref(), &progress.remaining);
         add(tr!("Size").as_ref(), &progress.size);
+        add(tr!("Progress").as_ref(), &percent);
+        add(tr!("Remaining").as_ref(), &progress.remaining);
         if let Some(links) = progress.links {
             add(tr!("Links").as_ref(), &links.to_string());
         }

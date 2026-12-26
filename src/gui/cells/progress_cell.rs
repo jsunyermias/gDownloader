@@ -16,8 +16,12 @@ pub fn install_css() {
     }
 }
 
-/// Space between the bar's edges and the text on it.
-pub const TEXT_PADDING: i32 = 8;
+/// Space between the bar's edges and the size tags on it.
+const TAG_MARGIN: i32 = 3;
+
+/// Space between the bar's edges and the text in those tags: the margin plus
+/// the tag's own border and padding (see `progress_cell.css`).
+pub const TEXT_PADDING: i32 = TAG_MARGIN + 8;
 
 /// What a progress cell shows.
 pub struct Progress {
@@ -47,16 +51,24 @@ impl ProgressCell {
         let bar = gtk4::ProgressBar::new();
         bar.add_css_class("download-progress-bar");
         bar.set_valign(gtk4::Align::Fill);
+        // Keeps a short fill inside the trough's round end.
+        if let Some(trough) = bar.first_child() {
+            trough.set_overflow(gtk4::Overflow::Hidden);
+        }
 
         let percent = gtk4::Label::new(None);
         percent.add_css_class("download-progress-percent");
         let left = gtk4::Label::new(None);
         left.set_ellipsize(gtk4::pango::EllipsizeMode::End);
         let size = gtk4::Label::new(None);
+        for tag in [&left, &size] {
+            tag.add_css_class("download-progress-tag");
+            tag.set_valign(gtk4::Align::Center);
+        }
         let line = gtk4::CenterBox::new();
         line.add_css_class("download-progress-label");
-        line.set_margin_start(TEXT_PADDING);
-        line.set_margin_end(TEXT_PADDING);
+        line.set_margin_start(TAG_MARGIN);
+        line.set_margin_end(TAG_MARGIN);
         line.set_start_widget(Some(&size));
         line.set_center_widget(Some(&percent));
         line.set_end_widget(Some(&left));
@@ -84,6 +96,7 @@ impl ProgressCell {
         self.percent.set_text(&percent);
 
         self.left.set_text(&progress.remaining);
+        self.left.set_visible(!progress.remaining.is_empty());
         self.size.set_text(&match progress.links {
             Some(links) if links > 1 => format!("[{links}] {}", progress.size),
             _ => progress.size.clone(),

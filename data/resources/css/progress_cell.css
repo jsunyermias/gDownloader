@@ -20,7 +20,7 @@
 .download-progress-bar trough,
 .download-progress-bar progress {
     min-height: 22px;
-    border-radius: 6px;
+    border-radius: 9999px;
 }
 /* Translucent, so the text on top stays readable over both halves in the
  * light and the dark style. */
@@ -32,3 +32,11 @@
     font-feature-settings: "tnum";
 }
 .download-progress-percent { font-weight: bold; }
+/* Tags holding the total and remaining size. */
+.download-progress-tag {
+    padding: 0 7px;
+    border: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+    border-radius: 9999px;
+    background-color: color-mix(in srgb, var(--view-bg-color) 80%, transparent);
+    font-size: 0.88em;
+}

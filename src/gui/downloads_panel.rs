@@ -9,7 +9,6 @@ use gtk4::gio;
 use gtk4::glib;
 use serde_json::Value;
 
-use crate::gui::download_limits::{DownloadLimits, DownloadLimitsCache};
 use crate::gui::package_tree::{
     build_name_column, sync_store, sync_store_keep_expanded, tree_item, PackageTree,
 };
@@ -146,7 +145,7 @@ impl PartialEq for PackageRow {
 
 pub struct DownloadsPanel {
     /// Header-bar button opening this view's options popover.
-    pub options_btn: gtk4::MenuButton,
+    pub view_options: gtk4::Box,
     pub widget: gtk4::Box,
     /// Top-level store of packages. Each package's children live in their
     /// own store, held in `child_stores`, lazily attached by the
@@ -390,7 +389,6 @@ impl DownloadsPanel {
     pub fn build(
         api: Arc<JdApi>,
         gui_settings: GraphicalUserInterfaceSettings,
-        download_limits: DownloadLimitsCache,
     ) -> Self {
         let page = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
         page.set_vexpand(true);
@@ -1166,238 +1164,14 @@ impl DownloadsPanel {
         });
         view.add_controller(paste_shortcut_controller);
 
-        // View options, shown in the header bar while this view is current:
-        // download-behavior spinners matching JDownloader's own
-        // ChunksEditor/ParalellDownloadsEditor/
-        // ParallelDownloadsPerHostEditor/SpeedlimitEditor, plus Properties/
-        // Overview panel visibility.
-        let settings_popover_box = gtk4::Box::new(gtk4::Orientation::Vertical, 6);
-
-        // Three `SizeGroup`s keep this little form's columns aligned: the
-        // icon+label portion, the checkbox-or-empty-spacer slot (so rows
-        // without a checkbox still start their spinner at the same x as
-        // rows that have one), and the spinners themselves (same width
-        // *and* height — `Both`, since a plain label vs. a checkbox next
-        // to it can otherwise naturally request different heights).
-        let quick_settings_size_group = gtk4::SizeGroup::new(gtk4::SizeGroupMode::Horizontal);
-        let checkbox_size_group = gtk4::SizeGroup::new(gtk4::SizeGroupMode::Both);
-        let spin_size_group = gtk4::SizeGroup::new(gtk4::SizeGroupMode::Both);
-        // Returns the row's icon too: plain (non-symbolic) JDownloader
-        // icons don't reliably re-dim on their own when only an ancestor's
-        // `sensitive` flips back on, so the enabled state is also applied
-        // to the icon directly (see `set_row_enabled`).
-        let icon_label_content = |icon: &str, label: &str| -> (gtk4::Box, gtk4::Image) {
-            let content = gtk4::Box::new(gtk4::Orientation::Horizontal, 8);
-            let icon_widget = gtk4::Image::from_gicon(&crate::gui::jd_icon::resolve(icon));
-            let label_widget = gtk4::Label::new(Some(label));
-            label_widget.set_xalign(0.0);
-            content.append(&icon_widget);
-            content.append(&label_widget);
-            quick_settings_size_group.add_widget(&content);
-            (content, icon_widget)
-        };
-        let set_row_enabled = |content: &gtk4::Box, icon: &gtk4::Image, enabled: bool| {
-            content.set_sensitive(enabled);
-            icon.set_opacity(if enabled { 1.0 } else { 0.5 });
-        };
-
-        let chunks_row = gtk4::Box::new(gtk4::Orientation::Horizontal, 8);
-        chunks_row.append(
-            &icon_label_content(crate::gui::icon_key::ICON_CHUNKS, tr!("Max. chunks per download").as_ref()).0,
-        );
-        let chunks_spacer = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
-        checkbox_size_group.add_widget(&chunks_spacer);
-        chunks_row.append(&chunks_spacer);
-        let chunks_adj = gtk4::Adjustment::new(1.0, 1.0, 20.0, 1.0, 1.0, 0.0);
-        let chunks_spin = gtk4::SpinButton::new(Some(&chunks_adj), 1.0, 0);
-        spin_size_group.add_widget(&chunks_spin);
-        chunks_row.append(&chunks_spin);
-        settings_popover_box.append(&chunks_row);
-
-        let parallel_row = gtk4::Box::new(gtk4::Orientation::Horizontal, 8);
-        parallel_row.append(
-            &icon_label_content(
-                crate::gui::icon_key::ICON_PARALELL,
-                tr!("Max. simultaneous downloads").as_ref(),
-            )
-            .0,
-        );
-        let parallel_spacer = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
-        checkbox_size_group.add_widget(&parallel_spacer);
-        parallel_row.append(&parallel_spacer);
-        let parallel_adj = gtk4::Adjustment::new(3.0, 1.0, 20.0, 1.0, 1.0, 0.0);
-        let parallel_spin = gtk4::SpinButton::new(Some(&parallel_adj), 1.0, 0);
-        spin_size_group.add_widget(&parallel_spin);
-        parallel_row.append(&parallel_spin);
-        settings_popover_box.append(&parallel_row);
-
-        // Checkbox sits between the label and its spinner (matching
-        // JDownloader's own `ParallelDownloadsPerHostEditor`/
-        // `SpeedlimitEditor`: `add(lbl); add(checkbox); add(spinner);`).
-        let per_host_row = gtk4::Box::new(gtk4::Orientation::Horizontal, 8);
-        let (per_host_content, per_host_icon) = icon_label_content(
-            crate::gui::icon_key::ICON_BATCH,
-            tr!("Max. sim. Downloads per Hoster").as_ref(),
-        );
-        set_row_enabled(&per_host_content, &per_host_icon, false);
-        per_host_row.append(&per_host_content);
-        let per_host_check = gtk4::CheckButton::new();
-        checkbox_size_group.add_widget(&per_host_check);
-        let per_host_adj = gtk4::Adjustment::new(1.0, 1.0, 40.0, 1.0, 1.0, 0.0);
-        let per_host_spin = gtk4::SpinButton::new(Some(&per_host_adj), 1.0, 0);
-        per_host_spin.set_sensitive(false);
-        spin_size_group.add_widget(&per_host_spin);
-        per_host_row.append(&per_host_check);
-        per_host_row.append(&per_host_spin);
-        settings_popover_box.append(&per_host_row);
-
-        let speed_row = gtk4::Box::new(gtk4::Orientation::Horizontal, 8);
-        let (speed_content, speed_icon) = icon_label_content(
-            crate::gui::icon_key::ICON_SPEED,
-            tr!("Speed limit (KiB/s)").as_ref(),
-        );
-        set_row_enabled(&speed_content, &speed_icon, false);
-        speed_row.append(&speed_content);
-        let speed_check = gtk4::CheckButton::new();
-        checkbox_size_group.add_widget(&speed_check);
-        let speed_adj = gtk4::Adjustment::new(50.0, 1.0, 1_000_000.0, 1.0, 10.0, 0.0);
-        let speed_spin = gtk4::SpinButton::new(Some(&speed_adj), 1.0, 0);
-        speed_spin.set_sensitive(false);
-        spin_size_group.add_widget(&speed_spin);
-        speed_row.append(&speed_check);
-        speed_row.append(&speed_spin);
-        settings_popover_box.append(&speed_row);
-
-        settings_popover_box.append(&gtk4::Separator::new(gtk4::Orientation::Horizontal));
-
+        // View options, shown in the main menu while this view is current.
+        let settings_popover_box = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
         let (properties_row, properties_check) =
             crate::gui::menus::check_row(tr!("Package or Link Properties").as_ref());
         settings_popover_box.append(&properties_row);
         let (overview_row, overview_check) =
             crate::gui::menus::check_row(tr!("Overview Panel visible").as_ref());
         settings_popover_box.append(&overview_row);
-
-        let settings_popover = gtk4::Popover::new();
-        settings_popover.set_child(Some(&settings_popover_box));
-        let options_btn = crate::gui::package_tree::options_button(&settings_popover);
-
-        // Chunks/parallel downloads/parallel per host/speed limit: the
-        // shared `DownloadLimitsCache`, since Settings > General shows and
-        // edits these same values: a single cached source of truth instead of each surface
-        // independently polling JDownloader. `subscribe` both applies the
-        // current values now (or as soon as they're first loaded) *and*
-        // keeps re-applying them live on every future change made from any
-        // other surface, even while this popover stays open.
-        let loading_limits = Rc::new(Cell::new(true));
-        download_limits.subscribe({
-            let loading_limits = loading_limits.clone();
-            let chunks_spin = chunks_spin.clone();
-            let parallel_spin = parallel_spin.clone();
-            let per_host_check = per_host_check.clone();
-            let per_host_spin = per_host_spin.clone();
-            let per_host_content = per_host_content.clone();
-            let per_host_icon = per_host_icon.clone();
-            let speed_check = speed_check.clone();
-            let speed_spin = speed_spin.clone();
-            let speed_content = speed_content.clone();
-            let speed_icon = speed_icon.clone();
-            move |limits: DownloadLimits| {
-                loading_limits.set(true);
-                chunks_spin.set_value(limits.max_chunks as f64);
-                parallel_spin.set_value(limits.max_simultaneous as f64);
-                per_host_check.set_active(limits.max_simultaneous_per_host_enabled);
-                per_host_spin.set_value(limits.max_simultaneous_per_host as f64);
-                per_host_spin.set_sensitive(limits.max_simultaneous_per_host_enabled);
-                set_row_enabled(
-                    &per_host_content,
-                    &per_host_icon,
-                    limits.max_simultaneous_per_host_enabled,
-                );
-                speed_check.set_active(limits.speed_limit_enabled);
-                speed_spin.set_value((limits.speed_limit / 1024) as f64);
-                speed_spin.set_sensitive(limits.speed_limit_enabled);
-                set_row_enabled(&speed_content, &speed_icon, limits.speed_limit_enabled);
-                loading_limits.set(false);
-            }
-        });
-
-        chunks_spin.connect_value_changed({
-            let download_limits = download_limits.clone();
-            let loading_limits = loading_limits.clone();
-            move |spin| {
-                if loading_limits.get() {
-                    return;
-                }
-                let value = spin.value() as i32;
-                download_limits.update(|limits| limits.max_chunks = value);
-            }
-        });
-        parallel_spin.connect_value_changed({
-            let download_limits = download_limits.clone();
-            let loading_limits = loading_limits.clone();
-            move |spin| {
-                if loading_limits.get() {
-                    return;
-                }
-                let value = spin.value() as i32;
-                download_limits.update(|limits| limits.max_simultaneous = value);
-            }
-        });
-        per_host_check.connect_toggled({
-            let download_limits = download_limits.clone();
-            let loading_limits = loading_limits.clone();
-            let per_host_spin = per_host_spin.clone();
-            let per_host_content = per_host_content.clone();
-            let per_host_icon = per_host_icon.clone();
-            move |btn| {
-                let value = btn.is_active();
-                per_host_spin.set_sensitive(value);
-                set_row_enabled(&per_host_content, &per_host_icon, value);
-                if loading_limits.get() {
-                    return;
-                }
-                download_limits.update(|limits| limits.max_simultaneous_per_host_enabled = value);
-            }
-        });
-        per_host_spin.connect_value_changed({
-            let download_limits = download_limits.clone();
-            let loading_limits = loading_limits.clone();
-            move |spin| {
-                if loading_limits.get() {
-                    return;
-                }
-                let value = spin.value() as i32;
-                download_limits.update(|limits| limits.max_simultaneous_per_host = value);
-            }
-        });
-
-        speed_check.connect_toggled({
-            let download_limits = download_limits.clone();
-            let loading_limits = loading_limits.clone();
-            let speed_spin = speed_spin.clone();
-            let speed_content = speed_content.clone();
-            let speed_icon = speed_icon.clone();
-            move |btn| {
-                let value = btn.is_active();
-                speed_spin.set_sensitive(value);
-                set_row_enabled(&speed_content, &speed_icon, value);
-                if loading_limits.get() {
-                    return;
-                }
-                download_limits.update(|limits| limits.speed_limit_enabled = value);
-            }
-        });
-        speed_spin.connect_value_changed({
-            let download_limits = download_limits.clone();
-            let loading_limits = loading_limits.clone();
-            move |spin| {
-                if loading_limits.get() {
-                    return;
-                }
-                let value_bytes = (spin.value() as i32).saturating_mul(1024);
-                download_limits.update(|limits| limits.speed_limit = value_bytes);
-            }
-        });
 
         // Properties/Overview panel visibility: not shown anywhere else, so
         // a plain one-time load is enough.
@@ -1462,7 +1236,7 @@ impl DownloadsPanel {
 
         Self {
             widget: page,
-            options_btn,
+            view_options: settings_popover_box,
             store,
             child_stores,
             selection,

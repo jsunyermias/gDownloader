@@ -105,7 +105,7 @@ impl PartialEq for LinkGrabberPackageRow {
 
 pub struct LinkGrabberPanel {
     /// Header-bar button opening this view's options popover.
-    pub options_btn: gtk4::MenuButton,
+    pub view_options: gtk4::Box,
     pub widget: gtk4::Box,
     /// Top-level store of packages. Each package's children live in their
     /// own store, held in `child_stores`, lazily attached by the
@@ -1013,8 +1013,8 @@ impl LinkGrabberPanel {
             move |store, _, _, _| action_bar.set_revealed(store.n_items() > 0)
         });
 
-        let settings_popover_box = gtk4::Box::new(gtk4::Orientation::Vertical, 4);
-        // View options, shown in the header bar while this view is current.
+        let settings_popover_box = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+        // View options, shown in the main menu while this view is current.
         let (add_at_top_row, add_at_top_check) =
             crate::gui::menus::check_row(tr!("Add at top").as_ref());
         settings_popover_box.append(&add_at_top_row);
@@ -1034,10 +1034,6 @@ impl LinkGrabberPanel {
         let (overview_row, overview_check) =
             crate::gui::menus::check_row(tr!("Overview").as_ref());
         settings_popover_box.append(&overview_row);
-        let settings_popover = gtk4::Popover::new();
-        settings_popover.set_child(Some(&settings_popover_box));
-        let options_btn = crate::gui::package_tree::options_button(&settings_popover);
-
         // Loads the 6 toggles' current state once, then applies both the
         // checkbox state and (for the 2 panel toggles) the actual panel
         // visibility. `loading_settings` suppresses each checkbox's
@@ -1178,7 +1174,7 @@ impl LinkGrabberPanel {
 
         Self {
             widget: page,
-            options_btn,
+            view_options: settings_popover_box,
             store,
             child_stores,
             selection,

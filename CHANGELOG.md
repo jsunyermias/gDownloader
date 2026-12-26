@@ -7,7 +7,11 @@ All notable changes to gDownloader are documented in this file.
 ### Changed
 - The interface now follows the GNOME design guidelines. The menu bar, tool
   bar, tabs and status bar are replaced by a single header bar with a view
-  switcher and one main menu, and the window adapts to narrow sizes.
+  switcher, a tools menu (clipboard monitoring, premium accounts, silent
+  mode, reconnect, updates) and a main menu, and the window adapts to narrow
+  sizes.
+- The speed limit moved to Settings > General, next to the other download
+  limits, which are no longer repeated in the Downloads view.
 - Icons are now symbolic, in the Adwaita style, and follow the light, dark
   and accent colours. Those missing from the Adwaita icon theme come from
   the GNOME Icon Development Kit (CC0).

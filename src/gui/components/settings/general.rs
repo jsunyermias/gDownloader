@@ -152,8 +152,8 @@ impl GeneralSettingsPage {
         let mgmt_form =
             ConfigSectionForm::new(&label_size_group, &checkbox_size_group, &input_size_group);
 
-        // Chunks/parallel downloads/parallel per host are populated from
-        // the shared `DownloadLimitsCache` further down, not from `data`.
+        // The limits are populated from the `DownloadLimitsCache` further
+        // down, not from `data`.
         let max_sim_adj = gtk4::Adjustment::new(3.0, 1.0, 20.0, 1.0, 10.0, 0.0);
         let max_sim = gtk4::SpinButton::new(Some(&max_sim_adj), 1.0, 0);
         mgmt_form.add_row(tr!("Max. simultaneous Downloads").as_ref(), None, &max_sim);
@@ -171,6 +171,16 @@ impl GeneralSettingsPage {
         let max_chunks_adj = gtk4::Adjustment::new(1.0, 1.0, 20.0, 1.0, 10.0, 0.0);
         let max_chunks = gtk4::SpinButton::new(Some(&max_chunks_adj), 1.0, 0);
         mgmt_form.add_row(tr!("Max. Chunks per Download").as_ref(), None, &max_chunks);
+
+        let speed_switch = gtk4::Switch::new();
+        let speed_adj = gtk4::Adjustment::new(50.0, 1.0, 1_000_000.0, 1.0, 10.0, 0.0);
+        let speed_spin = gtk4::SpinButton::new(Some(&speed_adj), 1.0, 0);
+        speed_spin.set_sensitive(false);
+        mgmt_form.add_row(
+            tr!("Speed limit (KiB/s)").as_ref(),
+            Some(&speed_switch),
+            &speed_spin,
+        );
 
         let cleanup_api = [
             "CLEANUP_IMMEDIATELY",
@@ -335,15 +345,8 @@ impl GeneralSettingsPage {
             });
         });
 
-        // Chunks/parallel downloads/parallel per host: read from and
-        // written through the shared `DownloadLimitsCache` (also shown in
-        // the Downloads list's own Quick Settings menu and the main menu
-        // bar's Settings menu), rather than polling JDownloader
-        // independently — see `DownloadLimitsCache`. `subscribe` applies
-        // the current values now (or as soon as they're first loaded) and
-        // keeps re-applying them live on every future change made from any
-        // other surface, even while this page stays open/visible — no need
-        // to wait for the tab to be reopened.
+        // Download limits: read and written through `DownloadLimitsCache`;
+        // `loading_limits` keeps applying its values from writing them back.
         let loading_limits = Rc::new(Cell::new(true));
         download_limits.subscribe({
             let loading_limits = loading_limits.clone();
@@ -351,6 +354,8 @@ impl GeneralSettingsPage {
             let per_host_switch_c = per_host_switch.clone();
             let per_host_spin_c = per_host_spin.clone();
             let max_chunks_c = max_chunks.clone();
+            let speed_switch = speed_switch.clone();
+            let speed_spin = speed_spin.clone();
             move |limits: DownloadLimits| {
                 loading_limits.set(true);
                 max_sim_c.set_value(limits.max_simultaneous as f64);
@@ -358,6 +363,9 @@ impl GeneralSettingsPage {
                 per_host_spin_c.set_value(limits.max_simultaneous_per_host as f64);
                 per_host_spin_c.set_sensitive(limits.max_simultaneous_per_host_enabled);
                 max_chunks_c.set_value(limits.max_chunks as f64);
+                speed_switch.set_active(limits.speed_limit_enabled);
+                speed_spin.set_value((limits.speed_limit / 1024) as f64);
+                speed_spin.set_sensitive(limits.speed_limit_enabled);
                 loading_limits.set(false);
             }
         });
@@ -409,6 +417,32 @@ impl GeneralSettingsPage {
                 }
                 let val = s.value() as i32;
                 download_limits.update(|limits| limits.max_chunks = val);
+            }
+        });
+
+        speed_switch.connect_state_notify({
+            let download_limits = download_limits.clone();
+            let loading_limits = loading_limits.clone();
+            let speed_spin = speed_spin.clone();
+            move |s| {
+                let active = s.is_active();
+                speed_spin.set_sensitive(active);
+                if loading_limits.get() {
+                    return;
+                }
+                download_limits.update(|limits| limits.speed_limit_enabled = active);
+            }
+        });
+
+        speed_spin.connect_value_changed({
+            let download_limits = download_limits.clone();
+            let loading_limits = loading_limits.clone();
+            move |s| {
+                if loading_limits.get() {
+                    return;
+                }
+                let bytes = (s.value() as i32).saturating_mul(1024);
+                download_limits.update(|limits| limits.speed_limit = bytes);
             }
         });
 

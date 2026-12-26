@@ -348,12 +348,3 @@ pub(crate) fn with_empty_state(
     store.connect_items_changed(move |store, _, _, _| update(store));
     stack
 }
-
-/// Header-bar button opening a view's options popover.
-pub(crate) fn options_button(popover: &gtk4::Popover) -> gtk4::MenuButton {
-    let btn = gtk4::MenuButton::new();
-    btn.set_icon_name("gdl-sliders-symbolic");
-    btn.set_tooltip_text(Some(tr!("View Options").as_ref()));
-    btn.set_popover(Some(popover));
-    btn
-}

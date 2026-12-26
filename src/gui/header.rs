@@ -10,6 +10,7 @@ use crate::gui::downloads_panel::DownloadsPanel;
 use crate::gui::icon_key;
 use crate::gui::jd_icon;
 use crate::gui::link_grabber_panel::LinkGrabberPanel;
+use crate::gui::menus;
 use crate::gui::spawn;
 use crate::jd::{
     GeneralSettings, GraphicalUserInterfaceSettings, JdApi, ReconnectSettings, SilentModeSettings,
@@ -20,11 +21,12 @@ pub const PAGE_DOWNLOADS: &str = "downloads";
 pub const PAGE_COLLECTOR: &str = "collector";
 
 /// The window's single header bar: add links and download controls on the
-/// left, the view switcher in the middle, the current view's options and the
-/// main menu on the right.
+/// left, the view switcher in the middle, the tools menu and the main menu on
+/// the right.
 ///
 /// JDownloader's remaining toolbar buttons live here as `win.*` actions
-/// instead: the on/off ones are check items of the main menu, and the "move
+/// instead: the on/off ones, reconnect and update check are in the tools
+/// menu, and the "move
 /// package" ones are in both lists' context menus (and on Alt+Up/Down/
 /// Home/End).
 pub struct HeaderBar {
@@ -81,28 +83,59 @@ fn icon_button(icon: &str, tooltip: &str) -> gtk4::Button {
     btn
 }
 
-fn main_menu() -> gio::Menu {
+/// The main menu. `view_options` holds each view's own options, shown in a
+/// submenu.
+fn main_menu(view_options: &gtk4::Box) -> gtk4::PopoverMenu {
     let menu = gio::Menu::new();
 
-    let toggles = gio::Menu::new();
-    toggles.append(Some(tr!("Clipboard monitoring").as_ref()), Some("win.clipboard-monitoring"));
-    toggles.append(Some(tr!("Use premium accounts").as_ref()), Some("win.use-premium"));
-    toggles.append(Some(tr!("Silent mode").as_ref()), Some("win.silent-mode"));
-    toggles.append(Some(tr!("Auto reconnect").as_ref()), Some("win.auto-reconnect"));
-    menu.append_section(None, &toggles);
-
-    let network = gio::Menu::new();
-    network.append(Some(tr!("Reconnect").as_ref()), Some("win.reconnect"));
-    network.append(Some(tr!("Check for updates").as_ref()), Some("win.check-updates"));
-    menu.append_section(None, &network);
+    let options = gio::Menu::new();
+    options.append_item(&menus::custom_item("", None, "view-options"));
+    let view = gio::Menu::new();
+    view.append_submenu(Some(tr!("View Options").as_ref()), &options);
+    view.append(Some(tr!("Settings").as_ref()), Some("win.settings"));
+    menu.append_section(None, &view);
 
     let app = gio::Menu::new();
-    app.append(Some(tr!("Settings").as_ref()), Some("win.settings"));
     app.append(Some(tr!("Donate").as_ref()), Some("win.donate"));
     app.append(Some(tr!("About gDownloader").as_ref()), Some("win.about"));
     app.append(Some(tr!("Exit").as_ref()), Some("win.exit"));
     menu.append_section(None, &app);
-    menu
+
+    let popover = gtk4::PopoverMenu::from_model(Some(&menu));
+    popover.add_child(view_options, "view-options");
+    popover
+}
+
+/// A tools menu row for an on/off action: its icon switches between
+/// `toggle/<icon>` and `toggle/<icon>-off`. The menu stays open on click so
+/// the change is visible.
+fn toggle_row(action: &gio::SimpleAction, icon: &str, label: &str) -> gtk4::ToggleButton {
+    let content = menus::icon_label(icon, label);
+    let row = gtk4::ToggleButton::builder().child(&content).has_frame(false).build();
+    row.add_css_class("menu-toggle");
+    row.set_action_name(Some(&format!("win.{}", action.name())));
+
+    let image = content.first_child().and_downcast::<gtk4::Image>();
+    let on = jd_icon::resolve(&format!("toggle/{icon}"));
+    let off = jd_icon::resolve(&format!("toggle/{icon}-off"));
+    let update = move |action: &gio::SimpleAction| {
+        if let Some(image) = &image {
+            image.set_from_gicon(if is_on(action) { &on } else { &off });
+        }
+    };
+    update(action);
+    action.connect_state_notify(update);
+    row
+}
+
+fn action_row(action: &gio::SimpleAction, icon: &str, label: &str) -> gtk4::Button {
+    let row = gtk4::Button::builder()
+        .child(&menus::icon_label(icon, label))
+        .has_frame(false)
+        .build();
+    row.set_action_name(Some(&format!("win.{}", action.name())));
+    row.connect_clicked(|row| menus::popdown_ancestor(row));
+    row
 }
 
 fn add_menu() -> gio::Menu {
@@ -154,8 +187,8 @@ impl HeaderBar {
     pub fn build(
         window: &adw::ApplicationWindow,
         stack: &adw::ViewStack,
-        downloads_options: &gtk4::MenuButton,
-        collector_options: &gtk4::MenuButton,
+        downloads_options: &gtk4::Box,
+        collector_options: &gtk4::Box,
     ) -> Self {
         let widget = adw::HeaderBar::new();
 
@@ -192,15 +225,10 @@ impl HeaderBar {
         pause_btn.set_visible(false);
         widget.pack_start(&pause_btn);
 
-        let menu_btn = gtk4::MenuButton::new();
-        menu_btn.set_icon_name("open-menu-symbolic");
-        menu_btn.set_tooltip_text(Some(tr!("Main Menu").as_ref()));
-        menu_btn.set_primary(true);
-        menu_btn.set_menu_model(Some(&main_menu()));
-        widget.pack_end(&menu_btn);
-
-        // Each view brings its own options popover; only the current one's
-        // button shows.
+        // Only the current view's options show in the main menu.
+        let view_options = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+        view_options.append(downloads_options);
+        view_options.append(collector_options);
         let show_options = {
             let downloads_options = downloads_options.clone();
             let collector_options = collector_options.clone();
@@ -212,8 +240,18 @@ impl HeaderBar {
         };
         show_options(stack);
         stack.connect_visible_child_name_notify(show_options);
-        widget.pack_end(downloads_options);
-        widget.pack_end(collector_options);
+
+        let menu_btn = gtk4::MenuButton::new();
+        menu_btn.set_icon_name("open-menu-symbolic");
+        menu_btn.set_tooltip_text(Some(tr!("Main Menu").as_ref()));
+        menu_btn.set_primary(true);
+        menu_btn.set_popover(Some(&main_menu(&view_options)));
+        widget.pack_end(&menu_btn);
+
+        let tools_btn = gtk4::MenuButton::new();
+        tools_btn.set_icon_name("view-more-symbolic");
+        tools_btn.set_tooltip_text(Some(tr!("Tools").as_ref()));
+        widget.pack_end(&tools_btn);
 
         let update_btn = icon_button(icon_key::ICON_UPDATE_B, tr!("Check for updates").as_ref());
         update_btn.set_action_name(Some("win.check-updates"));
@@ -257,6 +295,27 @@ impl HeaderBar {
         for (action, _) in &header.move_actions {
             window.add_action(action);
         }
+
+        let tools = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+        for (action, icon, label) in [
+            (&header.clipboard, "clipboard", tr!("Clipboard monitoring")),
+            (&header.premium, "premium", tr!("Use premium accounts")),
+            (&header.silent_mode, "silent", tr!("Silent mode")),
+            (&header.auto_reconnect, "auto-reconnect", tr!("Auto reconnect")),
+        ] {
+            tools.append(&toggle_row(action, icon, label.as_ref()));
+        }
+        tools.append(&gtk4::Separator::new(gtk4::Orientation::Horizontal));
+        for (action, icon, label) in [
+            (&header.reconnect, icon_key::ICON_RECONNECT, tr!("Reconnect")),
+            (&header.check_updates, icon_key::ICON_UPDATE, tr!("Check for updates")),
+        ] {
+            tools.append(&action_row(action, icon, label.as_ref()));
+        }
+        let tools_popover = gtk4::Popover::new();
+        tools_popover.add_css_class("menu");
+        tools_popover.set_child(Some(&tools));
+        tools_btn.set_popover(Some(&tools_popover));
         header
     }
 

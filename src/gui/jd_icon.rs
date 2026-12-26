@@ -154,6 +154,16 @@ pub fn symbolic_name(key: &str) -> Option<&'static str> {
         "lock" => "system-lock-screen-symbolic",
         "silentmode" => "notifications-disabled-symbolic",
         "reconnect" | "auto-reconnect" => "gdl-reconnect-symbolic",
+
+        // On/off pairs of the tools menu (not JDownloader keys)
+        "toggle/clipboard" => "gdl-clipboard-symbolic",
+        "toggle/clipboard-off" => "gdl-clipboard-off-symbolic",
+        "toggle/premium" => "starred-symbolic",
+        "toggle/premium-off" => "gdl-premium-off-symbolic",
+        "toggle/silent" => "gdl-notifications-off-symbolic",
+        "toggle/silent-off" => "gdl-notifications-symbolic",
+        "toggle/auto-reconnect" => "gdl-auto-reconnect-symbolic",
+        "toggle/auto-reconnect-off" => "gdl-auto-reconnect-off-symbolic",
         "modem" => "modem-symbolic",
         "proxy" | "proxy_rotate" | "defaultProxy" => "preferences-system-network-proxy-symbolic",
         "server" => "network-server-symbolic",

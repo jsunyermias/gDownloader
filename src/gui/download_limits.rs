@@ -6,10 +6,7 @@ use gtk4::glib;
 
 use crate::jd::{GeneralSettings, JdApi};
 
-/// The subset of `GeneralSettings` that's shown in more than one place at
-/// once (the Downloads list's own Quick Settings menu, Settings > General,
-/// and the main menu bar's Settings menu) — the only fields that actually
-/// need a shared, cached source of truth.
+/// The download limits shown in Settings > General.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct DownloadLimits {
     pub max_chunks: i32,

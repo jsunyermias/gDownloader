@@ -169,11 +169,10 @@ pub fn build_ui(app: &adw::Application) {
     let downloads = Rc::new(DownloadsPanel::build(
         Arc::clone(&api),
         gui_settings.clone(),
-        download_limits.clone(),
     ));
     let collector = Rc::new(LinkGrabberPanel::build(Arc::clone(&api), gui_settings.clone()));
     let settings =
-        SettingsPanel::build(Arc::clone(&process), jar_path.clone(), download_limits.clone());
+        SettingsPanel::build(Arc::clone(&process), jar_path.clone(), download_limits);
 
     // ── Views + header bar ───────────────────────────────────────────────────
     let stack = adw::ViewStack::new();
@@ -198,8 +197,8 @@ pub fn build_ui(app: &adw::Application) {
     let header = HeaderBar::build(
         &window,
         &stack,
-        &downloads.options_btn,
-        &collector.options_btn,
+        &downloads.view_options,
+        &collector.view_options,
     );
 
     // ── Window actions ───────────────────────────────────────────────────────

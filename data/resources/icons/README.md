@@ -6,7 +6,9 @@ released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 They were renamed (the `gdl-` prefix avoids clashes with the desktop's icon
 theme), reduced to their default state, and the three `gdl-status-*` icons are
 tagged with the `success`, `warning` and `error` symbolic colours so GTK paints
-them with the matching accent.
+them with the matching accent. `gdl-clipboard-off` and `gdl-premium-off` are the
+kit's clipboard and star crossed out for this app, in the style of the kit's own
+"off" icons.
 
 Every other icon used by the app comes from the standard Adwaita symbolic set.
 The mapping from JDownloader's icon keys lives in `src/gui/jd_icon.rs`.

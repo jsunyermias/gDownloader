@@ -16,9 +16,11 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-/* The downloads table: each row is its own progress bar, tinted from the left
- * in a color that tells its state. The width of the tint comes from the
- * `progress-step-N` classes that `gui::cells::row_progress` generates. */
+/* The downloads table: each row has a progress bar for a background, from the
+ * column after the name to the one before the expand button, in a color that
+ * tells the row's state. `gui::cells::row_progress` sets --bar-width and
+ * --bar-end (the bar's distance to the end of the row) for the whole table,
+ * and --progress (0-1) through a `progress-step-N` class in each row. */
 .progress-rows { margin: 0 12px; }
 .progress-rows > header > button { min-height: 32px; }
 .progress-rows > header > button:first-child,
@@ -26,13 +28,20 @@
 /* The list as a whole has round corners, not each row. */
 .progress-rows > listview { border-radius: 12px; }
 .progress-rows > listview > row {
+    --progress: 0;
     --row-fill: transparent;
+    --row-trough: color-mix(in srgb, currentColor 4%, transparent);
     min-height: 46px;
     border-bottom: 1px solid color-mix(in srgb, currentColor 9%, transparent);
     background-color: color-mix(in srgb, currentColor 3%, transparent);
-    background-image: image(var(--row-fill));
+    background-image: image(var(--row-fill)), image(var(--row-trough));
     background-repeat: no-repeat;
-    background-size: 0 0;
+    background-size:
+        calc(var(--bar-width) * var(--progress)) 100%,
+        var(--bar-width) 100%;
+    background-position:
+        calc(100% - var(--bar-end) - var(--bar-width) * (1 - var(--progress))) 0,
+        calc(100% - var(--bar-end)) 0;
     background-clip: padding-box;
     transition: none;
 }
@@ -57,10 +66,10 @@
 .progress-rows > listview > row.progress-finished {
     --row-fill: color-mix(in srgb, var(--accent-green) 20%, transparent);
 }
-/* Failed downloads are often still at 0%, so the whole row takes the color. */
+/* Failed downloads are often still at 0%, so the whole bar takes the color. */
 .progress-rows > listview > row.progress-failed {
     --row-fill: color-mix(in srgb, var(--accent-red) 16%, transparent);
-    background-color: color-mix(in srgb, var(--accent-red) 12%, transparent);
+    --row-trough: color-mix(in srgb, var(--accent-red) 12%, transparent);
 }
 .progress-rows > listview > row:selected {
     background-color: color-mix(in srgb, currentColor 10%, transparent);

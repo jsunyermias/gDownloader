@@ -1,8 +1,9 @@
-//! Turns the rows of a `GtkColumnView` into progress bars: the row's own
-//! background fills up from the left.
+//! Gives the rows of a `GtkColumnView` a progress bar for a background,
+//! underneath all columns but the first (the name) and the last (the button to
+//! expand it).
 //!
 //! GTK has no API to draw on a row, and style sheets can't take a value from
-//! code, so the fill is one CSS class per step of progress.
+//! code, so the progress is one CSS class per step.
 
 use gtk4::glib;
 use gtk4::prelude::*;
@@ -36,27 +37,57 @@ impl RowState {
 pub fn install_css() {
     let mut css = String::from(include_str!("../../../data/resources/css/row_progress.css"));
     for step in 1..=STEPS {
-        let percent = f64::from(step) * 100.0 / f64::from(STEPS);
         css.push_str(&format!(
-            ".progress-rows > listview > row.{} {{ background-size: {percent:.1}% 100%; }}\n",
-            step_class(step)
+            ".progress-rows > listview > row.{} {{ --progress: {:.3}; }}\n",
+            step_class(step),
+            f64::from(step) / f64::from(STEPS)
         ));
     }
     let provider = gtk4::CssProvider::new();
     provider.load_from_string(&css);
+    add_provider(&provider);
+}
+
+fn add_provider(provider: &gtk4::CssProvider) {
     gtk4::style_context_add_provider_for_display(
         &gtk4::gdk::Display::default().expect("Could not connect to a display."),
-        &provider,
+        provider,
         gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION,
     );
 }
 
-/// Makes `view`'s rows progress bars, to be filled by [`set_row_progress`].
+/// Gives `view`'s rows a progress bar, to be filled by [`set_row_progress`].
+/// To be called once `view` has all its columns, of which only the first may
+/// expand: the bar's width is the sum of the others' fixed widths.
 pub fn setup_view(view: &gtk4::ColumnView) {
     view.add_css_class("progress-rows");
+    // The bar needs the first and last columns to stay where they are.
+    view.set_reorderable(false);
     // Clips the rows to the round corners of the list.
     if let Some(list) = view.last_child() {
         list.set_overflow(gtk4::Overflow::Hidden);
+    }
+
+    let provider = gtk4::CssProvider::new();
+    add_provider(&provider);
+    let columns: Vec<gtk4::ColumnViewColumn> =
+        view.columns().iter::<gtk4::ColumnViewColumn>().flatten().collect();
+    let [_, bar @ .., end] = columns.as_slice() else {
+        return;
+    };
+    let fit = {
+        let (bar, end) = (bar.to_vec(), end.fixed_width());
+        move || {
+            let width: i32 = bar.iter().filter(|c| c.is_visible()).map(|c| c.fixed_width()).sum();
+            provider.load_from_string(&format!(
+                ".progress-rows {{ --bar-width: {width}px; --bar-end: {end}px; }}"
+            ));
+        }
+    };
+    fit();
+    for column in bar {
+        let fit = fit.clone();
+        column.connect_visible_notify(move |_| fit());
     }
 }
 
@@ -64,7 +95,7 @@ fn step_class(step: u32) -> String {
     format!("{CLASS_PREFIX}step-{step}")
 }
 
-/// Fills the row `list_item` is in up to `fraction` (0.0-1.0), in the color
+/// Fills the bar of the row `list_item` is in up to `fraction` (0.0-1.0), in the color
 /// of `state`.
 pub fn set_row_progress(list_item: &gtk4::ListItem, fraction: f64, state: RowState) {
     let Some(child) = list_item.child() else {

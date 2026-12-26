@@ -10,7 +10,7 @@ All notable changes to gDownloader are documented in this file.
   switcher, a tools menu (clipboard monitoring, premium accounts, silent
   mode, reconnect, updates) and a main menu, and the window adapts to narrow
   sizes.
-- Downloads list: each row is now its own progress bar, in blue while
+- Downloads list: a progress bar now fills each row's background, in blue while
   downloading, yellow when paused or stopped, green when finished and red on
   errors. The rows are taller, and the list has round corners.
 - Downloads list: fewer columns. The status column shows the progress, and the

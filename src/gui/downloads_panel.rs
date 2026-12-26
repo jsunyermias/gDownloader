@@ -463,7 +463,6 @@ impl DownloadsPanel {
         let view = gtk4::ColumnView::new(Some(selection.clone()));
         view.set_vexpand(true);
         view.set_hexpand(true);
-        setup_view(&view);
         view.set_show_column_separators(false);
 
         // Text column showing `pkg_accessor(&PackageRow)` for package rows
@@ -575,7 +574,7 @@ impl DownloadsPanel {
                 |p| &p.name,
                 (|r| &r.file_type_icon, |r| &r.name),
             );
-            // Every row is its own progress bar. This hangs from the name
+            // The progress bar behind each row. This hangs from the name
             // column because it's the only one that can't be hidden.
             let row_live: PackageLiveRefresh = Rc::default();
             if let Some(factory) = col.factory().and_downcast::<gtk4::SignalListItemFactory>() {
@@ -764,7 +763,7 @@ impl DownloadsPanel {
             220,
             tr!("Save To").as_ref(),
             false,
-            true,
+            false,
             true,
         );
         togglable_columns.push(("save_to", tr!("Save To").to_string(), save_to_col.clone()));
@@ -800,6 +799,7 @@ impl DownloadsPanel {
         align_header(&view, &eta_col, HeaderAlign::End);
         package_live.push(eta_live);
         append_expander_column(&view);
+        setup_view(&view);
 
         let table_scroll = gtk4::ScrolledWindow::builder()
             .child(&view)
@@ -827,9 +827,9 @@ impl DownloadsPanel {
             let saved = crate::config::get_bool_map("downloads_columns");
             let columns_box = gtk4::Box::new(gtk4::Orientation::Vertical, 4);
             for (key, title, col) in &togglable_columns {
-                // Hidden unless asked for: with them the rows would be
-                // wider than the window, and since each row is a progress
-                // bar, its fill would look further along than it is.
+                // Hidden unless asked for: with them the table is
+                // wider than the window, which leaves the end of the progress
+                // bars out of sight.
                 let default = !matches!(*key, "save_to" | "comment");
                 let visible = saved.get(*key).copied().unwrap_or(default);
                 col.set_visible(visible);

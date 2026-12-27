@@ -1860,6 +1860,14 @@ msgstr "リンクはありません"
 msgid "View Options"
 msgstr "表示オプション"
 
+#: src/gui/downloads_panel.rs
+msgid "Added"
+msgstr "追加日時"
+
+#: src/gui/downloads_panel.rs
+msgid "Finished"
+msgstr "完了日時"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr ""
 #~ "JDownloader.jarが見つかりません。JDOWNLOADER_JARを設定してください。"

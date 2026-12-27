@@ -1867,6 +1867,14 @@ msgstr "Žádné odkazy"
 msgid "View Options"
 msgstr "Možnosti zobrazení"
 
+#: src/gui/downloads_panel.rs
+msgid "Added"
+msgstr "Přidáno"
+
+#: src/gui/downloads_panel.rs
+msgid "Finished"
+msgstr "Dokončeno"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar nebyl nalezen. Nastavte proměnnou JDOWNLOADER_JAR."
 

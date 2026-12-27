@@ -1874,6 +1874,14 @@ msgstr "Δεν υπάρχουν σύνδεσμοι"
 msgid "View Options"
 msgstr "Επιλογές προβολής"
 
+#: src/gui/downloads_panel.rs
+msgid "Added"
+msgstr "Προστέθηκε"
+
+#: src/gui/downloads_panel.rs
+msgid "Finished"
+msgstr "Ολοκληρώθηκε"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr ""
 #~ "Δεν βρέθηκε το JDownloader.jar. Ορίστε τη μεταβλητή JDOWNLOADER_JAR."

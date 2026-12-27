@@ -13,6 +13,7 @@ use crate::gui::cells::row_columns::{
     fit_columns, Columns, RowSize, PERCENT_CHARS, STATUS_SPACING,
 };
 use crate::gui::cells::row_progress::{set_row_progress, setup_view, RowState};
+use crate::gui::package_info::show_package_info;
 use crate::gui::package_tree::{
     append_expander_column, build_name_column, mark_blocks, row_emblem, sync_store, sync_store_keep_expanded,
     tree_item, PackageTree,
@@ -132,6 +133,13 @@ pub struct PackageRow {
     pub finished: bool,
     pub running: bool,
     pub comment: String,
+    pub priority: String,
+    /// Where its links come from, as a readable list.
+    pub hosts: String,
+    /// When the first link was added and, once all are finished, when the last
+    /// one was. Ready to show, empty when unknown.
+    pub added_text: String,
+    pub finished_text: String,
     /// Sum of `(current, total)` across the package's children currently
     /// mid-extraction (see [`DownloadRow::extraction_progress`]) — JD has no
     /// package-level equivalent over the API, so this is our own
@@ -167,6 +175,10 @@ impl PartialEq for PackageRow {
             && self.finished == other.finished
             && self.running == other.running
             && self.comment == other.comment
+            && self.priority == other.priority
+            && self.hosts == other.hosts
+            && self.added_text == other.added_text
+            && self.finished_text == other.finished_text
             && self.extraction_progress == other.extraction_progress
     }
 }
@@ -194,7 +206,7 @@ pub struct DownloadsPanel {
     /// expanded package's row keeps repainting on every tick.
     package_live: Vec<PackageLiveRefresh>,
     /// To call when a package changes in place (see `package_live`).
-    fit_columns: Rc<dyn Fn()>,
+    on_package_changed: Rc<dyn Fn()>,
     /// Whether JDownloader's global download speed cap is on — read by the
     /// Speed column to color its text red, mirroring `SpeedColumn`. Updated
     /// by `start_refresh`'s poll.
@@ -467,6 +479,24 @@ fn update_emblem(
     emblem.set_from_gicon(&icon);
 }
 
+/// What the strip under an expanded package tells about it: whatever its row
+/// doesn't.
+fn package_details(pkg: &PackageRow) -> Vec<(String, String)> {
+    let priority = match pkg.priority.as_str() {
+        "" | "DEFAULT" => String::new(),
+        key => crate::gui::properties_panel::priority_label(key),
+    };
+    vec![
+        (tr!("Save To").to_string(), pkg.save_to.clone()),
+        (tr!("Hoster").to_string(), pkg.hosts.clone()),
+        (tr!("Links").to_string(), pkg.child_count.to_string()),
+        (tr!("Added").to_string(), pkg.added_text.clone()),
+        (tr!("Finished").to_string(), pkg.finished_text.clone()),
+        (tr!("Priority").to_string(), priority),
+        (tr!("Comment").to_string(), pkg.comment.clone()),
+    ]
+}
+
 impl DownloadsPanel {
     pub fn build(
         api: Arc<JdApi>,
@@ -485,6 +515,9 @@ impl DownloadsPanel {
         } = PackageTree::build::<PackageRow>("downloads", |p| p.uuid);
 
         let view = gtk4::ColumnView::new(Some(selection.clone()));
+        let update_package_info = show_package_info(&view, &selection, |package| {
+            package.try_borrow::<PackageRow>().map(|pkg| package_details(&pkg)).unwrap_or_default()
+        });
         view.set_vexpand(true);
         view.set_hexpand(true);
         view.set_show_column_separators(false);
@@ -771,6 +804,10 @@ impl DownloadsPanel {
             },
             setup_view(&view),
         );
+        let on_package_changed: Rc<dyn Fn()> = Rc::new(move || {
+            fit_columns();
+            update_package_info();
+        });
 
         page.append(&crate::gui::package_tree::with_empty_state(
             &table_scroll,
@@ -1000,7 +1037,7 @@ impl DownloadsPanel {
             overview,
             expanded_state,
             package_live,
-            fit_columns,
+            on_package_changed,
             speed_limited,
         }
     }
@@ -1023,7 +1060,7 @@ impl DownloadsPanel {
         let overview = self.overview.clone();
         let expanded_state = self.expanded_state.clone();
         let package_live = self.package_live.clone();
-        let fit_columns = self.fit_columns.clone();
+        let on_package_changed = self.on_package_changed.clone();
         let speed_limited = self.speed_limited.clone();
         let last_packages: Rc<RefCell<Vec<PackageRow>>> = Rc::new(RefCell::new(Vec::new()));
         let last_links_by_package: Rc<RefCell<HashMap<i64, Vec<DownloadRow>>>> =
@@ -1041,7 +1078,7 @@ impl DownloadsPanel {
             let overview = overview.clone();
             let expanded_state = expanded_state.clone();
             let package_live = package_live.clone();
-            let fit_columns = fit_columns.clone();
+            let on_package_changed = on_package_changed.clone();
             let speed_limited = speed_limited.clone();
             let last_packages = last_packages.clone();
             let last_links_by_package = last_links_by_package.clone();
@@ -1197,7 +1234,7 @@ impl DownloadsPanel {
                             for live in &package_live {
                                 live.borrow().update(p.uuid, p);
                             }
-                            fit_columns();
+                            on_package_changed();
                         },
                     );
 
@@ -1674,6 +1711,14 @@ fn format_seconds(seconds: i64) -> String {
     format!("{:02}:{:02}:{:02}", h, m, s)
 }
 
+/// `millis` is a Unix time. In the short format of the user's locale.
+fn format_date(millis: i64) -> String {
+    glib::DateTime::from_unix_local(millis / 1000)
+        .and_then(|date| date.format("%x %R"))
+        .map(String::from)
+        .unwrap_or_default()
+}
+
 fn package_row_from_json(pkg: &Value, state: RowState) -> PackageRow {
     let uuid = get_num_at(pkg, "uuid").unwrap_or(0);
     let name = get_str_at(pkg, "name");
@@ -1721,6 +1766,17 @@ fn package_row_from_json(pkg: &Value, state: RowState) -> PackageRow {
         finished: get_bool_at(pkg, "finished"),
         running,
         comment: get_str_at(pkg, "comment"),
+        priority: get_str_at(pkg, "priority"),
+        hosts: pkg
+            .get("hosts")
+            .and_then(Value::as_array)
+            .map(|hosts| hosts.iter().filter_map(Value::as_str).collect::<Vec<_>>().join(", "))
+            .unwrap_or_default(),
+        added_text: get_num_at(pkg, "addedDate").map(format_date).unwrap_or_default(),
+        finished_text: get_num_at(pkg, "finishedDate")
+            .filter(|_| get_bool_at(pkg, "finished"))
+            .map(format_date)
+            .unwrap_or_default(),
         extraction_progress,
     }
 }

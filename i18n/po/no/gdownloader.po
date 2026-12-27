@@ -1864,6 +1864,14 @@ msgstr "Ingen lenker"
 msgid "View Options"
 msgstr "Visningsvalg"
 
+#: src/gui/downloads_panel.rs
+msgid "Added"
+msgstr "Lagt til"
+
+#: src/gui/downloads_panel.rs
+msgid "Finished"
+msgstr "Fullført"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "Fant ikke JDownloader.jar. Angi JDOWNLOADER_JAR."
 

@@ -1851,6 +1851,14 @@ msgstr "링크 없음"
 msgid "View Options"
 msgstr "보기 옵션"
 
+#: src/gui/downloads_panel.rs
+msgid "Added"
+msgstr "추가됨"
+
+#: src/gui/downloads_panel.rs
+msgid "Finished"
+msgstr "완료됨"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar를 찾을 수 없습니다. JDOWNLOADER_JAR를 설정하세요."
 

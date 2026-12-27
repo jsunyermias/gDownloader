@@ -1875,6 +1875,14 @@ msgstr "لا توجد روابط"
 msgid "View Options"
 msgstr "خيارات العرض"
 
+#: src/gui/downloads_panel.rs
+msgid "Added"
+msgstr "أضيف"
+
+#: src/gui/downloads_panel.rs
+msgid "Finished"
+msgstr "اكتمل"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "لم يتم العثور على JDownloader.jar. اضبط JDOWNLOADER_JAR."
 

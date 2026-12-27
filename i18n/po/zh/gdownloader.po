@@ -1834,6 +1834,14 @@ msgstr "没有链接"
 msgid "View Options"
 msgstr "视图选项"
 
+#: src/gui/downloads_panel.rs
+msgid "Added"
+msgstr "添加时间"
+
+#: src/gui/downloads_panel.rs
+msgid "Finished"
+msgstr "完成时间"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "未找到 JDownloader.jar。请设置 JDOWNLOADER_JAR。"
 

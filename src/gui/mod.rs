@@ -16,6 +16,7 @@ pub mod link_grabber_panel;
 pub mod menus;
 pub mod notifications;
 pub mod overview_panel;
+pub mod package_info;
 pub mod package_tree;
 pub mod pending_jd_dialogs;
 pub mod properties_panel;

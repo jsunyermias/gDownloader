@@ -1870,6 +1870,14 @@ msgstr "Bağlantı Yok"
 msgid "View Options"
 msgstr "Görünüm Seçenekleri"
 
+#: src/gui/downloads_panel.rs
+msgid "Added"
+msgstr "Eklendi"
+
+#: src/gui/downloads_panel.rs
+msgid "Finished"
+msgstr "Tamamlandı"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar bulunamadı. JDOWNLOADER_JAR değişkenini ayarlayın."
 

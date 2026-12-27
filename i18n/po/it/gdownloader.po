@@ -1868,6 +1868,14 @@ msgstr "Nessun collegamento"
 msgid "View Options"
 msgstr "Opzioni di visualizzazione"
 
+#: src/gui/downloads_panel.rs
+msgid "Added"
+msgstr "Aggiunto"
+
+#: src/gui/downloads_panel.rs
+msgid "Finished"
+msgstr "Completato"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar non trovato. Imposta JDOWNLOADER_JAR."
 

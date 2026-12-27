@@ -1871,6 +1871,14 @@ msgstr "Nincsenek hivatkozások"
 msgid "View Options"
 msgstr "Nézetbeállítások"
 
+#: src/gui/downloads_panel.rs
+msgid "Added"
+msgstr "Hozzáadva"
+
+#: src/gui/downloads_panel.rs
+msgid "Finished"
+msgstr "Befejezve"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr ""
 #~ "A JDownloader.jar nem található. Állítsa be a JDOWNLOADER_JAR változót."

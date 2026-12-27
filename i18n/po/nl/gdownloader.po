@@ -1866,6 +1866,14 @@ msgstr "Geen links"
 msgid "View Options"
 msgstr "Weergaveopties"
 
+#: src/gui/downloads_panel.rs
+msgid "Added"
+msgstr "Toegevoegd"
+
+#: src/gui/downloads_panel.rs
+msgid "Finished"
+msgstr "Voltooid"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar niet gevonden. Stel JDOWNLOADER_JAR in."
 

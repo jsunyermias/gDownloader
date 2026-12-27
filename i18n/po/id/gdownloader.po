@@ -1859,6 +1859,14 @@ msgstr "Tidak Ada Tautan"
 msgid "View Options"
 msgstr "Opsi Tampilan"
 
+#: src/gui/downloads_panel.rs
+msgid "Added"
+msgstr "Ditambahkan"
+
+#: src/gui/downloads_panel.rs
+msgid "Finished"
+msgstr "Selesai"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar tidak ditemukan. Atur JDOWNLOADER_JAR."
 

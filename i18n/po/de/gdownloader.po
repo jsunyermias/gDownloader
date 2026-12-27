@@ -1876,6 +1876,14 @@ msgstr "Keine Links"
 msgid "View Options"
 msgstr "Ansichtsoptionen"
 
+#: src/gui/downloads_panel.rs
+msgid "Added"
+msgstr "Hinzugefügt"
+
+#: src/gui/downloads_panel.rs
+msgid "Finished"
+msgstr "Abgeschlossen"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar nicht gefunden. JDOWNLOADER_JAR setzen."
 

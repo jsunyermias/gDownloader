@@ -93,6 +93,17 @@
     font-weight: bold;
 }
 
+/* The details of an expanded package, between it and its links. Each section of
+ * the list has a header, but only those of links have anything in it. */
+.progress-rows > listview > header { padding: 0; margin: 0; min-height: 0; border: none; background: none; }
+.progress-rows .package-info {
+    /* Starts where the package's name does. */
+    padding: 8px 14px 8px 48px;
+    background-color: color-mix(in srgb, currentColor 5%, transparent);
+    box-shadow: inset 0 1px 0 0 color-mix(in srgb, currentColor 9%, transparent);
+    font-weight: normal;
+}
+
 /* The status, as an emblem on the corner of the row's icon. */
 .progress-rows .row-icon { -gtk-icon-size: 24px; margin: 0 4px 2px 0; }
 .progress-rows .row-emblem {

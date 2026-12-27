@@ -111,10 +111,16 @@ impl JdApi {
         // Same for whether any child is actually transferring data, as
         // opposed to connecting, waiting, extracting...
         let mut downloading_packages: HashSet<u64> = HashSet::new();
+        // And for when its first child was added and the last one finished.
+        let mut dates_by_package: HashMap<u64, (Option<i64>, Option<i64>)> = HashMap::new();
         for link in &links {
             let Some(package_uuid) = link.get("packageUUID").and_then(Value::as_u64) else {
                 continue;
             };
+            let date = |key: &str| link.get(key).and_then(Value::as_i64).filter(|date| *date > 0);
+            let (added, finished) = dates_by_package.entry(package_uuid).or_default();
+            *added = [*added, date("addedDate")].into_iter().flatten().min();
+            *finished = (*finished).max(date("finishedDate"));
             let Some(progress) = link.pointer("/advancedStatus/PluginProgress") else {
                 continue;
             };
@@ -138,6 +144,9 @@ impl JdApi {
                 pkg["extractionCurrent"] = Value::from(*current);
                 pkg["extractionTotal"] = Value::from(*total);
             }
+            let (added, finished) = dates_by_package.get(&uuid).copied().unwrap_or_default();
+            pkg["addedDate"] = Value::from(added);
+            pkg["finishedDate"] = Value::from(finished);
             pkg["downloading"] = Value::from(downloading_packages.contains(&uuid));
         }
 
@@ -169,13 +178,13 @@ impl JdApi {
             "maxResults": -1,
             "packageUUIDs": [],
             "childCount": true,
-            "hosts": false,
+            "hosts": true,
             "bytesTotal": true,
             "bytesLoaded": true,
             "comment": true,
             "enabled": true,
             "eta": true,
-            "priority": false,
+            "priority": true,
             "finished": true,
             "running": true,
             "speed": true,
@@ -313,8 +322,8 @@ impl JdApi {
             "eta": true,
             "skipped": true,
             "jobUUID": false,
-            "addedDate": false,
-            "finishedDate": false,
+            "addedDate": true,
+            "finishedDate": true,
             "extractionStatus": false
         });
         match self.get_v2("downloadsV2/queryLinks", "queryParams", params)? {

@@ -1877,6 +1877,14 @@ msgstr "Немає посилань"
 msgid "View Options"
 msgstr "Параметри вигляду"
 
+#: src/gui/downloads_panel.rs
+msgid "Added"
+msgstr "Додано"
+
+#: src/gui/downloads_panel.rs
+msgid "Finished"
+msgstr "Завершено"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar не знайдено. Встановіть JDOWNLOADER_JAR."
 

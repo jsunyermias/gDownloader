@@ -548,20 +548,31 @@ fn archive_passwords(settings: &Value) -> Vec<String> {
 /// Blocking.
 fn package_extras(api: &Arc<JdApi>, package: i64) -> PackageExtras {
     let archive = || -> anyhow::Result<Option<ArchiveOptions>> {
-        let Some(id) = archive_ids(api, package)?.into_iter().next() else {
+        let mut ids = archive_ids(api, package)?;
+        if ids.is_empty() {
             return Ok(None);
+        }
+        // They come in any order.
+        ids.sort();
+        let settings: Vec<Value> =
+            ids.iter().map(|id| archive_settings(api, id)).collect::<anyhow::Result<_>>()?;
+        let password = settings
+            .iter()
+            .flat_map(archive_passwords)
+            .chain(settings.iter().map(|settings| get_str_at(settings, "finalPassword")))
+            .find(|password| !password.is_empty());
+        let auto_extract: Vec<Option<bool>> = settings
+            .iter()
+            .map(|settings| settings.get("autoExtract").and_then(Value::as_bool))
+            .collect();
+        let auto_extract = if auto_extract.contains(&Some(false)) {
+            false
+        } else if auto_extract.contains(&None) {
+            LinkgrabberSettings::new(api.clone()).get_auto_extraction_enabled()?
+        } else {
+            true
         };
-        let settings = archive_settings(api, &id)?;
-        Ok(Some(ArchiveOptions {
-            password: archive_passwords(&settings)
-                .into_iter()
-                .next()
-                .unwrap_or_else(|| get_str_at(&settings, "finalPassword")),
-            auto_extract: match settings.get("autoExtract").and_then(Value::as_bool) {
-                Some(auto_extract) => auto_extract,
-                None => LinkgrabberSettings::new(api.clone()).get_auto_extraction_enabled()?,
-            },
-        }))
+        Ok(Some(ArchiveOptions { password: password.unwrap_or_default(), auto_extract }))
     };
     let archive = archive().unwrap_or_else(|e| {
         log::debug!("reading the archives of package {}: {}", package, e);

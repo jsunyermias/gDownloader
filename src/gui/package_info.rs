@@ -549,19 +549,39 @@ enum Applied {
     NotNow,
 }
 
-/// An entry that applies its text on Enter and when leaving it.
+/// Something to write in, which applies its text on Enter and when leaving it.
 struct Field {
-    entry: gtk4::Entry,
+    input: Input,
     /// The text when it was last loaded or applied.
     applied: RefCell<String>,
 }
 
+enum Input {
+    Line(gtk4::Entry),
+    /// Shift+Enter starts a new line.
+    Lines(gtk4::TextView),
+}
+
 impl Field {
-    fn new() -> Rc<Self> {
-        let entry = gtk4::Entry::new();
-        entry.set_hexpand(true);
-        entry.set_width_chars(8);
-        Rc::new(Self { entry, applied: RefCell::default() })
+    fn new(input: Input) -> Rc<Self> {
+        Rc::new(Self { input, applied: RefCell::default() })
+    }
+
+    fn text(&self) -> glib::GString {
+        match &self.input {
+            Input::Line(entry) => entry.text(),
+            Input::Lines(view) => {
+                let buffer = view.buffer();
+                buffer.text(&buffer.start_iter(), &buffer.end_iter(), false)
+            }
+        }
+    }
+
+    fn set_text(&self, text: &str) {
+        match &self.input {
+            Input::Line(entry) => entry.set_text(text),
+            Input::Lines(view) => view.buffer().set_text(text),
+        }
     }
 
     fn connect_apply(self: &Rc<Self>, apply: impl Fn(&str) -> Applied + 'static) {
@@ -570,7 +590,7 @@ impl Field {
             let Some(field) = field.upgrade() else {
                 return;
             };
-            let text = field.entry.text().to_string();
+            let text = field.text().to_string();
             if text == *field.applied.borrow() {
                 return;
             }
@@ -578,29 +598,68 @@ impl Field {
                 Applied::Yes => {
                     field.applied.replace(text);
                 }
-                Applied::Rejected => field.entry.set_text(&field.applied.borrow()),
+                Applied::Rejected => field.set_text(&field.applied.borrow()),
                 Applied::NotNow => {}
             }
         });
-        self.entry.connect_activate({
+        let focus = gtk4::EventControllerFocus::new();
+        focus.connect_leave({
             let apply = apply.clone();
             move |_| apply()
         });
-        let focus = gtk4::EventControllerFocus::new();
-        focus.connect_leave(move |_| apply());
-        self.entry.add_controller(focus);
+        match &self.input {
+            Input::Line(entry) => {
+                entry.connect_activate(move |_| apply());
+                entry.add_controller(focus);
+            }
+            Input::Lines(view) => {
+                connect_enter(view, move || apply());
+                view.add_controller(focus);
+            }
+        }
     }
 
     fn load(&self, text: &str) {
         self.applied.replace(text.to_string());
-        if self.entry.text() != text {
-            self.entry.set_text(text);
+        if self.text() != text {
+            self.set_text(text);
         }
     }
 
     fn has_changes(&self) -> bool {
-        self.entry.text() != *self.applied.borrow()
+        self.text() != *self.applied.borrow()
     }
+}
+
+fn entry() -> gtk4::Entry {
+    let entry = gtk4::Entry::new();
+    entry.set_hexpand(true);
+    entry.set_width_chars(1);
+    entry
+}
+
+/// Calls `on_enter` instead of starting a new line in `view`, unless Shift is
+/// pressed too.
+fn connect_enter(view: &gtk4::TextView, on_enter: impl Fn() + 'static) {
+    use gtk4::gdk::{Key, ModifierType};
+
+    // Enter also accepts what an input method suggests.
+    let composing = Rc::new(Cell::new(false));
+    view.connect_preedit_changed({
+        let composing = composing.clone();
+        move |_, preedit| composing.set(!preedit.is_empty())
+    });
+    let keys = gtk4::EventControllerKey::new();
+    keys.set_propagation_phase(gtk4::PropagationPhase::Capture);
+    keys.connect_key_pressed(move |_, key, _, modifiers| {
+        let is_enter = matches!(key, Key::Return | Key::KP_Enter | Key::ISO_Enter);
+        if !is_enter || modifiers.contains(ModifierType::SHIFT_MASK) || composing.get() {
+            return glib::Propagation::Proceed;
+        }
+        on_enter();
+        glib::Propagation::Stop
+    });
+    view.add_controller(keys);
 }
 
 struct Strip {
@@ -637,17 +696,25 @@ impl Strip {
         actions: Rc<PackageActions>,
         known_extras: Rc<RefCell<HashMap<i64, PackageExtras>>>,
     ) -> Rc<Self> {
-        let (save_to, comment, password) = (Field::new(), Field::new(), Field::new());
+        let (save_to_entry, password_entry) = (entry(), entry());
+        let comment_view = gtk4::TextView::new();
+        comment_view.set_wrap_mode(gtk4::WrapMode::WordChar);
+        comment_view.set_accepts_tab(false);
+        let comment_scroll = gtk4::ScrolledWindow::new();
+        comment_scroll.set_policy(gtk4::PolicyType::Never, gtk4::PolicyType::Automatic);
+        comment_scroll.set_vexpand(true);
+        comment_scroll.add_css_class("text-box");
+        comment_scroll.set_child(Some(&comment_view));
 
         let browse = gtk4::Button::from_icon_name("folder-symbolic");
         browse.set_tooltip_text(Some(tr!("Browse…").as_ref()));
         browse.connect_clicked({
-            let entry = save_to.entry.clone();
+            let entry = save_to_entry.clone();
             move |button| browse_folder(button, &entry)
         });
         let save_to_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
         save_to_box.add_css_class("linked");
-        save_to_box.append(&save_to.entry);
+        save_to_box.append(&save_to_entry);
         save_to_box.append(&browse);
 
         let labels = gtk4::StringList::new(&[]);
@@ -661,7 +728,7 @@ impl Strip {
         auto_extract.set_valign(gtk4::Align::Center);
         auto_extract.set_vexpand(true);
         let archive = [
-            captioned(tr!("Extraction Password").as_ref(), &password.entry),
+            captioned(tr!("Extraction Password").as_ref(), &password_entry),
             captioned(tr!("Auto Extract").as_ref(), &auto_extract),
         ];
 
@@ -669,12 +736,28 @@ impl Strip {
 
         let widget = gtk4::Grid::new();
         widget.add_css_class(CSS_CLASS);
-        widget.set_column_homogeneous(true);
-        widget.set_column_spacing(12);
         widget.set_row_spacing(10);
-        widget.attach(&captioned(tr!("Save To").as_ref(), &save_to_box), 0, 0, 1, 1);
-        widget.attach(&captioned(tr!("Priority").as_ref(), &priority), 1, 0, 1, 1);
-        widget.attach(&captioned(tr!("Comment").as_ref(), &comment.entry), 0, 1, 2, 1);
+        // The first column is as wide as the name of the rows, whatever the
+        // second, which goes from the start of the progress bar on, leaves.
+        let save_to_field = captioned(tr!("Save To").as_ref(), &save_to_box);
+        let priority_field = captioned(tr!("Priority").as_ref(), &priority);
+        for field in [&save_to_field, &priority_field, &archive[0]] {
+            field.set_hexpand(true);
+            field.set_margin_end(6);
+            // Not to widen the column in narrow windows.
+            if let Some(caption) = field.first_child().and_downcast::<gtk4::Label>() {
+                caption.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+            }
+        }
+        let comment_field = captioned(tr!("Comment").as_ref(), &comment_scroll);
+        comment_field.set_hexpand(false);
+        for field in [&comment_field, &archive[1]] {
+            field.set_margin_start(6);
+        }
+        comment_field.add_css_class("from-bar");
+        widget.attach(&save_to_field, 0, 0, 1, 1);
+        widget.attach(&priority_field, 0, 1, 1, 1);
+        widget.attach(&comment_field, 1, 0, 1, 2);
         widget.attach(&archive[0], 0, 2, 1, 1);
         widget.attach(&archive[1], 1, 2, 1, 1);
         widget.attach(&details, 0, 3, 2, 1);
@@ -694,11 +777,11 @@ impl Strip {
             widget,
             uuid: Cell::new(0),
             bound: Cell::new(false),
-            save_to,
-            comment,
+            save_to: Field::new(Input::Line(save_to_entry)),
+            comment: Field::new(Input::Lines(comment_view)),
             priority,
             archive,
-            password,
+            password: Field::new(Input::Line(password_entry)),
             auto_extract,
             details,
             info_details: RefCell::default(),

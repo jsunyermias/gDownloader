@@ -109,6 +109,12 @@
     font-weight: normal;
 }
 
+/* The field from the start of the progress bar, after a margin, to the padding
+ * at the end. */
+.progress-rows .package-info > .from-bar {
+    min-width: calc(var(--bar-width) + var(--bar-end) - 14px - 6px);
+}
+
 /* The part of the footer below the progress bar. */
 .progress-rows .package-footer > .bar-footer {
     min-width: var(--bar-width);
@@ -117,6 +123,20 @@
 
 .progress-rows .package-info entry,
 .progress-rows .package-info button { min-height: 32px; }
+
+/* Of several lines, like the entries. */
+.progress-rows .package-info .text-box {
+    padding: 6px 9px;
+    border-radius: 9px;
+    background-color: color-mix(in srgb, currentColor 10%, transparent);
+    outline: 0 solid transparent;
+    outline-offset: -2px;
+}
+.progress-rows .package-info .text-box:focus-within {
+    outline: 2px solid color-mix(in srgb, var(--accent-color) 50%, transparent);
+}
+.progress-rows .package-info .text-box textview,
+.progress-rows .package-info .text-box text { background: none; }
 
 /* The status, as an emblem on the corner of the row's icon. */
 .progress-rows .row-icon { -gtk-icon-size: 24px; margin: 0 4px 2px 0; }

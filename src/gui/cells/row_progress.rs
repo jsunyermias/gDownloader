@@ -70,10 +70,24 @@ pub fn setup_view(view: &gtk4::ColumnView) -> impl Fn(i32, i32) + 'static {
 
     let provider = gtk4::CssProvider::new();
     add_provider(&provider);
+    let view = view.downgrade();
     move |width, end| {
+        let Some(view) = view.upgrade() else {
+            return;
+        };
         provider.load_from_string(&format!(
             ".progress-rows {{ --bar-width: {width}px; --bar-end: {end}px; }}"
         ));
+        // The cells of the row at the end are hidden (see `package_info`), and
+        // so it doesn't notice that its columns changed. If they got narrower,
+        // it would keep the whole list as wide as they were.
+        let list = view.first_child().and_then(|header| header.next_sibling());
+        let rows = std::iter::successors(list.and_then(|list| list.first_child()), |row| {
+            row.next_sibling()
+        });
+        for row in rows.filter(|row| row.has_css_class("tail")) {
+            row.queue_resize();
+        }
     }
 }
 

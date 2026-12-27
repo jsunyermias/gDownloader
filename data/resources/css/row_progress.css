@@ -33,7 +33,7 @@
     background: none;
     color: var(--card-fg-color);
 }
-.progress-rows > listview > row > cell:first-child { padding-left: 14px; }
+.progress-rows > listview > row > cell:first-child { padding: 0 6px 0 0; }
 /* The status: with the padding of the size's cell before it, leaves 8px between
  * the size and the percentage, as between the percentage and its text. */
 .progress-rows > listview > row > cell:nth-child(3) { padding-left: 2px; }
@@ -94,7 +94,8 @@
     --row-fill: color-mix(in srgb, currentColor 7%, transparent);
     --row-trough: color-mix(in srgb, currentColor 2%, transparent);
 }
-.progress-rows > listview > row.progress-disabled > cell:not(:last-child),
+.progress-rows > listview > row.progress-disabled > cell:not(:first-child):not(:last-child),
+.progress-rows > listview > row.progress-disabled treeexpander > box > :not(.selection-circle):not(entry),
 .progress-rows .disabled-package:not(.editing) > :not(.side-slot) { opacity: var(--disabled-opacity); }
 .progress-rows > listview > row:selected {
     background-color: color-mix(in srgb, currentColor 8%, var(--card-bg-color));
@@ -207,6 +208,12 @@
 
 /* How many files of a package are finished, after its name. */
 .progress-rows .row-count { opacity: var(--dim-opacity); }
+
+/* To select the row. As tall as its icon, but takes the clicks from the edge of
+ * the row on, as missing it would unselect the others. */
+.progress-rows .selection-circle { padding: 0 6px 0 14px; }
+.progress-rows checkbutton.selection-mode { padding: 0; min-height: 0; }
+.progress-rows checkbutton.selection-mode check { padding: 3px; margin: 0; }
 
 /* The status, as an emblem on the corner of the row's icon. */
 .progress-rows .row-icon { -gtk-icon-size: 24px; margin: 0 4px 2px 0; }

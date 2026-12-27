@@ -814,6 +814,8 @@ impl DownloadsPanel {
             (col, live)
         };
         let mut live_cells: Vec<LiveCells> = Vec::new();
+        // Set while the selection changes because of the circles.
+        let using_circles: Rc<Cell<bool>> = Rc::default();
         // Set by `start_refresh`'s poll; only the speed figure reads it.
         let speed_limited: Rc<Cell<bool>> = Rc::new(Cell::new(false));
 
@@ -875,6 +877,7 @@ impl DownloadsPanel {
             live_cells.push(row_live);
             view.append_column(&col);
             mark_blocks(&view, &col);
+            crate::gui::cells::selection_circle::add_to(&selection, &col, &using_circles);
             col
         };
 
@@ -1072,12 +1075,14 @@ impl DownloadsPanel {
         });
         // Properties panel only supports link-level detail for now: package
         // selections hide it, matching "no data to show" rather than guessing.
+        // So do the circles: they are to select several, and the list would
+        // move when it shows up.
         selection.connect_selection_changed({
             let selection = selection.clone();
             let properties = properties.clone();
             move |_, _, _| {
                 let bitset = selection.selection();
-                if bitset.size() == 0 {
+                if bitset.size() == 0 || using_circles.get() {
                     properties.update(None);
                     return;
                 }

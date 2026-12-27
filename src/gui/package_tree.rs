@@ -530,7 +530,7 @@ pub(crate) fn build_name_column<P: 'static, C: 'static>(
             let Some(hbox) = expander.child().and_downcast::<gtk4::Box>() else {
                 return;
             };
-            let Some(icon_overlay) = hbox.first_child().and_downcast::<gtk4::Overlay>() else {
+            let Some(icon_overlay) = find_icon_overlay(hbox.upcast_ref()) else {
                 return;
             };
             let Some(icon) = icon_overlay.child().and_downcast::<gtk4::Image>() else {
@@ -591,11 +591,18 @@ pub(crate) fn build_name_column<P: 'static, C: 'static>(
     col
 }
 
+/// The icon of a row, which may have a circle to select the row before it (see
+/// `cells::selection_circle`).
+fn find_icon_overlay(name_box: &gtk4::Widget) -> Option<gtk4::Overlay> {
+    std::iter::successors(name_box.first_child(), |child| child.next_sibling())
+        .find_map(|child| child.downcast().ok())
+}
+
 /// The emblem on the corner of a row's icon, hidden unless shown by the caller.
 /// `list_item` must belong to a column built by [`build_name_column`].
 pub(crate) fn row_emblem(list_item: &gtk4::ListItem) -> Option<gtk4::Image> {
     let expander = list_item.child().and_downcast::<gtk4::TreeExpander>()?;
-    let icon_overlay = expander.child()?.first_child().and_downcast::<gtk4::Overlay>()?;
+    let icon_overlay = find_icon_overlay(&expander.child()?)?;
     icon_overlay.child()?.next_sibling().and_downcast()
 }
 
@@ -603,7 +610,7 @@ pub(crate) fn row_emblem(list_item: &gtk4::ListItem) -> Option<gtk4::Image> {
 /// edit it, which is hidden unless shown by the caller.
 pub(crate) fn row_name(list_item: &gtk4::ListItem) -> Option<(gtk4::Label, gtk4::Entry)> {
     let expander = list_item.child().and_downcast::<gtk4::TreeExpander>()?;
-    let label = expander.child()?.first_child()?.next_sibling().and_downcast::<gtk4::Label>()?;
+    let label = find_icon_overlay(&expander.child()?)?.next_sibling().and_downcast::<gtk4::Label>()?;
     let entry = label.next_sibling().and_downcast()?;
     Some((label, entry))
 }

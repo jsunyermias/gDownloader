@@ -22,22 +22,45 @@ pub struct SavedPackage {
     pub max_chunks: BTreeSet<Option<i64>>,
 }
 
+#[derive(Clone, Debug, Default)]
+pub struct SavedLink {
+    /// How long it took to download, once finished.
+    pub duration: Option<i64>,
+    /// The chunk limit it has of its own, `None` if it follows the general setting.
+    pub max_chunks: Option<i64>,
+}
+
+#[derive(Default)]
+struct SavedList {
+    packages: HashMap<i64, SavedPackage>,
+    links: HashMap<i64, SavedLink>,
+}
+
 /// Reads a package from the latest list. Blocking.
 pub fn saved_package(uuid: i64) -> Option<SavedPackage> {
-    static LATEST: Mutex<Option<(PathBuf, HashMap<i64, SavedPackage>)>> = Mutex::new(None);
+    from_latest(|list| list.packages.get(&uuid).cloned())
+}
+
+/// The same with a link.
+pub fn saved_link(uuid: i64) -> Option<SavedLink> {
+    from_latest(|list| list.links.get(&uuid).cloned())
+}
+
+fn from_latest<T>(get: impl FnOnce(&SavedList) -> Option<T>) -> Option<T> {
+    static LATEST: Mutex<Option<(PathBuf, SavedList)>> = Mutex::new(None);
 
     let cfg = super::find_jar()?.parent()?.join("cfg");
     let path = latest_list(&cfg)?;
     let mut latest = LATEST.lock().unwrap_or_else(|e| e.into_inner());
     if latest.as_ref().is_none_or(|(read, _)| *read != path) {
         match read_list(&path) {
-            Ok(packages) => *latest = Some((path, packages)),
+            Ok(list) => *latest = Some((path, list)),
             // Perhaps half written: the previous one is good enough until the
             // next time.
             Err(e) => log::debug!("reading {}: {:#}", path.display(), e),
         }
     }
-    latest.as_ref()?.1.get(&uuid).cloned()
+    get(&latest.as_ref()?.1)
 }
 
 fn latest_list(cfg: &Path) -> Option<PathBuf> {
@@ -53,7 +76,7 @@ fn latest_list(cfg: &Path) -> Option<PathBuf> {
         .map(|(_, path)| path)
 }
 
-fn read_list(path: &Path) -> anyhow::Result<HashMap<i64, SavedPackage>> {
+fn read_list(path: &Path) -> anyhow::Result<SavedList> {
     let mut archive = zip::ZipArchive::new(std::fs::File::open(path)?)?;
     let mut packages: HashMap<String, Value> = HashMap::new();
     let mut links: HashMap<String, Vec<Value>> = HashMap::new();
@@ -70,7 +93,15 @@ fn read_list(path: &Path) -> anyhow::Result<HashMap<i64, SavedPackage>> {
             }
         }
     }
-    Ok(packages
+    let saved_links = links
+        .values()
+        .flatten()
+        .filter_map(|link| {
+            let duration = span(link).map(|(start, end)| end - start).filter(|time| *time > 0);
+            Some((link.get("uid")?.as_i64()?, SavedLink { duration, max_chunks: own_chunks(link) }))
+        })
+        .collect();
+    let packages = packages
         .into_iter()
         .filter_map(|(name, package)| {
             let links = links.get(&name).map(Vec::as_slice).unwrap_or_default();
@@ -79,7 +110,8 @@ fn read_list(path: &Path) -> anyhow::Result<HashMap<i64, SavedPackage>> {
                 SavedPackage { modified, duration: duration(links), max_chunks: max_chunks(links) };
             Some((package.get("uid")?.as_i64()?, saved))
         })
-        .collect())
+        .collect();
+    Ok(SavedList { packages, links: saved_links })
 }
 
 /// The time during which at least one of the links was downloading, `None` if
@@ -88,11 +120,7 @@ fn duration(links: &[Value]) -> Option<i64> {
     let mut spans = links
         .iter()
         .filter(|link| link.get("enabled").and_then(Value::as_bool).unwrap_or(true))
-        .map(|link| {
-            let get = |key: &str| link.get("properties")?.get(key)?.as_i64();
-            let (time, end) = (get("DOWNLOADTIME")?, get("FINISHTIME")?);
-            Some((end - time, end))
-        })
+        .map(span)
         .collect::<Option<Vec<_>>>()?;
     spans.sort_unstable();
     let mut total = 0;
@@ -104,11 +132,19 @@ fn duration(links: &[Value]) -> Option<i64> {
     (total > 0).then_some(total)
 }
 
+/// When a link started and finished downloading, if it has.
+fn span(link: &Value) -> Option<(i64, i64)> {
+    let get = |key: &str| link.get("properties")?.get(key)?.as_i64();
+    let (time, end) = (get("DOWNLOADTIME")?, get("FINISHTIME")?);
+    Some((end - time, end))
+}
+
 fn max_chunks(links: &[Value]) -> BTreeSet<Option<i64>> {
-    links
-        .iter()
-        .map(|link| link.pointer("/properties/CHUNKS")?.as_i64().filter(|chunks| *chunks > 0))
-        .collect()
+    links.iter().map(own_chunks).collect()
+}
+
+fn own_chunks(link: &Value) -> Option<i64> {
+    link.pointer("/properties/CHUNKS")?.as_i64().filter(|chunks| *chunks > 0)
 }
 
 #[cfg(test)]

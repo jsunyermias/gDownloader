@@ -5,6 +5,8 @@
 //! GTK has no API to draw on a row, and style sheets can't take a value from
 //! code, so the progress is one CSS class per step.
 
+use std::sync::atomic::{AtomicUsize, Ordering};
+
 use gtk4::glib;
 use gtk4::prelude::*;
 
@@ -21,8 +23,12 @@ pub const GUTTER: i32 = 34;
 pub enum RowState {
     /// Downloading, connecting, extracting...
     Active,
-    /// Paused, or not running (yet).
+    /// It would be active, but all downloads are paused.
     Paused,
+    /// Started and not finished, but not running.
+    Stopped,
+    /// Yet to be started.
+    Waiting,
     Finished,
     Failed,
     /// Won't be downloaded, whatever happened to it before.
@@ -34,6 +40,8 @@ impl RowState {
         match self {
             Self::Active => "progress-active",
             Self::Paused => "progress-paused",
+            Self::Stopped => "progress-stopped",
+            Self::Waiting => "progress-waiting",
             Self::Finished => "progress-finished",
             Self::Failed => "progress-failed",
             Self::Disabled => "progress-disabled",
@@ -70,7 +78,12 @@ fn add_provider(provider: &gtk4::CssProvider) {
 /// Returns a function to place the bar, given its width and its distance to
 /// the end of the row.
 pub fn setup_view(view: &gtk4::ColumnView) -> impl Fn(i32, i32) + 'static {
+    static VIEWS: AtomicUsize = AtomicUsize::new(0);
+
     view.add_css_class(VIEW_CSS_CLASS);
+    // The style sheets are for the whole application, and each view has its own widths.
+    let own_class = format!("{VIEW_CSS_CLASS}-{}", VIEWS.fetch_add(1, Ordering::Relaxed));
+    view.add_css_class(&own_class);
     // `GtkColumnView` has no property for this.
     if let Some(header) = view.first_child() {
         header.set_visible(false);
@@ -84,7 +97,7 @@ pub fn setup_view(view: &gtk4::ColumnView) -> impl Fn(i32, i32) + 'static {
             return;
         };
         provider.load_from_string(&format!(
-            ".progress-rows {{ --bar-width: {width}px; --bar-end: {end}px; }}"
+            ".{own_class} {{ --bar-width: {width}px; --bar-end: {end}px; }}"
         ));
         // The cells of the row at the end are hidden (see `package_info`), and
         // so it doesn't notice that its columns changed. If they got narrower,

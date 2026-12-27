@@ -37,16 +37,8 @@ pub(crate) fn package_icon(expanded: bool) -> gio::Icon {
 /// Makes `store`, of boxed `T`s, hold `new_items`, which it already has when
 /// their `key` is the same. Only touches the rows that are new, gone, moved or
 /// changed, so the others keep their selection and the view its place.
-pub(crate) fn sync_store<T, K>(store: &gio::ListStore, new_items: Vec<T>, key: impl Fn(&T) -> K)
-where
-    T: PartialEq + 'static,
-    K: Eq + Hash,
-{
-    sync_store_keep_expanded(store, new_items, key, |_, _| false, |_| {});
-}
-
-/// Like [`sync_store`], but for a *package*-level top store: when a changed
-/// item's `keep_in_place` (given the old and new item) returns true, its
+///
+/// When a changed item's `keep_in_place` (given the old and new item) returns true, its
 /// `BoxedAnyObject` is mutated in place (`glib::BoxedAnyObject::replace`)
 /// instead of being spliced in as a new one.
 ///
@@ -198,6 +190,14 @@ impl LiveCells {
         self.0.borrow_mut().remove(list_item);
     }
 
+    /// Repaints all of them.
+    pub fn update_all(&self) {
+        let cells: Vec<_> = self.0.borrow().values().cloned().collect();
+        for (row, update) in cells {
+            update(&row);
+        }
+    }
+
     pub fn update(&self, row: &glib::BoxedAnyObject) {
         let updates: Vec<_> = self
             .0
@@ -238,21 +238,15 @@ impl PackageTree {
     pub(crate) fn build<P: 'static>(
         config_key: &'static str,
         uuid_of: impl Fn(&P) -> i64 + 'static,
-        filters: Option<(gtk4::Filter, gtk4::Filter)>,
-        sorters: Option<(gtk4::Sorter, gtk4::Sorter)>,
+        filters: (gtk4::Filter, gtk4::Filter),
+        sorters: (gtk4::Sorter, gtk4::Sorter),
     ) -> Self {
-        let arranged = |model: gio::ListModel, filter: Option<gtk4::Filter>, sorter: Option<gtk4::Sorter>| {
-            let model = match filter {
-                Some(filter) => gtk4::FilterListModel::new(Some(model), Some(filter)).upcast(),
-                None => model,
-            };
-            match sorter {
-                Some(sorter) => gtk4::SortListModel::new(Some(model), Some(sorter)).upcast(),
-                None => model,
-            }
+        let arranged = |model: gio::ListModel, filter: gtk4::Filter, sorter: gtk4::Sorter| -> gio::ListModel {
+            let model = gtk4::FilterListModel::new(Some(model), Some(filter));
+            gtk4::SortListModel::new(Some(model), Some(sorter)).upcast()
         };
-        let (package_filter, link_filter) = filters.unzip();
-        let (package_sorter, link_sorter) = sorters.unzip();
+        let (package_filter, link_filter) = filters;
+        let (package_sorter, link_sorter) = sorters;
         let store = gio::ListStore::builder()
             .item_type(glib::BoxedAnyObject::static_type())
             .build();
@@ -296,47 +290,6 @@ impl PackageTree {
         }
     }
 }
-
-/// Where a column's data sits, for [`align_header`].
-pub(crate) enum HeaderAlign {
-    /// Starts this many pixels after the cell's own start.
-    Start(i32),
-    End,
-}
-
-/// Lines `col`'s title up with its data. `GtkColumnView` always puts titles at
-/// the start and has no API to change it, so this reaches for the title's
-/// label inside `view`'s header row. `col` must already be in `view`.
-pub(crate) fn align_header(
-    view: &gtk4::ColumnView,
-    col: &gtk4::ColumnViewColumn,
-    align: HeaderAlign,
-) {
-    fn find_label(widget: &gtk4::Widget, text: &str) -> Option<gtk4::Label> {
-        if let Some(label) = widget.downcast_ref::<gtk4::Label>() {
-            return (label.text() == text).then(|| label.clone());
-        }
-        std::iter::successors(widget.first_child(), |child| child.next_sibling())
-            .find_map(|child| find_label(&child, text))
-    }
-    let title = col.title().unwrap_or_default();
-    let Some(label) = view.first_child().and_then(|header| find_label(&header, &title)) else {
-        log::warn!("no header found for column {}", title);
-        return;
-    };
-    label.set_ellipsize(gtk4::pango::EllipsizeMode::End);
-    match align {
-        HeaderAlign::Start(offset) => label.set_margin_start(offset),
-        HeaderAlign::End => {
-            label.set_hexpand(true);
-            label.set_xalign(1.0);
-        }
-    }
-}
-
-/// Distance from the start of the name column to a package's name: the
-/// package icon.
-pub(crate) const NAME_OFFSET: i32 = 22;
 
 fn expander_icon(expanded: bool) -> &'static str {
     if expanded { "pan-up-symbolic" } else { "pan-down-symbolic" }
@@ -623,7 +576,7 @@ pub(crate) fn build_name_column<P: 'static, C: 'static>(
                 if tree_row.is_expanded() != desired {
                     // Deferred to idle: this bind is itself running as GTK
                     // processes the items-changed that just recreated this
-                    // row (e.g. a package's fields changed, so `sync_store`
+                    // row (e.g. a package's fields changed, so its store
                     // replaced its list item). Expanding synchronously here
                     // re-enters the tree model mid-update and the row can
                     // end up visually collapsed anyway.
@@ -694,9 +647,9 @@ pub(crate) fn row_name(list_item: &gtk4::ListItem) -> Option<(gtk4::Label, gtk4:
 }
 
 /// Changes the name shown in a row of a column built by [`build_name_column`],
-/// and, if it's a package, how many of its files are finished and how many there
-/// are, at the end of the column.
-pub(crate) fn set_row_name(list_item: &gtk4::ListItem, name: &str, files: Option<(i64, i64)>) {
+/// and, if it's a package, `files`, which tells how many it has, at the end of the
+/// column.
+pub(crate) fn set_row_name(list_item: &gtk4::ListItem, name: &str, files: Option<&str>) {
     let Some((label, entry)) = row_name(list_item) else {
         return;
     };
@@ -704,7 +657,7 @@ pub(crate) fn set_row_name(list_item: &gtk4::ListItem, name: &str, files: Option
     label.set_tooltip_text(Some(name));
     if let Some(count) = entry.next_sibling().and_downcast::<gtk4::Label>() {
         count.set_visible(files.is_some());
-        count.set_text(&files.map(|(finished, all)| format!("({finished}/{all})")).unwrap_or_default());
+        count.set_text(files.unwrap_or_default());
     }
 }
 
@@ -761,7 +714,7 @@ mod tests {
             let changes = changes.clone();
             move |_, position, removed, added| changes.borrow_mut().push((position, removed, added))
         });
-        sync_store(&store, new.to_vec(), |item| item.0);
+        sync_store_keep_expanded(&store, new.to_vec(), |item| item.0, |_, _| false, |_| {});
         let result: Vec<(i64, i64)> = store
             .iter::<glib::BoxedAnyObject>()
             .flatten()

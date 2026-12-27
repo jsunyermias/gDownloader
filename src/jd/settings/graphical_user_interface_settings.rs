@@ -36,20 +36,4 @@ impl GraphicalUserInterfaceSettings {
         self.api
             .set_config(INTERFACE, CLIPBOARD_MONITORED_KEY, &Value::Bool(value))
     }
-
-    /// Reads an arbitrary boolean flag on `GraphicalUserInterfaceSettings` by
-    /// its raw config key (e.g. the Downloads/Linkgrabber properties panel's
-    /// per-field visibility flags).
-    pub fn get_flag(&self, key: &str, default: bool) -> anyhow::Result<bool> {
-        Ok(self
-            .api
-            .get_config(INTERFACE, key)?
-            .as_bool()
-            .unwrap_or(default))
-    }
-
-    /// Writes an arbitrary boolean flag on `GraphicalUserInterfaceSettings`.
-    pub fn set_flag(&self, key: &str, value: bool) -> anyhow::Result<bool> {
-        self.api.set_config(INTERFACE, key, &Value::Bool(value))
-    }
 }

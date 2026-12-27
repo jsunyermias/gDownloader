@@ -1,4 +1,4 @@
-//! The button to sort the downloads.
+//! The button to sort a list of packages.
 //!
 //! It only changes how they are shown. In JDownloader their order is the one they
 //! are downloaded in, which is what shows unless something else is chosen.
@@ -11,7 +11,7 @@ use gtk4::gio;
 use gtk4::glib;
 use gtk4::prelude::*;
 
-use crate::gui::downloads_panel::{DownloadRow, PackageRow, SelectedIds};
+use crate::gui::downloads_panel::{DownloadRow, ListKind, PackageRow, SelectedIds};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum By {
@@ -105,7 +105,7 @@ fn compare(a: &glib::Object, b: &glib::Object, by: By, descending: bool) -> Orde
     if descending { order.reverse() } else { order }
 }
 
-pub struct DownloadsSort {
+pub struct ListSort {
     /// To be placed by the caller.
     pub button: gtk4::MenuButton,
     by: gio::SimpleAction,
@@ -115,16 +115,18 @@ pub struct DownloadsSort {
     on_changed: RefCell<Vec<Box<dyn Fn()>>>,
 }
 
-impl DownloadsSort {
+impl ListSort {
     /// `sorters` must be those `selection` was built with.
-    pub fn build(selection: &gtk4::MultiSelection, sorters: Sorters) -> Rc<Self> {
+    pub fn build(list: ListKind, selection: &gtk4::MultiSelection, sorters: Sorters) -> Rc<Self> {
         let button = gtk4::MenuButton::new();
         button.set_icon_name("view-sort-descending-symbolic");
         button.set_tooltip_text(Some(tr!("Sort By").as_ref()));
         button.add_css_class("flat");
         button.set_valign(gtk4::Align::Center);
         let (criteria, directions) = (gio::Menu::new(), gio::Menu::new());
-        for by in By::EVERY {
+        // Nothing has been downloaded yet in the Link Collector.
+        let shown = |by: &By| list == ListKind::Downloads || *by != By::Progress;
+        for by in By::EVERY.into_iter().filter(shown) {
             criteria.append(Some(&by.title()), Some(&format!("sort.by::{}", by.id())));
         }
         for (title, value) in [(tr!("Ascending"), "false"), (tr!("Descending"), "true")] {

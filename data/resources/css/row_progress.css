@@ -29,10 +29,10 @@
     --card-border: color-mix(in srgb, currentColor var(--border-opacity), transparent);
     /* The sides of the parts of a card. */
     --card-sides: inset 1px 0 0 0 var(--card-border), inset -1px 0 0 0 var(--card-border);
-    /* The circles are centered below the first button of the header bar, and the
-     * cards start where the second one does: 48px, with the gutter. The buttons that
-     * expand them are below that of the main menu. */
-    margin: 0 41px 0 14px;
+    /* The circles of the packages are centered below the button to pause of the
+     * header bar, and those of the links below the next one. The buttons that expand
+     * them are below that of the main menu. */
+    margin: 0 56px;
     background: none;
     color: var(--card-fg-color);
 }
@@ -83,10 +83,12 @@
 .progress-rows > listview > row:hover {
     background-color: color-mix(in srgb, currentColor 4%, var(--card-bg-color));
 }
-.progress-rows > listview > row.progress-active {
+/* All downloads are paused at once, so the button that does it tells. */
+.progress-rows > listview > row.progress-active,
+.progress-rows > listview > row.progress-paused {
     --row-fill: color-mix(in srgb, var(--accent-blue) 25%, transparent);
 }
-.progress-rows > listview > row.progress-paused {
+.progress-rows > listview > row.progress-stopped {
     --row-fill: color-mix(in srgb, var(--warning-bg-color) 25%, transparent);
 }
 .progress-rows > listview > row.progress-finished {
@@ -137,7 +139,19 @@
         calc(100% - var(--bar-end)) 0,
         0 0;
 }
-.link-rows > listview > row.block-start { background-image: image(var(--package-shade)); }
+
+/* The Link Collector has no progress to tell: the whole row has the color. */
+.whole-rows > listview > row {
+    background-image: image(var(--row-fill));
+    background-size: 100% 100%;
+    background-position: 0 0;
+}
+.whole-rows > listview > row.block-start {
+    background-image: image(var(--row-fill)), image(var(--package-shade));
+    background-size: 100% 100%;
+    background-position: 0 0;
+}
+.whole-rows .hosters { margin-left: 8px; margin-right: 6px; }
 
 /* How many links of a package are being downloaded. Closer to the speed. */
 .progress-rows .running-count { margin-right: -4px; font-weight: bold; }
@@ -146,7 +160,6 @@
  * of the list has a header, but not all have anything in it. */
 .detail-rows > listview > header { padding: 0; margin: 0; min-height: 0; border: none; background: none; }
 .detail-rows .package-info {
-    /* Starts below the second bar of the button to pause, in the header bar. */
     padding: 10px 0 8px 19px;
     background-color: var(--card-bg-color);
     background-image: image(var(--package-shade));
@@ -191,8 +204,8 @@
 .detail-rows button.side-button,
 .detail-rows menubutton.side-button > button { min-width: 28px; min-height: 28px; padding: 0; }
 
-.detail-rows button.side-button,
-.detail-rows menubutton.side-button > button { background-color: color-mix(in srgb, currentColor 10%, transparent); }
+.detail-rows button.side-button:not(.plain),
+.detail-rows menubutton.side-button:not(.plain) > button { background-color: color-mix(in srgb, currentColor 10%, transparent); }
 .detail-rows button.side-button:hover,
 .detail-rows menubutton.side-button > button:hover,
 .detail-rows menubutton.side-button > button:checked { background-color: color-mix(in srgb, currentColor 18%, transparent); }
@@ -208,6 +221,24 @@
 .detail-rows button.side-button.delete:hover { background-color: color-mix(in srgb, var(--destructive-color) 25%, transparent); }
 
 .detail-rows .package-options { padding: 6px; font-weight: normal; }
+
+/* A hoster, and how many links of the package come from it: like the block for the
+ * archives, but gray and with the darker part at the end. */
+.progress-rows .hoster {
+    border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+    border-radius: 8px;
+    background-color: color-mix(in srgb, currentColor 5%, transparent);
+}
+.progress-rows .hoster > image { margin: 3px 0 3px 7px; }
+.progress-rows .hoster > label { margin-right: 7px; }
+.progress-rows .hoster.nameless > image { margin-right: 7px; }
+.progress-rows .hoster.counted > * { margin-right: 0; }
+.progress-rows .hoster > .hoster-count {
+    margin: 0;
+    padding: 0 7px;
+    border-radius: 0 7px 7px 0;
+    background-color: color-mix(in srgb, currentColor 16%, transparent);
+}
 
 /* Only of packages with something to extract. Ends where the comment does. */
 .detail-rows .archive-block {
@@ -255,19 +286,16 @@
 /* Not to make the row taller. */
 .detail-rows entry.package-name { min-height: 30px; }
 
-/* The Link Collector is a plain table, without cards nor progress bars. */
-.link-rows { --bar-end: 44px; }
-.link-rows .package-info {
-    padding-left: 28px;
-    background-color: transparent;
-    box-shadow: none;
-}
-.link-rows .package-info.link-info { padding-left: 48px; }
+/* What a link of the Link Collector downloads. */
+.progress-rows .variant-button > button { min-height: 24px; padding: 0 8px; font-weight: normal; }
+
+/* Downloads a collected package. */
+.detail-rows .package-footer .start-button { min-height: 28px; padding: 0 12px; }
 
 /* In line with the packages: what selects them all with their circles, the title
  * with their icons, and the last button with those that expand them.
  * Also with those to search and of the main menu, in the header bar. */
-.list-heading { margin: 6px 46px 8px 14px; }
+.list-heading { margin: 6px 61px 8px 56px; }
 .list-heading > checkbutton.selection-mode { padding: 0; min-height: 0; }
 .list-heading > checkbutton.selection-mode check { padding: 3px; margin: 0; }
 .list-heading > label { margin-left: 25px; }
@@ -278,19 +306,18 @@
 /* To select the row, before its card. As tall as the row, as missing it would
  * expand it. */
 .progress-rows .selection-circle { padding: 0 14px 0 0; }
-/* The icon, below the first bar of the button to pause. */
 .progress-rows treeexpander > box > overlay { margin-left: 5px; }
 /* Those of the links are in the card, below the icon of the package. */
-.progress-rows > listview > row.block-middle .selection-circle { margin-left: var(--gutter); padding: 0 2px 0 12px; }
+.progress-rows > listview > row.block-middle .selection-circle { margin-left: var(--gutter); padding: 0 5px 0 9px; }
 .progress-rows > listview > row.block-middle treeexpander > box > overlay { margin-left: 0; }
 .progress-rows checkbutton.selection-mode { padding: 0; min-height: 0; }
 .progress-rows checkbutton.selection-mode check { padding: 3px; margin: 0; }
 /* Smaller for the links, like their icons. */
 .progress-rows > listview > row.block-middle checkbutton.selection-mode check { -gtk-icon-size: 12px; min-width: 12px; min-height: 12px; padding: 2px; }
 
-/* The status, as an emblem on the corner of the row's icon. */
+/* The icon of the row, and its priority as an emblem on the corner. */
 .progress-rows .row-icon { -gtk-icon-size: 24px; margin: 0 4px 2px 0; }
-/* Links are smaller than packages, also in the Link Collector. */
+/* Links are smaller than packages. */
 .progress-rows > listview > row.block-middle { min-height: 38px; }
 .detail-rows > listview > row.block-middle > cell { padding-top: 4px; padding-bottom: 4px; }
 .progress-rows > listview > row.block-middle .row-icon { -gtk-icon-size: 20px; }
@@ -300,19 +327,22 @@
     -gtk-icon-size: 10px;
     padding: 2px;
     border-radius: 9999px;
+    /* Apart from the colors of the states. */
+    background-color: var(--dark-1);
     color: white;
     /* Sets it apart from the icon underneath. */
     box-shadow: 0 0 0 2px var(--card-bg-color), 0 0 0 2px var(--window-bg-color);
 }
-.progress-rows .progress-active .row-emblem { background-color: var(--accent-blue); }
-.progress-rows .progress-paused .row-emblem { background-color: var(--warning-bg-color); color: var(--warning-fg-color); }
-.progress-rows .progress-finished .row-emblem { background-color: var(--success-bg-color); }
-.progress-rows .progress-failed .row-emblem { background-color: var(--error-bg-color); }
-.progress-rows .progress-disabled .row-emblem { background-color: var(--dark-1); }
+/* The state, as in the progress bar. */
+.progress-rows .progress-active .row-icon,
+.progress-rows .progress-paused .row-icon { color: oklab(from var(--accent-blue) var(--standalone-color-oklab)); }
+.progress-rows .progress-stopped .row-icon { color: var(--warning-color); }
+.progress-rows .progress-finished .row-icon { color: var(--success-color); }
+.progress-rows .progress-failed .row-icon { color: var(--error-color); }
 
 /* The row that is being dragged, over the list, and where it would go. */
 .progress-rows > listview > row.dragged { opacity: 0.35; }
-.drop-line { margin: 0 41px 0 48px; border-radius: 1px; background-color: var(--accent-bg-color); }
+.drop-line { margin: 0 56px 0 90px; border-radius: 1px; background-color: var(--accent-bg-color); }
 .dragged-card {
     border-radius: 12px;
     background-color: var(--card-bg-color);
@@ -327,4 +357,4 @@ popover.filters label.heading:first-child { margin-top: 0; }
 
 /* The bar to search the downloads, which is in the heading of the list and doesn't
  * make it taller. */
-searchbar.downloads-search > revealer > box { padding: 0; background: none; border: none; box-shadow: none; }
+searchbar.list-search > revealer > box { padding: 0; background: none; border: none; box-shadow: none; }

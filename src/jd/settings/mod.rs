@@ -3,6 +3,7 @@ pub mod general_settings;
 pub mod graphical_user_interface_settings;
 pub mod link_filter_settings;
 pub mod linkgrabber_settings;
+pub mod my_jdownloader_settings;
 pub mod packagizer_settings;
 pub mod reconnect_settings;
 pub mod silent_mode_settings;
@@ -12,6 +13,7 @@ pub use general_settings::GeneralSettings;
 pub use graphical_user_interface_settings::GraphicalUserInterfaceSettings;
 pub use link_filter_settings::LinkFilterSettings;
 pub use linkgrabber_settings::LinkgrabberSettings;
+pub use my_jdownloader_settings::MyJDownloaderSettings;
 pub use packagizer_settings::{
     BooleanFilter, FilesizeFilter, FiletypeFilter, PackagizerRule, PackagizerSettings, Priority,
     RegexFilter, RegexMatchType, SizeMatchType, TypeMatchType,

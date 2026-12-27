@@ -16,10 +16,14 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-/* Figures and link properties under the package lists. */
-.info-panel {
-    padding: 6px 12px;
-    border-top: 1px solid var(--border-color);
+/* Under the list of downloads, and in line with it. */
+.list-footer {
+    min-height: 26px;
+    padding: 1px 56px 0 0;
+    /* A border like that of the packages, which is over the color of a card. */
+    background-image: image(var(--border-color)), image(var(--card-bg-color));
+    background-size: 100% 1px;
+    background-repeat: no-repeat;
 }
 
 /* Rows of hand-built popover menus: same text weight as native menu items. */
@@ -30,3 +34,23 @@ columnview listview button { min-height: 0; padding: 0 6px; font-weight: normal;
 
 /* Expands and collapses a package, at the end of its row. */
 columnview listview button.expander-button { min-width: 28px; min-height: 28px; padding: 0; }
+
+/* How JDownloader is, by the corner of the window: as far from its side as from its
+ * bottom. */
+.core-dot { min-width: 8px; min-height: 8px; margin: 0 1px 0 9px; border-radius: 9999px; }
+/* Muted, as it is always there. */
+.core-dot.fine { background-color: #5f9e80; }
+.core-dot.changing { background-color: #5f87b5; }
+.core-dot.trouble { background-color: #c0a050; }
+.core-dot.down { background-color: #b5625f; }
+
+/* The button of the Link Collector to start the downloads. */
+button.mirrored > image { transform: scaleX(-1); }
+
+/* The text of several lines in a row, which already has a background. */
+textview.row-text, textview.row-text > text { background: none; }
+
+/* While the downloads are paused, as blue as their rows. */
+.pause-button:checked { background-color: var(--accent-blue); color: white; }
+.pause-button:checked:hover { background-color: color-mix(in srgb, var(--accent-blue) 90%, white); }
+.pause-button:checked:active { background-color: color-mix(in srgb, var(--accent-blue) 80%, black); }

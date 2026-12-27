@@ -277,12 +277,13 @@ impl JdApi {
         Ok(())
     }
 
-    /// Sets the password to download the given links via
+    /// Sets the password to download the given links, and those of the packages, via
     /// `/downloadsV2/setDownloadPassword`.
-    pub fn set_download_password(&self, link_ids: &[i64], password: &str) -> Result<()> {
+    pub fn set_download_password(&self, link_ids: &[i64], package_ids: &[i64], password: &str) -> Result<()> {
         let link_ids_json = serde_json::to_string(link_ids)?;
+        let package_ids_json = serde_json::to_string(package_ids)?;
         let password_json = serde_json::to_string(password)?;
-        self.call("downloadsV2/setDownloadPassword", &[&link_ids_json, "[]", &password_json])?;
+        self.call("downloadsV2/setDownloadPassword", &[&link_ids_json, &package_ids_json, &password_json])?;
         Ok(())
     }
 

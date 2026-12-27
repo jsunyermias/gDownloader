@@ -19,6 +19,6 @@ pub use process::{JdProcess, INTERNAL_JD_PORT};
 pub use settings::{
     BooleanFilter, EventScripterSettings, EventTrigger, FilesizeFilter, FiletypeFilter,
     GeneralSettings, GraphicalUserInterfaceSettings, LinkFilterSettings, LinkgrabberSettings,
-    PackagizerRule, PackagizerSettings, Priority, ReconnectSettings, RegexFilter, RegexMatchType,
+    MyJDownloaderSettings, PackagizerRule, PackagizerSettings, Priority, ReconnectSettings, RegexFilter, RegexMatchType,
     ScriptEntry, SilentModeSettings, SizeMatchType, TypeMatchType,
 };

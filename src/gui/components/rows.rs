@@ -34,6 +34,49 @@ pub fn entry_row(title: &str) -> adw::EntryRow {
     adw::EntryRow::builder().title(title).use_markup(false).build()
 }
 
+/// A row three times as high as an [`entry_row`], for a text of several lines.
+pub fn text_row(title: &str) -> (adw::PreferencesRow, gtk4::TextBuffer) {
+    /// That of an [`entry_row`].
+    const HEIGHT: i32 = 55;
+
+    let caption = gtk4::Label::new(Some(title));
+    caption.set_xalign(0.0);
+    caption.add_css_class("dimmed");
+    caption.add_css_class("caption");
+    let text = gtk4::TextView::builder()
+        .wrap_mode(gtk4::WrapMode::WordChar)
+        .accepts_tab(false)
+        .css_classes(["row-text"])
+        .build();
+    text.update_property(&[gtk4::accessible::Property::Label(title)]);
+    let scroll = gtk4::ScrolledWindow::builder()
+        .hscrollbar_policy(gtk4::PolicyType::Never)
+        .vexpand(true)
+        .child(&text)
+        .build();
+    let content = gtk4::Box::new(gtk4::Orientation::Vertical, 3);
+    content.set_margin_start(12);
+    content.set_margin_end(12);
+    content.set_margin_top(9);
+    content.set_margin_bottom(9);
+    content.append(&caption);
+    content.append(&scroll);
+    let row = adw::PreferencesRow::builder()
+        .title(title)
+        .use_markup(false)
+        .activatable(false)
+        .focusable(false)
+        .height_request(3 * HEIGHT)
+        .child(&content)
+        .build();
+    (row, text.buffer())
+}
+
+/// The whole text of `buffer`.
+pub fn text_of(buffer: &gtk4::TextBuffer) -> String {
+    buffer.text(&buffer.start_iter(), &buffer.end_iter(), true).to_string()
+}
+
 pub fn password_row(title: &str) -> adw::PasswordEntryRow {
     adw::PasswordEntryRow::builder().title(title).use_markup(false).build()
 }

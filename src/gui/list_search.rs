@@ -1,4 +1,4 @@
-//! The bar to find downloads, and the button to filter them.
+//! The bar to find packages and links in a list, and the button to filter them.
 //!
 //! Finding works like in web browsers: the names that match are highlighted, and
 //! the arrows go from one to the next, without hiding the others. The filters are
@@ -15,8 +15,8 @@ use gtk4::glib;
 use gtk4::pango;
 
 use crate::gui::cells::row_progress::{row_widget, RowState};
-use crate::gui::downloads_panel::{ChildStores, DownloadRow, PackageRow, SelectedIds};
-use crate::gui::downloads_sort::DownloadsSort;
+use crate::gui::downloads_panel::{ChildStores, DownloadRow, ListKind, PackageRow, SelectedIds};
+use crate::gui::list_sort::ListSort;
 use crate::gui::package_tree::{row_name, PackageTree};
 
 /// What the links have to be to show, any of the values of each kind. Those
@@ -74,7 +74,8 @@ fn key_of(item: &glib::BoxedAnyObject) -> Option<Key> {
     Some((link.package_uuid, Some(link.uuid.clone())))
 }
 
-pub struct DownloadsSearch {
+pub struct ListSearch {
+    list: ListKind,
     pub bar: gtk4::SearchBar,
     clamp: adw::Clamp,
     entry: gtk4::SearchEntry,
@@ -90,7 +91,7 @@ pub struct DownloadsSearch {
     child_stores: ChildStores,
     expanded_state: Rc<RefCell<HashMap<i64, bool>>>,
     filters: Filters,
-    sort: Rc<DownloadsSort>,
+    sort: Rc<ListSort>,
 
     criteria: RefCell<Criteria>,
     /// What's looked for, as returned by [`fold`].
@@ -103,19 +104,18 @@ pub struct DownloadsSearch {
     opened: Cell<Option<i64>>,
     /// The names on screen.
     names: RefCell<HashMap<gtk4::ListItem, gtk4::Label>>,
-    /// To call when there are more or fewer rows, or the filter changes.
-    on_count_changed: RefCell<Option<Box<dyn Fn()>>>,
 }
 
-impl DownloadsSearch {
+impl ListSearch {
     /// `name_column` must be the one of `view`, built by
     /// `package_tree::build_name_column`, and `filters` those of `tree`.
     pub(crate) fn build(
+        list: ListKind,
         view: &gtk4::ColumnView,
         name_column: &gtk4::ColumnViewColumn,
         tree: &PackageTree,
         filters: Filters,
-        sort: &Rc<DownloadsSort>,
+        sort: &Rc<ListSort>,
     ) -> Rc<Self> {
         let entry = gtk4::SearchEntry::new();
         entry.set_placeholder_text(Some(tr!("Search").as_ref()));
@@ -158,7 +158,7 @@ impl DownloadsSearch {
         let clamp = adw::Clamp::new();
         clamp.set_child(Some(&content));
         let bar = gtk4::SearchBar::new();
-        bar.add_css_class("downloads-search");
+        bar.add_css_class("list-search");
         bar.set_child(Some(&clamp));
         bar.set_hexpand(true);
         bar.set_halign(gtk4::Align::Center);
@@ -166,6 +166,7 @@ impl DownloadsSearch {
         bar.connect_entry(&entry);
 
         let search = Rc::new(Self {
+            list,
             bar,
             clamp,
             entry,
@@ -185,7 +186,6 @@ impl DownloadsSearch {
             current: RefCell::default(),
             opened: Cell::default(),
             names: RefCell::default(),
-            on_count_changed: RefCell::default(),
         });
         search.connect(name_column, &popover);
         sort.connect_changed({
@@ -341,26 +341,10 @@ impl DownloadsSearch {
         if !self.query.borrow().is_empty() {
             self.update();
         }
-        self.count_changed();
-    }
-
-    pub fn connect_count_changed(&self, changed: impl Fn() + 'static) {
-        self.on_count_changed.replace(Some(Box::new(changed)));
-    }
-
-    fn count_changed(&self) {
-        if let Some(changed) = self.on_count_changed.borrow().as_ref() {
-            changed();
-        }
     }
 
     pub fn clear_filters(&self) {
         self.set_criteria(Criteria::default());
-    }
-
-    /// How many links there are, whether they pass the filter or not.
-    pub fn count_links(&self) -> usize {
-        self.child_stores.borrow().values().map(|links| links.n_items() as usize).sum()
     }
 
     /// Whether `link` passes the filter.
@@ -397,7 +381,6 @@ impl DownloadsSearch {
         });
         selected.restore(&self.selection);
         self.update();
-        self.count_changed();
     }
 
     /// What's in the popover of the filters.
@@ -430,13 +413,16 @@ impl DownloadsSearch {
         let chosen = self.criteria.borrow().clone();
 
         add_title(tr!("Status").as_ref());
-        for (title, state) in [
+        let in_downloads = [
             (tr!("In Progress"), RowState::Active),
-            (tr!("Paused or Waiting"), RowState::Paused),
+            (tr!("Paused"), RowState::Paused),
+            (tr!("Stopped"), RowState::Stopped),
+            (tr!("Not Started"), RowState::Waiting),
             (tr!("Finished"), RowState::Finished),
             (tr!("With Errors"), RowState::Failed),
-            (tr!("Inactive"), RowState::Disabled),
-        ] {
+        ];
+        let states = in_downloads.into_iter().filter(|_| self.list == ListKind::Downloads);
+        for (title, state) in states.chain([(tr!("Inactive"), RowState::Disabled)]) {
             let change = move |criteria: &mut Criteria, on| {
                 criteria.states.retain(|other| *other != state);
                 if on {

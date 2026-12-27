@@ -42,7 +42,8 @@ pub struct Columns {
     pub name: gtk4::ColumnViewColumn,
     pub size: gtk4::ColumnViewColumn,
     pub status: gtk4::ColumnViewColumn,
-    pub eta: gtk4::ColumnViewColumn,
+    /// Without it, its space is for the status.
+    pub eta: Option<gtk4::ColumnViewColumn>,
     pub expander: gtk4::ColumnViewColumn,
 }
 
@@ -197,9 +198,11 @@ pub fn fit_columns(
             for (column, width) in [
                 (&columns.name, name_min),
                 (&columns.size, size),
-                (&columns.status, status),
-                (&columns.eta, eta),
-            ] {
+                (&columns.status, if columns.eta.is_some() { status } else { status + eta }),
+            ]
+            .into_iter()
+            .chain(columns.eta.as_ref().map(|column| (column, eta)))
+            {
                 if column.fixed_width() != width {
                     column.set_fixed_width(width);
                 }

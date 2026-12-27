@@ -1620,6 +1620,10 @@ msgstr "Ιδιότητες αρχείου: {}"
 msgid "Open download folder"
 msgstr "Άνοιγμα φακέλου λήψεων"
 
+#: src/gui/package_info.rs
+msgid "Browse in Files"
+msgstr "Περιήγηση στα Αρχεία"
+
 #: src/gui/window.rs:151
 msgid "Waiting for JDownloader to exit..."
 msgstr "Αναμονή για τερματισμό του JDownloader..."
@@ -2051,9 +2055,6 @@ msgstr "Αυτόματη"
 msgid "In Progress"
 msgstr "Σε εξέλιξη"
 
-msgid "Paused or Waiting"
-msgstr "Σε παύση ή αναμονή"
-
 msgid "With Errors"
 msgstr "Με σφάλματα"
 
@@ -2121,3 +2122,49 @@ msgstr "Ετικέτες"
 
 msgid "Download Password"
 msgstr "Κωδικός λήψης"
+
+msgid "Paused"
+msgstr "Σε παύση"
+
+msgid "Stopped"
+msgstr "Σταματημένα"
+
+msgid "Not Started"
+msgstr "Δεν ξεκίνησαν"
+
+msgid "Downloaded"
+msgstr "Λήφθηκαν"
+
+#. How many packages or links there are, and how many of them are being downloaded.
+msgid "{} ({} downloading)"
+msgstr "{} ({} σε λήψη)"
+
+msgid "JDownloader is working"
+msgstr "Το JDownloader λειτουργεί"
+
+msgid "JDownloader is starting or closing"
+msgstr "Το JDownloader ξεκινά ή κλείνει"
+
+msgid "JDownloader is not responding"
+msgstr "Το JDownloader δεν ανταποκρίνεται"
+
+msgid "JDownloader is not running"
+msgstr "Το JDownloader δεν εκτελείται"
+
+msgid "Several passwords"
+msgstr "Πολλοί κωδικοί λήψης"
+
+msgid "Add from File…"
+msgstr "Προσθήκη από αρχείο…"
+
+msgid "DLC, CCF, RSDF, Metalink or text with links"
+msgstr "DLC, CCF, RSDF, Metalink ή κείμενο με συνδέσμους"
+
+msgid "Deep analysis"
+msgstr "Βαθιά ανάλυση"
+
+msgid "Look for links inside the pages too"
+msgstr "Αναζήτηση συνδέσμων και μέσα στις σελίδες"
+
+msgid "Add to Download List"
+msgstr "Προσθήκη στη λίστα λήψεων"

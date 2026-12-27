@@ -1580,6 +1580,10 @@ msgstr "文件属性：{}"
 msgid "Open download folder"
 msgstr "打开下载文件夹"
 
+#: src/gui/package_info.rs
+msgid "Browse in Files"
+msgstr "在“文件”中浏览"
+
 #: src/gui/window.rs:151
 msgid "Waiting for JDownloader to exit..."
 msgstr "正在等待 JDownloader 退出…"
@@ -2007,9 +2011,6 @@ msgstr "自动"
 msgid "In Progress"
 msgstr "进行中"
 
-msgid "Paused or Waiting"
-msgstr "已暂停或等待中"
-
 msgid "With Errors"
 msgstr "有错误"
 
@@ -2076,3 +2077,49 @@ msgstr "标签"
 
 msgid "Download Password"
 msgstr "下载密码"
+
+msgid "Paused"
+msgstr "已暂停"
+
+msgid "Stopped"
+msgstr "已停止"
+
+msgid "Not Started"
+msgstr "未开始"
+
+msgid "Downloaded"
+msgstr "已下载"
+
+#. How many packages or links there are, and how many of them are being downloaded.
+msgid "{} ({} downloading)"
+msgstr "{}（{} 个下载中）"
+
+msgid "JDownloader is working"
+msgstr "JDownloader 运行正常"
+
+msgid "JDownloader is starting or closing"
+msgstr "JDownloader 正在启动或关闭"
+
+msgid "JDownloader is not responding"
+msgstr "JDownloader 无响应"
+
+msgid "JDownloader is not running"
+msgstr "JDownloader 未运行"
+
+msgid "Several passwords"
+msgstr "多个密码"
+
+msgid "Add from File…"
+msgstr "从文件添加…"
+
+msgid "DLC, CCF, RSDF, Metalink or text with links"
+msgstr "DLC、CCF、RSDF、Metalink 或包含链接的文本"
+
+msgid "Deep analysis"
+msgstr "深度分析"
+
+msgid "Look for links inside the pages too"
+msgstr "同时查找页面内的链接"
+
+msgid "Add to Download List"
+msgstr "添加到下载列表"

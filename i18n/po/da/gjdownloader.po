@@ -1607,6 +1607,10 @@ msgstr "Filegenskaber: {}"
 msgid "Open download folder"
 msgstr "Åbn downloadmappe"
 
+#: src/gui/package_info.rs
+msgid "Browse in Files"
+msgstr "Gennemse i Filer"
+
 #: src/gui/window.rs:151
 msgid "Waiting for JDownloader to exit..."
 msgstr "Venter på, at JDownloader afsluttes..."
@@ -2037,9 +2041,6 @@ msgstr "Automatisk"
 msgid "In Progress"
 msgstr "I gang"
 
-msgid "Paused or Waiting"
-msgstr "På pause eller venter"
-
 msgid "With Errors"
 msgstr "Med fejl"
 
@@ -2107,3 +2108,49 @@ msgstr "Mærker"
 
 msgid "Download Password"
 msgstr "Downloadadgangskode"
+
+msgid "Paused"
+msgstr "På pause"
+
+msgid "Stopped"
+msgstr "Stoppet"
+
+msgid "Not Started"
+msgstr "Ikke startet"
+
+msgid "Downloaded"
+msgstr "Downloadet"
+
+#. How many packages or links there are, and how many of them are being downloaded.
+msgid "{} ({} downloading)"
+msgstr "{} ({} downloades)"
+
+msgid "JDownloader is working"
+msgstr "JDownloader fungerer"
+
+msgid "JDownloader is starting or closing"
+msgstr "JDownloader starter eller lukker"
+
+msgid "JDownloader is not responding"
+msgstr "JDownloader svarer ikke"
+
+msgid "JDownloader is not running"
+msgstr "JDownloader kører ikke"
+
+msgid "Several passwords"
+msgstr "Flere adgangskoder"
+
+msgid "Add from File…"
+msgstr "Tilføj fra fil…"
+
+msgid "DLC, CCF, RSDF, Metalink or text with links"
+msgstr "DLC, CCF, RSDF, Metalink eller tekst med links"
+
+msgid "Deep analysis"
+msgstr "Dybdegående analyse"
+
+msgid "Look for links inside the pages too"
+msgstr "Søg også efter links inde på siderne"
+
+msgid "Add to Download List"
+msgstr "Tilføj til downloadliste"

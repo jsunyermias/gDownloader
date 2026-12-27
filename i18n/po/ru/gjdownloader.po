@@ -1619,6 +1619,10 @@ msgstr "Свойства файла: {}"
 msgid "Open download folder"
 msgstr "Открыть папку загрузок"
 
+#: src/gui/package_info.rs
+msgid "Browse in Files"
+msgstr "Просмотреть в «Файлах»"
+
 #: src/gui/window.rs:151
 msgid "Waiting for JDownloader to exit..."
 msgstr "Ожидание завершения работы JDownloader..."
@@ -2052,9 +2056,6 @@ msgstr "Автоматическая"
 msgid "In Progress"
 msgstr "Выполняется"
 
-msgid "Paused or Waiting"
-msgstr "Приостановлено или ожидает"
-
 msgid "With Errors"
 msgstr "С ошибками"
 
@@ -2123,3 +2124,49 @@ msgstr "Метки"
 
 msgid "Download Password"
 msgstr "Пароль для загрузки"
+
+msgid "Paused"
+msgstr "Приостановлено"
+
+msgid "Stopped"
+msgstr "Остановлено"
+
+msgid "Not Started"
+msgstr "Не начато"
+
+msgid "Downloaded"
+msgstr "Загружено"
+
+#. How many packages or links there are, and how many of them are being downloaded.
+msgid "{} ({} downloading)"
+msgstr "{} ({} загружается)"
+
+msgid "JDownloader is working"
+msgstr "JDownloader работает"
+
+msgid "JDownloader is starting or closing"
+msgstr "JDownloader запускается или закрывается"
+
+msgid "JDownloader is not responding"
+msgstr "JDownloader не отвечает"
+
+msgid "JDownloader is not running"
+msgstr "JDownloader не запущен"
+
+msgid "Several passwords"
+msgstr "Несколько паролей"
+
+msgid "Add from File…"
+msgstr "Добавить из файла…"
+
+msgid "DLC, CCF, RSDF, Metalink or text with links"
+msgstr "DLC, CCF, RSDF, Metalink или текст со ссылками"
+
+msgid "Deep analysis"
+msgstr "Глубокий анализ"
+
+msgid "Look for links inside the pages too"
+msgstr "Искать ссылки и внутри страниц"
+
+msgid "Add to Download List"
+msgstr "Добавить в список загрузок"

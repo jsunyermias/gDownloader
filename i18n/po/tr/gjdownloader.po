@@ -1616,6 +1616,10 @@ msgstr "Dosya Özellikleri: {}"
 msgid "Open download folder"
 msgstr "İndirme klasörünü aç"
 
+#: src/gui/package_info.rs
+msgid "Browse in Files"
+msgstr "Dosyalar'da Göz At"
+
 #: src/gui/window.rs:151
 msgid "Waiting for JDownloader to exit..."
 msgstr "JDownloader'ın kapanması bekleniyor..."
@@ -2046,9 +2050,6 @@ msgstr "Otomatik"
 msgid "In Progress"
 msgstr "Sürüyor"
 
-msgid "Paused or Waiting"
-msgstr "Duraklatıldı veya bekliyor"
-
 msgid "With Errors"
 msgstr "Hatalı"
 
@@ -2116,3 +2117,49 @@ msgstr "Etiketler"
 
 msgid "Download Password"
 msgstr "İndirme parolası"
+
+msgid "Paused"
+msgstr "Duraklatıldı"
+
+msgid "Stopped"
+msgstr "Durduruldu"
+
+msgid "Not Started"
+msgstr "Başlamadı"
+
+msgid "Downloaded"
+msgstr "İndirilen"
+
+#. How many packages or links there are, and how many of them are being downloaded.
+msgid "{} ({} downloading)"
+msgstr "{} ({} indiriliyor)"
+
+msgid "JDownloader is working"
+msgstr "JDownloader çalışıyor"
+
+msgid "JDownloader is starting or closing"
+msgstr "JDownloader başlatılıyor veya kapatılıyor"
+
+msgid "JDownloader is not responding"
+msgstr "JDownloader yanıt vermiyor"
+
+msgid "JDownloader is not running"
+msgstr "JDownloader açık değil"
+
+msgid "Several passwords"
+msgstr "Birden fazla parola"
+
+msgid "Add from File…"
+msgstr "Dosyadan ekle…"
+
+msgid "DLC, CCF, RSDF, Metalink or text with links"
+msgstr "DLC, CCF, RSDF, Metalink veya bağlantı içeren metin"
+
+msgid "Deep analysis"
+msgstr "Derin analiz"
+
+msgid "Look for links inside the pages too"
+msgstr "Sayfaların içinde de bağlantı ara"
+
+msgid "Add to Download List"
+msgstr "İndirme listesine ekle"

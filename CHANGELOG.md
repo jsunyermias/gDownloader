@@ -5,6 +5,32 @@ All notable changes to gJDownloader are documented in this file.
 ## [Unreleased]
 
 ### Changed
+- The Link Collector is now a list of cards like that of the downloads, with the same
+  tools: search, filters, sorting, clean up, circles to select, dragging, and details
+  that can be edited, also to disable links and to set their passwords. The color of
+  each package or link tells whether it's online, next to its hosters. After the name of
+  each package there's how many of its links are online, and how many it has. Each package
+  has a button to download it, and the one to start them all is in the header bar.
+- Each hoster has a frame, with how many links of the package come from it if there are
+  several.
+- The icons of packages and links have the color of their state, and their emblem now
+  tells the priority, if it isn't the default one.
+- There's a single window to add links, whatever they come from: they can be written,
+  or taken from containers (DLC, CCF, RSDF, Metalink...) and text files, which can also
+  be dropped on it. The links can get tags there too. The buttons of the Link Collector
+  have no menus any more: what they had is in that window and in the menu of the list.
+- Packages also have tags and a download password, those of their links. Changing them
+  there changes them in all the links.
+- The button to pause the downloads is blue while they are paused.
+- The details of a download, be it a package or a link, have a button to show it in the
+  file manager. Those of links also tell their maximum of chunks.
+- The details of a download always have its dates and duration, with a dash if they are
+  still unknown.
+- Paused downloads are as blue as the active ones; yellow is for those that were
+  stopped halfway.
+- The figures under the lists are in a status bar of just a line, for the lists to
+  have more room, a dot that tells how JDownloader is, and an icon if there's
+  a MyJDownloader account.
 - This fork of gDownloader is now called gJDownloader, and so is its executable.
   It still uses the same folders, with the settings and JDownloader.
 - Settings: every page is made of lists of preferences. Accounts, package rules
@@ -44,8 +70,7 @@ All notable changes to gJDownloader are documented in this file.
   date, without changing the order they are downloaded in. Before them,
   another one to clean up the list: the links that are finished, failed, disabled
   or offline, or all of them.
-- Downloads list: a heading above it tells how many packages and links there
-  are, with a circle to select or unselect them all. Those of the packages are now
+- Downloads list: a heading above it has a circle to select or unselect them all. Those of the packages are now
   before their cards, instead of inside.
 - Downloads list: the size column is as narrow as its values allow, and the
   name is always 1.6 times as wide as the status.
@@ -86,6 +111,9 @@ All notable changes to gJDownloader are documented in this file.
   Collector, and permanently disabled menu entries.
 
 ### Fixed
+- The lists no longer flicker and scroll back to the same place by themselves.
+- The details of an expanded package no longer disappear when filtering its links or
+  deleting the first one.
 - Clicks on the details of an expanded package were sometimes lost while
   downloading.
 - An expanded package could stop updating its progress and speed while its

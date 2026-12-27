@@ -1605,6 +1605,10 @@ msgstr "Properti Berkas: {}"
 msgid "Open download folder"
 msgstr "Buka folder unduhan"
 
+#: src/gui/package_info.rs
+msgid "Browse in Files"
+msgstr "Jelajahi di Berkas"
+
 #: src/gui/window.rs:151
 msgid "Waiting for JDownloader to exit..."
 msgstr "Menunggu JDownloader keluar..."
@@ -2032,9 +2036,6 @@ msgstr "Otomatis"
 msgid "In Progress"
 msgstr "Sedang berjalan"
 
-msgid "Paused or Waiting"
-msgstr "Dijeda atau menunggu"
-
 msgid "With Errors"
 msgstr "Dengan galat"
 
@@ -2101,3 +2102,49 @@ msgstr "Tag"
 
 msgid "Download Password"
 msgstr "Kata sandi unduhan"
+
+msgid "Paused"
+msgstr "Dijeda"
+
+msgid "Stopped"
+msgstr "Dihentikan"
+
+msgid "Not Started"
+msgstr "Belum dimulai"
+
+msgid "Downloaded"
+msgstr "Terunduh"
+
+#. How many packages or links there are, and how many of them are being downloaded.
+msgid "{} ({} downloading)"
+msgstr "{} ({} mengunduh)"
+
+msgid "JDownloader is working"
+msgstr "JDownloader berfungsi"
+
+msgid "JDownloader is starting or closing"
+msgstr "JDownloader sedang dimulai atau ditutup"
+
+msgid "JDownloader is not responding"
+msgstr "JDownloader tidak merespons"
+
+msgid "JDownloader is not running"
+msgstr "JDownloader tidak berjalan"
+
+msgid "Several passwords"
+msgstr "Beberapa kata sandi"
+
+msgid "Add from File…"
+msgstr "Tambah dari Berkas…"
+
+msgid "DLC, CCF, RSDF, Metalink or text with links"
+msgstr "DLC, CCF, RSDF, Metalink, atau teks berisi tautan"
+
+msgid "Deep analysis"
+msgstr "Analisis mendalam"
+
+msgid "Look for links inside the pages too"
+msgstr "Cari tautan di dalam halaman juga"
+
+msgid "Add to Download List"
+msgstr "Tambahkan ke daftar unduhan"

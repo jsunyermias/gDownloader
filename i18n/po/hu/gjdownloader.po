@@ -1617,6 +1617,10 @@ msgstr "Fájl tulajdonságai: {}"
 msgid "Open download folder"
 msgstr "Letöltési mappa megnyitása"
 
+#: src/gui/package_info.rs
+msgid "Browse in Files"
+msgstr "Tallózás a Fájlokban"
+
 #: src/gui/window.rs:151
 msgid "Waiting for JDownloader to exit..."
 msgstr "Várakozás a JDownloader kilépésére…"
@@ -2048,9 +2052,6 @@ msgstr "Automatikus"
 msgid "In Progress"
 msgstr "Folyamatban"
 
-msgid "Paused or Waiting"
-msgstr "Szünetel vagy várakozik"
-
 msgid "With Errors"
 msgstr "Hibás"
 
@@ -2118,3 +2119,49 @@ msgstr "Címkék"
 
 msgid "Download Password"
 msgstr "Letöltési jelszó"
+
+msgid "Paused"
+msgstr "Szünetel"
+
+msgid "Stopped"
+msgstr "Leállítva"
+
+msgid "Not Started"
+msgstr "Nem indult el"
+
+msgid "Downloaded"
+msgstr "Letöltve"
+
+#. How many packages or links there are, and how many of them are being downloaded.
+msgid "{} ({} downloading)"
+msgstr "{} ({} letöltés alatt)"
+
+msgid "JDownloader is working"
+msgstr "A JDownloader működik"
+
+msgid "JDownloader is starting or closing"
+msgstr "A JDownloader indul vagy leáll"
+
+msgid "JDownloader is not responding"
+msgstr "A JDownloader nem válaszol"
+
+msgid "JDownloader is not running"
+msgstr "A JDownloader nem fut"
+
+msgid "Several passwords"
+msgstr "Több jelszó"
+
+msgid "Add from File…"
+msgstr "Hozzáadás fájlból…"
+
+msgid "DLC, CCF, RSDF, Metalink or text with links"
+msgstr "DLC, CCF, RSDF, Metalink vagy linkeket tartalmazó szöveg"
+
+msgid "Deep analysis"
+msgstr "Mélyelemzés"
+
+msgid "Look for links inside the pages too"
+msgstr "Linkek keresése az oldalakon belül is"
+
+msgid "Add to Download List"
+msgstr "Hozzáadás a letöltési listához"

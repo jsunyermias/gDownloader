@@ -1614,6 +1614,10 @@ msgstr "Proprietà del file: {}"
 msgid "Open download folder"
 msgstr "Apri cartella di download"
 
+#: src/gui/package_info.rs
+msgid "Browse in Files"
+msgstr "Esplora in File"
+
 #: src/gui/window.rs:151
 msgid "Waiting for JDownloader to exit..."
 msgstr "In attesa che JDownloader si chiuda..."
@@ -2044,9 +2048,6 @@ msgstr "Automatica"
 msgid "In Progress"
 msgstr "In corso"
 
-msgid "Paused or Waiting"
-msgstr "In pausa o in attesa"
-
 msgid "With Errors"
 msgstr "Con errori"
 
@@ -2114,3 +2115,49 @@ msgstr "Etichette"
 
 msgid "Download Password"
 msgstr "Password di download"
+
+msgid "Paused"
+msgstr "In pausa"
+
+msgid "Stopped"
+msgstr "Fermati"
+
+msgid "Not Started"
+msgstr "Non iniziati"
+
+msgid "Downloaded"
+msgstr "Scaricato"
+
+#. How many packages or links there are, and how many of them are being downloaded.
+msgid "{} ({} downloading)"
+msgstr "{} ({} in download)"
+
+msgid "JDownloader is working"
+msgstr "JDownloader funziona"
+
+msgid "JDownloader is starting or closing"
+msgstr "JDownloader si sta avviando o chiudendo"
+
+msgid "JDownloader is not responding"
+msgstr "JDownloader non risponde"
+
+msgid "JDownloader is not running"
+msgstr "JDownloader non è in esecuzione"
+
+msgid "Several passwords"
+msgstr "Più password"
+
+msgid "Add from File…"
+msgstr "Aggiungi da file…"
+
+msgid "DLC, CCF, RSDF, Metalink or text with links"
+msgstr "DLC, CCF, RSDF, Metalink o testo con link"
+
+msgid "Deep analysis"
+msgstr "Analisi approfondita"
+
+msgid "Look for links inside the pages too"
+msgstr "Cerca link anche all'interno delle pagine"
+
+msgid "Add to Download List"
+msgstr "Aggiungi alla lista download"

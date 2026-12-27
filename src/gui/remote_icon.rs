@@ -31,9 +31,7 @@ use crate::jd::{find_jar, JdApi};
 /// `"kc.<hash>"` — server-side composited icons with no bundled PNG
 /// equivalent), fetched via `/contentV2/getIcon`. JDownloader hands these
 /// out anywhere it can't describe an icon with a plain theme filename: a
-/// link's variant icon (`variant/iconKey`), a package's or link's merged
-/// status icon (`statusIconKey`, e.g. a progress icon while downloading),
-/// and potentially others.
+/// link's variant icon (`variant/iconKey`), and potentially others.
 ///
 /// Most of them are just a generic theme icon, alone or merged with a
 /// favicon. Those are shown as their symbolic equivalent (see

@@ -105,7 +105,8 @@ impl JdApi {
             "variantID": true,
             "variantName": true,
             "variantIcon": true,
-            "addedDate": false
+            "password": true,
+            "addedDate": true
         });
         match self.get_v2("linkgrabberv2/queryLinks", "queryParams", params)? {
             Value::Array(arr) => Ok(arr),
@@ -250,6 +251,34 @@ impl JdApi {
             "linkgrabberv2/movePackages",
             &[&package_ids_json, &after_dest_package_id.to_string()],
         )?;
+        Ok(())
+    }
+
+    /// The same with the links of a package, via `/linkgrabberv2/moveLinks`.
+    pub fn move_linkgrabber_links(&self, link_ids: &[i64], after_link_id: i64, package_id: i64) -> Result<()> {
+        let link_ids_json = serde_json::to_string(link_ids)?;
+        self.call(
+            "linkgrabberv2/moveLinks",
+            &[&link_ids_json, &after_link_id.to_string(), &package_id.to_string()],
+        )?;
+        Ok(())
+    }
+
+    /// Enables or disables links/packages via `/linkgrabberv2/setEnabled`.
+    pub fn set_linkgrabber_enabled(&self, enabled: bool, link_ids: &[i64], package_ids: &[i64]) -> Result<()> {
+        let link_ids_json = serde_json::to_string(link_ids)?;
+        let package_ids_json = serde_json::to_string(package_ids)?;
+        self.call("linkgrabberv2/setEnabled", &[&enabled.to_string(), &link_ids_json, &package_ids_json])?;
+        Ok(())
+    }
+
+    /// Sets the password to download the given links, and those of the packages, via
+    /// `/linkgrabberv2/setDownloadPassword`.
+    pub fn set_linkgrabber_password(&self, link_ids: &[i64], package_ids: &[i64], password: &str) -> Result<()> {
+        let link_ids_json = serde_json::to_string(link_ids)?;
+        let package_ids_json = serde_json::to_string(package_ids)?;
+        let password_json = serde_json::to_string(password)?;
+        self.call("linkgrabberv2/setDownloadPassword", &[&link_ids_json, &package_ids_json, &password_json])?;
         Ok(())
     }
 

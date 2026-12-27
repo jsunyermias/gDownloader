@@ -1606,6 +1606,10 @@ msgstr "ファイルのプロパティ: {}"
 msgid "Open download folder"
 msgstr "ダウンロードフォルダーを開く"
 
+#: src/gui/package_info.rs
+msgid "Browse in Files"
+msgstr "“ファイル”で表示"
+
 #: src/gui/window.rs:151
 msgid "Waiting for JDownloader to exit..."
 msgstr "JDownloaderの終了を待機中…"
@@ -2034,9 +2038,6 @@ msgstr "自動"
 msgid "In Progress"
 msgstr "進行中"
 
-msgid "Paused or Waiting"
-msgstr "一時停止中または待機中"
-
 msgid "With Errors"
 msgstr "エラーあり"
 
@@ -2103,3 +2104,49 @@ msgstr "タグ"
 
 msgid "Download Password"
 msgstr "ダウンロードパスワード"
+
+msgid "Paused"
+msgstr "一時停止中"
+
+msgid "Stopped"
+msgstr "停止"
+
+msgid "Not Started"
+msgstr "未開始"
+
+msgid "Downloaded"
+msgstr "ダウンロード済み"
+
+#. How many packages or links there are, and how many of them are being downloaded.
+msgid "{} ({} downloading)"
+msgstr "{} ({} 件ダウンロード中)"
+
+msgid "JDownloader is working"
+msgstr "JDownloader は正常に動作しています"
+
+msgid "JDownloader is starting or closing"
+msgstr "JDownloader を起動または終了しています"
+
+msgid "JDownloader is not responding"
+msgstr "JDownloader が応答していません"
+
+msgid "JDownloader is not running"
+msgstr "JDownloader は動作していません"
+
+msgid "Several passwords"
+msgstr "複数のパスワード"
+
+msgid "Add from File…"
+msgstr "ファイルから追加…"
+
+msgid "DLC, CCF, RSDF, Metalink or text with links"
+msgstr "DLC、CCF、RSDF、Metalink、またはリンクを含むテキスト"
+
+msgid "Deep analysis"
+msgstr "詳細解析"
+
+msgid "Look for links inside the pages too"
+msgstr "ページ内のリンクも探す"
+
+msgid "Add to Download List"
+msgstr "ダウンロードリストに追加"

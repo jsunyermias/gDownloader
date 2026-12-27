@@ -10,7 +10,6 @@ use crate::gui::downloads_panel::DownloadsPanel;
 use crate::gui::icon_key;
 use crate::gui::jd_icon;
 use crate::gui::link_grabber_panel::LinkGrabberPanel;
-use crate::gui::menus;
 use crate::gui::spawn;
 use crate::jd::{
     GeneralSettings, GraphicalUserInterfaceSettings, JdApi, ReconnectSettings, SilentModeSettings,
@@ -80,7 +79,51 @@ fn icon_button(icon: &str, tooltip: &str) -> gtk4::Button {
     let btn = gtk4::Button::new();
     btn.set_child(Some(&gtk4::Image::from_gicon(&jd_icon::resolve(icon))));
     btn.set_tooltip_text(Some(tooltip));
+    btn.add_css_class("flat");
     btn
+}
+
+/// Keeps the button of the main menu above one of those at the end of the heading of
+/// the downloads, whatever buttons the window has: the last one if there's just the
+/// one to close it, the one before that if there's also another, and so on.
+fn keep_above_list_buttons(header: &adw::HeaderBar, menu_btn: &gtk4::MenuButton) {
+    /// From the end of the window to the middle of the last one of them.
+    const LAST: i32 = 78;
+    /// Between two of them.
+    const STEP: i32 = 41;
+    /// From the buttons of the window to the middle of that of the menu, and from the
+    /// end of the window to its buttons.
+    const AROUND: i32 = 6 + 17 + 6;
+
+    fn window_controls(widget: &gtk4::Widget) -> Option<gtk4::WindowControls> {
+        if let Some(controls) = widget.downcast_ref::<gtk4::WindowControls>() {
+            return (controls.side() == gtk4::PackType::End).then(|| controls.clone());
+        }
+        std::iter::successors(widget.first_child(), |child| child.next_sibling())
+            .find_map(|child| window_controls(&child))
+    }
+
+    let update = {
+        let (header, menu_btn) = (header.downgrade(), menu_btn.downgrade());
+        move || {
+            let Some((header, menu_btn)) = header.upgrade().zip(menu_btn.upgrade()) else {
+                return;
+            };
+            let controls = window_controls(header.upcast_ref());
+            let controls = controls.map_or(0, |controls| controls.measure(gtk4::Orientation::Horizontal, -1).1);
+            let middle = AROUND + controls;
+            let above = (LAST..).step_by(STEP as usize).find(|above| *above >= middle);
+            menu_btn.set_margin_end(above.map_or(0, |above| above - middle));
+        }
+    };
+    menu_btn.connect_map({
+        let update = update.clone();
+        move |_| update()
+    });
+    menu_btn.settings().connect_gtk_decoration_layout_notify(move |_| {
+        // Once the buttons have changed.
+        glib::idle_add_local_once(update.clone());
+    });
 }
 
 /// The main menu. `view_options` is for the options of the current view.
@@ -170,25 +213,6 @@ pub fn shortcuts_window() -> gtk4::ShortcutsWindow {
     window
 }
 
-fn add_menu() -> gio::Menu {
-    // "accel" only displays the hint: these two shortcuts are handled by the
-    // lists themselves so they don't steal Ctrl+V from text fields.
-    let with_hint = |label: &str, action: &str, accel: &str| {
-        let item = gio::MenuItem::new(Some(label), Some(action));
-        item.set_attribute_value("accel", Some(&accel.to_variant()));
-        item
-    };
-    let menu = gio::Menu::new();
-    menu.append(Some(tr!("Analyse Text with Links").as_ref()), Some("win.add-links"));
-    menu.append_item(&with_hint(tr!("Paste Links").as_ref(), "win.paste-links", "<Primary>v"));
-    menu.append_item(&with_hint(
-        tr!("Paste Links (Deep Analyse)").as_ref(),
-        "win.paste-links-deep",
-        "<Primary><Shift>v",
-    ));
-    menu
-}
-
 /// The four "move package" actions as a row of icon buttons, for the top of
 /// a package list's context menu.
 pub fn move_section() -> gio::Menu {
@@ -220,8 +244,7 @@ impl HeaderBar {
         window: &adw::ApplicationWindow,
         stack: &adw::ViewStack,
         downloads_search: &gtk4::SearchBar,
-        downloads_options: &menus::Toggles,
-        collector_options: &menus::Toggles,
+        collector: &LinkGrabberPanel,
     ) -> Self {
         let widget = adw::HeaderBar::new();
 
@@ -230,16 +253,17 @@ impl HeaderBar {
         switcher.set_policy(adw::ViewSwitcherPolicy::Wide);
         widget.set_title_widget(Some(&switcher));
 
-        let add_btn = adw::SplitButton::new();
-        add_btn.set_child(Some(&gtk4::Image::from_gicon(&jd_icon::resolve(icon_key::ICON_ADD))));
-        add_btn.set_tooltip_text(Some(tr!("Add Links").as_ref()));
+        // Where that of the downloads is in their view. It points to it, as it takes the
+        // links there.
+        let confirm_btn = icon_button(icon_key::ICON_MEDIA_PLAYBACK_START, tr!("Start all Downloads").as_ref());
+        confirm_btn.add_css_class("mirrored");
+        window.insert_action_group("confirm", Some(&collector.confirm_actions));
+        confirm_btn.set_action_name(Some("confirm.start-all"));
+        let add_btn = icon_button(icon_key::ICON_ADD, tr!("Add Links").as_ref());
         add_btn.set_action_name(Some("win.add-links"));
-        add_btn.set_menu_model(Some(&add_menu()));
-        if let Some(popover) = add_btn.popover() {
-            // Not to go past the edge of the window.
-            popover.set_halign(gtk4::Align::Start);
+        for button in [&confirm_btn, &add_btn] {
+            widget.pack_start(button);
         }
-        widget.pack_start(&add_btn);
 
         let playback = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
         widget.pack_start(&playback);
@@ -261,6 +285,8 @@ impl HeaderBar {
             icon_key::ICON_MEDIA_PLAYBACK_PAUSE,
         ))));
         pause_btn.set_tooltip_text(Some(tr!("Pause downloads").as_ref()));
+        pause_btn.add_css_class("flat");
+        pause_btn.add_css_class("pause-button");
         pause_btn.set_visible(false);
         playback.append(&pause_btn);
 
@@ -271,34 +297,36 @@ impl HeaderBar {
 
         tools_btn.set_menu_model(Some(&tools_menu()));
 
-        let search_btn = gtk4::ToggleButton::new();
-        search_btn.set_icon_name("system-search-symbolic");
-        search_btn.set_tooltip_text(Some(tr!("Search").as_ref()));
-        downloads_search
-            .bind_property("search-mode-enabled", &search_btn, "active")
-            .bidirectional()
-            .sync_create()
-            .build();
+        // One for each list.
+        let [downloads_search_btn, collector_search_btn] =
+            [downloads_search, &collector.search.bar].map(|bar| {
+                let button = gtk4::ToggleButton::new();
+                button.set_icon_name("system-search-symbolic");
+                button.set_tooltip_text(Some(tr!("Search").as_ref()));
+                bar.bind_property("search-mode-enabled", &button, "active").bidirectional().sync_create().build();
+                button
+            });
 
-        // Only the current view's options show in the main menu, and only its
-        // buttons at the start of the header.
-        window.insert_action_group("downloads-view", Some(&downloads_options.actions));
-        window.insert_action_group("collector-view", Some(&collector_options.actions));
+        // The options of the Link Collector only show in the main menu while it is
+        // the current view, and only the buttons of this one in the header.
+        window.insert_action_group("collector-view", Some(&collector.view_options.actions));
         let view_options = gio::Menu::new();
         let show_current = {
             let view_options = view_options.clone();
-            let downloads_options = downloads_options.menu.clone();
-            let collector_options = collector_options.menu.clone();
-            let search_btn = search_btn.clone();
+            let collector_options = collector.view_options.menu.clone();
+            let search_btns = [downloads_search_btn.clone(), collector_search_btn.clone()];
             move |stack: &adw::ViewStack| {
                 let collector = stack.visible_child_name().as_deref() == Some(PAGE_COLLECTOR);
-                let current = if collector { &collector_options } else { &downloads_options };
                 view_options.remove_all();
-                view_options.append_section(None, current);
+                if collector {
+                    view_options.append_section(None, &collector_options);
+                }
                 playback.set_visible(!collector);
                 add_btn.set_visible(collector);
-                // Only the downloads can be searched for now.
-                search_btn.set_visible(!collector);
+                confirm_btn.set_visible(collector);
+                let [downloads_search_btn, collector_search_btn] = &search_btns;
+                downloads_search_btn.set_visible(!collector);
+                collector_search_btn.set_visible(collector);
             }
         };
         show_current(stack);
@@ -310,7 +338,9 @@ impl HeaderBar {
         menu_btn.set_primary(true);
         menu_btn.set_menu_model(Some(&main_menu(&view_options)));
         widget.pack_end(&menu_btn);
-        widget.pack_end(&search_btn);
+        keep_above_list_buttons(&widget, &menu_btn);
+        widget.pack_end(&downloads_search_btn);
+        widget.pack_end(&collector_search_btn);
 
         let update_btn = icon_button(icon_key::ICON_UPDATE_B, tr!("Check for updates").as_ref());
         update_btn.set_action_name(Some("win.check-updates"));
@@ -484,13 +514,12 @@ impl HeaderBar {
             let collector = collector.clone();
             let active_panel = active_panel.clone();
             Rc::new(move || {
-                let has_selection = match active_panel() {
-                    // Where they go wouldn't show if the list is sorted.
-                    ActivePanel::Downloads => {
-                        !downloads.sort.is_sorted() && !downloads.selected_package_uuids().is_empty()
-                    }
-                    ActivePanel::Collector => !collector.selected_package_uuids().is_empty(),
+                let rows = match active_panel() {
+                    ActivePanel::Downloads => &downloads.shown,
+                    ActivePanel::Collector => &collector.shown,
                 };
+                // Where they go wouldn't show if the list is sorted.
+                let has_selection = !rows.sort.is_sorted() && !rows.selected_package_uuids().is_empty();
                 for action in &actions {
                     action.set_enabled(has_selection);
                 }
@@ -501,10 +530,10 @@ impl HeaderBar {
             let f = update_move_actions.clone();
             move |_, _, _| f()
         });
-        downloads.sort.connect_changed({
+        for rows in [&downloads.shown, &collector.shown] {
             let f = update_move_actions.clone();
-            move || f()
-        });
+            rows.sort.connect_changed(move || f());
+        }
         collector.selection.connect_selection_changed({
             let f = update_move_actions.clone();
             move |_, _, _| f()
@@ -520,14 +549,11 @@ impl HeaderBar {
                 let active_panel = active_panel.clone();
                 move |_, _| {
                     let target = active_panel();
-                    let (all, selected) = match target {
-                        ActivePanel::Downloads => {
-                            (downloads.all_package_uuids(), downloads.selected_package_uuids())
-                        }
-                        ActivePanel::Collector => {
-                            (collector.all_package_uuids(), collector.selected_package_uuids())
-                        }
+                    let rows = match target {
+                        ActivePanel::Downloads => &downloads.shown,
+                        ActivePanel::Collector => &collector.shown,
                     };
+                    let (all, selected) = (rows.all_package_uuids(), rows.selected_package_uuids());
                     let Some(after) = move_after_id(&all, &selected, dir) else {
                         return;
                     };

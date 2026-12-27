@@ -1597,6 +1597,10 @@ msgstr "파일 속성: {}"
 msgid "Open download folder"
 msgstr "다운로드 폴더 열기"
 
+#: src/gui/package_info.rs
+msgid "Browse in Files"
+msgstr "파일 앱에서 찾아보기"
+
 #: src/gui/window.rs:151
 msgid "Waiting for JDownloader to exit..."
 msgstr "JDownloader가 종료되기를 기다리는 중..."
@@ -2024,9 +2028,6 @@ msgstr "자동"
 msgid "In Progress"
 msgstr "진행 중"
 
-msgid "Paused or Waiting"
-msgstr "일시 중지 또는 대기 중"
-
 msgid "With Errors"
 msgstr "오류 있음"
 
@@ -2093,3 +2094,49 @@ msgstr "태그"
 
 msgid "Download Password"
 msgstr "다운로드 비밀번호"
+
+msgid "Paused"
+msgstr "일시 중지"
+
+msgid "Stopped"
+msgstr "중지됨"
+
+msgid "Not Started"
+msgstr "시작 안 함"
+
+msgid "Downloaded"
+msgstr "다운로드됨"
+
+#. How many packages or links there are, and how many of them are being downloaded.
+msgid "{} ({} downloading)"
+msgstr "{} ({}개 다운로드 중)"
+
+msgid "JDownloader is working"
+msgstr "JDownloader가 정상 작동 중입니다"
+
+msgid "JDownloader is starting or closing"
+msgstr "JDownloader를 시작하거나 종료하는 중입니다"
+
+msgid "JDownloader is not responding"
+msgstr "JDownloader가 응답하지 않습니다"
+
+msgid "JDownloader is not running"
+msgstr "JDownloader가 실행 중이 아닙니다"
+
+msgid "Several passwords"
+msgstr "여러 비밀번호"
+
+msgid "Add from File…"
+msgstr "파일에서 추가…"
+
+msgid "DLC, CCF, RSDF, Metalink or text with links"
+msgstr "DLC, CCF, RSDF, Metalink 또는 링크가 있는 텍스트"
+
+msgid "Deep analysis"
+msgstr "심층 분석"
+
+msgid "Look for links inside the pages too"
+msgstr "페이지 안의 링크도 찾기"
+
+msgid "Add to Download List"
+msgstr "다운로드 목록에 추가"

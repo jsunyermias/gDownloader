@@ -1611,6 +1611,10 @@ msgstr "Tiedoston ominaisuudet: {}"
 msgid "Open download folder"
 msgstr "Avaa latauskansio"
 
+#: src/gui/package_info.rs
+msgid "Browse in Files"
+msgstr "Selaa Tiedostoissa"
+
 #: src/gui/window.rs:151
 msgid "Waiting for JDownloader to exit..."
 msgstr "Odotetaan JDownloaderin sulkeutumista..."
@@ -2041,9 +2045,6 @@ msgstr "Automaattinen"
 msgid "In Progress"
 msgstr "Käynnissä"
 
-msgid "Paused or Waiting"
-msgstr "Keskeytetty tai odottaa"
-
 msgid "With Errors"
 msgstr "Virheitä"
 
@@ -2111,3 +2112,49 @@ msgstr "Tunnisteet"
 
 msgid "Download Password"
 msgstr "Lataussalasana"
+
+msgid "Paused"
+msgstr "Keskeytetty"
+
+msgid "Stopped"
+msgstr "Pysäytetty"
+
+msgid "Not Started"
+msgstr "Ei aloitettu"
+
+msgid "Downloaded"
+msgstr "Ladattu"
+
+#. How many packages or links there are, and how many of them are being downloaded.
+msgid "{} ({} downloading)"
+msgstr "{} ({} latautuu)"
+
+msgid "JDownloader is working"
+msgstr "JDownloader toimii"
+
+msgid "JDownloader is starting or closing"
+msgstr "JDownloader käynnistyy tai sulkeutuu"
+
+msgid "JDownloader is not responding"
+msgstr "JDownloader ei vastaa"
+
+msgid "JDownloader is not running"
+msgstr "JDownloader ei ole käynnissä"
+
+msgid "Several passwords"
+msgstr "Useita salasanoja"
+
+msgid "Add from File…"
+msgstr "Lisää tiedostosta…"
+
+msgid "DLC, CCF, RSDF, Metalink or text with links"
+msgstr "DLC, CCF, RSDF, Metalink tai linkkejä sisältävä teksti"
+
+msgid "Deep analysis"
+msgstr "Syväanalyysi"
+
+msgid "Look for links inside the pages too"
+msgstr "Etsi linkkejä myös sivujen sisältä"
+
+msgid "Add to Download List"
+msgstr "Lisää latauslistaan"

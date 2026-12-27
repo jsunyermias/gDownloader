@@ -12,11 +12,12 @@ const JD_INTERNAL_PKILL: &str = r"^java.*gdownloader.internal=1";
 /// Controls the headless JDownloader process.
 pub struct JdProcess {
     child: Option<Child>,
+    started: Option<Instant>,
 }
 
 impl JdProcess {
     pub fn new() -> Self {
-        Self { child: None }
+        Self { child: None, started: None }
     }
 
     pub fn start(&mut self, jar: &Path) -> anyhow::Result<()> {
@@ -87,7 +88,31 @@ impl JdProcess {
             })?;
 
         self.child = Some(child);
+        self.started = Some(Instant::now());
         Ok(())
+    }
+
+    /// When it was last started, and whether it's still the same process, or `None`
+    /// if it never was.
+    pub fn run(&mut self) -> Option<(Instant, bool)> {
+        let same = self.is_child_alive();
+        self.started.map(|started| (started, same))
+    }
+
+    /// Whether it's running, maybe as another process: it starts a new one when it
+    /// updates itself.
+    pub fn is_alive(&mut self) -> bool {
+        self.is_child_alive()
+            || Command::new("pgrep")
+                .arg("-f")
+                .arg(JD_INTERNAL_PKILL)
+                .stdout(Stdio::null())
+                .status()
+                .is_ok_and(|status| status.success())
+    }
+
+    fn is_child_alive(&mut self) -> bool {
+        self.child.as_mut().is_some_and(|child| matches!(child.try_wait(), Ok(None)))
     }
 
     /// Stops the process. `graceful` should be `true` whenever the caller

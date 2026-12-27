@@ -1623,6 +1623,10 @@ msgstr "Властивості файлу: {}"
 msgid "Open download folder"
 msgstr "Відкрити папку завантажень"
 
+#: src/gui/package_info.rs
+msgid "Browse in Files"
+msgstr "Переглянути у «Файлах»"
+
 #: src/gui/window.rs:151
 msgid "Waiting for JDownloader to exit..."
 msgstr "Очікування завершення роботи JDownloader..."
@@ -2056,9 +2060,6 @@ msgstr "Автоматичне"
 msgid "In Progress"
 msgstr "Виконується"
 
-msgid "Paused or Waiting"
-msgstr "Призупинено або очікує"
-
 msgid "With Errors"
 msgstr "З помилками"
 
@@ -2127,3 +2128,49 @@ msgstr "Мітки"
 
 msgid "Download Password"
 msgstr "Пароль для завантаження"
+
+msgid "Paused"
+msgstr "Призупинено"
+
+msgid "Stopped"
+msgstr "Зупинено"
+
+msgid "Not Started"
+msgstr "Не розпочато"
+
+msgid "Downloaded"
+msgstr "Завантажено"
+
+#. How many packages or links there are, and how many of them are being downloaded.
+msgid "{} ({} downloading)"
+msgstr "{} ({} завантажується)"
+
+msgid "JDownloader is working"
+msgstr "JDownloader працює"
+
+msgid "JDownloader is starting or closing"
+msgstr "JDownloader запускається або закривається"
+
+msgid "JDownloader is not responding"
+msgstr "JDownloader не відповідає"
+
+msgid "JDownloader is not running"
+msgstr "JDownloader не запущено"
+
+msgid "Several passwords"
+msgstr "Кілька паролів"
+
+msgid "Add from File…"
+msgstr "Додати з файлу…"
+
+msgid "DLC, CCF, RSDF, Metalink or text with links"
+msgstr "DLC, CCF, RSDF, Metalink або текст із посиланнями"
+
+msgid "Deep analysis"
+msgstr "Глибокий аналіз"
+
+msgid "Look for links inside the pages too"
+msgstr "Шукати посилання й усередині сторінок"
+
+msgid "Add to Download List"
+msgstr "Додати до списку завантажень"

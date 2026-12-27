@@ -2,15 +2,17 @@ pub mod archive_menu;
 pub mod cells;
 pub mod clipboard;
 pub mod components;
+pub mod core_status;
 pub mod spawn;
+pub mod status_bar;
 pub mod dialogs;
 pub mod donate;
 pub mod download_limits;
 pub mod favicon;
 pub mod header;
 pub mod downloads_panel;
-pub mod downloads_search;
-pub mod downloads_sort;
+pub mod list_search;
+pub mod list_sort;
 pub mod fields;
 pub mod file_hash;
 pub mod jd_icon;
@@ -19,7 +21,6 @@ pub mod link_grabber_panel;
 pub mod link_tags;
 pub mod menus;
 pub mod notifications;
-pub mod overview_panel;
 pub mod package_info;
 pub mod package_tree;
 pub mod pending_jd_dialogs;
@@ -177,9 +178,8 @@ pub fn build_ui(app: &adw::Application) {
     let download_limits = download_limits::DownloadLimitsCache::new(Arc::clone(&api));
     let downloads = Rc::new(DownloadsPanel::build(
         Arc::clone(&api),
-        gui_settings.clone(),
     ));
-    let collector = Rc::new(LinkGrabberPanel::build(Arc::clone(&api), gui_settings.clone()));
+    let collector = Rc::new(LinkGrabberPanel::build(Arc::clone(&api)));
     let settings =
         SettingsPanel::build(Arc::clone(&process), jar_path.clone(), download_limits);
 
@@ -207,8 +207,7 @@ pub fn build_ui(app: &adw::Application) {
         &window,
         &stack,
         &downloads.search.bar,
-        &downloads.view_options,
-        &collector.view_options,
+        &collector,
     );
 
     // ── Window actions ───────────────────────────────────────────────────────
@@ -224,16 +223,12 @@ pub fn build_ui(app: &adw::Application) {
             dialogs::AddLinksDialog::show(window.upcast_ref::<gtk4::Window>(), &api);
         })
     });
-    for (name, deep) in [("paste-links", false), ("paste-links-deep", true)] {
-        let api = Arc::clone(&api);
-        add_action(name, Box::new(move || link_grabber_panel::paste_links(api.clone(), deep)));
-    }
     add_action("search", {
-        let (stack, search) = (stack.clone(), downloads.search.clone());
-        Box::new(move || {
-            if stack.visible_child_name().as_deref() == Some(PAGE_DOWNLOADS) {
-                search.open();
-            }
+        let stack = stack.clone();
+        let (in_downloads, in_collector) = (downloads.search.clone(), collector.search.clone());
+        Box::new(move || match stack.visible_child_name().as_deref() {
+            Some(PAGE_COLLECTOR) => in_collector.open(),
+            _ => in_downloads.open(),
         })
     });
     app.set_accels_for_action("win.search", &["<Primary>F"]);
@@ -259,52 +254,17 @@ pub fn build_ui(app: &adw::Application) {
 
     // Link grabber context menu.
     let linkgrabber_actions = gio::SimpleActionGroup::new();
-    let start_selected_action = gio::SimpleAction::new("start", None);
-    start_selected_action.connect_activate({
-        let api = Arc::clone(&api);
-        let selection = collector.selection.clone();
-        let child_stores = collector.child_stores.clone();
-        move |_, _| {
-            // Mirrors `remove_selected`: a selected package row expands to
-            // every link it contains, not just individually selected links.
-            let uuids = link_grabber_panel::selected_uuids(&selection, &child_stores);
-            let ids: Vec<u64> = uuids.iter().filter_map(|u| u.parse().ok()).collect();
-            if !ids.is_empty() {
-                let api = api.clone();
-                std::thread::spawn(move || { let _ = api.start_linkgrabber_downloads(&ids); });
-            }
-        }
-    });
-    linkgrabber_actions.add_action(&start_selected_action);
-
-    let start_all_action = gio::SimpleAction::new("start-all", None);
-    start_all_action.connect_activate({
-        let api = Arc::clone(&api);
-        let child_stores = collector.child_stores.clone();
-        move |_, _| {
-            // `api.start_all_downloads()` resumes the *existing* download
-            // list (`/toolbar/startDownloads`); it has no effect on links
-            // still sitting in the link grabber. Push every link grabber
-            // link through `linkcollector/startDownloads` instead.
-            let uuids = link_grabber_panel::all_uuids(&child_stores);
-            let ids: Vec<u64> = uuids.iter().filter_map(|u| u.parse().ok()).collect();
-            if !ids.is_empty() {
-                let api = api.clone();
-                std::thread::spawn(move || { let _ = api.start_linkgrabber_downloads(&ids); });
-            }
-        }
-    });
-    linkgrabber_actions.add_action(&start_all_action);
-
     let remove_selected_action = gio::SimpleAction::new("remove", None);
     remove_selected_action.connect_activate({
         let api = Arc::clone(&api);
         let selection = collector.selection.clone();
         let store = collector.store.clone();
         let child_stores = collector.child_stores.clone();
+        let search = collector.search.clone();
         let view = collector.view.clone();
         move |_, _| {
-            link_grabber_panel::remove_selected(&api, &selection, &store, &child_stores, &view);
+            let list = downloads_panel::ListKind::Collector;
+            downloads_panel::remove_selected(list, &api, &selection, &store, &child_stores, &view, &search);
         }
     });
     linkgrabber_actions.add_action(&remove_selected_action);
@@ -316,9 +276,11 @@ pub fn build_ui(app: &adw::Application) {
     let linkgrabber_add_section = gio::Menu::new();
     linkgrabber_add_section.append(Some(tr!("Add New Links").as_ref()), Some("win.add-links"));
     linkgrabber_add_section
-        .append(Some(tr!("Start Downloads").as_ref()), Some("linkgrabber.start"));
+        .append(Some(tr!("Start Downloads").as_ref()), Some("confirm.start-selected"));
     linkgrabber_add_section
-        .append(Some(tr!("Start All Downloads").as_ref()), Some("linkgrabber.start-all"));
+        .append(Some(tr!("Add to Download List").as_ref()), Some("confirm.add-selected"));
+    linkgrabber_add_section
+        .append(Some(tr!("Start All Downloads").as_ref()), Some("confirm.start-all"));
     context_menu.append_section(None, &linkgrabber_add_section);
     let linkgrabber_delete_section = gio::Menu::new();
     linkgrabber_delete_section
@@ -330,16 +292,7 @@ pub fn build_ui(app: &adw::Application) {
     context_popover.set_halign(gtk4::Align::Start);
     context_popover.set_parent(&collector.view);
 
-    let gesture = gtk4::GestureClick::new();
-    gesture.set_button(gtk4::gdk::BUTTON_SECONDARY);
-    gesture.connect_pressed({
-        let popover = context_popover.clone();
-        move |_, _, x, y| {
-            popover.set_pointing_to(Some(&gtk4::gdk::Rectangle::new(x as i32, y as i32, 1, 1)));
-            popover.popup();
-        }
-    });
-    collector.view.add_controller(gesture);
+    open_on_rows(&context_popover, &collector.shown, &collector.rows, || {});
 
     let collector_key_controller = gtk4::EventControllerKey::new();
     collector_key_controller.connect_key_pressed({
@@ -347,10 +300,12 @@ pub fn build_ui(app: &adw::Application) {
         let selection = collector.selection.clone();
         let store = collector.store.clone();
         let child_stores = collector.child_stores.clone();
+        let search = collector.search.clone();
         let view = collector.view.clone();
         move |_, key, _, _| {
             if key == gtk4::gdk::Key::Delete {
-                link_grabber_panel::remove_selected(&api, &selection, &store, &child_stores, &view);
+                let list = downloads_panel::ListKind::Collector;
+                downloads_panel::remove_selected(list, &api, &selection, &store, &child_stores, &view, &search);
                 glib::Propagation::Stop
             } else {
                 glib::Propagation::Proceed
@@ -378,7 +333,7 @@ pub fn build_ui(app: &adw::Application) {
         let search = downloads.search.clone();
         let view = downloads.view.clone();
         move |_, _| {
-            downloads_panel::remove_selected(&api, &selection, &store, &child_stores, &view, &search);
+            downloads_panel::remove_selected(downloads_panel::ListKind::Downloads, &api, &selection, &store, &child_stores, &view, &search);
         }
     });
     downloads_actions.add_action(&remove_downloads_action);
@@ -408,44 +363,13 @@ pub fn build_ui(app: &adw::Application) {
     downloads_context_popover.set_has_arrow(false);
     downloads_context_popover.set_halign(gtk4::Align::Start);
     downloads_context_popover.set_parent(&downloads.view);
-    // What was selected before the menu was opened on another row.
-    let restore_selection: Rc<RefCell<Option<Box<dyn Fn()>>>> = Rc::default();
-    downloads_context_popover.connect_closed({
-        let restore_selection = restore_selection.clone();
-        move |popover| {
-            let (popover, restore_selection) = (popover.clone(), restore_selection.clone());
-            // Later, since what's chosen in the menu is done after it closes.
-            glib::idle_add_local_once(move || {
-                // It may have been opened again, on another row.
-                if popover.is_visible() {
-                    return;
-                }
-                if let Some(restore) = restore_selection.take() {
-                    restore();
-                }
-            });
-        }
-    });
-    let downloads_gesture = gtk4::GestureClick::new();
-    downloads_gesture.set_button(gtk4::gdk::BUTTON_SECONDARY);
-    downloads_gesture.connect_pressed({
-        let popover = downloads_context_popover.clone();
-        let api = Arc::clone(&api);
-        let downloads = downloads.clone();
-        let selection = downloads.selection.clone();
-        move |_, _, x, y| {
-            if let Some(restore) = restore_selection.take() {
-                restore();
-            }
-            let restore = downloads_panel::select_for_menu(&downloads, x, y);
-            restore_selection.replace(restore.map(|restore| Box::new(restore) as Box<dyn Fn()>));
+    open_on_rows(&downloads_context_popover, &downloads.shown, &downloads.rows, {
+        let (api, selection) = (Arc::clone(&api), downloads.selection.clone());
+        move || {
             let (link_ids, package_ids) = downloads_panel::selected_archive_ids(&selection);
             downloads_archive_menu.refresh(&api, link_ids, package_ids);
-            popover.set_pointing_to(Some(&gtk4::gdk::Rectangle::new(x as i32, y as i32, 1, 1)));
-            popover.popup();
         }
     });
-    downloads.view.add_controller(downloads_gesture);
 
     let downloads_key_controller = gtk4::EventControllerKey::new();
     downloads_key_controller.connect_key_pressed({
@@ -457,7 +381,7 @@ pub fn build_ui(app: &adw::Application) {
         let view = downloads.view.clone();
         move |_, key, _, _| {
             if key == gtk4::gdk::Key::Delete {
-                downloads_panel::remove_selected(&api, &selection, &store, &child_stores, &view, &search);
+                downloads_panel::remove_selected(downloads_panel::ListKind::Downloads, &api, &selection, &store, &child_stores, &view, &search);
                 glib::Propagation::Stop
             } else {
                 glib::Propagation::Proceed
@@ -495,6 +419,9 @@ pub fn build_ui(app: &adw::Application) {
     );
     collector.start_refresh(Arc::clone(&api));
     pending_jd_dialogs::start(Arc::clone(&api), window.clone());
+    let dots = vec![downloads.core_dot.clone(), collector.core_dot.clone()];
+    core_status::CoreDot::watch(dots, Arc::clone(&api), Arc::clone(&process));
+    downloads.my_jd_icon.bind_property("visible", &collector.my_jd_icon, "visible").sync_create().build();
 
     // Force disabling JDownloader's own delayed (buffered) config
     // writes: running headless auto-enables them, but the only thing
@@ -605,6 +532,50 @@ pub fn build_ui(app: &adw::Application) {
 
     launch();
     window.present();
+}
+
+/// Opens `menu` with a secondary click on a row of a list, with that row selected
+/// until it closes, unless it already was. `on_open` is called before.
+fn open_on_rows(
+    menu: &gtk4::PopoverMenu,
+    list: &Rc<downloads_panel::ShownRows>,
+    rows: &row_click::RowFinder,
+    on_open: impl Fn() + 'static,
+) {
+    // What was selected before the menu was opened on another row.
+    let restore_selection: Rc<RefCell<Option<Box<dyn Fn()>>>> = Rc::default();
+    menu.connect_closed({
+        let restore_selection = restore_selection.clone();
+        move |popover| {
+            let (popover, restore_selection) = (popover.clone(), restore_selection.clone());
+            // Later, since what's chosen in the menu is done after it closes.
+            glib::idle_add_local_once(move || {
+                // It may have been opened again, on another row.
+                if popover.is_visible() {
+                    return;
+                }
+                if let Some(restore) = restore_selection.take() {
+                    restore();
+                }
+            });
+        }
+    });
+    let gesture = gtk4::GestureClick::new();
+    gesture.set_button(gtk4::gdk::BUTTON_SECONDARY);
+    gesture.connect_pressed({
+        let (menu, rows, selection) = (menu.clone(), rows.clone(), list.selection.clone());
+        move |_, _, x, y| {
+            if let Some(restore) = restore_selection.take() {
+                restore();
+            }
+            let restore = downloads_panel::select_for_menu(&rows, &selection, x, y);
+            restore_selection.replace(restore.map(|restore| Box::new(restore) as Box<dyn Fn()>));
+            on_open();
+            menu.set_pointing_to(Some(&gtk4::gdk::Rectangle::new(x as i32, y as i32, 1, 1)));
+            menu.popup();
+        }
+    });
+    list.view.add_controller(gesture);
 }
 
 /// Starts JDownloader, downloading it first if it's not there.

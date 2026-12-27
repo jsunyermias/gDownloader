@@ -1883,6 +1883,22 @@ msgstr "أضيف"
 msgid "Finished"
 msgstr "اكتمل"
 
+#: src/gui/package_info.rs
+msgid "Extraction Password"
+msgstr "كلمة مرور فك الضغط"
+
+#: src/gui/package_info.rs
+msgid "Download from"
+msgstr "التنزيل من"
+
+#: src/gui/downloads_panel.rs
+msgid "Modified"
+msgstr "آخر تعديل"
+
+#: src/gui/downloads_panel.rs
+msgid "Duration"
+msgstr "المدة"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "لم يتم العثور على JDownloader.jar. اضبط JDOWNLOADER_JAR."
 

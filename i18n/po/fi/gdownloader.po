@@ -1873,6 +1873,22 @@ msgstr "Lisätty"
 msgid "Finished"
 msgstr "Valmistunut"
 
+#: src/gui/package_info.rs
+msgid "Extraction Password"
+msgstr "Purkusalasana"
+
+#: src/gui/package_info.rs
+msgid "Download from"
+msgstr "Latauslähde"
+
+#: src/gui/downloads_panel.rs
+msgid "Modified"
+msgstr "Muokattu"
+
+#: src/gui/downloads_panel.rs
+msgid "Duration"
+msgstr "Kesto"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jaria ei löytynyt. Aseta JDOWNLOADER_JAR."
 

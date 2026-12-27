@@ -1842,6 +1842,22 @@ msgstr "添加时间"
 msgid "Finished"
 msgstr "完成时间"
 
+#: src/gui/package_info.rs
+msgid "Extraction Password"
+msgstr "解压密码"
+
+#: src/gui/package_info.rs
+msgid "Download from"
+msgstr "下载来源"
+
+#: src/gui/downloads_panel.rs
+msgid "Modified"
+msgstr "修改时间"
+
+#: src/gui/downloads_panel.rs
+msgid "Duration"
+msgstr "用时"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "未找到 JDownloader.jar。请设置 JDOWNLOADER_JAR。"
 

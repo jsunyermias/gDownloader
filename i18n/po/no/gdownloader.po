@@ -1872,6 +1872,22 @@ msgstr "Lagt til"
 msgid "Finished"
 msgstr "Fullført"
 
+#: src/gui/package_info.rs
+msgid "Extraction Password"
+msgstr "Utpakkingspassord"
+
+#: src/gui/package_info.rs
+msgid "Download from"
+msgstr "Last ned fra"
+
+#: src/gui/downloads_panel.rs
+msgid "Modified"
+msgstr "Endret"
+
+#: src/gui/downloads_panel.rs
+msgid "Duration"
+msgstr "Varighet"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "Fant ikke JDownloader.jar. Angi JDOWNLOADER_JAR."
 

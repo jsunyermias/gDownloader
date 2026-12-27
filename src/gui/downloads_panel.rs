@@ -13,12 +13,14 @@ use crate::gui::cells::row_columns::{
     fit_columns, Columns, RowSize, PERCENT_CHARS, STATUS_SPACING,
 };
 use crate::gui::cells::row_progress::{set_row_progress, setup_view, RowState};
-use crate::gui::package_info::{is_editing, show_package_info, PackageActions, PackageInfo};
+use crate::gui::package_info::{
+    is_editing, show_package_info, ArchiveOptions, PackageActions, PackageExtras, PackageInfo,
+};
 use crate::gui::package_tree::{
     append_expander_column, build_name_column, mark_blocks, row_emblem, set_row_name, sync_store, sync_store_keep_expanded,
     tree_item, PackageTree,
 };
-use crate::jd::{GeneralSettings, GraphicalUserInterfaceSettings, JdApi};
+use crate::jd::{GeneralSettings, GraphicalUserInterfaceSettings, JdApi, LinkgrabberSettings};
 
 #[derive(Clone, Debug)]
 pub struct DownloadRow {
@@ -135,6 +137,13 @@ pub struct PackageRow {
     pub comment: String,
     /// Where its links come from, as a readable list.
     pub hosts: String,
+    pub priority: String,
+    /// Where it's downloaded from, empty if its links have nothing in common.
+    pub url: String,
+    pub running_count: i64,
+    /// How many of its links are known to be available, and how many not.
+    pub online_count: i64,
+    pub offline_count: i64,
     /// When the first link was added and, once all are finished, when the last
     /// one was. Ready to show, empty when unknown.
     pub added_text: String,
@@ -175,6 +184,11 @@ impl PartialEq for PackageRow {
             && self.running == other.running
             && self.comment == other.comment
             && self.hosts == other.hosts
+            && self.priority == other.priority
+            && self.url == other.url
+            && self.running_count == other.running_count
+            && self.online_count == other.online_count
+            && self.offline_count == other.offline_count
             && self.added_text == other.added_text
             && self.finished_text == other.finished_text
             && self.extraction_progress == other.extraction_progress
@@ -479,16 +493,97 @@ fn update_emblem(
 
 /// See [`show_package_info`].
 fn package_info(pkg: &PackageRow) -> PackageInfo {
+    let running = match pkg.running_count {
+        0 => String::new(),
+        count => count.to_string(),
+    };
+    let availability = match (pkg.online_count, pkg.offline_count) {
+        // Not checked yet.
+        (0, 0) => String::new(),
+        (online, 0) if online == pkg.child_count => tr!("Online").to_string(),
+        (0, offline) if offline == pkg.child_count => tr!("Offline").to_string(),
+        (online, _) => format!("{}: {}/{}", tr!("Online"), online, pkg.child_count),
+    };
     PackageInfo {
         uuid: pkg.uuid,
         name: pkg.name.clone(),
         save_to: pkg.save_to.clone(),
+        priority: pkg.priority.clone(),
         comment: pkg.comment.clone(),
+        url: pkg.url.clone(),
         details: vec![
             (tr!("Hoster").to_string(), pkg.hosts.clone()),
             (tr!("Links").to_string(), pkg.child_count.to_string()),
+            (tr!("Running downloads").to_string(), running),
+            (tr!("Availability").to_string(), availability),
             (tr!("Added").to_string(), pkg.added_text.clone()),
             (tr!("Finished").to_string(), pkg.finished_text.clone()),
+        ],
+    }
+}
+
+fn archive_ids(api: &JdApi, package: i64) -> anyhow::Result<Vec<String>> {
+    let archives = api.get_archive_info(&[], &[package])?;
+    Ok(archives.iter().map(|archive| get_str_at(archive, "archiveId")).collect())
+}
+
+fn archive_settings(api: &JdApi, id: &str) -> anyhow::Result<Value> {
+    Ok(api.get_archive_settings(&[id])?.into_iter().next().unwrap_or_default())
+}
+
+fn archive_passwords(settings: &Value) -> Vec<String> {
+    let passwords = settings.get("passwords").and_then(Value::as_array);
+    passwords.into_iter().flatten().filter_map(Value::as_str).map(String::from).collect()
+}
+
+/// Blocking.
+fn package_extras(api: &Arc<JdApi>, package: i64) -> PackageExtras {
+    let archive = || -> anyhow::Result<Option<ArchiveOptions>> {
+        let Some(id) = archive_ids(api, package)?.into_iter().next() else {
+            return Ok(None);
+        };
+        let settings = archive_settings(api, &id)?;
+        Ok(Some(ArchiveOptions {
+            password: archive_passwords(&settings)
+                .into_iter()
+                .next()
+                .unwrap_or_else(|| get_str_at(&settings, "finalPassword")),
+            auto_extract: match settings.get("autoExtract").and_then(Value::as_bool) {
+                Some(auto_extract) => auto_extract,
+                None => LinkgrabberSettings::new(api.clone()).get_auto_extraction_enabled()?,
+            },
+        }))
+    };
+    let archive = archive().unwrap_or_else(|e| {
+        log::debug!("reading the archives of package {}: {}", package, e);
+        None
+    });
+    let saved = crate::jd::saved_downloads::saved_package(package).unwrap_or_default();
+    let chunks: Vec<i64> = saved
+        .max_chunks
+        .iter()
+        .filter_map(|own| {
+            own.or_else(|| {
+                let general = GeneralSettings::new(api.clone()).get_max_chunks_per_file();
+                general.ok().map(i64::from)
+            })
+        })
+        .collect();
+    let max_chunks = match (chunks.iter().min(), chunks.iter().max()) {
+        (Some(min), Some(max)) if min == max => max.to_string(),
+        (Some(min), Some(max)) => format!("{min}–{max}"),
+        _ => String::new(),
+    };
+    PackageExtras {
+        archive,
+        details: vec![
+            (tr!("Max. Chunks per Download").to_string(), max_chunks),
+            (tr!("Modified").to_string(), saved.modified.map(format_date).unwrap_or_default()),
+            (
+                tr!("Duration").to_string(),
+                // At least a second, for it isn't zero.
+                saved.duration.map(|ms| format_seconds((ms / 1000).max(1))).unwrap_or_default(),
+            ),
         ],
     }
 }
@@ -511,6 +606,35 @@ fn package_actions(api: &Arc<JdApi>) -> PackageActions {
     PackageActions {
         rename: action(api, |api, package, name| api.rename_download_package(package, name)),
         set_directory: action(api, |api, package, dir| api.set_download_directory(dir, &[package])),
+        set_priority: action(api, |api, package, priority| {
+            api.set_download_priority(&[], &[package], priority)
+        }),
+        set_archive_password: action(api, |api, package, password| {
+            for id in archive_ids(api, package)? {
+                // JDownloader tries several, and may have others of its own.
+                let mut passwords = archive_passwords(&archive_settings(api, &id)?);
+                passwords.splice(..passwords.len().min(1), None);
+                passwords.retain(|other| other != password);
+                if !password.is_empty() {
+                    passwords.insert(0, password.to_string());
+                }
+                api.set_archive_settings(&id, serde_json::json!({ "passwords": passwords }))?;
+            }
+            Ok(())
+        }),
+        set_auto_extract: action(api, |api, package, value| {
+            for id in archive_ids(api, package)? {
+                api.set_archive_settings(&id, serde_json::json!({ "autoExtract": value == "true" }))?;
+            }
+            Ok(())
+        }),
+        load_extras: {
+            let api = api.clone();
+            Box::new(move |package, on_loaded| {
+                let api = api.clone();
+                crate::gui::spawn::api_call(move || package_extras(&api, package), on_loaded);
+            })
+        },
         set_comment: action(api, |api, package, comment| {
             api.set_download_comment(&[], &[package], false, comment)
         }),
@@ -1795,6 +1919,11 @@ fn package_row_from_json(pkg: &Value, state: RowState) -> PackageRow {
             .and_then(Value::as_array)
             .map(|hosts| hosts.iter().filter_map(Value::as_str).collect::<Vec<_>>().join(", "))
             .unwrap_or_default(),
+        priority: get_str_at(pkg, "priority"),
+        url: get_str_at(pkg, "downloadFrom"),
+        running_count: get_num_at(pkg, "runningCount").unwrap_or(0),
+        online_count: get_num_at(pkg, "onlineCount").unwrap_or(0),
+        offline_count: get_num_at(pkg, "offlineCount").unwrap_or(0),
         added_text: get_num_at(pkg, "addedDate").map(format_date).unwrap_or_default(),
         finished_text: get_num_at(pkg, "finishedDate")
             .filter(|_| get_bool_at(pkg, "finished"))

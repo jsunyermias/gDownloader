@@ -33,6 +33,23 @@ pub struct ToolbarStatus {
     pub use_premium_accounts: bool,
 }
 
+/// The address of a package: that of its link or, if it has several, the folder
+/// they share, if any.
+fn common_url(urls: &[&str]) -> Option<String> {
+    let (first, rest) = urls.split_first()?;
+    if rest.iter().all(|url| url == first) {
+        return Some(first.to_string());
+    }
+    let host = first.find("://")? + 3;
+    let folder = first
+        .match_indices('/')
+        .map(|(i, _)| &first[..=i])
+        .filter(|folder| folder.len() > host)
+        .take_while(|folder| rest.iter().all(|url| url.starts_with(folder)))
+        .last()?;
+    Some(folder.to_string())
+}
+
 impl JdApi {
     /// Starts the global download queue via `/toolbar/startDownloads`.
     pub fn start_all_downloads(&self) -> Result<bool> {
@@ -113,10 +130,13 @@ impl JdApi {
         let mut downloading_packages: HashSet<u64> = HashSet::new();
         // And for when its first child was added and the last one finished.
         let mut dates_by_package: HashMap<u64, (Option<i64>, Option<i64>)> = HashMap::new();
+        // And its children themselves, for what the API only tells of links.
+        let mut links_by_package: HashMap<u64, Vec<&Value>> = HashMap::new();
         for link in &links {
             let Some(package_uuid) = link.get("packageUUID").and_then(Value::as_u64) else {
                 continue;
             };
+            links_by_package.entry(package_uuid).or_default().push(link);
             let date = |key: &str| link.get(key).and_then(Value::as_i64).filter(|date| *date > 0);
             let (added, finished) = dates_by_package.entry(package_uuid).or_default();
             *added = [*added, date("addedDate")].into_iter().flatten().min();
@@ -148,6 +168,18 @@ impl JdApi {
             pkg["addedDate"] = Value::from(added);
             pkg["finishedDate"] = Value::from(finished);
             pkg["downloading"] = Value::from(downloading_packages.contains(&uuid));
+            let links = links_by_package.get(&uuid).map(Vec::as_slice).unwrap_or_default();
+            let count = |pointer: &str, value: Value| {
+                links.iter().filter(|link| link.pointer(pointer) == Some(&value)).count()
+            };
+            pkg["runningCount"] = Value::from(count("/running", Value::from(true)));
+            pkg["onlineCount"] =
+                Value::from(count("/advancedStatus/AvailableStatus/id", Value::from("TRUE")));
+            pkg["offlineCount"] =
+                Value::from(count("/advancedStatus/AvailableStatus/id", Value::from("FALSE")));
+            let urls: Vec<_> =
+                links.iter().filter_map(|link| link.get("url").and_then(Value::as_str)).collect();
+            pkg["downloadFrom"] = Value::from(common_url(&urls));
         }
 
         let mut result = Vec::new();
@@ -184,7 +216,7 @@ impl JdApi {
             "comment": true,
             "enabled": true,
             "eta": true,
-            "priority": false,
+            "priority": true,
             "finished": true,
             "running": true,
             "speed": true,
@@ -330,5 +362,21 @@ impl JdApi {
             Value::Array(arr) => Ok(arr),
             _ => Ok(vec![]),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::common_url;
+
+    #[test]
+    fn common_url_is_the_shared_folder() {
+        let url = |urls: &[&str]| common_url(urls);
+        assert_eq!(url(&["http://a.b/c/d"]).as_deref(), Some("http://a.b/c/d"));
+        assert_eq!(url(&["http://a.b/c/d1", "http://a.b/c/d2"]).as_deref(), Some("http://a.b/c/"));
+        assert_eq!(url(&["http://a.b/c", "http://a.b/d"]).as_deref(), Some("http://a.b/"));
+        assert_eq!(url(&["http://a.b/c", "http://x.y/c"]), None);
+        assert_eq!(url(&["http://a.b/c", "https://a.b/c"]), None);
+        assert_eq!(url(&[]), None);
     }
 }

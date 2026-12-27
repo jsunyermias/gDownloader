@@ -1874,6 +1874,22 @@ msgstr "Toegevoegd"
 msgid "Finished"
 msgstr "Voltooid"
 
+#: src/gui/package_info.rs
+msgid "Extraction Password"
+msgstr "Uitpakwachtwoord"
+
+#: src/gui/package_info.rs
+msgid "Download from"
+msgstr "Downloaden van"
+
+#: src/gui/downloads_panel.rs
+msgid "Modified"
+msgstr "Gewijzigd"
+
+#: src/gui/downloads_panel.rs
+msgid "Duration"
+msgstr "Duur"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar niet gevonden. Stel JDOWNLOADER_JAR in."
 

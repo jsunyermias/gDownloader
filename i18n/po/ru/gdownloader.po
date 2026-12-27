@@ -1881,6 +1881,22 @@ msgstr "Добавлено"
 msgid "Finished"
 msgstr "Завершено"
 
+#: src/gui/package_info.rs
+msgid "Extraction Password"
+msgstr "Пароль для распаковки"
+
+#: src/gui/package_info.rs
+msgid "Download from"
+msgstr "Скачать с"
+
+#: src/gui/downloads_panel.rs
+msgid "Modified"
+msgstr "Изменено"
+
+#: src/gui/downloads_panel.rs
+msgid "Duration"
+msgstr "Длительность"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar не найден. Установите переменную JDOWNLOADER_JAR."
 

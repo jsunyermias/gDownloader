@@ -1878,6 +1878,22 @@ msgstr "Eklendi"
 msgid "Finished"
 msgstr "Tamamlandı"
 
+#: src/gui/package_info.rs
+msgid "Extraction Password"
+msgstr "Çıkarma Parolası"
+
+#: src/gui/package_info.rs
+msgid "Download from"
+msgstr "İndirme kaynağı"
+
+#: src/gui/downloads_panel.rs
+msgid "Modified"
+msgstr "Değiştirilme"
+
+#: src/gui/downloads_panel.rs
+msgid "Duration"
+msgstr "Süre"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar bulunamadı. JDOWNLOADER_JAR değişkenini ayarlayın."
 

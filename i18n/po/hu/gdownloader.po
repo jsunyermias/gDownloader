@@ -1879,6 +1879,22 @@ msgstr "Hozzáadva"
 msgid "Finished"
 msgstr "Befejezve"
 
+#: src/gui/package_info.rs
+msgid "Extraction Password"
+msgstr "Kicsomagolási jelszó"
+
+#: src/gui/package_info.rs
+msgid "Download from"
+msgstr "Letöltés innen"
+
+#: src/gui/downloads_panel.rs
+msgid "Modified"
+msgstr "Módosítva"
+
+#: src/gui/downloads_panel.rs
+msgid "Duration"
+msgstr "Időtartam"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr ""
 #~ "A JDownloader.jar nem található. Állítsa be a JDOWNLOADER_JAR változót."

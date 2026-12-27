@@ -1884,6 +1884,22 @@ msgstr "Hinzugefügt"
 msgid "Finished"
 msgstr "Abgeschlossen"
 
+#: src/gui/package_info.rs
+msgid "Extraction Password"
+msgstr "Entpackpasswort"
+
+#: src/gui/package_info.rs
+msgid "Download from"
+msgstr "Herunterladen von"
+
+#: src/gui/downloads_panel.rs
+msgid "Modified"
+msgstr "Geändert"
+
+#: src/gui/downloads_panel.rs
+msgid "Duration"
+msgstr "Dauer"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar nicht gefunden. JDOWNLOADER_JAR setzen."
 

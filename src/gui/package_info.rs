@@ -29,6 +29,8 @@ use adw::prelude::*;
 use gtk4::subclass::prelude::*;
 use gtk4::{gio, glib};
 
+use crate::gui::properties_panel::{priority_icons, priority_label, PRIORITIES};
+
 /// Marks the strip, for the style sheet and [`is_editing`].
 const CSS_CLASS: &str = "package-info";
 
@@ -110,17 +112,45 @@ pub struct PackageInfo {
     pub uuid: i64,
     pub name: String,
     pub save_to: String,
+    /// One of [`PRIORITIES`].
+    pub priority: String,
     pub comment: String,
+    /// Where it's downloaded from, hidden if empty.
+    pub url: String,
     /// The rest, which can't be edited, as label and value. Those without a
     /// value are left out.
     pub details: Vec<(String, String)>,
 }
 
+/// What takes longer to find out, see [`PackageActions::load_extras`].
+#[derive(Clone, Default)]
+pub struct PackageExtras {
+    /// `None` if there's nothing to extract in the package.
+    pub archive: Option<ArchiveOptions>,
+    /// To show after those of [`PackageInfo`].
+    pub details: Vec<(String, String)>,
+}
+
+#[derive(Clone, Default)]
+pub struct ArchiveOptions {
+    pub password: String,
+    pub auto_extract: bool,
+}
+
+/// How often the extras are loaded again while in sight.
+const EXTRAS_INTERVAL: std::time::Duration = std::time::Duration::from_secs(5);
+
 /// Called with a package's uuid and the new value when the user edits it.
 pub struct PackageActions {
     pub rename: Box<dyn Fn(i64, String)>,
     pub set_directory: Box<dyn Fn(i64, String)>,
+    pub set_priority: Box<dyn Fn(i64, String)>,
     pub set_comment: Box<dyn Fn(i64, String)>,
+    pub set_archive_password: Box<dyn Fn(i64, String)>,
+    /// With `"true"` or `"false"`.
+    pub set_auto_extract: Box<dyn Fn(i64, String)>,
+    /// Reads the extras in the background and passes them to the function.
+    pub load_extras: Box<dyn Fn(i64, Box<dyn FnOnce(PackageExtras)>)>,
 }
 
 /// Whether `focus`, the widget with the keyboard focus, is in a strip.
@@ -144,7 +174,7 @@ pub fn show_package_info(
         selection.set_model(Some(&PackageSections::new(tree)));
     }
 
-    let update = Rc::new(move |header: &gtk4::ListHeader, strip: &Strip| {
+    let update = Rc::new(move |header: &gtk4::ListHeader, strip: &Rc<Strip>| {
         let info = header
             .item()
             .and_downcast::<gtk4::TreeListRow>()
@@ -158,13 +188,14 @@ pub fn show_package_info(
     });
 
     let actions = Rc::new(actions);
+    let known_extras: Rc<RefCell<HashMap<i64, PackageExtras>>> = Rc::default();
     let strips: Rc<RefCell<HashMap<gtk4::ListHeader, Rc<Strip>>>> = Rc::default();
     let factory = gtk4::SignalListItemFactory::new();
     factory.connect_setup({
         let strips = strips.clone();
         move |_, header| {
             let header = header.downcast_ref::<gtk4::ListHeader>().unwrap();
-            let strip = Strip::build(actions.clone());
+            let strip = Strip::build(actions.clone(), known_extras.clone());
             header.set_child(Some(&strip.widget));
             strips.borrow_mut().insert(header.clone(), strip);
         }
@@ -197,6 +228,21 @@ pub fn show_package_info(
         }
     });
     view.set_header_factory(Some(&factory));
+
+    glib::timeout_add_local(EXTRAS_INTERVAL, {
+        let (view, strips) = (view.downgrade(), strips.clone());
+        move || {
+            if view.upgrade().is_none() {
+                return glib::ControlFlow::Break;
+            }
+            for strip in strips.borrow().values() {
+                if strip.bound.get() && strip.widget.is_mapped() {
+                    strip.load_extras();
+                }
+            }
+            glib::ControlFlow::Continue
+        }
+    });
 
     Rc::new(move || {
         let strips: Vec<_> =
@@ -278,12 +324,36 @@ struct Strip {
     name: Rc<Field>,
     save_to: Rc<Field>,
     comment: Rc<Field>,
+    priority: gtk4::DropDown,
+    /// Shown when the package has something to extract.
+    archive: [gtk4::Box; 2],
+    password: Rc<Field>,
+    auto_extract: gtk4::Switch,
+    /// Shown when the package has an address.
+    url_box: gtk4::Box,
+    url: gtk4::Label,
     details: adw::WrapBox,
+    /// The part of `details` in [`PackageInfo`].
+    info_details: RefCell<Vec<(String, String)>>,
+    extras: RefCell<PackageExtras>,
+    /// Shared by all the strips: the last extras of each package, to show until
+    /// they are loaded.
+    known_extras: Rc<RefCell<HashMap<i64, PackageExtras>>>,
+    /// Counts the changes that make the extras being loaded out of date.
+    edits: Cell<u32>,
+    /// Set while the priority and the switch are changed from here rather than
+    /// by the user.
+    loading: Cell<bool>,
+    actions: Rc<PackageActions>,
 }
 
 impl Strip {
-    fn build(actions: Rc<PackageActions>) -> Rc<Self> {
+    fn build(
+        actions: Rc<PackageActions>,
+        known_extras: Rc<RefCell<HashMap<i64, PackageExtras>>>,
+    ) -> Rc<Self> {
         let (name, save_to, comment) = (Field::new(), Field::new(), Field::new());
+        let password = Field::new();
 
         let browse = gtk4::Button::from_icon_name("folder-symbolic");
         browse.set_tooltip_text(Some(tr!("Browse…").as_ref()));
@@ -296,6 +366,27 @@ impl Strip {
         save_to_box.append(&save_to.entry);
         save_to_box.append(&browse);
 
+        let labels = gtk4::StringList::new(&[]);
+        for key in PRIORITIES {
+            labels.append(&priority_label(key));
+        }
+        let priority = crate::gui::fields::icon_dropdown(labels, priority_icons());
+
+        let auto_extract = gtk4::Switch::new();
+        auto_extract.set_halign(gtk4::Align::Start);
+        auto_extract.set_valign(gtk4::Align::Center);
+        auto_extract.set_vexpand(true);
+        let archive = [
+            captioned(tr!("Extraction Password").as_ref(), &password.entry),
+            captioned(tr!("Auto Extract").as_ref(), &auto_extract),
+        ];
+
+        let url = gtk4::Label::new(None);
+        url.set_xalign(0.0);
+        url.set_selectable(true);
+        url.set_ellipsize(gtk4::pango::EllipsizeMode::Middle);
+        let url_box = captioned(tr!("Download from").as_ref(), &url);
+
         let details = adw::WrapBox::new();
         details.set_child_spacing(24);
         details.set_line_spacing(6);
@@ -307,8 +398,12 @@ impl Strip {
         widget.set_row_spacing(10);
         widget.attach(&captioned(tr!("Package name").as_ref(), &name.entry), 0, 0, 1, 1);
         widget.attach(&captioned(tr!("Save To").as_ref(), &save_to_box), 1, 0, 1, 1);
-        widget.attach(&captioned(tr!("Comment").as_ref(), &comment.entry), 0, 1, 2, 1);
-        widget.attach(&details, 0, 2, 2, 1);
+        widget.attach(&captioned(tr!("Comment").as_ref(), &comment.entry), 0, 1, 1, 1);
+        widget.attach(&captioned(tr!("Priority").as_ref(), &priority), 1, 1, 1, 1);
+        widget.attach(&archive[0], 0, 2, 1, 1);
+        widget.attach(&archive[1], 1, 2, 1, 1);
+        widget.attach(&url_box, 0, 3, 2, 1);
+        widget.attach(&details, 0, 4, 2, 1);
 
         // The table has shortcuts of its own, such as Delete to remove the
         // selected downloads, which mustn't work while typing here.
@@ -328,7 +423,19 @@ impl Strip {
             name,
             save_to,
             comment,
+            priority,
+            archive,
+            password,
+            auto_extract,
+            url_box,
+            url,
             details,
+            info_details: RefCell::default(),
+            extras: RefCell::default(),
+            known_extras,
+            edits: Cell::new(0),
+            loading: Cell::new(false),
+            actions: actions.clone(),
         });
 
         let on_apply = |field: &Rc<Field>, accepts_empty: bool, action: fn(&PackageActions) -> &dyn Fn(i64, String)| {
@@ -340,6 +447,7 @@ impl Strip {
                 if !accepts_empty && text.trim().is_empty() {
                     return Applied::Rejected;
                 }
+                strip.forget_extras();
                 action(&actions)(strip.uuid.get(), text.to_string());
                 Applied::Yes
             });
@@ -347,10 +455,32 @@ impl Strip {
         on_apply(&strip.name, false, |actions| &actions.rename);
         on_apply(&strip.save_to, false, |actions| &actions.set_directory);
         on_apply(&strip.comment, true, |actions| &actions.set_comment);
+        on_apply(&strip.password, true, |actions| &actions.set_archive_password);
+        strip.priority.connect_selected_notify({
+            let strip = Rc::downgrade(&strip);
+            move |dropdown| {
+                let Some(strip) = strip.upgrade().filter(|strip| !strip.loading.get()) else {
+                    return;
+                };
+                if let Some(key) = PRIORITIES.get(dropdown.selected() as usize) {
+                    (strip.actions.set_priority)(strip.uuid.get(), key.to_string());
+                }
+            }
+        });
+        strip.auto_extract.connect_active_notify({
+            let strip = Rc::downgrade(&strip);
+            move |switch| {
+                let Some(strip) = strip.upgrade().filter(|strip| !strip.loading.get()) else {
+                    return;
+                };
+                strip.forget_extras();
+                (strip.actions.set_auto_extract)(strip.uuid.get(), switch.is_active().to_string());
+            }
+        });
         strip
     }
 
-    fn set_info(&self, info: &PackageInfo) {
+    fn set_info(self: &Rc<Self>, info: &PackageInfo) {
         let same_package = self.uuid.replace(info.uuid) == info.uuid;
         for (field, text) in
             [(&self.name, &info.name), (&self.save_to, &info.save_to), (&self.comment, &info.comment)]
@@ -361,8 +491,74 @@ impl Strip {
             }
         }
 
+        let priority = PRIORITIES.iter().position(|key| *key == info.priority);
+        let default = PRIORITIES.iter().position(|key| *key == "DEFAULT");
+        self.loading.set(true);
+        self.priority.set_selected(priority.or(default).unwrap_or(0) as u32);
+        self.loading.set(false);
+
+        self.url_box.set_visible(!info.url.is_empty());
+        // Setting it would drop the selection.
+        if self.url.text() != info.url {
+            self.url.set_text(&info.url);
+            self.url.set_tooltip_text(Some(&info.url));
+        }
+
+        self.info_details.replace(info.details.clone());
+        if !same_package {
+            let known = self.known_extras.borrow().get(&info.uuid).cloned();
+            self.set_extras(known.unwrap_or_default(), false);
+            self.load_extras();
+        }
+        self.show_details();
+    }
+
+    fn load_extras(self: &Rc<Self>) {
+        let uuid = self.uuid.get();
+        if uuid == 0 {
+            return;
+        }
+        let (strip, edits) = (Rc::downgrade(self), self.edits.get());
+        let on_loaded = move |extras: PackageExtras| {
+            let Some(strip) = strip.upgrade() else {
+                return;
+            };
+            if strip.uuid.get() == uuid && strip.edits.get() == edits {
+                strip.known_extras.borrow_mut().insert(uuid, extras.clone());
+                strip.set_extras(extras, true);
+                strip.show_details();
+            }
+        };
+        (self.actions.load_extras)(uuid, Box::new(on_loaded));
+    }
+
+    /// To call when the user changes something in the extras.
+    fn forget_extras(&self) {
+        self.edits.set(self.edits.get() + 1);
+        self.known_extras.borrow_mut().remove(&self.uuid.get());
+    }
+
+    fn set_extras(&self, extras: PackageExtras, same_package: bool) {
+        for widget in &self.archive {
+            widget.set_visible(extras.archive.is_some());
+        }
+        let archive = extras.archive.clone().unwrap_or_default();
+        if !(same_package && self.password.has_changes()) {
+            self.password.load(&archive.password);
+        }
+        self.loading.set(true);
+        self.auto_extract.set_active(archive.auto_extract);
+        self.loading.set(false);
+        self.extras.replace(extras);
+    }
+
+    fn show_details(&self) {
+        let info = self.info_details.borrow();
+        let extras = self.extras.borrow();
+        let details = info.iter().chain(&extras.details);
+
         let mut detail = self.details.first_child();
-        for (label, value) in info.details.iter().filter(|(_, value)| !value.is_empty()) {
+        for (label, value) in details.filter(|(_, value)| !value.is_empty()) {
             let widget = detail.take().unwrap_or_else(|| {
                 let value = gtk4::Label::new(None);
                 value.set_xalign(0.0);

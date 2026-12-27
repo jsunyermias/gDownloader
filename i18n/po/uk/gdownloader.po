@@ -1885,6 +1885,22 @@ msgstr "Додано"
 msgid "Finished"
 msgstr "Завершено"
 
+#: src/gui/package_info.rs
+msgid "Extraction Password"
+msgstr "Пароль для розпакування"
+
+#: src/gui/package_info.rs
+msgid "Download from"
+msgstr "Завантажити з"
+
+#: src/gui/downloads_panel.rs
+msgid "Modified"
+msgstr "Змінено"
+
+#: src/gui/downloads_panel.rs
+msgid "Duration"
+msgstr "Тривалість"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar не знайдено. Встановіть JDOWNLOADER_JAR."
 

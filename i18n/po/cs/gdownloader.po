@@ -1875,6 +1875,22 @@ msgstr "Přidáno"
 msgid "Finished"
 msgstr "Dokončeno"
 
+#: src/gui/package_info.rs
+msgid "Extraction Password"
+msgstr "Heslo pro rozbalení"
+
+#: src/gui/package_info.rs
+msgid "Download from"
+msgstr "Stáhnout z"
+
+#: src/gui/downloads_panel.rs
+msgid "Modified"
+msgstr "Změněno"
+
+#: src/gui/downloads_panel.rs
+msgid "Duration"
+msgstr "Doba trvání"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar nebyl nalezen. Nastavte proměnnou JDOWNLOADER_JAR."
 

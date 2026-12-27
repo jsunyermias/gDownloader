@@ -1867,6 +1867,22 @@ msgstr "Ditambahkan"
 msgid "Finished"
 msgstr "Selesai"
 
+#: src/gui/package_info.rs
+msgid "Extraction Password"
+msgstr "Kata Sandi Ekstraksi"
+
+#: src/gui/package_info.rs
+msgid "Download from"
+msgstr "Unduh dari"
+
+#: src/gui/downloads_panel.rs
+msgid "Modified"
+msgstr "Diubah"
+
+#: src/gui/downloads_panel.rs
+msgid "Duration"
+msgstr "Durasi"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar tidak ditemukan. Atur JDOWNLOADER_JAR."
 

@@ -20,9 +20,10 @@ All notable changes to gDownloader are documented in this file.
   emblem on the row's icon.
 - Downloads list: the size column is as narrow as its values allow, and the
   name is always 1.6 times as wide as the status.
-- Downloads list: expanding a package also shows its details (hosters, dates...)
-  between it and its links, and lets you edit its name, folder and
-  comment.
+- Downloads list: expanding a package also shows its details (address, hosters,
+  availability, dates, duration...) between it and its links, and lets you edit
+  its name, folder, comment, priority, extraction password and automatic
+  extraction.
 - The button that expands a package is now at the right end of its row.
 - Link Collector: column titles line up with the data below them.
 - The speed limit moved to Settings > General, next to the other download

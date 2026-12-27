@@ -1915,6 +1915,9 @@ msgstr "Ya"
 msgid "No"
 msgstr "Tidak"
 
+msgid "There is no complete archive to extract"
+msgstr "Tidak ada arsip lengkap untuk diekstrak"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar tidak ditemukan. Atur JDOWNLOADER_JAR."
 

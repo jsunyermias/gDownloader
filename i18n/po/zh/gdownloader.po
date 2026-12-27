@@ -1890,6 +1890,9 @@ msgstr "是"
 msgid "No"
 msgstr "否"
 
+msgid "There is no complete archive to extract"
+msgstr "没有可提取的完整压缩包"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "未找到 JDownloader.jar。请设置 JDOWNLOADER_JAR。"
 

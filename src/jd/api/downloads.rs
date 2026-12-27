@@ -154,9 +154,11 @@ impl JdApi {
             let count = |pointer: &str, value: Value| {
                 links.iter().filter(|link| link.pointer(pointer) == Some(&value)).count()
             };
+            let (finished_files, files) = count_files(links);
+            pkg["finishedFileCount"] = Value::from(finished_files);
+            pkg["fileCount"] = Value::from(files);
             // Not the package's own `finished`, which is false when disabled.
-            let all_finished = count("/finished", Value::from(true)) == links.len();
-            pkg["finishedDate"] = Value::from(finished.filter(|_| all_finished));
+            pkg["finishedDate"] = Value::from(finished.filter(|_| finished_files == files));
             pkg["runningCount"] = Value::from(count("/running", Value::from(true)));
             pkg["onlineCount"] =
                 Value::from(count("/advancedStatus/AvailableStatus/id", Value::from("TRUE")));
@@ -352,5 +354,31 @@ impl JdApi {
             Value::Array(arr) => Ok(arr),
             _ => Ok(vec![]),
         }
+    }
+}
+
+/// How many of the files of a package are finished, and how many there are.
+/// Links with the same name are mirrors of one file: JDownloader downloads just
+/// one of them, and tells them apart the same way for the size of the package.
+fn count_files(links: &[&Value]) -> (usize, usize) {
+    let mut files: HashMap<&str, bool> = HashMap::new();
+    for link in links {
+        let name = link.get("name").and_then(Value::as_str).unwrap_or_default();
+        let finished = link.get("finished").and_then(Value::as_bool).unwrap_or(false);
+        *files.entry(name).or_default() |= finished;
+    }
+    (files.values().filter(|finished| **finished).count(), files.len())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn mirrors_count_as_one_file() {
+        let link = |name: &str, finished: bool| serde_json::json!({ "name": name, "finished": finished });
+        let links = [link("a", false), link("a", true), link("b", false), link("c", true)];
+        assert_eq!(count_files(&links.iter().collect::<Vec<_>>()), (2, 3));
+        assert_eq!(count_files(&[]), (0, 0));
     }
 }

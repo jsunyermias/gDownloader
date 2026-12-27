@@ -1916,6 +1916,9 @@ msgstr "はい"
 msgid "No"
 msgstr "いいえ"
 
+msgid "There is no complete archive to extract"
+msgstr "解凍できる完全なアーカイブがありません"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr ""
 #~ "JDownloader.jarが見つかりません。JDOWNLOADER_JARを設定してください。"

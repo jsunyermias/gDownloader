@@ -19,7 +19,7 @@ use crate::gui::package_info::{
     SavedDetails,
 };
 use crate::gui::package_tree::{
-    append_expander_column, build_name_column, mark_blocks, row_emblem, set_row_name, sync_store_keep_expanded, LiveCells,
+    append_expander_column, build_name_column, mark_blocks, row_emblem, row_name, set_row_name, sync_store_keep_expanded, LiveCells,
     tree_item, PackageTree,
 };
 use crate::jd::{GeneralSettings, GraphicalUserInterfaceSettings, JdApi, LinkgrabberSettings};
@@ -141,6 +141,9 @@ pub struct PackageRow {
     pub hosts: Vec<String>,
     pub priority: String,
     pub running_count: i64,
+    /// Without mirrors.
+    pub finished_file_count: i64,
+    pub file_count: i64,
     /// How many of its links are known to be available, and how many not.
     pub online_count: i64,
     pub offline_count: i64,
@@ -186,6 +189,8 @@ impl PartialEq for PackageRow {
             && self.hosts == other.hosts
             && self.priority == other.priority
             && self.running_count == other.running_count
+            && self.finished_file_count == other.finished_file_count
+            && self.file_count == other.file_count
             && self.online_count == other.online_count
             && self.offline_count == other.offline_count
             && self.added_text == other.added_text
@@ -515,10 +520,6 @@ fn availability(pkg: &PackageRow) -> DetailValue {
 
 /// See [`show_package_info`].
 fn package_info(api: &Arc<JdApi>, pkg: &PackageRow) -> PackageInfo {
-    let running = match pkg.running_count {
-        0 => String::new(),
-        count => count.to_string(),
-    };
     let hosts = pkg.hosts.iter().map(|host| {
         crate::gui::favicon::request(api, host);
         let icon = crate::gui::jd_icon::resolve_or(host, crate::gui::icon_key::ICON_BROWSE);
@@ -526,14 +527,14 @@ fn package_info(api: &Arc<JdApi>, pkg: &PackageRow) -> PackageInfo {
     });
     PackageInfo {
         uuid: pkg.uuid,
+        name: pkg.name.clone(),
         save_to: pkg.save_to.clone(),
         priority: pkg.priority.clone(),
         comment: pkg.comment.clone(),
         enabled: pkg.state != RowState::Disabled,
         hosters: hosts.collect(),
         details: vec![
-            Detail::new(tr!("Links"), pkg.child_count.to_string()),
-            Detail::new(tr!("Running downloads"), running),
+            Detail::new(tr!("Running downloads"), pkg.running_count.to_string()),
             Detail { label: tr!("Availability").to_string(), values: vec![availability(pkg)] },
         ],
         added: pkg.added_text.clone(),
@@ -664,6 +665,7 @@ fn package_actions(
         })
     }
     PackageActions {
+        set_name: action(api, |api, package, name| api.rename_download_package(package, name)),
         set_directory: action(api, |api, package, dir| api.set_download_directory(dir, &[package])),
         set_priority: action(api, |api, package, priority| {
             api.set_download_priority(&[], &[package], priority)
@@ -677,6 +679,24 @@ fn package_actions(
                         log::warn!("editing the archives of package {}: {}", package, e);
                     }
                 });
+            })
+        },
+        extract: {
+            let (api, refresh) = (api.clone(), refresh.clone());
+            Box::new(move |package, on_started| {
+                let (api, refresh) = (api.clone(), refresh.clone());
+                crate::gui::spawn::api_call(
+                    move || {
+                        api.start_extraction_now(&[], &[package]).unwrap_or_else(|e| {
+                            log::warn!("extracting package {}: {}", package, e);
+                            false
+                        })
+                    },
+                    move |started| {
+                        refresh.now();
+                        on_started(started);
+                    },
+                );
             })
         },
         set_enabled: {
@@ -729,7 +749,7 @@ impl DownloadsPanel {
 
         let view = gtk4::ColumnView::new(Some(selection.clone()));
         let refresh = Refresh::default();
-        let update_package_info = show_package_info(
+        let (update_package_info, editor) = show_package_info(
             &view,
             &selection,
             {
@@ -815,7 +835,7 @@ impl DownloadsPanel {
             let row_live = LiveCells::default();
             if let Some(factory) = col.factory().and_downcast::<gtk4::SignalListItemFactory>() {
                 factory.connect_bind({
-                    let row_live = row_live.clone();
+                    let (row_live, editor) = (row_live.clone(), editor.clone());
                     move |_, list_item| {
                         let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
                         let Some((_, row)) = tree_item(list_item) else {
@@ -825,9 +845,13 @@ impl DownloadsPanel {
                             return;
                         };
                         let item = list_item.clone();
+                        let editor = editor.clone();
                         row_live.bind(list_item, row, move |row| {
                             if let Ok(pkg) = row.try_borrow::<PackageRow>() {
-                                set_row_name(&item, &pkg.name, Some(pkg.child_count));
+                                set_row_name(&item, &pkg.name, Some((pkg.finished_file_count, pkg.file_count)));
+                                if let Some(widgets) = row_name(&item) {
+                                    editor.show_name(&item, widgets, pkg.uuid, &pkg.name);
+                                }
                                 set_row_progress(&item, pkg.progress, pkg.state);
                                 update_emblem(&emblem, pkg.state, &pkg.status, &pkg.status_icon, pkg.downloading);
                             } else if let Ok(link) = row.try_borrow::<DownloadRow>() {
@@ -840,7 +864,12 @@ impl DownloadsPanel {
                 });
                 factory.connect_unbind({
                     let row_live = row_live.clone();
-                    move |_, list_item| row_live.unbind(list_item.downcast_ref().unwrap())
+                    let editor = editor.clone();
+                    move |_, list_item| {
+                        let list_item = list_item.downcast_ref().unwrap();
+                        row_live.unbind(list_item);
+                        editor.forget_name(list_item);
+                    }
                 });
             }
             live_cells.push(row_live);
@@ -2033,6 +2062,8 @@ fn package_row_from_json(pkg: &Value, state: RowState) -> PackageRow {
             .unwrap_or_default(),
         priority: get_str_at(pkg, "priority"),
         running_count: get_num_at(pkg, "runningCount").unwrap_or(0),
+        finished_file_count: get_num_at(pkg, "finishedFileCount").unwrap_or(0),
+        file_count: get_num_at(pkg, "fileCount").unwrap_or(0),
         online_count: get_num_at(pkg, "onlineCount").unwrap_or(0),
         offline_count: get_num_at(pkg, "offlineCount").unwrap_or(0),
         added_text: get_num_at(pkg, "addedDate").map(format_date).unwrap_or_default(),

@@ -1930,6 +1930,9 @@ msgstr "Ναι"
 msgid "No"
 msgstr "Όχι"
 
+msgid "There is no complete archive to extract"
+msgstr "Δεν υπάρχει πλήρες αρχείο για αποσυμπίεση"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr ""
 #~ "Δεν βρέθηκε το JDownloader.jar. Ορίστε τη μεταβλητή JDOWNLOADER_JAR."

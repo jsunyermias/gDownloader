@@ -1927,6 +1927,9 @@ msgstr "Igen"
 msgid "No"
 msgstr "Nem"
 
+msgid "There is no complete archive to extract"
+msgstr "Nincs kicsomagolható teljes archívum"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr ""
 #~ "A JDownloader.jar nem található. Állítsa be a JDOWNLOADER_JAR változót."

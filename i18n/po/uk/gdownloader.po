@@ -1933,6 +1933,9 @@ msgstr "Так"
 msgid "No"
 msgstr "Ні"
 
+msgid "There is no complete archive to extract"
+msgstr "Немає повного архіву для видобування"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar не знайдено. Встановіть JDOWNLOADER_JAR."
 

@@ -23,15 +23,16 @@ impl JdApi {
     /// Starts extraction now for the given links/packages via
     /// `/extraction/startExtractionNow`, bypassing the "extract after
     /// download finishes" trigger — mirrors the context menu's
-    /// "Extract Now" (`ExtractArchiveNowAction`).
-    pub fn start_extraction_now(&self, link_ids: &[i64], package_ids: &[i64]) -> Result<()> {
+    /// "Extract Now" (`ExtractArchiveNowAction`). Returns whether there was
+    /// something to extract: incomplete archives are ignored.
+    pub fn start_extraction_now(&self, link_ids: &[i64], package_ids: &[i64]) -> Result<bool> {
         let link_ids_json = serde_json::to_string(link_ids)?;
         let package_ids_json = serde_json::to_string(package_ids)?;
-        self.call(
+        let started = self.call(
             "extraction/startExtractionNow",
             &[&link_ids_json, &package_ids_json],
         )?;
-        Ok(())
+        Ok(started.as_object().is_some_and(|started| !started.is_empty()))
     }
 
     /// Cancels a running/queued extraction via `/extraction/cancelExtraction`

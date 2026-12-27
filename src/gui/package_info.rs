@@ -38,6 +38,8 @@ use crate::gui::properties_panel::{priority_icons, priority_label, PRIORITIES};
 
 /// Marks the strip, for the style sheet and [`is_editing`].
 const CSS_CLASS: &str = "package-info";
+/// The same for the entry of the name, which is in the row of the package.
+const NAME_CSS_CLASS: &str = "package-name";
 const FOOTER_CSS_CLASS: &str = "package-footer";
 
 /// Shown in place of an empty or unknown value.
@@ -174,6 +176,7 @@ impl Detail {
 #[derive(Default)]
 pub struct PackageInfo {
     pub uuid: i64,
+    pub name: String,
     pub save_to: String,
     /// One of [`PRIORITIES`].
     pub priority: String,
@@ -215,12 +218,15 @@ const EXTRAS_INTERVAL: std::time::Duration = std::time::Duration::from_secs(5);
 
 /// Called with a package's uuid and the new value when the user edits it.
 pub struct PackageActions {
+    pub set_name: Box<dyn Fn(i64, String)>,
     pub set_directory: Box<dyn Fn(i64, String)>,
     pub set_priority: Box<dyn Fn(i64, String)>,
     pub set_comment: Box<dyn Fn(i64, String)>,
     /// Sets the extraction password and whether to extract automatically, those
     /// that aren't `None`.
     pub set_archive: Box<dyn Fn(i64, Option<String>, Option<bool>)>,
+    /// Extracts the archives, and calls the function with whether it could start.
+    pub extract: Box<dyn Fn(i64, Box<dyn FnOnce(bool)>)>,
     /// Of the package and all its links.
     pub set_enabled: Box<dyn Fn(i64, bool)>,
     /// Asks before.
@@ -231,10 +237,11 @@ pub struct PackageActions {
     pub load_saved: Box<dyn Fn(i64, Box<dyn FnOnce(SavedDetails)>)>,
 }
 
-/// Whether `focus`, the widget with the keyboard focus, is in a strip.
+/// Whether `focus`, the widget with the keyboard focus, is in a strip or in the
+/// name of a package.
 pub fn is_editing(focus: &gtk4::Widget) -> bool {
     std::iter::successors(Some(focus.clone()), |widget| widget.parent())
-        .any(|widget| widget.has_css_class(CSS_CLASS))
+        .any(|widget| widget.has_css_class(CSS_CLASS) || widget.has_css_class(NAME_CSS_CLASS))
 }
 
 /// The widgets of a section's header, of which one is visible at most.
@@ -279,13 +286,13 @@ impl Header {
 /// `selection` must be over a `GtkTreeListModel`. `info` reads a package.
 ///
 /// Returns a function to call when a package changes without the model telling
-/// about it.
+/// about it, and what makes the names editable.
 pub fn show_package_info(
     view: &gtk4::ColumnView,
     selection: &gtk4::MultiSelection,
     info: impl Fn(&glib::BoxedAnyObject) -> Option<PackageInfo> + 'static,
     actions: PackageActions,
-) -> Rc<dyn Fn()> {
+) -> (Rc<dyn Fn()>, Rc<PackageEditor>) {
     if let Some(tree) = selection.model().and_downcast::<gtk4::TreeListModel>() {
         selection.set_model(Some(&PackageSections::new(tree)));
     }
@@ -309,17 +316,23 @@ pub fn show_package_info(
     });
 
     let actions = Rc::new(actions);
-    let known_extras: Rc<RefCell<HashMap<i64, PackageExtras>>> = Rc::default();
+    let editor = Rc::new(PackageEditor {
+        actions: actions.clone(),
+        drafts: RefCell::default(),
+        names: RefCell::default(),
+        known_extras: RefCell::default(),
+        edits: Cell::new(0),
+        update: RefCell::default(),
+    });
     let known_saved: Rc<RefCell<HashMap<i64, SavedDetails>>> = Rc::default();
-    let drafts = Drafts::default();
     let headers: Rc<RefCell<HashMap<gtk4::ListHeader, Rc<Header>>>> = Rc::default();
     let factory = gtk4::SignalListItemFactory::new();
     factory.connect_setup({
-        let headers = headers.clone();
+        let (headers, editor) = (headers.clone(), editor.clone());
         move |_, list_header| {
             let list_header = list_header.downcast_ref::<gtk4::ListHeader>().unwrap();
             let header = Header {
-                strip: Strip::build(list_header, actions.clone(), known_extras.clone(), drafts.clone()),
+                strip: Strip::build(list_header, editor.clone()),
                 footer: Footer::build(actions.clone(), known_saved.clone()),
             };
             let child = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
@@ -357,10 +370,12 @@ pub fn show_package_info(
         }
     });
     view.set_header_factory(Some(&factory));
+    view.connect_root_notify(release_hidden_focus);
 
     let update_all: Rc<dyn Fn()> = Rc::new({
-        let headers = headers.clone();
+        let (headers, editor) = (headers.clone(), editor.clone());
         move || {
+            editor.show_names();
             let headers: Vec<_> = headers
                 .borrow()
                 .iter()
@@ -372,6 +387,7 @@ pub fn show_package_info(
             }
         }
     });
+    editor.update.replace(Some(update_all.clone()));
 
     glib::timeout_add_local(EXTRAS_INTERVAL, {
         let (view, headers) = (view.downgrade(), headers.clone());
@@ -412,7 +428,28 @@ pub fn show_package_info(
             });
         }
     });
-    update_all
+    (update_all, editor)
+}
+
+/// When the field with the focus is scrolled out of the screen, GTK gives the
+/// focus to its row, which is hidden too, and then to another one, which it
+/// scrolls to. So the list would jump whenever the user scrolls while editing.
+fn release_hidden_focus(view: &gtk4::ColumnView) {
+    let Some(root) = view.root() else {
+        return;
+    };
+    let view = view.downgrade();
+    let was_editing = Cell::new(false);
+    root.connect_notify_local(Some("focus-widget"), move |root, _| {
+        let focus = root.focus();
+        let was_editing = was_editing.replace(focus.as_ref().is_some_and(is_editing));
+        let is_hidden = |focus: &gtk4::Widget| {
+            !focus.is_mapped() && view.upgrade().is_some_and(|view| focus.is_ancestor(&view))
+        };
+        if was_editing && focus.as_ref().is_some_and(is_hidden) {
+            root.set_focus(gtk4::Widget::NONE);
+        }
+    });
 }
 
 /// The keys that go to the end of the list wouldn't select anything there, as
@@ -571,6 +608,7 @@ impl Footer {
 /// What can be edited of a package.
 #[derive(Clone, Default)]
 struct Values {
+    name: String,
     save_to: String,
     comment: String,
     /// Position in [`PRIORITIES`].
@@ -602,6 +640,7 @@ impl Draft {
             }
         }
         let (original, edited) = (&mut self.original, &mut self.edited);
+        update(&mut original.name, &mut edited.name, &values.name);
         update(&mut original.save_to, &mut edited.save_to, &values.save_to);
         update(&mut original.comment, &mut edited.comment, &values.comment);
         update(&mut original.priority, &mut edited.priority, &values.priority);
@@ -610,9 +649,262 @@ impl Draft {
     }
 }
 
-/// Shared by all the strips, by package. The list may show a package in another
-/// strip at any time, or in none, and what the user is typing has to survive.
-type Drafts = Rc<RefCell<HashMap<i64, Draft>>>;
+/// Shared by all the strips and the rows with the names. The list may show a
+/// package in others at any time, or in none, and what the user is typing has to
+/// survive.
+pub struct PackageEditor {
+    actions: Rc<PackageActions>,
+    /// By package.
+    drafts: RefCell<HashMap<i64, Draft>>,
+    /// Those on screen, by row.
+    names: RefCell<HashMap<gtk4::ListItem, Rc<NameCell>>>,
+    /// The last extras of each package, to show until they are loaded.
+    known_extras: RefCell<HashMap<i64, PackageExtras>>,
+    /// Counts the changes that make the extras being loaded out of date.
+    edits: Cell<u32>,
+    /// Shows all the packages again.
+    update: RefCell<Option<Rc<dyn Fn()>>>,
+}
+
+/// The name of a package in its row.
+struct NameCell {
+    label: gtk4::Label,
+    entry: gtk4::Entry,
+    uuid: i64,
+    /// What JDownloader says.
+    name: RefCell<String>,
+    /// Set while the entry is changed from here rather than by the user.
+    loading: Cell<bool>,
+    handlers: RefCell<Vec<glib::SignalHandlerId>>,
+    keys: gtk4::EventControllerKey,
+}
+
+impl PackageEditor {
+    /// Shows `name`, or the user's while it's being edited, in `list_item`, the
+    /// row of the package `uuid`. `widgets` are to show it and to edit it.
+    pub fn show_name(
+        self: &Rc<Self>,
+        list_item: &gtk4::ListItem,
+        widgets: (gtk4::Label, gtk4::Entry),
+        uuid: i64,
+        name: &str,
+    ) {
+        let known = self.names.borrow().get(list_item).filter(|cell| cell.uuid == uuid).cloned();
+        let cell = known.unwrap_or_else(|| {
+            self.forget_name(list_item);
+            let cell = self.name_cell(list_item, widgets, uuid);
+            self.names.borrow_mut().insert(list_item.clone(), cell.clone());
+            cell
+        });
+        cell.name.replace(name.to_string());
+        self.show_name_cell(&cell);
+    }
+
+    /// To call when `list_item` stops showing a package.
+    pub fn forget_name(&self, list_item: &gtk4::ListItem) {
+        let Some(cell) = self.names.borrow_mut().remove(list_item) else {
+            return;
+        };
+        for handler in cell.handlers.take() {
+            cell.entry.disconnect(handler);
+        }
+        cell.entry.remove_controller(&cell.keys);
+        cell.entry.set_visible(false);
+        cell.label.set_visible(true);
+    }
+
+    fn name_cell(
+        self: &Rc<Self>,
+        list_item: &gtk4::ListItem,
+        (label, entry): (gtk4::Label, gtk4::Entry),
+        uuid: i64,
+    ) -> Rc<NameCell> {
+        entry.add_css_class(NAME_CSS_CLASS);
+        let finish = {
+            let (editor, list_item) = (Rc::downgrade(self), list_item.downgrade());
+            move |save: bool| {
+                let Some((editor, list_item)) = editor.upgrade().zip(list_item.upgrade()) else {
+                    return;
+                };
+                let view = editor
+                    .names
+                    .borrow()
+                    .get(&list_item)
+                    .and_then(|cell| cell.entry.ancestor(gtk4::ColumnView::static_type()))
+                    .and_downcast::<gtk4::ColumnView>();
+                editor.finish(uuid, save);
+                // Back to the list, for its shortcuts to work.
+                if let Some(view) = view {
+                    view.scroll_to(list_item.position(), None, gtk4::ListScrollFlags::FOCUS, None);
+                }
+            }
+        };
+        let keys = gtk4::EventControllerKey::new();
+        keys.connect_key_pressed({
+            let finish = finish.clone();
+            move |_, key, _, _| {
+                use gtk4::gdk::Key;
+
+                match key {
+                    Key::Escape => finish(false),
+                    Key::Tab | Key::ISO_Left_Tab => return glib::Propagation::Proceed,
+                    // See the ones of the strip.
+                    _ => {}
+                }
+                glib::Propagation::Stop
+            }
+        });
+        entry.add_controller(keys.clone());
+        let cell = Rc::new(NameCell {
+            label,
+            entry,
+            uuid,
+            name: RefCell::default(),
+            loading: Cell::new(false),
+            handlers: RefCell::default(),
+            keys,
+        });
+        let changed = cell.entry.connect_changed({
+            let (editor, cell) = (Rc::downgrade(self), Rc::downgrade(&cell));
+            move |entry| {
+                let is_loading = cell.upgrade().is_none_or(|cell| cell.loading.get());
+                if let Some(editor) = editor.upgrade().filter(|_| !is_loading) {
+                    editor.edit(uuid, |values| values.name = entry.text().into());
+                }
+            }
+        });
+        let activated = cell.entry.connect_activate(move |_| finish(true));
+        cell.handlers.replace(vec![changed, activated]);
+        cell
+    }
+
+    fn show_names(&self) {
+        let cells: Vec<_> = self.names.borrow().values().cloned().collect();
+        for cell in cells {
+            self.show_name_cell(&cell);
+        }
+    }
+
+    fn show_name_cell(&self, cell: &NameCell) {
+        let (name, editing) = self
+            .with_draft(cell.uuid, |draft| (draft.edited.name.clone(), draft.saved.is_none()))
+            .unwrap_or_else(|| (cell.name.borrow().clone(), false));
+        cell.label.set_text(&name);
+        cell.label.set_tooltip_text(Some(&name));
+        // Not to move the cursor.
+        if cell.entry.text() != name {
+            cell.loading.set(true);
+            cell.entry.set_text(&name);
+            cell.loading.set(false);
+        }
+        cell.label.set_visible(!editing);
+        cell.entry.set_visible(editing);
+    }
+
+    /// Calls `read` with the draft of `package`, if there's one.
+    fn with_draft<T>(&self, package: i64, read: impl FnOnce(&mut Draft) -> T) -> Option<T> {
+        let mut drafts = self.drafts.borrow_mut();
+        let is_over = |draft: &Draft| draft.saved.is_some_and(|saved| saved.elapsed() > SAVED_FOR);
+        if drafts.get(&package).is_some_and(is_over) {
+            drafts.remove(&package);
+        }
+        drafts.get_mut(&package).map(read)
+    }
+
+    fn is_being_edited(&self, package: i64) -> bool {
+        self.with_draft(package, |draft| draft.saved.is_none()).unwrap_or(false)
+    }
+
+    /// To call when the user changes something.
+    fn edit(&self, package: i64, change: impl FnOnce(&mut Values)) {
+        self.with_draft(package, |draft| {
+            if draft.saved.is_none() {
+                change(&mut draft.edited);
+            }
+        });
+    }
+
+    fn update(&self) {
+        let update = self.update.borrow().clone();
+        if let Some(update) = update {
+            update();
+        }
+    }
+
+    /// Lets the user edit `package`, which has `values`.
+    fn start(&self, package: i64, values: Values) {
+        // Unless they have just been saved.
+        let values = self.with_draft(package, |draft| draft.edited.clone()).unwrap_or(values);
+        let draft = Draft { original: values.clone(), edited: values, saved: None };
+        self.drafts.borrow_mut().insert(package, draft);
+        self.update();
+    }
+
+    /// Applies what the user has changed in `package`, or forgets it.
+    fn finish(&self, package: i64, save: bool) {
+        if !self.is_being_edited(package) {
+            return;
+        }
+        let Some(mut draft) = self.drafts.borrow_mut().remove(&package) else {
+            return;
+        };
+        if save {
+            self.save(package, &mut draft);
+            draft.saved = Some(std::time::Instant::now());
+            self.drafts.borrow_mut().insert(package, draft);
+        }
+        self.update();
+    }
+
+    fn save(&self, package: i64, Draft { original, edited, .. }: &mut Draft) {
+        // These can't be empty.
+        for (original, edited) in
+            [(&original.name, &mut edited.name), (&original.save_to, &mut edited.save_to)]
+        {
+            if edited.trim().is_empty() {
+                edited.clone_from(original);
+            }
+        }
+        let actions = &self.actions;
+        if edited.name != original.name {
+            (actions.set_name)(package, edited.name.clone());
+        }
+        if edited.save_to != original.save_to {
+            (actions.set_directory)(package, edited.save_to.clone());
+        }
+        if edited.comment != original.comment {
+            (actions.set_comment)(package, edited.comment.clone());
+        }
+        if edited.priority != original.priority {
+            if let Some(key) = PRIORITIES.get(edited.priority as usize) {
+                (actions.set_priority)(package, key.to_string());
+            }
+        }
+        if edited.password != original.password || edited.auto_extract != original.auto_extract {
+            self.edits.set(self.edits.get() + 1);
+            self.known_extras.borrow_mut().remove(&package);
+            let password = Some(&edited.password).filter(|password| **password != original.password);
+            let auto_extract =
+                Some(edited.auto_extract).filter(|enabled| *enabled != original.auto_extract);
+            (actions.set_archive)(package, password.cloned(), auto_extract);
+        }
+    }
+
+    /// Returns whether it could.
+    fn focus_name(&self, package: i64) -> bool {
+        let entry = self
+            .names
+            .borrow()
+            .values()
+            .find(|cell| cell.uuid == package && cell.entry.is_mapped())
+            .map(|cell| cell.entry.clone());
+        entry.is_some_and(|entry| {
+            let has_focus = entry.grab_focus_without_selecting();
+            entry.set_position(-1);
+            has_focus
+        })
+    }
+}
 
 fn entry() -> gtk4::Entry {
     let entry = gtk4::Entry::new();
@@ -625,7 +917,7 @@ struct Strip {
     widget: gtk4::Grid,
     /// What it's in.
     list_header: glib::WeakRef<gtk4::ListHeader>,
-    uuid: Cell<i64>,
+    uuid: Rc<Cell<i64>>,
     /// Whether it's in use.
     bound: Cell<bool>,
     save_to: gtk4::Entry,
@@ -640,6 +932,7 @@ struct Strip {
     auto_extract: gtk4::Switch,
     /// In place of the switch while not editing.
     auto_extract_text: gtk4::Label,
+    extract: gtk4::Button,
     /// Starts and finishes editing.
     edit: gtk4::Button,
     /// Pressed while the package is enabled.
@@ -650,26 +943,19 @@ struct Strip {
     more_slot: gtk4::Box,
     hosters: adw::WrapBox,
     details: adw::WrapBox,
-    /// Shared by all the strips: the last extras of each package, to show until
-    /// they are loaded.
-    known_extras: Rc<RefCell<HashMap<i64, PackageExtras>>>,
-    /// Counts the changes that make the extras being loaded out of date.
-    edits: Cell<u32>,
     /// What JDownloader says.
     values: RefCell<Values>,
-    drafts: Drafts,
     /// Set while the fields are changed from here rather than by the user.
     loading: Cell<bool>,
-    actions: Rc<PackageActions>,
+    editor: Rc<PackageEditor>,
 }
 
 impl Strip {
     fn build(
         list_header: &gtk4::ListHeader,
-        actions: Rc<PackageActions>,
-        known_extras: Rc<RefCell<HashMap<i64, PackageExtras>>>,
-        drafts: Drafts,
+        editor: Rc<PackageEditor>,
     ) -> Rc<Self> {
+        let uuid = Rc::new(Cell::new(0));
         let (save_to_entry, password_entry) = (entry(), entry());
         let comment_view = gtk4::TextView::new();
         comment_view.set_wrap_mode(gtk4::WrapMode::WordChar);
@@ -709,13 +995,36 @@ impl Strip {
         auto_extract.set_halign(gtk4::Align::Start);
         auto_extract.set_valign(gtk4::Align::Center);
         let auto_extract_text = gtk4::Label::new(None);
-        let auto_extract_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
+        let extract = gtk4::Button::with_label(tr!("Extract Now").as_ref());
+        extract.set_hexpand(true);
+        extract.set_halign(gtk4::Align::End);
+        extract.connect_clicked({
+            let editor = editor.clone();
+            let uuid = uuid.clone();
+            move |button| {
+                let package = uuid.get();
+                let button = button.downgrade();
+                let on_started = move |started: bool| {
+                    let overlay = button
+                        .upgrade()
+                        .and_then(|button| button.ancestor(adw::ToastOverlay::static_type()))
+                        .and_downcast::<adw::ToastOverlay>();
+                    if let Some(overlay) = overlay.filter(|_| !started) {
+                        let message = tr!("There is no complete archive to extract");
+                        overlay.add_toast(adw::Toast::new(message.as_ref()));
+                    }
+                };
+                (editor.actions.extract)(package, Box::new(on_started));
+            }
+        });
+        let auto_extract_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 18);
         auto_extract_box.set_vexpand(true);
         auto_extract_box.append(&auto_extract);
         auto_extract_box.append(&auto_extract_text);
+        auto_extract_box.append(&extract);
         let archive = [
-            captioned(tr!("Extraction Password").as_ref(), &password_entry),
             captioned(tr!("Auto Extract").as_ref(), &auto_extract_box),
+            captioned(tr!("Extraction Password").as_ref(), &password_entry),
         ];
 
         let (hosters, details) = (details_box(), details_box());
@@ -736,11 +1045,11 @@ impl Strip {
             }
         }
         let comment_field = captioned(tr!("Comment").as_ref(), &comment_box);
-        comment_field.set_hexpand(false);
         for field in [&comment_field, &archive[1]] {
+            field.set_hexpand(false);
             field.set_margin_start(6);
+            field.add_css_class("below-bar");
         }
-        comment_field.add_css_class("below-bar");
         widget.attach(&save_to_field, 0, 0, 1, 1);
         widget.attach(&priority_field, 0, 1, 1, 1);
         widget.attach(&comment_field, 1, 0, 1, 2);
@@ -786,7 +1095,7 @@ impl Strip {
         let strip = Rc::new(Self {
             widget,
             list_header: list_header.downgrade(),
-            uuid: Cell::new(0),
+            uuid,
             bound: Cell::new(false),
             save_to: save_to_entry,
             browse,
@@ -797,18 +1106,16 @@ impl Strip {
             password: password_entry,
             auto_extract,
             auto_extract_text,
+            extract,
             edit,
             enabled,
             max_chunks,
             more_slot,
             hosters,
             details,
-            known_extras,
-            edits: Cell::new(0),
             values: RefCell::default(),
-            drafts,
             loading: Cell::new(false),
-            actions,
+            editor,
         });
 
         let on_change = {
@@ -882,7 +1189,7 @@ impl Strip {
                 let Some(strip) = strip.upgrade().filter(|strip| !strip.loading.get()) else {
                     return;
                 };
-                (strip.actions.set_enabled)(strip.uuid.get(), is_enabled);
+                (strip.editor.actions.set_enabled)(strip.uuid.get(), is_enabled);
             }
         });
         strip
@@ -894,6 +1201,7 @@ impl Strip {
         let default = PRIORITIES.iter().position(|key| *key == "DEFAULT");
         {
             let mut values = self.values.borrow_mut();
+            values.name.clone_from(&info.name);
             values.save_to.clone_from(&info.save_to);
             values.comment.clone_from(&info.comment);
             values.priority = priority.or(default).unwrap_or(0) as u32;
@@ -907,7 +1215,7 @@ impl Strip {
         show_details(&self.hosters, [&hosters].into_iter());
         show_details(&self.details, info.details.iter());
         if !same_package {
-            let known = self.known_extras.borrow().get(&info.uuid).cloned();
+            let known = self.editor.known_extras.borrow().get(&info.uuid).cloned();
             self.set_extras(known.unwrap_or_default());
             self.load_extras();
         } else {
@@ -916,26 +1224,18 @@ impl Strip {
     }
 
     fn is_being_edited(&self) -> bool {
-        self.drafts.borrow().get(&self.uuid.get()).is_some_and(|draft| draft.saved.is_none())
+        self.editor.is_being_edited(self.uuid.get())
     }
 
     /// Shows the values, or the user's if the package is being edited.
     fn show_values(&self) {
-        let (values, editing) = {
-            let mut drafts = self.drafts.borrow_mut();
-            let uuid = self.uuid.get();
-            let is_over = |draft: &Draft| draft.saved.is_some_and(|saved| saved.elapsed() > SAVED_FOR);
-            if drafts.get(&uuid).is_some_and(is_over) {
-                drafts.remove(&uuid);
-            }
-            match drafts.get_mut(&uuid) {
-                Some(draft) => {
-                    draft.update(&self.values.borrow());
-                    (draft.edited.clone(), draft.saved.is_none())
-                }
-                None => (self.values.borrow().clone(), false),
-            }
-        };
+        let (values, editing) = self
+            .editor
+            .with_draft(self.uuid.get(), |draft| {
+                draft.update(&self.values.borrow());
+                (draft.edited.clone(), draft.saved.is_none())
+            })
+            .unwrap_or_else(|| (self.values.borrow().clone(), false));
         self.loading.set(true);
         // Not to move the cursor.
         for (entry, text) in [(&self.save_to, &values.save_to), (&self.password, &values.password)] {
@@ -970,6 +1270,8 @@ impl Strip {
         self.priority.set_can_target(editing);
         self.auto_extract.set_visible(editing);
         self.auto_extract_text.set_visible(!editing);
+        // It would use the password from before.
+        self.extract.set_sensitive(!editing);
         let auto_extract = if values.auto_extract { tr!("Yes") } else { tr!("No") };
         self.auto_extract_text.set_text(auto_extract.as_ref());
         // It may not fit.
@@ -1001,67 +1303,29 @@ impl Strip {
 
     /// To call when the user changes a field.
     fn keep_changes(&self) {
-        if let Some(draft) = self.drafts.borrow_mut().get_mut(&self.uuid.get()) {
-            draft.edited = Values {
-                save_to: self.save_to.text().into(),
-                comment: self.comment_text().into(),
-                priority: self.priority.selected(),
-                password: self.password.text().into(),
-                auto_extract: self.auto_extract.is_active(),
-            };
-        }
+        self.editor.edit(self.uuid.get(), |values| {
+            values.save_to = self.save_to.text().into();
+            values.comment = self.comment_text().into();
+            values.priority = self.priority.selected();
+            values.password = self.password.text().into();
+            values.auto_extract = self.auto_extract.is_active();
+        });
     }
 
     fn start_editing(&self) {
-        {
-            let mut drafts = self.drafts.borrow_mut();
-            // Unless it has just been saved.
-            let last = drafts.remove(&self.uuid.get()).map(|draft| draft.edited);
-            let values = last.unwrap_or_else(|| self.values.borrow().clone());
-            let draft = Draft { original: values.clone(), edited: values, saved: None };
-            drafts.insert(self.uuid.get(), draft);
+        let values = self.values.borrow().clone();
+        self.editor.start(self.uuid.get(), values);
+        if !self.editor.focus_name(self.uuid.get()) {
+            self.save_to.grab_focus_without_selecting();
+            self.save_to.set_position(-1);
         }
-        self.show_values();
-        self.save_to.grab_focus_without_selecting();
-        self.save_to.set_position(-1);
     }
 
     /// Applies what the user has changed, or forgets it.
     fn finish_editing(&self, save: bool) {
-        let uuid = self.uuid.get();
-        let Some(mut draft) = self.drafts.borrow_mut().remove(&uuid) else {
-            return;
-        };
-        if save {
-            let Draft { original, edited, .. } = &mut draft;
-            if edited.save_to.trim().is_empty() {
-                edited.save_to.clone_from(&original.save_to);
-            }
-            let actions = &self.actions;
-            if edited.save_to != original.save_to {
-                (actions.set_directory)(uuid, edited.save_to.clone());
-            }
-            if edited.comment != original.comment {
-                (actions.set_comment)(uuid, edited.comment.clone());
-            }
-            if edited.priority != original.priority {
-                if let Some(key) = PRIORITIES.get(edited.priority as usize) {
-                    (actions.set_priority)(uuid, key.to_string());
-                }
-            }
-            if edited.password != original.password || edited.auto_extract != original.auto_extract {
-                self.forget_extras();
-                let password = Some(&edited.password).filter(|password| **password != original.password);
-                let auto_extract =
-                    Some(edited.auto_extract).filter(|enabled| *enabled != original.auto_extract);
-                (actions.set_archive)(uuid, password.cloned(), auto_extract);
-            }
-            draft.saved = Some(std::time::Instant::now());
-            self.drafts.borrow_mut().insert(uuid, draft);
-        }
         let focus = self.widget.root().and_then(|root| root.focus());
-        let had_focus = focus.is_some_and(|focus| focus.is_ancestor(&self.widget));
-        self.show_values();
+        let had_focus = focus.is_some_and(|focus| is_editing(&focus));
+        self.editor.finish(self.uuid.get(), save);
         if had_focus {
             self.focus_first_link();
         }
@@ -1084,23 +1348,17 @@ impl Strip {
         if uuid == 0 {
             return;
         }
-        let (strip, edits) = (Rc::downgrade(self), self.edits.get());
+        let (strip, edits) = (Rc::downgrade(self), self.editor.edits.get());
         let on_loaded = move |extras: PackageExtras| {
             let Some(strip) = strip.upgrade() else {
                 return;
             };
-            if strip.uuid.get() == uuid && strip.edits.get() == edits {
-                strip.known_extras.borrow_mut().insert(uuid, extras.clone());
+            if strip.uuid.get() == uuid && strip.editor.edits.get() == edits {
+                strip.editor.known_extras.borrow_mut().insert(uuid, extras.clone());
                 strip.set_extras(extras);
             }
         };
-        (self.actions.load_extras)(uuid, Box::new(on_loaded));
-    }
-
-    /// To call when the user changes something in the extras.
-    fn forget_extras(&self) {
-        self.edits.set(self.edits.get() + 1);
-        self.known_extras.borrow_mut().remove(&self.uuid.get());
+        (self.editor.actions.load_extras)(uuid, Box::new(on_loaded));
     }
 
     fn set_extras(&self, extras: PackageExtras) {

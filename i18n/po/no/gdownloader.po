@@ -1920,6 +1920,9 @@ msgstr "Ja"
 msgid "No"
 msgstr "Nei"
 
+msgid "There is no complete archive to extract"
+msgstr "Det finnes ikke noe komplett arkiv å pakke ut"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "Fant ikke JDownloader.jar. Angi JDOWNLOADER_JAR."
 

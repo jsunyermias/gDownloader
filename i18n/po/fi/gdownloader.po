@@ -1921,6 +1921,9 @@ msgstr "Kyllä"
 msgid "No"
 msgstr "Ei"
 
+msgid "There is no complete archive to extract"
+msgstr "Purettavaa täydellistä arkistoa ei ole"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jaria ei löytynyt. Aseta JDOWNLOADER_JAR."
 

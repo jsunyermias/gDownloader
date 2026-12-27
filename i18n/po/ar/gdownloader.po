@@ -1931,6 +1931,9 @@ msgstr "نعم"
 msgid "No"
 msgstr "لا"
 
+msgid "There is no complete archive to extract"
+msgstr "لا يوجد أرشيف مكتمل لفك ضغطه"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "لم يتم العثور على JDownloader.jar. اضبط JDOWNLOADER_JAR."
 

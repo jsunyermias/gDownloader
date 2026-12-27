@@ -1927,6 +1927,9 @@ msgstr "Tak"
 msgid "No"
 msgstr "Nie"
 
+msgid "There is no complete archive to extract"
+msgstr "Brak kompletnego archiwum do wypakowania"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "Nie znaleziono JDownloader.jar. Ustaw JDOWNLOADER_JAR."
 

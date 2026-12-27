@@ -182,7 +182,10 @@
 .progress-rows .package-info:not(.editing) dropdown > button arrow { opacity: 0; }
 .progress-rows .package-info:not(.editing) dropdown > button { font-weight: normal; }
 
-/* How many links a package has, after its name. */
+/* Not to make the row taller. */
+.progress-rows entry.package-name { min-height: 30px; }
+
+/* How many files of a package are finished, after its name. */
 .progress-rows .row-count { opacity: 0.6; }
 
 /* The status, as an emblem on the corner of the row's icon. */

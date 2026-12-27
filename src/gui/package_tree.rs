@@ -486,6 +486,12 @@ pub(crate) fn build_name_column<P: 'static, C: 'static>(
         label.set_has_tooltip(true);
         hbox.append(&icon_overlay);
         hbox.append(&label);
+        // See `row_name`.
+        let entry = gtk4::Entry::new();
+        entry.set_hexpand(true);
+        entry.set_width_chars(1);
+        entry.set_visible(false);
+        hbox.append(&entry);
         // See `set_row_name`.
         let count = gtk4::Label::new(None);
         count.add_css_class("row-count");
@@ -593,22 +599,27 @@ pub(crate) fn row_emblem(list_item: &gtk4::ListItem) -> Option<gtk4::Image> {
     icon_overlay.child()?.next_sibling().and_downcast()
 }
 
+/// The name in a row of a column built by [`build_name_column`], and the entry to
+/// edit it, which is hidden unless shown by the caller.
+pub(crate) fn row_name(list_item: &gtk4::ListItem) -> Option<(gtk4::Label, gtk4::Entry)> {
+    let expander = list_item.child().and_downcast::<gtk4::TreeExpander>()?;
+    let label = expander.child()?.first_child()?.next_sibling().and_downcast::<gtk4::Label>()?;
+    let entry = label.next_sibling().and_downcast()?;
+    Some((label, entry))
+}
+
 /// Changes the name shown in a row of a column built by [`build_name_column`],
-/// and how many links are in it, at the end of the column, if it's a package.
-pub(crate) fn set_row_name(list_item: &gtk4::ListItem, name: &str, links: Option<i64>) {
-    let count = list_item
-        .child()
-        .and_downcast::<gtk4::TreeExpander>()
-        .and_then(|expander| expander.child()?.last_child())
-        .and_downcast::<gtk4::Label>();
-    if let Some(count) = &count {
-        count.set_visible(links.is_some());
-        count.set_text(&links.map(|links| format!("({links})")).unwrap_or_default());
-    }
-    let label = count.and_then(|count| count.prev_sibling()).and_downcast::<gtk4::Label>();
-    if let Some(label) = label {
-        label.set_text(name);
-        label.set_tooltip_text(Some(name));
+/// and, if it's a package, how many of its files are finished and how many there
+/// are, at the end of the column.
+pub(crate) fn set_row_name(list_item: &gtk4::ListItem, name: &str, files: Option<(i64, i64)>) {
+    let Some((label, entry)) = row_name(list_item) else {
+        return;
+    };
+    label.set_text(name);
+    label.set_tooltip_text(Some(name));
+    if let Some(count) = entry.next_sibling().and_downcast::<gtk4::Label>() {
+        count.set_visible(files.is_some());
+        count.set_text(&files.map(|(finished, all)| format!("({finished}/{all})")).unwrap_or_default());
     }
 }
 

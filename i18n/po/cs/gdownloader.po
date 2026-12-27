@@ -1923,6 +1923,9 @@ msgstr "Ano"
 msgid "No"
 msgstr "Ne"
 
+msgid "There is no complete archive to extract"
+msgstr "Není zde žádný úplný archiv k rozbalení"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar nebyl nalezen. Nastavte proměnnou JDOWNLOADER_JAR."
 

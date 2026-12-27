@@ -738,7 +738,7 @@ impl Strip {
         widget.add_css_class(CSS_CLASS);
         widget.set_row_spacing(10);
         // The first column is as wide as the name of the rows, whatever the
-        // second, which goes from the start of the progress bar on, leaves.
+        // second, which is below the progress bar, leaves.
         let save_to_field = captioned(tr!("Save To").as_ref(), &save_to_box);
         let priority_field = captioned(tr!("Priority").as_ref(), &priority);
         for field in [&save_to_field, &priority_field, &archive[0]] {
@@ -754,7 +754,7 @@ impl Strip {
         for field in [&comment_field, &archive[1]] {
             field.set_margin_start(6);
         }
-        comment_field.add_css_class("from-bar");
+        comment_field.add_css_class("below-bar");
         widget.attach(&save_to_field, 0, 0, 1, 1);
         widget.attach(&priority_field, 0, 1, 1, 1);
         widget.attach(&comment_field, 1, 0, 1, 2);

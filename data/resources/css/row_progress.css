@@ -109,10 +109,12 @@
     font-weight: normal;
 }
 
-/* The field from the start of the progress bar, after a margin, to the padding
- * at the end. */
-.progress-rows .package-info > .from-bar {
-    min-width: calc(var(--bar-width) + var(--bar-end) - 14px - 6px);
+/* The field below the progress bar, with a margin of 6px at both ends. The one
+ * at the start is a property of the widget. */
+.progress-rows .package-info > .below-bar {
+    min-width: calc(var(--bar-width) - 2 * 6px);
+    /* Without the padding of the strip. */
+    margin-right: calc(var(--bar-end) - 14px + 6px);
 }
 
 /* The part of the footer below the progress bar. */

@@ -646,6 +646,8 @@ struct Strip {
     enabled: gtk4::ToggleButton,
     /// In the menu of the button with the dots.
     max_chunks: gtk4::Label,
+    /// Where that button is.
+    more_slot: gtk4::Box,
     hosters: adw::WrapBox,
     details: adw::WrapBox,
     /// Shared by all the strips: the last extras of each package, to show until
@@ -761,10 +763,7 @@ impl Strip {
         enabled.set_tooltip_text(Some(tr!("Disable").as_ref()));
         let buttons = [edit.upcast_ref::<gtk4::Widget>(), enabled.upcast_ref()];
         for (row, button) in buttons.into_iter().enumerate() {
-            button.set_valign(gtk4::Align::End);
-            // To the middle of the field.
-            button.set_margin_bottom(3);
-            widget.attach(&side_slot(button), 2, row as i32, 1, 1);
+            widget.attach(&field_side_slot(button), 2, row as i32, 1, 1);
         }
         let more = gtk4::MenuButton::new();
         more.set_icon_name("view-more-symbolic");
@@ -773,7 +772,6 @@ impl Strip {
         more.add_css_class("circular");
         more.add_css_class("side-button");
         more.set_halign(gtk4::Align::Center);
-        more.set_valign(gtk4::Align::Center);
         let max_chunks = gtk4::Label::new(None);
         max_chunks.set_halign(gtk4::Align::Start);
         let options = gtk4::Box::new(gtk4::Orientation::Vertical, 12);
@@ -782,7 +780,8 @@ impl Strip {
         let popover = gtk4::Popover::new();
         popover.set_child(Some(&options));
         more.set_popover(Some(&popover));
-        widget.attach(&side_slot(&more), 2, 3, 1, 1);
+        let more_slot = field_side_slot(&more);
+        widget.attach(&more_slot, 2, 3, 1, 1);
 
         let strip = Rc::new(Self {
             widget,
@@ -801,6 +800,7 @@ impl Strip {
             edit,
             enabled,
             max_chunks,
+            more_slot,
             hosters,
             details,
             known_extras,
@@ -1107,6 +1107,11 @@ impl Strip {
         for widget in &self.archive {
             widget.set_visible(extras.archive.is_some());
         }
+        // Right after the other buttons.
+        let place = self.widget.layout_manager().map(|layout| layout.layout_child(&self.more_slot));
+        if let Some(place) = place.and_downcast::<gtk4::GridLayoutChild>() {
+            place.set_row(if extras.archive.is_some() { 2 } else { 3 });
+        }
         let archive = extras.archive.clone().unwrap_or_default();
         {
             let mut values = self.values.borrow_mut();
@@ -1132,6 +1137,7 @@ fn show_details<'a>(widget: &adw::WrapBox, details: impl Iterator<Item = &'a Det
     for detail in details.filter(|detail| !detail.values.is_empty()) {
         let child = next.take().unwrap_or_else(|| {
             let values = gtk4::Box::new(gtk4::Orientation::Horizontal, 12);
+            values.add_css_class("field-line");
             let child = captioned("", &values).upcast();
             widget.append(&child);
             child
@@ -1203,6 +1209,18 @@ fn side_slot(button: &impl IsA<gtk4::Widget>) -> gtk4::Box {
     slot.add_css_class("side-slot");
     button.as_ref().set_vexpand(true);
     slot.append(button);
+    slot
+}
+
+/// The same, with the button in line with what's in a [`captioned`] field.
+fn field_side_slot(button: &impl IsA<gtk4::Widget>) -> gtk4::Box {
+    button.as_ref().set_valign(gtk4::Align::Center);
+    let line = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+    line.add_css_class("field-line");
+    line.append(button);
+    button.as_ref().set_vexpand(true);
+    let slot = side_slot(&captioned("", &line));
+    slot.set_valign(gtk4::Align::Start);
     slot
 }
 

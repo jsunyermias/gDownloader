@@ -1897,6 +1897,22 @@ msgstr "Ei tarkistettu"
 msgid "{}/{} online"
 msgstr "{}/{} verkossa"
 
+#: src/gui/package_info.rs
+msgid "Enable"
+msgstr "Ota käyttöön"
+
+#: src/gui/package_info.rs
+msgid "Disable"
+msgstr "Poista käytöstä"
+
+#: src/gui/downloads_panel.rs
+msgid "Delete the Package “{}”?"
+msgstr "Poistetaanko paketti ”{}”?"
+
+#: src/gui/package_info.rs
+msgid "More"
+msgstr "Lisää"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jaria ei löytynyt. Aseta JDOWNLOADER_JAR."
 

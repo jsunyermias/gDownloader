@@ -1895,6 +1895,22 @@ msgstr "Inte kontrollerad"
 msgid "{}/{} online"
 msgstr "{}/{} online"
 
+#: src/gui/package_info.rs
+msgid "Enable"
+msgstr "Aktivera"
+
+#: src/gui/package_info.rs
+msgid "Disable"
+msgstr "Inaktivera"
+
+#: src/gui/downloads_panel.rs
+msgid "Delete the Package “{}”?"
+msgstr "Ta bort paketet ”{}”?"
+
+#: src/gui/package_info.rs
+msgid "More"
+msgstr "Mer"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar hittades inte. Ange JDOWNLOADER_JAR."
 

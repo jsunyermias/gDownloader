@@ -1907,6 +1907,22 @@ msgstr "لم يتم التحقق"
 msgid "{}/{} online"
 msgstr "{}/{} متصل"
 
+#: src/gui/package_info.rs
+msgid "Enable"
+msgstr "تفعيل"
+
+#: src/gui/package_info.rs
+msgid "Disable"
+msgstr "تعطيل"
+
+#: src/gui/downloads_panel.rs
+msgid "Delete the Package “{}”?"
+msgstr "حذف الحزمة «{}»؟"
+
+#: src/gui/package_info.rs
+msgid "More"
+msgstr "المزيد"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "لم يتم العثور على JDownloader.jar. اضبط JDOWNLOADER_JAR."
 

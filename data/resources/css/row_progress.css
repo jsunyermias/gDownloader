@@ -76,6 +76,15 @@
     --row-fill: color-mix(in srgb, var(--accent-red) 16%, transparent);
     --row-trough: color-mix(in srgb, var(--accent-red) 12%, transparent);
 }
+/* Disabled ones are all gray, and paler than the rest. */
+.progress-rows > listview > row.progress-disabled {
+    --row-fill: color-mix(in srgb, currentColor 7%, transparent);
+    --row-trough: color-mix(in srgb, currentColor 2%, transparent);
+    background-color: color-mix(in srgb, currentColor 3%, transparent);
+}
+.progress-rows > listview > row.progress-disabled > cell:not(:last-child),
+.progress-rows .disabled-package > :not(.side-slot) { opacity: 0.5; }
+.progress-rows .disabled-package { background-color: color-mix(in srgb, currentColor 3%, transparent); }
 .progress-rows > listview > row:selected {
     background-color: color-mix(in srgb, currentColor 10%, transparent);
     box-shadow: inset 0 0 0 2px var(--accent-bg-color);
@@ -93,7 +102,7 @@
 .progress-rows > listview > header { padding: 0; margin: 0; min-height: 0; border: none; background: none; }
 .progress-rows .package-info {
     /* Starts where the package's icon does. */
-    padding: 10px 14px 12px 15px;
+    padding: 10px 0 12px 15px;
     background-color: color-mix(in srgb, currentColor 5%, transparent);
     box-shadow: inset 0 1px 0 0 color-mix(in srgb, currentColor 9%, transparent);
     font-weight: normal;
@@ -113,18 +122,24 @@
  * at the start is a property of the widget. */
 .progress-rows .package-info > .below-bar {
     min-width: calc(var(--bar-width) - 2 * 6px);
-    /* Without the padding of the strip. */
-    margin-right: calc(var(--bar-end) - 14px + 6px);
+    margin-right: 6px;
 }
 
-/* The part of the footer below the progress bar. */
+/* The part of the footer below the progress bar, in line with the comment. */
 .progress-rows .package-footer > .bar-footer {
-    min-width: var(--bar-width);
-    margin-right: var(--bar-end);
+    min-width: calc(var(--bar-width) - 2 * 6px);
+    padding: 0 6px;
 }
 
 .progress-rows .package-info entry,
 .progress-rows .package-info button { min-height: 32px; }
+
+/* Below the buttons that expand the rows, and like them. */
+.progress-rows .side-slot { min-width: var(--bar-end); }
+.progress-rows button.side-button,
+.progress-rows menubutton.side-button > button { min-width: 28px; min-height: 28px; padding: 0; }
+
+.progress-rows .package-options { padding: 6px; font-weight: normal; }
 
 /* Of several lines, like the entries. */
 .progress-rows .package-info .text-box {
@@ -154,3 +169,4 @@
 .progress-rows .progress-paused .row-emblem { background-color: var(--yellow-4); color: rgb(0 0 0 / 80%); }
 .progress-rows .progress-finished .row-emblem { background-color: var(--accent-green); }
 .progress-rows .progress-failed .row-emblem { background-color: var(--accent-red); }
+.progress-rows .progress-disabled .row-emblem { background-color: var(--dark-1); }

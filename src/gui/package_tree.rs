@@ -59,12 +59,12 @@ where
 /// expanded (its children, which live in their own store, keep updating
 /// live regardless) — `on_kept_in_place` is the caller's hook to repaint
 /// that row's already-bound widgets some other way (see
-/// [`PackageLiveRefresh`]), so the row doesn't go visually stale for as long
+/// [`LiveCells`]), so the row doesn't go visually stale for as long
 /// as it stays expanded.
 ///
 /// `keep_in_place` gets both the old and new item (not just "is this
 /// expanded?") so callers can force a real splice on a significant
-/// transition (e.g. a package finishing) even while expanded: a genuine
+/// transition even while expanded: a genuine
 /// rebind is the one path guaranteed to repaint correctly, so it's worth
 /// paying for occasionally, on transitions that matter, rather than always
 /// trusting every column's own live-refresh registry to have a widget
@@ -145,44 +145,41 @@ pub(crate) fn sync_store_keep_expanded<T, K>(
     insert(&mut added, count);
 }
 
-/// Per-column registry of "how to repaint this package row's widget"
-/// closures, keyed by package uuid, for a package row type `P`. Populated by
-/// a column's `connect_bind` (and cleared by its `connect_unbind`) for
-/// whichever package row is currently bound to that column's widget, so the
-/// refresh loop can call straight into it — via `sync_store_keep_expanded`'s
-/// `on_kept_in_place` hook — to repaint an expanded package's row without a
-/// real GTK rebind.
-pub(crate) type PackageLiveRefresh<P> = Rc<RefCell<LiveRows<P>>>;
+/// The rows on screen of a column and how to repaint each when its item changes
+/// in place (see [`sync_store_keep_expanded`]). Filled by the column's
+/// `connect_bind` and emptied by its `connect_unbind`.
+#[derive(Clone, Default)]
+pub(crate) struct LiveCells(Rc<RefCell<HashMap<gtk4::ListItem, LiveCell>>>);
 
-/// The contents of a [`PackageLiveRefresh`]. Each entry remembers which list
-/// item registered it: when a row is replaced, GTK may bind the new list item
-/// before unbinding the old one, and that late unbind must not drop the new
-/// item's entry.
-pub(crate) struct LiveRows<P> {
-    rows: HashMap<i64, (gtk4::ListItem, Box<dyn Fn(&P)>)>,
-}
+type LiveCell = (glib::BoxedAnyObject, Rc<dyn Fn(&glib::BoxedAnyObject)>);
 
-impl<P> Default for LiveRows<P> {
-    fn default() -> Self {
-        Self { rows: HashMap::new() }
-    }
-}
-
-impl<P> LiveRows<P> {
-    pub fn insert(&mut self, uuid: i64, item: &gtk4::ListItem, update: impl Fn(&P) + 'static) {
-        self.rows.insert(uuid, (item.clone(), Box::new(update)));
+impl LiveCells {
+    /// Paints the cell of `list_item`, which shows `row`, with `update`, now
+    /// and whenever it changes.
+    pub fn bind(
+        &self,
+        list_item: &gtk4::ListItem,
+        row: glib::BoxedAnyObject,
+        update: impl Fn(&glib::BoxedAnyObject) + 'static,
+    ) {
+        update(&row);
+        self.0.borrow_mut().insert(list_item.clone(), (row, Rc::new(update)));
     }
 
-    /// Called when `item` is unbound from package `uuid`.
-    pub fn remove(&mut self, uuid: i64, item: &gtk4::ListItem) {
-        if self.rows.get(&uuid).is_some_and(|(owner, _)| owner == item) {
-            self.rows.remove(&uuid);
-        }
+    pub fn unbind(&self, list_item: &gtk4::ListItem) {
+        self.0.borrow_mut().remove(list_item);
     }
 
-    pub fn update(&self, uuid: i64, package: &P) {
-        if let Some((_, update)) = self.rows.get(&uuid) {
-            update(package);
+    pub fn update(&self, row: &glib::BoxedAnyObject) {
+        let updates: Vec<_> = self
+            .0
+            .borrow()
+            .values()
+            .filter(|(shown, _)| shown == row)
+            .map(|(_, update)| update.clone())
+            .collect();
+        for update in updates {
+            update(row);
         }
     }
 }

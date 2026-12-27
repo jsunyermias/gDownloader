@@ -1866,6 +1866,22 @@ msgstr "未检查"
 msgid "{}/{} online"
 msgstr "{}/{} 在线"
 
+#: src/gui/package_info.rs
+msgid "Enable"
+msgstr "启用"
+
+#: src/gui/package_info.rs
+msgid "Disable"
+msgstr "禁用"
+
+#: src/gui/downloads_panel.rs
+msgid "Delete the Package “{}”?"
+msgstr "删除包“{}”？"
+
+#: src/gui/package_info.rs
+msgid "More"
+msgstr "更多"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "未找到 JDownloader.jar。请设置 JDOWNLOADER_JAR。"
 

@@ -1891,6 +1891,22 @@ msgstr "Belum diperiksa"
 msgid "{}/{} online"
 msgstr "{}/{} online"
 
+#: src/gui/package_info.rs
+msgid "Enable"
+msgstr "Aktifkan"
+
+#: src/gui/package_info.rs
+msgid "Disable"
+msgstr "Nonaktifkan"
+
+#: src/gui/downloads_panel.rs
+msgid "Delete the Package “{}”?"
+msgstr "Hapus Paket “{}”?"
+
+#: src/gui/package_info.rs
+msgid "More"
+msgstr "Lainnya"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar tidak ditemukan. Atur JDOWNLOADER_JAR."
 

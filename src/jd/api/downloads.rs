@@ -149,12 +149,14 @@ impl JdApi {
             }
             let (added, finished) = dates_by_package.get(&uuid).copied().unwrap_or_default();
             pkg["addedDate"] = Value::from(added);
-            pkg["finishedDate"] = Value::from(finished);
             pkg["downloading"] = Value::from(downloading_packages.contains(&uuid));
             let links = links_by_package.get(&uuid).map(Vec::as_slice).unwrap_or_default();
             let count = |pointer: &str, value: Value| {
                 links.iter().filter(|link| link.pointer(pointer) == Some(&value)).count()
             };
+            // Not the package's own `finished`, which is false when disabled.
+            let all_finished = count("/finished", Value::from(true)) == links.len();
+            pkg["finishedDate"] = Value::from(finished.filter(|_| all_finished));
             pkg["runningCount"] = Value::from(count("/running", Value::from(true)));
             pkg["onlineCount"] =
                 Value::from(count("/advancedStatus/AvailableStatus/id", Value::from("TRUE")));
@@ -250,6 +252,14 @@ impl JdApi {
             "downloadsV2/renamePackage",
             &[&package_id.to_string(), &new_name_json],
         )?;
+        Ok(())
+    }
+
+    /// Enables or disables the given packages, with all their links, via
+    /// `/downloadsV2/setEnabled`.
+    pub fn set_download_packages_enabled(&self, enabled: bool, package_ids: &[i64]) -> Result<()> {
+        let package_ids_json = serde_json::to_string(package_ids)?;
+        self.call("downloadsV2/setEnabled", &[&enabled.to_string(), "[]", &package_ids_json])?;
         Ok(())
     }
 

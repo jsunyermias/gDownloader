@@ -1898,6 +1898,22 @@ msgstr "Niet gecontroleerd"
 msgid "{}/{} online"
 msgstr "{}/{} online"
 
+#: src/gui/package_info.rs
+msgid "Enable"
+msgstr "Inschakelen"
+
+#: src/gui/package_info.rs
+msgid "Disable"
+msgstr "Uitschakelen"
+
+#: src/gui/downloads_panel.rs
+msgid "Delete the Package “{}”?"
+msgstr "Pakket ‘{}’ verwijderen?"
+
+#: src/gui/package_info.rs
+msgid "More"
+msgstr "Meer"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar niet gevonden. Stel JDOWNLOADER_JAR in."
 

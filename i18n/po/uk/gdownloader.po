@@ -1909,6 +1909,22 @@ msgstr "Не перевірено"
 msgid "{}/{} online"
 msgstr "{}/{} онлайн"
 
+#: src/gui/package_info.rs
+msgid "Enable"
+msgstr "Увімкнути"
+
+#: src/gui/package_info.rs
+msgid "Disable"
+msgstr "Вимкнути"
+
+#: src/gui/downloads_panel.rs
+msgid "Delete the Package “{}”?"
+msgstr "Видалити пакет «{}»?"
+
+#: src/gui/package_info.rs
+msgid "More"
+msgstr "Більше"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar не знайдено. Встановіть JDOWNLOADER_JAR."
 

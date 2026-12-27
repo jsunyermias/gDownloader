@@ -1892,6 +1892,22 @@ msgstr "未確認"
 msgid "{}/{} online"
 msgstr "{}/{} オンライン"
 
+#: src/gui/package_info.rs
+msgid "Enable"
+msgstr "有効にする"
+
+#: src/gui/package_info.rs
+msgid "Disable"
+msgstr "無効にする"
+
+#: src/gui/downloads_panel.rs
+msgid "Delete the Package “{}”?"
+msgstr "パッケージ「{}」を削除しますか？"
+
+#: src/gui/package_info.rs
+msgid "More"
+msgstr "その他"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr ""
 #~ "JDownloader.jarが見つかりません。JDOWNLOADER_JARを設定してください。"

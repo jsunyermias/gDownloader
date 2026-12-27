@@ -21,6 +21,8 @@ pub enum RowState {
     Paused,
     Finished,
     Failed,
+    /// Won't be downloaded, whatever happened to it before.
+    Disabled,
 }
 
 impl RowState {
@@ -30,6 +32,7 @@ impl RowState {
             Self::Paused => "progress-paused",
             Self::Finished => "progress-finished",
             Self::Failed => "progress-failed",
+            Self::Disabled => "progress-disabled",
         }
     }
 }

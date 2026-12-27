@@ -1903,6 +1903,22 @@ msgstr "Niesprawdzone"
 msgid "{}/{} online"
 msgstr "{}/{} online"
 
+#: src/gui/package_info.rs
+msgid "Enable"
+msgstr "Włącz"
+
+#: src/gui/package_info.rs
+msgid "Disable"
+msgstr "Wyłącz"
+
+#: src/gui/downloads_panel.rs
+msgid "Delete the Package “{}”?"
+msgstr "Usunąć pakiet „{}”?"
+
+#: src/gui/package_info.rs
+msgid "More"
+msgstr "Więcej"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "Nie znaleziono JDownloader.jar. Ustaw JDOWNLOADER_JAR."
 

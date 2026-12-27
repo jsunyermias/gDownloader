@@ -175,6 +175,9 @@ pub struct PackageInfo {
     /// One of [`PRIORITIES`].
     pub priority: String,
     pub comment: String,
+    pub enabled: bool,
+    /// Where its links come from.
+    pub hosters: Vec<DetailValue>,
     /// The rest, which can't be edited.
     pub details: Vec<Detail>,
     /// These are for the footer. Empty if unknown.
@@ -215,6 +218,10 @@ pub struct PackageActions {
     pub set_archive_password: Box<dyn Fn(i64, String)>,
     /// With `"true"` or `"false"`.
     pub set_auto_extract: Box<dyn Fn(i64, String)>,
+    /// Of the package and all its links.
+    pub set_enabled: Box<dyn Fn(i64, bool)>,
+    /// Asks before.
+    pub remove: Box<dyn Fn(i64)>,
     /// Reads the extras in the background and passes them to the function.
     pub load_extras: Box<dyn Fn(i64, Box<dyn FnOnce(PackageExtras)>)>,
     /// The same with those of the footer.
@@ -481,7 +488,11 @@ impl Footer {
         widget.add_css_class(FOOTER_CSS_CLASS);
         widget.append(&dates);
         widget.append(&below_bar);
-        Rc::new(Self {
+        let remove = side_button(gtk4::Button::new(), crate::gui::icon_key::ICON_REMOVE);
+        remove.set_tooltip_text(Some(tr!("Delete").as_ref()));
+        remove.set_valign(gtk4::Align::Center);
+        widget.append(&side_slot(&remove));
+        let footer = Rc::new(Self {
             widget,
             dates,
             finished_date,
@@ -494,10 +505,20 @@ impl Footer {
             saved: RefCell::default(),
             known_saved,
             actions,
-        })
+        });
+        remove.connect_clicked({
+            let footer = Rc::downgrade(&footer);
+            move |_| {
+                if let Some(footer) = footer.upgrade() {
+                    (footer.actions.remove)(footer.uuid.get());
+                }
+            }
+        });
+        footer
     }
 
     fn set_info(self: &Rc<Self>, info: &PackageInfo) {
+        set_dimmed(&self.widget, !info.enabled);
         self.added.replace(info.added.clone());
         self.finished.replace(info.finished.clone());
         if self.uuid.replace(info.uuid) != info.uuid {
@@ -676,16 +697,18 @@ struct Strip {
     archive: [gtk4::Box; 2],
     password: Rc<Field>,
     auto_extract: gtk4::Switch,
+    /// Pressed while the package is enabled.
+    enabled: gtk4::ToggleButton,
+    /// In the menu of the button with the dots.
+    max_chunks: gtk4::Label,
+    hosters: adw::WrapBox,
     details: adw::WrapBox,
-    /// The part of `details` in [`PackageInfo`].
-    info_details: RefCell<Vec<Detail>>,
-    extras: RefCell<PackageExtras>,
     /// Shared by all the strips: the last extras of each package, to show until
     /// they are loaded.
     known_extras: Rc<RefCell<HashMap<i64, PackageExtras>>>,
     /// Counts the changes that make the extras being loaded out of date.
     edits: Cell<u32>,
-    /// Set while the priority and the switch are changed from here rather than
+    /// Set while the priority and the switches are changed from here rather than
     /// by the user.
     loading: Cell<bool>,
     actions: Rc<PackageActions>,
@@ -732,7 +755,7 @@ impl Strip {
             captioned(tr!("Auto Extract").as_ref(), &auto_extract),
         ];
 
-        let details = details_box();
+        let (hosters, details) = (details_box(), details_box());
 
         let widget = gtk4::Grid::new();
         widget.add_css_class(CSS_CLASS);
@@ -760,7 +783,47 @@ impl Strip {
         widget.attach(&comment_field, 1, 0, 1, 2);
         widget.attach(&archive[0], 0, 2, 1, 1);
         widget.attach(&archive[1], 1, 2, 1, 1);
-        widget.attach(&details, 0, 3, 2, 1);
+        // Below the comment, and no wider. The rest, below the other fields.
+        hosters.set_margin_start(6);
+        hosters.add_css_class("below-bar");
+        details.set_margin_end(6);
+        for (column, details) in [&details, &hosters].into_iter().enumerate() {
+            details.set_natural_line_length(1);
+            details.set_valign(gtk4::Align::Start);
+            widget.attach(details, column as i32, 3, 1, 1);
+        }
+
+        // Below the button that expands the row, each next to a field.
+        let edit = side_button(gtk4::Button::new(), crate::gui::icon_key::ICON_EDIT);
+        // It does nothing yet.
+        edit.set_tooltip_text(Some(tr!("Edit").as_ref()));
+        let enabled = side_button(gtk4::ToggleButton::new(), crate::gui::icon_key::ICON_ENABLED);
+        enabled.set_active(true);
+        enabled.set_tooltip_text(Some(tr!("Disable").as_ref()));
+        let buttons = [edit.upcast_ref::<gtk4::Widget>(), enabled.upcast_ref()];
+        for (row, button) in buttons.into_iter().enumerate() {
+            button.set_valign(gtk4::Align::End);
+            // To the middle of the field.
+            button.set_margin_bottom(3);
+            widget.attach(&side_slot(button), 2, row as i32, 1, 1);
+        }
+        let more = gtk4::MenuButton::new();
+        more.set_icon_name("view-more-symbolic");
+        more.set_tooltip_text(Some(tr!("More").as_ref()));
+        more.set_has_frame(false);
+        more.add_css_class("circular");
+        more.add_css_class("side-button");
+        more.set_halign(gtk4::Align::Center);
+        more.set_valign(gtk4::Align::Center);
+        let max_chunks = gtk4::Label::new(None);
+        max_chunks.set_halign(gtk4::Align::Start);
+        let options = gtk4::Box::new(gtk4::Orientation::Vertical, 12);
+        options.add_css_class("package-options");
+        options.append(&captioned(tr!("Max. Chunks per Download").as_ref(), &max_chunks));
+        let popover = gtk4::Popover::new();
+        popover.set_child(Some(&options));
+        more.set_popover(Some(&popover));
+        widget.attach(&side_slot(&more), 2, 3, 1, 1);
 
         // The table has shortcuts of its own, such as Delete to remove the
         // selected downloads, which mustn't work while typing here.
@@ -783,9 +846,10 @@ impl Strip {
             archive,
             password: Field::new(Input::Line(password_entry)),
             auto_extract,
+            enabled,
+            max_chunks,
+            hosters,
             details,
-            info_details: RefCell::default(),
-            extras: RefCell::default(),
             known_extras,
             edits: Cell::new(0),
             loading: Cell::new(false),
@@ -830,6 +894,18 @@ impl Strip {
                 (strip.actions.set_auto_extract)(strip.uuid.get(), switch.is_active().to_string());
             }
         });
+        strip.enabled.connect_active_notify({
+            let strip = Rc::downgrade(&strip);
+            move |button| {
+                let is_enabled = button.is_active();
+                let tooltip = if is_enabled { tr!("Disable") } else { tr!("Enable") };
+                button.set_tooltip_text(Some(tooltip.as_ref()));
+                let Some(strip) = strip.upgrade().filter(|strip| !strip.loading.get()) else {
+                    return;
+                };
+                (strip.actions.set_enabled)(strip.uuid.get(), is_enabled);
+            }
+        });
         strip
     }
 
@@ -846,15 +922,18 @@ impl Strip {
         let default = PRIORITIES.iter().position(|key| *key == "DEFAULT");
         self.loading.set(true);
         self.priority.set_selected(priority.or(default).unwrap_or(0) as u32);
+        self.enabled.set_active(info.enabled);
         self.loading.set(false);
+        set_dimmed(&self.widget, !info.enabled);
 
-        self.info_details.replace(info.details.clone());
+        let hosters = Detail { label: tr!("Hoster").to_string(), values: info.hosters.clone() };
+        show_details(&self.hosters, [&hosters].into_iter());
+        show_details(&self.details, info.details.iter());
         if !same_package {
             let known = self.known_extras.borrow().get(&info.uuid).cloned();
             self.set_extras(known.unwrap_or_default(), false);
             self.load_extras();
         }
-        self.show_details();
     }
 
     fn load_extras(self: &Rc<Self>) {
@@ -870,7 +949,6 @@ impl Strip {
             if strip.uuid.get() == uuid && strip.edits.get() == edits {
                 strip.known_extras.borrow_mut().insert(uuid, extras.clone());
                 strip.set_extras(extras, true);
-                strip.show_details();
             }
         };
         (self.actions.load_extras)(uuid, Box::new(on_loaded));
@@ -893,15 +971,8 @@ impl Strip {
         self.loading.set(true);
         self.auto_extract.set_active(archive.auto_extract);
         self.loading.set(false);
-        self.extras.replace(extras);
-    }
-
-    fn show_details(&self) {
-        let info = self.info_details.borrow();
-        let extras = self.extras.borrow();
-        let max_chunks =
-            Detail::new(tr!("Max. Chunks per Download"), extras.max_chunks.as_str());
-        show_details(&self.details, info.iter().chain([&max_chunks]));
+        let max_chunks = Some(extras.max_chunks).filter(|chunks| !chunks.is_empty());
+        self.max_chunks.set_text(max_chunks.as_deref().unwrap_or("–"));
     }
 }
 
@@ -924,6 +995,8 @@ fn show_details<'a>(widget: &adw::WrapBox, details: impl Iterator<Item = &'a Det
         });
         if let Some(label) = child.first_child().and_downcast::<gtk4::Label>() {
             label.set_text(&detail.label);
+            // Not to widen the column in narrow windows.
+            label.set_ellipsize(gtk4::pango::EllipsizeMode::End);
         }
         if let Some(values) = child.last_child().and_downcast::<gtk4::Box>() {
             show_values(&values, &detail.values);
@@ -966,6 +1039,36 @@ fn show_values(widget: &gtk4::Box, values: &[DetailValue]) {
     while let Some(child) = next {
         next = child.next_sibling();
         widget.remove(&child);
+    }
+}
+
+/// A button like the one that expands a row.
+fn side_button<B: IsA<gtk4::Button> + IsA<gtk4::Widget>>(button: B, icon: &str) -> B {
+    button.set_child(Some(&gtk4::Image::from_gicon(&crate::gui::jd_icon::resolve(icon))));
+    for class in ["flat", "circular", "side-button"] {
+        button.add_css_class(class);
+    }
+    button.set_halign(gtk4::Align::Center);
+    // The list would take it for the row's.
+    button.set_focus_on_click(false);
+    button
+}
+
+/// Holds `button` in the column of the ones that expand the rows.
+fn side_slot(button: &impl IsA<gtk4::Widget>) -> gtk4::Box {
+    let slot = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+    slot.add_css_class("side-slot");
+    button.as_ref().set_vexpand(true);
+    slot.append(button);
+    slot
+}
+
+/// For what belongs to a disabled package.
+fn set_dimmed(widget: &impl IsA<gtk4::Widget>, dimmed: bool) {
+    if dimmed {
+        widget.as_ref().add_css_class("disabled-package");
+    } else {
+        widget.as_ref().remove_css_class("disabled-package");
     }
 }
 

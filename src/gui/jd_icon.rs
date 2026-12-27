@@ -156,6 +156,7 @@ pub fn symbolic_name(key: &str) -> Option<&'static str> {
         "reconnect" | "auto-reconnect" => "gdl-reconnect-symbolic",
 
         // On/off pairs of the tools menu (not JDownloader keys)
+        "toggle/enabled" => "system-shutdown-symbolic",
         "toggle/clipboard" => "gdl-clipboard-symbolic",
         "toggle/clipboard-off" => "gdl-clipboard-off-symbolic",
         "toggle/premium" => "starred-symbolic",

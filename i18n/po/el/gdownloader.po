@@ -1906,6 +1906,22 @@ msgstr "Δεν ελέγχθηκε"
 msgid "{}/{} online"
 msgstr "{}/{} συνδεδεμένα"
 
+#: src/gui/package_info.rs
+msgid "Enable"
+msgstr "Ενεργοποίηση"
+
+#: src/gui/package_info.rs
+msgid "Disable"
+msgstr "Απενεργοποίηση"
+
+#: src/gui/downloads_panel.rs
+msgid "Delete the Package “{}”?"
+msgstr "Διαγραφή του πακέτου «{}»;"
+
+#: src/gui/package_info.rs
+msgid "More"
+msgstr "Περισσότερα"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr ""
 #~ "Δεν βρέθηκε το JDownloader.jar. Ορίστε τη μεταβλητή JDOWNLOADER_JAR."

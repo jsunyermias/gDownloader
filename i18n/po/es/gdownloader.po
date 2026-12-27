@@ -1886,6 +1886,22 @@ msgstr "Sin comprobar"
 msgid "{}/{} online"
 msgstr "{}/{} en línea"
 
+#: src/gui/package_info.rs
+msgid "Enable"
+msgstr "Habilitar"
+
+#: src/gui/package_info.rs
+msgid "Disable"
+msgstr "Deshabilitar"
+
+#: src/gui/downloads_panel.rs
+msgid "Delete the Package “{}”?"
+msgstr "¿Eliminar el paquete «{}»?"
+
+#: src/gui/package_info.rs
+msgid "More"
+msgstr "Más"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "No se encontró JDownloader.jar. Defina JDOWNLOADER_JAR."
 

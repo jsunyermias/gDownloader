@@ -1903,6 +1903,22 @@ msgstr "Nincs ellenőrizve"
 msgid "{}/{} online"
 msgstr "{}/{} online"
 
+#: src/gui/package_info.rs
+msgid "Enable"
+msgstr "Engedélyezés"
+
+#: src/gui/package_info.rs
+msgid "Disable"
+msgstr "Letiltás"
+
+#: src/gui/downloads_panel.rs
+msgid "Delete the Package “{}”?"
+msgstr "Törli a(z) „{}” csomagot?"
+
+#: src/gui/package_info.rs
+msgid "More"
+msgstr "Továbbiak"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr ""
 #~ "A JDownloader.jar nem található. Állítsa be a JDOWNLOADER_JAR változót."

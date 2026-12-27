@@ -8,8 +8,8 @@ All notable changes to gDownloader are documented in this file.
 - The interface now follows the GNOME design guidelines. The menu bar, tool
   bar, tabs and status bar are replaced by a single header bar with a view
   switcher, a tools menu (clipboard monitoring, premium accounts, silent
-  mode, reconnect, updates) and a main menu, and the window adapts to narrow
-  sizes.
+  mode, reconnect, updates) and a main menu. The window is at least 940 pixels
+  wide, for everything to fit.
 - Downloads list: a progress bar now fills each row's background, in blue while
   downloading, yellow when paused or stopped, green when finished and red on
   errors. Each package is a card of its own, together with its links when

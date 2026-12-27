@@ -87,9 +87,10 @@ pub fn create_main_window(
     let window = adw::ApplicationWindow::builder()
         .application(app)
         .title(title)
-        .default_width(960)
+        .default_width(1000)
         .default_height(700)
-        .width_request(360)
+        // The details of a package and the speed of its links just fit.
+        .width_request(940)
         .height_request(300)
         .build();
     if is_dev {

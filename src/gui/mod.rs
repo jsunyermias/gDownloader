@@ -505,8 +505,8 @@ pub fn build_ui(app: &adw::Application) {
     // JDownloader start-up errors.
     let banner = adw::Banner::new("");
 
-    // On a narrow window the view switcher moves from the header to a
-    // bar at the bottom.
+    // When the window is narrow for the size of the text, which takes large
+    // text, the view switcher moves from the header to a bar at the bottom.
     let switcher_bar = adw::ViewSwitcherBar::new();
     switcher_bar.set_stack(Some(&stack));
 

@@ -517,7 +517,6 @@ fn package_info(api: &Arc<JdApi>, pkg: &PackageRow) -> PackageInfo {
     });
     PackageInfo {
         uuid: pkg.uuid,
-        name: pkg.name.clone(),
         save_to: pkg.save_to.clone(),
         priority: pkg.priority.clone(),
         comment: pkg.comment.clone(),
@@ -613,7 +612,6 @@ fn package_actions(api: &Arc<JdApi>) -> PackageActions {
         })
     }
     PackageActions {
-        rename: action(api, |api, package, name| api.rename_download_package(package, name)),
         set_directory: action(api, |api, package, dir| api.set_download_directory(dir, &[package])),
         set_priority: action(api, |api, package, priority| {
             api.set_download_priority(&[], &[package], priority)

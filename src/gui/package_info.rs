@@ -171,7 +171,6 @@ impl Detail {
 #[derive(Default)]
 pub struct PackageInfo {
     pub uuid: i64,
-    pub name: String,
     pub save_to: String,
     /// One of [`PRIORITIES`].
     pub priority: String,
@@ -210,7 +209,6 @@ const EXTRAS_INTERVAL: std::time::Duration = std::time::Duration::from_secs(5);
 
 /// Called with a package's uuid and the new value when the user edits it.
 pub struct PackageActions {
-    pub rename: Box<dyn Fn(i64, String)>,
     pub set_directory: Box<dyn Fn(i64, String)>,
     pub set_priority: Box<dyn Fn(i64, String)>,
     pub set_comment: Box<dyn Fn(i64, String)>,
@@ -612,7 +610,6 @@ struct Strip {
     /// all the time. What the user is typing has to survive that, but mustn't
     /// be applied if the strip goes away instead.
     bound: Cell<bool>,
-    name: Rc<Field>,
     save_to: Rc<Field>,
     comment: Rc<Field>,
     priority: gtk4::DropDown,
@@ -640,8 +637,7 @@ impl Strip {
         actions: Rc<PackageActions>,
         known_extras: Rc<RefCell<HashMap<i64, PackageExtras>>>,
     ) -> Rc<Self> {
-        let (name, save_to, comment) = (Field::new(), Field::new(), Field::new());
-        let password = Field::new();
+        let (save_to, comment, password) = (Field::new(), Field::new(), Field::new());
 
         let browse = gtk4::Button::from_icon_name("folder-symbolic");
         browse.set_tooltip_text(Some(tr!("Browse…").as_ref()));
@@ -676,10 +672,9 @@ impl Strip {
         widget.set_column_homogeneous(true);
         widget.set_column_spacing(12);
         widget.set_row_spacing(10);
-        widget.attach(&captioned(tr!("Package name").as_ref(), &name.entry), 0, 0, 1, 1);
-        widget.attach(&captioned(tr!("Save To").as_ref(), &save_to_box), 1, 0, 1, 1);
-        widget.attach(&captioned(tr!("Comment").as_ref(), &comment.entry), 0, 1, 1, 1);
-        widget.attach(&captioned(tr!("Priority").as_ref(), &priority), 1, 1, 1, 1);
+        widget.attach(&captioned(tr!("Save To").as_ref(), &save_to_box), 0, 0, 1, 1);
+        widget.attach(&captioned(tr!("Priority").as_ref(), &priority), 1, 0, 1, 1);
+        widget.attach(&captioned(tr!("Comment").as_ref(), &comment.entry), 0, 1, 2, 1);
         widget.attach(&archive[0], 0, 2, 1, 1);
         widget.attach(&archive[1], 1, 2, 1, 1);
         widget.attach(&details, 0, 3, 2, 1);
@@ -699,7 +694,6 @@ impl Strip {
             widget,
             uuid: Cell::new(0),
             bound: Cell::new(false),
-            name,
             save_to,
             comment,
             priority,
@@ -729,7 +723,6 @@ impl Strip {
                 Applied::Yes
             });
         };
-        on_apply(&strip.name, false, |actions| &actions.rename);
         on_apply(&strip.save_to, false, |actions| &actions.set_directory);
         on_apply(&strip.comment, true, |actions| &actions.set_comment);
         on_apply(&strip.password, true, |actions| &actions.set_archive_password);
@@ -759,9 +752,7 @@ impl Strip {
 
     fn set_info(self: &Rc<Self>, info: &PackageInfo) {
         let same_package = self.uuid.replace(info.uuid) == info.uuid;
-        for (field, text) in
-            [(&self.name, &info.name), (&self.save_to, &info.save_to), (&self.comment, &info.comment)]
-        {
+        for (field, text) in [(&self.save_to, &info.save_to), (&self.comment, &info.comment)] {
             // Not while the user is typing.
             if !(same_package && field.has_changes()) {
                 field.load(text);

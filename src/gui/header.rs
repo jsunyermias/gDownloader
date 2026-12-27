@@ -96,6 +96,7 @@ fn main_menu(view_options: &gtk4::Box) -> gtk4::PopoverMenu {
     menu.append_section(None, &view);
 
     let app = gio::Menu::new();
+    app.append(Some(tr!("Check for updates").as_ref()), Some("win.check-updates"));
     app.append(Some(tr!("Donate").as_ref()), Some("win.donate"));
     app.append(Some(tr!("About gDownloader").as_ref()), Some("win.about"));
     app.append(Some(tr!("Exit").as_ref()), Some("win.exit"));
@@ -315,12 +316,11 @@ impl HeaderBar {
             tools.append(&toggle_row(action, icon, label.as_ref()));
         }
         tools.append(&gtk4::Separator::new(gtk4::Orientation::Horizontal));
-        for (action, icon, label) in [
-            (&header.reconnect, icon_key::ICON_RECONNECT, tr!("Reconnect")),
-            (&header.check_updates, icon_key::ICON_UPDATE, tr!("Check for updates")),
-        ] {
-            tools.append(&action_row(action, icon, label.as_ref()));
-        }
+        tools.append(&action_row(
+            &header.reconnect,
+            icon_key::ICON_RECONNECT,
+            tr!("Reconnect").as_ref(),
+        ));
         let tools_popover = gtk4::Popover::new();
         tools_popover.add_css_class("menu");
         // Not to go past the edge of the window.

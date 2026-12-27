@@ -50,6 +50,8 @@ All notable changes to gDownloader are documented in this file.
   stops or finishes.
 - Adding, removing or moving a package or link no longer rebuilds the whole
   list, which made it jump to the top and lose the selection.
+- «Downloads complete» is no longer shown when stopping the downloads, and only
+  counts the files finished since the last time.
 - The keyboard keeps working on the list after deleting from it.
 - The properties panel no longer keeps showing a link after it is removed.
 - Translations that showed the same sentence twice in 17 languages, and

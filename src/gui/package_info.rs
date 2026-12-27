@@ -352,16 +352,16 @@ pub fn show_package_info(
     let update_all: Rc<dyn Fn()> = Rc::new({
         let headers = headers.clone();
         move || {
-        let headers: Vec<_> = headers
-            .borrow()
-            .iter()
-            .filter(|(_, header)| header.strip.bound.get())
-            .map(|(list_header, header)| (list_header.clone(), header.clone()))
-            .collect();
-        for (list_header, header) in headers {
-            update(&list_header, &header);
+            let headers: Vec<_> = headers
+                .borrow()
+                .iter()
+                .filter(|(_, header)| header.strip.bound.get())
+                .map(|(list_header, header)| (list_header.clone(), header.clone()))
+                .collect();
+            for (list_header, header) in headers {
+                update(&list_header, &header);
+            }
         }
-    }
     });
 
     glib::timeout_add_local(EXTRAS_INTERVAL, {
@@ -437,10 +437,13 @@ fn keep_off_the_tail(view: &gtk4::ColumnView) {
     view.add_controller(keys);
 }
 
-/// The dates of a package and, at the right end, how long it took.
+/// The dates of a package and how long it took. When it finished and the
+/// duration are below the ends of the progress bar.
 struct Footer {
     widget: gtk4::Box,
     dates: adw::WrapBox,
+    finished_date: gtk4::Box,
+    finished_value: gtk4::Label,
     duration: gtk4::Box,
     duration_value: gtk4::Label,
     uuid: Cell<i64>,
@@ -460,19 +463,31 @@ impl Footer {
     ) -> Rc<Self> {
         let dates = details_box();
         dates.set_hexpand(true);
+        let finished_value = gtk4::Label::new(None);
+        finished_value.set_halign(gtk4::Align::Start);
+        let finished_date = captioned(tr!("Finished").as_ref(), &finished_value);
         let duration_value = gtk4::Label::new(None);
         duration_value.set_halign(gtk4::Align::End);
         let duration = captioned(tr!("Duration").as_ref(), &duration_value);
+        duration.set_hexpand(true);
         if let Some(caption) = duration.first_child() {
             caption.set_halign(gtk4::Align::End);
         }
-        let widget = gtk4::Box::new(gtk4::Orientation::Horizontal, 24);
+        let below_bar = gtk4::Box::new(gtk4::Orientation::Horizontal, 12);
+        // Not to share the space left with the dates.
+        below_bar.set_hexpand(false);
+        below_bar.add_css_class("bar-footer");
+        below_bar.append(&finished_date);
+        below_bar.append(&duration);
+        let widget = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
         widget.add_css_class(FOOTER_CSS_CLASS);
         widget.append(&dates);
-        widget.append(&duration);
+        widget.append(&below_bar);
         Rc::new(Self {
             widget,
             dates,
+            finished_date,
+            finished_value,
             duration,
             duration_value,
             uuid: Cell::new(0),
@@ -519,9 +534,11 @@ impl Footer {
         let details = [
             Detail::new(tr!("Added"), self.added.borrow().as_str()),
             Detail::new(tr!("Modified"), saved.modified.as_str()),
-            Detail::new(tr!("Finished"), self.finished.borrow().as_str()),
         ];
         show_details(&self.dates, details.iter());
+        let finished = self.finished.borrow();
+        self.finished_date.set_visible(!finished.is_empty());
+        self.finished_value.set_text(&finished);
         self.duration.set_visible(!saved.duration.is_empty());
         self.duration_value.set_text(&saved.duration);
     }

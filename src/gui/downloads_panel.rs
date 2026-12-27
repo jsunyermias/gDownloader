@@ -13,6 +13,7 @@ use crate::gui::cells::row_columns::{
     fit_columns, Columns, RowSize, PERCENT_CHARS, STATUS_SPACING,
 };
 use crate::gui::cells::row_progress::{set_row_progress, setup_view, RowState};
+use crate::gui::notifications::{CompletionWatch, LinkProgress};
 use crate::gui::package_info::{
     is_editing, show_package_info, ArchiveOptions, Detail, DetailValue, PackageActions, PackageExtras, PackageInfo,
     SavedDetails,
@@ -1224,7 +1225,7 @@ impl DownloadsPanel {
         let package_live = self.package_live.clone();
         let on_package_changed = self.on_package_changed.clone();
         let speed_limited = self.speed_limited.clone();
-        let had_running = Rc::new(Cell::new(false));
+        let completion = Rc::new(RefCell::new(CompletionWatch::default()));
         let icon_fetching: Arc<Mutex<std::collections::HashSet<String>>> =
             Arc::new(Mutex::new(std::collections::HashSet::new()));
 
@@ -1239,26 +1240,28 @@ impl DownloadsPanel {
             let package_live = package_live.clone();
             let on_package_changed = on_package_changed.clone();
             let speed_limited = speed_limited.clone();
-            let had_running = had_running.clone();
+            let completion = completion.clone();
             let icon_fetching = icon_fetching.clone();
             let window = window.clone();
             let app = app.clone();
             let toast_overlay = toast_overlay.clone();
 
-            let (tx, rx) = async_channel::bounded::<(Vec<Value>, Vec<Value>, bool, bool)>(1);
+            let (tx, rx) = async_channel::bounded::<(Vec<Value>, Vec<Value>, bool, bool, bool)>(1);
             let api_fetch = api.clone();
             std::thread::spawn(move || {
                 if let Ok((packages, links)) = api_fetch.query_downloads() {
                     let limit_enabled = GeneralSettings::new(api_fetch.clone())
                         .get_download_speed_limit_enabled()
                         .unwrap_or(false);
-                    let paused = api_fetch.get_toolbar_status().is_ok_and(|status| status.pause);
-                    let _ = tx.try_send((packages, links, limit_enabled, paused));
+                    let status = api_fetch.get_toolbar_status().ok();
+                    let paused = status.as_ref().is_some_and(|status| status.pause);
+                    let started = status.is_none_or(|status| status.running);
+                    let _ = tx.try_send((packages, links, limit_enabled, paused, started));
                 }
             });
 
             glib::MainContext::default().spawn_local(async move {
-                if let Ok((packages_json, links_json, limit_enabled, paused)) = rx.recv().await {
+                if let Ok((packages_json, links_json, limit_enabled, paused, started)) = rx.recv().await {
                     speed_limited.set(limit_enabled);
                     update_overview_values(&overview, packages_json.len(), &links_json);
                     let new_links: Vec<DownloadRow> = links_json
@@ -1308,10 +1311,20 @@ impl DownloadsPanel {
                     }
 
                     // "All downloads complete" notification.
-                    let any_running = new_links.iter().any(|r| r.running);
-                    let any_finished = new_links.iter().any(|r| r.finished);
-                    if had_running.get() && !any_running && any_finished {
-                        let count = new_links.iter().filter(|r| r.finished).count();
+                    let progress: Vec<_> = new_links
+                        .iter()
+                        .map(|link| LinkProgress {
+                            uuid: &link.uuid,
+                            running: link.running,
+                            finished: link.finished,
+                            pending: link.enabled
+                                && !link.finished
+                                && !link.skipped
+                                && link.state != RowState::Failed,
+                        })
+                        .collect();
+                    let completed = completion.borrow_mut().update(&progress, started);
+                    if let Some(count) = completed {
                         super::notifications::send(
                             &window,
                             &app,
@@ -1322,7 +1335,6 @@ impl DownloadsPanel {
                                 .as_ref(),
                         );
                     }
-                    had_running.set(any_running);
 
                     // Capture the current selection (by identity) before
                     // touching any store, since positions inside a child

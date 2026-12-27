@@ -102,11 +102,17 @@
 /* The end of the package's card. */
 .progress-rows .package-footer {
     margin-bottom: 3px;
-    padding: 8px 14px 10px 15px;
+    padding: 8px 0 10px 15px;
     border-radius: 0 0 12px 12px;
     background-color: color-mix(in srgb, currentColor 5%, transparent);
     box-shadow: inset 0 1px 0 0 color-mix(in srgb, currentColor 9%, transparent);
     font-weight: normal;
+}
+
+/* The part of the footer below the progress bar. */
+.progress-rows .package-footer > .bar-footer {
+    min-width: var(--bar-width);
+    margin-right: var(--bar-end);
 }
 
 .progress-rows .package-info entry,

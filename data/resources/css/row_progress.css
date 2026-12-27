@@ -140,8 +140,12 @@
 .progress-rows button.side-button,
 .progress-rows menubutton.side-button > button { min-width: 28px; min-height: 28px; padding: 0; }
 
-/* The package's colors already tell whether it's enabled. */
-.progress-rows button.side-button:checked:not(:hover):not(:active) { background: none; }
+/* Also when pressed: the package's colors already tell whether it's enabled. */
+.progress-rows button.side-button,
+.progress-rows menubutton.side-button > button { background-color: color-mix(in srgb, currentColor 10%, transparent); }
+.progress-rows button.side-button:hover,
+.progress-rows menubutton.side-button > button:hover,
+.progress-rows menubutton.side-button > button:checked { background-color: color-mix(in srgb, currentColor 18%, transparent); }
 
 /* Saves what was edited. */
 .progress-rows button.side-button.confirm { background-color: var(--accent-green); color: white; }

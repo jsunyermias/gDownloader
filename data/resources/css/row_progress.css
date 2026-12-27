@@ -83,7 +83,7 @@
     background-color: color-mix(in srgb, currentColor 3%, transparent);
 }
 .progress-rows > listview > row.progress-disabled > cell:not(:last-child),
-.progress-rows .disabled-package > :not(.side-slot) { opacity: 0.5; }
+.progress-rows .disabled-package:not(.editing) > :not(.side-slot) { opacity: 0.5; }
 .progress-rows .disabled-package { background-color: color-mix(in srgb, currentColor 3%, transparent); }
 .progress-rows > listview > row:selected {
     background-color: color-mix(in srgb, currentColor 10%, transparent);
@@ -139,6 +139,16 @@
 .progress-rows button.side-button,
 .progress-rows menubutton.side-button > button { min-width: 28px; min-height: 28px; padding: 0; }
 
+/* Saves what was edited. */
+.progress-rows button.side-button.confirm { background-color: var(--accent-green); color: white; }
+.progress-rows button.side-button.confirm:hover { background-color: color-mix(in srgb, var(--accent-green) 85%, black); }
+
+.progress-rows button.side-button.delete {
+    background-color: color-mix(in srgb, var(--accent-red) 20%, transparent);
+    color: var(--error-color);
+}
+.progress-rows button.side-button.delete:hover { background-color: color-mix(in srgb, var(--accent-red) 32%, transparent); }
+
 .progress-rows .package-options { padding: 6px; font-weight: normal; }
 
 /* Of several lines, like the entries. */
@@ -154,6 +164,22 @@
 }
 .progress-rows .package-info .text-box textview,
 .progress-rows .package-info .text-box text { background: none; }
+
+/* Until the user edits them, the fields look like the rest of the details, but
+ * keep their size. */
+.progress-rows .package-info:not(.editing) entry,
+.progress-rows .package-info:not(.editing) dropdown > button,
+.progress-rows .package-info:not(.editing) .text-box {
+    padding-left: 0;
+    background: none;
+    outline: none;
+    box-shadow: none;
+}
+.progress-rows .package-info:not(.editing) dropdown > button arrow { opacity: 0; }
+.progress-rows .package-info:not(.editing) dropdown > button { font-weight: normal; }
+
+/* How many links a package has, after its name. */
+.progress-rows .row-count { opacity: 0.6; }
 
 /* The status, as an emblem on the corner of the row's icon. */
 .progress-rows .row-icon { -gtk-icon-size: 24px; margin: 0 4px 2px 0; }

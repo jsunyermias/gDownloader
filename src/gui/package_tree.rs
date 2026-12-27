@@ -486,6 +486,12 @@ pub(crate) fn build_name_column<P: 'static, C: 'static>(
         label.set_has_tooltip(true);
         hbox.append(&icon_overlay);
         hbox.append(&label);
+        // See `set_row_name`.
+        let count = gtk4::Label::new(None);
+        count.add_css_class("row-count");
+        count.add_css_class("numeric");
+        count.set_visible(false);
+        hbox.append(&count);
 
         let expander = gtk4::TreeExpander::new();
         expander.set_hexpand(true);
@@ -587,13 +593,19 @@ pub(crate) fn row_emblem(list_item: &gtk4::ListItem) -> Option<gtk4::Image> {
     icon_overlay.child()?.next_sibling().and_downcast()
 }
 
-/// Changes the name shown in a row of a column built by [`build_name_column`].
-pub(crate) fn set_row_name(list_item: &gtk4::ListItem, name: &str) {
-    let label = list_item
+/// Changes the name shown in a row of a column built by [`build_name_column`],
+/// and how many links are in it, at the end of the column, if it's a package.
+pub(crate) fn set_row_name(list_item: &gtk4::ListItem, name: &str, links: Option<i64>) {
+    let count = list_item
         .child()
         .and_downcast::<gtk4::TreeExpander>()
         .and_then(|expander| expander.child()?.last_child())
         .and_downcast::<gtk4::Label>();
+    if let Some(count) = &count {
+        count.set_visible(links.is_some());
+        count.set_text(&links.map(|links| format!("({links})")).unwrap_or_default());
+    }
+    let label = count.and_then(|count| count.prev_sibling()).and_downcast::<gtk4::Label>();
     if let Some(label) = label {
         label.set_text(name);
         label.set_tooltip_text(Some(name));

@@ -1915,6 +1915,14 @@ msgstr "Smazat balíček „{}“?"
 msgid "More"
 msgstr "Více"
 
+#: src/gui/package_info.rs
+msgid "Yes"
+msgstr "Ano"
+
+#: src/gui/package_info.rs
+msgid "No"
+msgstr "Ne"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar nebyl nalezen. Nastavte proměnnou JDOWNLOADER_JAR."
 

@@ -1899,6 +1899,14 @@ msgstr "패키지 “{}”을(를) 삭제할까요?"
 msgid "More"
 msgstr "더 보기"
 
+#: src/gui/package_info.rs
+msgid "Yes"
+msgstr "예"
+
+#: src/gui/package_info.rs
+msgid "No"
+msgstr "아니요"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar를 찾을 수 없습니다. JDOWNLOADER_JAR를 설정하세요."
 

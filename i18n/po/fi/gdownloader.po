@@ -1913,6 +1913,14 @@ msgstr "Poistetaanko paketti ”{}”?"
 msgid "More"
 msgstr "Lisää"
 
+#: src/gui/package_info.rs
+msgid "Yes"
+msgstr "Kyllä"
+
+#: src/gui/package_info.rs
+msgid "No"
+msgstr "Ei"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jaria ei löytynyt. Aseta JDOWNLOADER_JAR."
 

@@ -1919,6 +1919,14 @@ msgstr "Törli a(z) „{}” csomagot?"
 msgid "More"
 msgstr "Továbbiak"
 
+#: src/gui/package_info.rs
+msgid "Yes"
+msgstr "Igen"
+
+#: src/gui/package_info.rs
+msgid "No"
+msgstr "Nem"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr ""
 #~ "A JDownloader.jar nem található. Állítsa be a JDOWNLOADER_JAR változót."

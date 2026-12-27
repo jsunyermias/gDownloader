@@ -1908,6 +1908,14 @@ msgstr "パッケージ「{}」を削除しますか？"
 msgid "More"
 msgstr "その他"
 
+#: src/gui/package_info.rs
+msgid "Yes"
+msgstr "はい"
+
+#: src/gui/package_info.rs
+msgid "No"
+msgstr "いいえ"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr ""
 #~ "JDownloader.jarが見つかりません。JDOWNLOADER_JARを設定してください。"

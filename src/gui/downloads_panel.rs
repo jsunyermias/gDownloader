@@ -617,6 +617,33 @@ fn saved_details(package: i64) -> SavedDetails {
     }
 }
 
+/// See [`PackageActions::set_archive`]. Blocking.
+fn set_archive(
+    api: &JdApi,
+    package: i64,
+    password: Option<String>,
+    auto_extract: Option<bool>,
+) -> anyhow::Result<()> {
+    for id in archive_ids(api, package)? {
+        let mut settings = serde_json::Map::new();
+        if let Some(password) = &password {
+            // JDownloader tries several, and may have others of its own.
+            let mut passwords = archive_passwords(&archive_settings(api, &id)?);
+            passwords.splice(..passwords.len().min(1), None);
+            passwords.retain(|other| other != password);
+            if !password.is_empty() {
+                passwords.insert(0, password.clone());
+            }
+            settings.insert("passwords".to_string(), passwords.into());
+        }
+        if let Some(auto_extract) = auto_extract {
+            settings.insert("autoExtract".to_string(), auto_extract.into());
+        }
+        api.set_archive_settings(&id, settings.into())?;
+    }
+    Ok(())
+}
+
 fn package_actions(
     api: &Arc<JdApi>,
     refresh: &Refresh,
@@ -641,25 +668,17 @@ fn package_actions(
         set_priority: action(api, |api, package, priority| {
             api.set_download_priority(&[], &[package], priority)
         }),
-        set_archive_password: action(api, |api, package, password| {
-            for id in archive_ids(api, package)? {
-                // JDownloader tries several, and may have others of its own.
-                let mut passwords = archive_passwords(&archive_settings(api, &id)?);
-                passwords.splice(..passwords.len().min(1), None);
-                passwords.retain(|other| other != password);
-                if !password.is_empty() {
-                    passwords.insert(0, password.to_string());
-                }
-                api.set_archive_settings(&id, serde_json::json!({ "passwords": passwords }))?;
-            }
-            Ok(())
-        }),
-        set_auto_extract: action(api, |api, package, value| {
-            for id in archive_ids(api, package)? {
-                api.set_archive_settings(&id, serde_json::json!({ "autoExtract": value == "true" }))?;
-            }
-            Ok(())
-        }),
+        set_archive: {
+            let api = api.clone();
+            Box::new(move |package, password, auto_extract| {
+                let api = api.clone();
+                crate::gui::spawn::api_fire(move || {
+                    if let Err(e) = set_archive(&api, package, password, auto_extract) {
+                        log::warn!("editing the archives of package {}: {}", package, e);
+                    }
+                });
+            })
+        },
         set_enabled: {
             let (api, refresh) = (api.clone(), refresh.clone());
             Box::new(move |package, enabled| {
@@ -808,11 +827,11 @@ impl DownloadsPanel {
                         let item = list_item.clone();
                         row_live.bind(list_item, row, move |row| {
                             if let Ok(pkg) = row.try_borrow::<PackageRow>() {
-                                set_row_name(&item, &pkg.name);
+                                set_row_name(&item, &pkg.name, Some(pkg.child_count));
                                 set_row_progress(&item, pkg.progress, pkg.state);
                                 update_emblem(&emblem, pkg.state, &pkg.status, &pkg.status_icon, pkg.downloading);
                             } else if let Ok(link) = row.try_borrow::<DownloadRow>() {
-                                set_row_name(&item, &link.name);
+                                set_row_name(&item, &link.name, None);
                                 set_row_progress(&item, link.progress, link.state);
                                 update_emblem(&emblem, link.state, &link.status, &link.status_icon, link.downloading);
                             }
@@ -1984,10 +2003,7 @@ fn package_row_from_json(pkg: &Value, state: RowState) -> PackageRow {
     let extraction_progress =
         get_num_at(pkg, "extractionCurrent").zip(get_num_at(pkg, "extractionTotal"));
     let progress = progress_of(extraction_progress, bytes_total, bytes_loaded);
-    let mut size_text = loaded_of_total(bytes_loaded, bytes_total);
-    if child_count > 1 {
-        size_text = format!("[{child_count}] {size_text}");
-    }
+    let size_text = loaded_of_total(bytes_loaded, bytes_total);
     PackageRow {
         uuid,
         name,

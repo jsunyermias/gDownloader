@@ -40,6 +40,9 @@ use crate::gui::properties_panel::{priority_icons, priority_label, PRIORITIES};
 const CSS_CLASS: &str = "package-info";
 const FOOTER_CSS_CLASS: &str = "package-footer";
 
+/// Shown in place of an empty or unknown value.
+const NOTHING: &str = "–";
+
 mod imp {
     use super::*;
 
@@ -215,9 +218,9 @@ pub struct PackageActions {
     pub set_directory: Box<dyn Fn(i64, String)>,
     pub set_priority: Box<dyn Fn(i64, String)>,
     pub set_comment: Box<dyn Fn(i64, String)>,
-    pub set_archive_password: Box<dyn Fn(i64, String)>,
-    /// With `"true"` or `"false"`.
-    pub set_auto_extract: Box<dyn Fn(i64, String)>,
+    /// Sets the extraction password and whether to extract automatically, those
+    /// that aren't `None`.
+    pub set_archive: Box<dyn Fn(i64, Option<String>, Option<bool>)>,
     /// Of the package and all its links.
     pub set_enabled: Box<dyn Fn(i64, bool)>,
     /// Asks before.
@@ -308,6 +311,7 @@ pub fn show_package_info(
     let actions = Rc::new(actions);
     let known_extras: Rc<RefCell<HashMap<i64, PackageExtras>>> = Rc::default();
     let known_saved: Rc<RefCell<HashMap<i64, SavedDetails>>> = Rc::default();
+    let drafts = Drafts::default();
     let headers: Rc<RefCell<HashMap<gtk4::ListHeader, Rc<Header>>>> = Rc::default();
     let factory = gtk4::SignalListItemFactory::new();
     factory.connect_setup({
@@ -315,7 +319,7 @@ pub fn show_package_info(
         move |_, list_header| {
             let list_header = list_header.downcast_ref::<gtk4::ListHeader>().unwrap();
             let header = Header {
-                strip: Strip::build(actions.clone(), known_extras.clone()),
+                strip: Strip::build(list_header, actions.clone(), known_extras.clone(), drafts.clone()),
                 footer: Footer::build(actions.clone(), known_saved.clone()),
             };
             let child = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
@@ -490,6 +494,7 @@ impl Footer {
         widget.append(&below_bar);
         let remove = side_button(gtk4::Button::new(), crate::gui::icon_key::ICON_REMOVE);
         remove.set_tooltip_text(Some(tr!("Delete").as_ref()));
+        remove.add_css_class("delete");
         remove.set_valign(gtk4::Align::Center);
         widget.append(&side_slot(&remove));
         let footer = Rc::new(Self {
@@ -563,94 +568,51 @@ impl Footer {
     }
 }
 
-enum Applied {
-    Yes,
-    /// The entry goes back to the text it had.
-    Rejected,
-    NotNow,
+/// What can be edited of a package.
+#[derive(Clone, Default)]
+struct Values {
+    save_to: String,
+    comment: String,
+    /// Position in [`PRIORITIES`].
+    priority: u32,
+    password: String,
+    auto_extract: bool,
 }
 
-/// Something to write in, which applies its text on Enter and when leaving it.
-struct Field {
-    input: Input,
-    /// The text when it was last loaded or applied.
-    applied: RefCell<String>,
+/// How long what was saved is shown instead of what JDownloader says, which may
+/// not know about it yet.
+const SAVED_FOR: std::time::Duration = std::time::Duration::from_secs(5);
+
+/// A package being edited.
+struct Draft {
+    /// What it had before.
+    original: Values,
+    edited: Values,
+    /// When the user finished, if so.
+    saved: Option<std::time::Instant>,
 }
 
-enum Input {
-    Line(gtk4::Entry),
-    /// Shift+Enter starts a new line.
-    Lines(gtk4::TextView),
+impl Draft {
+    /// Takes from `values` what the user hasn't changed.
+    fn update(&mut self, values: &Values) {
+        fn update<T: Clone + PartialEq>(original: &mut T, edited: &mut T, value: &T) {
+            if original == edited {
+                original.clone_from(value);
+                edited.clone_from(value);
+            }
+        }
+        let (original, edited) = (&mut self.original, &mut self.edited);
+        update(&mut original.save_to, &mut edited.save_to, &values.save_to);
+        update(&mut original.comment, &mut edited.comment, &values.comment);
+        update(&mut original.priority, &mut edited.priority, &values.priority);
+        update(&mut original.password, &mut edited.password, &values.password);
+        update(&mut original.auto_extract, &mut edited.auto_extract, &values.auto_extract);
+    }
 }
 
-impl Field {
-    fn new(input: Input) -> Rc<Self> {
-        Rc::new(Self { input, applied: RefCell::default() })
-    }
-
-    fn text(&self) -> glib::GString {
-        match &self.input {
-            Input::Line(entry) => entry.text(),
-            Input::Lines(view) => {
-                let buffer = view.buffer();
-                buffer.text(&buffer.start_iter(), &buffer.end_iter(), false)
-            }
-        }
-    }
-
-    fn set_text(&self, text: &str) {
-        match &self.input {
-            Input::Line(entry) => entry.set_text(text),
-            Input::Lines(view) => view.buffer().set_text(text),
-        }
-    }
-
-    fn connect_apply(self: &Rc<Self>, apply: impl Fn(&str) -> Applied + 'static) {
-        let field = Rc::downgrade(self);
-        let apply = Rc::new(move || {
-            let Some(field) = field.upgrade() else {
-                return;
-            };
-            let text = field.text().to_string();
-            if text == *field.applied.borrow() {
-                return;
-            }
-            match apply(&text) {
-                Applied::Yes => {
-                    field.applied.replace(text);
-                }
-                Applied::Rejected => field.set_text(&field.applied.borrow()),
-                Applied::NotNow => {}
-            }
-        });
-        let focus = gtk4::EventControllerFocus::new();
-        focus.connect_leave({
-            let apply = apply.clone();
-            move |_| apply()
-        });
-        match &self.input {
-            Input::Line(entry) => {
-                entry.connect_activate(move |_| apply());
-                entry.add_controller(focus);
-            }
-            Input::Lines(view) => {
-                connect_enter(view, move || apply());
-                view.add_controller(focus);
-            }
-        }
-    }
-
-    fn load(&self, text: &str) {
-        self.applied.replace(text.to_string());
-        if self.text() != text {
-            self.set_text(text);
-        }
-    }
-
-    fn has_changes(&self) -> bool {
-        self.text() != *self.applied.borrow()
-    }
-}
+/// Shared by all the strips, by package. The list may show a package in another
+/// strip at any time, or in none, and what the user is typing has to survive.
+type Drafts = Rc<RefCell<HashMap<i64, Draft>>>;
 
 fn entry() -> gtk4::Entry {
     let entry = gtk4::Entry::new();
@@ -659,44 +621,27 @@ fn entry() -> gtk4::Entry {
     entry
 }
 
-/// Calls `on_enter` instead of starting a new line in `view`, unless Shift is
-/// pressed too.
-fn connect_enter(view: &gtk4::TextView, on_enter: impl Fn() + 'static) {
-    use gtk4::gdk::{Key, ModifierType};
-
-    // Enter also accepts what an input method suggests.
-    let composing = Rc::new(Cell::new(false));
-    view.connect_preedit_changed({
-        let composing = composing.clone();
-        move |_, preedit| composing.set(!preedit.is_empty())
-    });
-    let keys = gtk4::EventControllerKey::new();
-    keys.set_propagation_phase(gtk4::PropagationPhase::Capture);
-    keys.connect_key_pressed(move |_, key, _, modifiers| {
-        let is_enter = matches!(key, Key::Return | Key::KP_Enter | Key::ISO_Enter);
-        if !is_enter || modifiers.contains(ModifierType::SHIFT_MASK) || composing.get() {
-            return glib::Propagation::Proceed;
-        }
-        on_enter();
-        glib::Propagation::Stop
-    });
-    view.add_controller(keys);
-}
-
 struct Strip {
     widget: gtk4::Grid,
+    /// What it's in.
+    list_header: glib::WeakRef<gtk4::ListHeader>,
     uuid: Cell<i64>,
-    /// The list rebinds the strip whenever the first link changes, that is,
-    /// all the time. What the user is typing has to survive that, but mustn't
-    /// be applied if the strip goes away instead.
+    /// Whether it's in use.
     bound: Cell<bool>,
-    save_to: Rc<Field>,
-    comment: Rc<Field>,
+    save_to: gtk4::Entry,
+    browse: gtk4::Button,
+    comment: gtk4::TextView,
+    /// In place of an empty comment.
+    no_comment: gtk4::Label,
     priority: gtk4::DropDown,
     /// Shown when the package has something to extract.
     archive: [gtk4::Box; 2],
-    password: Rc<Field>,
+    password: gtk4::Entry,
     auto_extract: gtk4::Switch,
+    /// In place of the switch while not editing.
+    auto_extract_text: gtk4::Label,
+    /// Starts and finishes editing.
+    edit: gtk4::Button,
     /// Pressed while the package is enabled.
     enabled: gtk4::ToggleButton,
     /// In the menu of the button with the dots.
@@ -708,16 +653,20 @@ struct Strip {
     known_extras: Rc<RefCell<HashMap<i64, PackageExtras>>>,
     /// Counts the changes that make the extras being loaded out of date.
     edits: Cell<u32>,
-    /// Set while the priority and the switches are changed from here rather than
-    /// by the user.
+    /// What JDownloader says.
+    values: RefCell<Values>,
+    drafts: Drafts,
+    /// Set while the fields are changed from here rather than by the user.
     loading: Cell<bool>,
     actions: Rc<PackageActions>,
 }
 
 impl Strip {
     fn build(
+        list_header: &gtk4::ListHeader,
         actions: Rc<PackageActions>,
         known_extras: Rc<RefCell<HashMap<i64, PackageExtras>>>,
+        drafts: Drafts,
     ) -> Rc<Self> {
         let (save_to_entry, password_entry) = (entry(), entry());
         let comment_view = gtk4::TextView::new();
@@ -728,6 +677,14 @@ impl Strip {
         comment_scroll.set_vexpand(true);
         comment_scroll.add_css_class("text-box");
         comment_scroll.set_child(Some(&comment_view));
+        let no_comment = gtk4::Label::new(Some(NOTHING));
+        no_comment.set_halign(gtk4::Align::Start);
+        no_comment.set_valign(gtk4::Align::Start);
+        no_comment.set_margin_top(6);
+        no_comment.set_can_target(false);
+        let comment_box = gtk4::Overlay::new();
+        comment_box.set_child(Some(&comment_scroll));
+        comment_box.add_overlay(&no_comment);
 
         let browse = gtk4::Button::from_icon_name("folder-symbolic");
         browse.set_tooltip_text(Some(tr!("Browse…").as_ref()));
@@ -749,10 +706,14 @@ impl Strip {
         let auto_extract = gtk4::Switch::new();
         auto_extract.set_halign(gtk4::Align::Start);
         auto_extract.set_valign(gtk4::Align::Center);
-        auto_extract.set_vexpand(true);
+        let auto_extract_text = gtk4::Label::new(None);
+        let auto_extract_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
+        auto_extract_box.set_vexpand(true);
+        auto_extract_box.append(&auto_extract);
+        auto_extract_box.append(&auto_extract_text);
         let archive = [
             captioned(tr!("Extraction Password").as_ref(), &password_entry),
-            captioned(tr!("Auto Extract").as_ref(), &auto_extract),
+            captioned(tr!("Auto Extract").as_ref(), &auto_extract_box),
         ];
 
         let (hosters, details) = (details_box(), details_box());
@@ -772,7 +733,7 @@ impl Strip {
                 caption.set_ellipsize(gtk4::pango::EllipsizeMode::End);
             }
         }
-        let comment_field = captioned(tr!("Comment").as_ref(), &comment_scroll);
+        let comment_field = captioned(tr!("Comment").as_ref(), &comment_box);
         comment_field.set_hexpand(false);
         for field in [&comment_field, &archive[1]] {
             field.set_margin_start(6);
@@ -795,8 +756,6 @@ impl Strip {
 
         // Below the button that expands the row, each next to a field.
         let edit = side_button(gtk4::Button::new(), crate::gui::icon_key::ICON_EDIT);
-        // It does nothing yet.
-        edit.set_tooltip_text(Some(tr!("Edit").as_ref()));
         let enabled = side_button(gtk4::ToggleButton::new(), crate::gui::icon_key::ICON_ENABLED);
         enabled.set_active(true);
         enabled.set_tooltip_text(Some(tr!("Disable").as_ref()));
@@ -825,75 +784,95 @@ impl Strip {
         more.set_popover(Some(&popover));
         widget.attach(&side_slot(&more), 2, 3, 1, 1);
 
-        // The table has shortcuts of its own, such as Delete to remove the
-        // selected downloads, which mustn't work while typing here.
-        let keys = gtk4::EventControllerKey::new();
-        keys.connect_key_pressed(|_, key, _, _| match key {
-            gtk4::gdk::Key::Tab | gtk4::gdk::Key::ISO_Left_Tab | gtk4::gdk::Key::Escape => {
-                glib::Propagation::Proceed
-            }
-            _ => glib::Propagation::Stop,
-        });
-        widget.add_controller(keys);
-
         let strip = Rc::new(Self {
             widget,
+            list_header: list_header.downgrade(),
             uuid: Cell::new(0),
             bound: Cell::new(false),
-            save_to: Field::new(Input::Line(save_to_entry)),
-            comment: Field::new(Input::Lines(comment_view)),
+            save_to: save_to_entry,
+            browse,
+            comment: comment_view,
+            no_comment,
             priority,
             archive,
-            password: Field::new(Input::Line(password_entry)),
+            password: password_entry,
             auto_extract,
+            auto_extract_text,
+            edit,
             enabled,
             max_chunks,
             hosters,
             details,
             known_extras,
             edits: Cell::new(0),
+            values: RefCell::default(),
+            drafts,
             loading: Cell::new(false),
-            actions: actions.clone(),
+            actions,
         });
 
-        let on_apply = |field: &Rc<Field>, accepts_empty: bool, action: fn(&PackageActions) -> &dyn Fn(i64, String)| {
-            let (strip, actions) = (Rc::downgrade(&strip), actions.clone());
-            field.connect_apply(move |text| {
-                let Some(strip) = strip.upgrade().filter(|strip| strip.bound.get()) else {
-                    return Applied::NotNow;
-                };
-                if !accepts_empty && text.trim().is_empty() {
-                    return Applied::Rejected;
+        let on_change = {
+            let strip = Rc::downgrade(&strip);
+            move || {
+                if let Some(strip) = strip.upgrade().filter(|strip| !strip.loading.get()) {
+                    strip.keep_changes();
                 }
-                strip.forget_extras();
-                action(&actions)(strip.uuid.get(), text.to_string());
-                Applied::Yes
-            });
+            }
         };
-        on_apply(&strip.save_to, false, |actions| &actions.set_directory);
-        on_apply(&strip.comment, true, |actions| &actions.set_comment);
-        on_apply(&strip.password, true, |actions| &actions.set_archive_password);
-        strip.priority.connect_selected_notify({
+        for entry in [&strip.save_to, &strip.password] {
+            let on_change = on_change.clone();
+            entry.connect_changed(move |_| on_change());
             let strip = Rc::downgrade(&strip);
-            move |dropdown| {
-                let Some(strip) = strip.upgrade().filter(|strip| !strip.loading.get()) else {
+            entry.connect_activate(move |_| {
+                if let Some(strip) = strip.upgrade() {
+                    strip.finish_editing(true);
+                }
+            });
+        }
+        strip.comment.buffer().connect_changed({
+            let on_change = on_change.clone();
+            move |_| on_change()
+        });
+        strip.priority.connect_selected_notify({
+            let on_change = on_change.clone();
+            move |_| on_change()
+        });
+        strip.auto_extract.connect_active_notify(move |_| on_change());
+        strip.edit.connect_clicked({
+            let strip = Rc::downgrade(&strip);
+            move |_| {
+                let Some(strip) = strip.upgrade() else {
                     return;
                 };
-                if let Some(key) = PRIORITIES.get(dropdown.selected() as usize) {
-                    (strip.actions.set_priority)(strip.uuid.get(), key.to_string());
+                if strip.is_being_edited() {
+                    strip.finish_editing(true);
+                } else {
+                    strip.start_editing();
                 }
             }
         });
-        strip.auto_extract.connect_active_notify({
+
+        // The table has shortcuts of its own, such as Delete to remove the
+        // selected downloads, which mustn't work while typing here.
+        let keys = gtk4::EventControllerKey::new();
+        keys.connect_key_pressed({
             let strip = Rc::downgrade(&strip);
-            move |switch| {
-                let Some(strip) = strip.upgrade().filter(|strip| !strip.loading.get()) else {
-                    return;
-                };
-                strip.forget_extras();
-                (strip.actions.set_auto_extract)(strip.uuid.get(), switch.is_active().to_string());
+            move |_, key, _, _| {
+                use gtk4::gdk::Key;
+
+                let strip = strip.upgrade().filter(|strip| strip.is_being_edited());
+                match (key, strip) {
+                    (Key::Escape, Some(strip)) => {
+                        strip.finish_editing(false);
+                        glib::Propagation::Stop
+                    }
+                    (Key::Tab | Key::ISO_Left_Tab | Key::Escape, _) => glib::Propagation::Proceed,
+                    _ => glib::Propagation::Stop,
+                }
             }
         });
+        strip.widget.add_controller(keys);
+
         strip.enabled.connect_active_notify({
             let strip = Rc::downgrade(&strip);
             move |button| {
@@ -911,17 +890,15 @@ impl Strip {
 
     fn set_info(self: &Rc<Self>, info: &PackageInfo) {
         let same_package = self.uuid.replace(info.uuid) == info.uuid;
-        for (field, text) in [(&self.save_to, &info.save_to), (&self.comment, &info.comment)] {
-            // Not while the user is typing.
-            if !(same_package && field.has_changes()) {
-                field.load(text);
-            }
-        }
-
         let priority = PRIORITIES.iter().position(|key| *key == info.priority);
         let default = PRIORITIES.iter().position(|key| *key == "DEFAULT");
+        {
+            let mut values = self.values.borrow_mut();
+            values.save_to.clone_from(&info.save_to);
+            values.comment.clone_from(&info.comment);
+            values.priority = priority.or(default).unwrap_or(0) as u32;
+        }
         self.loading.set(true);
-        self.priority.set_selected(priority.or(default).unwrap_or(0) as u32);
         self.enabled.set_active(info.enabled);
         self.loading.set(false);
         set_dimmed(&self.widget, !info.enabled);
@@ -931,8 +908,174 @@ impl Strip {
         show_details(&self.details, info.details.iter());
         if !same_package {
             let known = self.known_extras.borrow().get(&info.uuid).cloned();
-            self.set_extras(known.unwrap_or_default(), false);
+            self.set_extras(known.unwrap_or_default());
             self.load_extras();
+        } else {
+            self.show_values();
+        }
+    }
+
+    fn is_being_edited(&self) -> bool {
+        self.drafts.borrow().get(&self.uuid.get()).is_some_and(|draft| draft.saved.is_none())
+    }
+
+    /// Shows the values, or the user's if the package is being edited.
+    fn show_values(&self) {
+        let (values, editing) = {
+            let mut drafts = self.drafts.borrow_mut();
+            let uuid = self.uuid.get();
+            let is_over = |draft: &Draft| draft.saved.is_some_and(|saved| saved.elapsed() > SAVED_FOR);
+            if drafts.get(&uuid).is_some_and(is_over) {
+                drafts.remove(&uuid);
+            }
+            match drafts.get_mut(&uuid) {
+                Some(draft) => {
+                    draft.update(&self.values.borrow());
+                    (draft.edited.clone(), draft.saved.is_none())
+                }
+                None => (self.values.borrow().clone(), false),
+            }
+        };
+        self.loading.set(true);
+        // Not to move the cursor.
+        for (entry, text) in [(&self.save_to, &values.save_to), (&self.password, &values.password)] {
+            if entry.text() != *text {
+                entry.set_text(text);
+            }
+        }
+        if self.comment_text() != values.comment {
+            self.comment.buffer().set_text(&values.comment);
+        }
+        self.priority.set_selected(values.priority);
+        self.auto_extract.set_active(values.auto_extract);
+        self.loading.set(false);
+
+        if editing {
+            self.widget.add_css_class("editing");
+        } else {
+            self.widget.remove_css_class("editing");
+        }
+        for entry in [&self.save_to, &self.password] {
+            entry.set_editable(editing);
+            entry.set_can_focus(editing);
+            entry.set_can_target(editing);
+        }
+        self.password.set_placeholder_text(Some(NOTHING).filter(|_| !editing));
+        self.browse.set_visible(editing);
+        self.comment.set_editable(editing);
+        self.comment.set_can_focus(editing);
+        self.comment.set_cursor_visible(editing);
+        self.no_comment.set_visible(!editing && values.comment.is_empty());
+        self.priority.set_can_focus(editing);
+        self.priority.set_can_target(editing);
+        self.auto_extract.set_visible(editing);
+        self.auto_extract_text.set_visible(!editing);
+        let auto_extract = if values.auto_extract { tr!("Yes") } else { tr!("No") };
+        self.auto_extract_text.set_text(auto_extract.as_ref());
+        // It may not fit.
+        let field = self.save_to.parent().and_then(|parent| parent.parent());
+        if let Some(field) = field {
+            field.set_tooltip_text(Some(values.save_to.as_str()).filter(|_| !editing));
+        }
+
+        let (icon, tooltip) = if editing {
+            (gio::ThemedIcon::new("object-select-symbolic").upcast(), tr!("Save"))
+        } else {
+            (crate::gui::jd_icon::resolve(crate::gui::icon_key::ICON_EDIT), tr!("Edit"))
+        };
+        if let Some(image) = self.edit.child().and_downcast::<gtk4::Image>() {
+            image.set_from_gicon(&icon);
+        }
+        self.edit.set_tooltip_text(Some(tooltip.as_ref()));
+        if editing {
+            self.edit.add_css_class("confirm");
+        } else {
+            self.edit.remove_css_class("confirm");
+        }
+    }
+
+    fn comment_text(&self) -> glib::GString {
+        let buffer = self.comment.buffer();
+        buffer.text(&buffer.start_iter(), &buffer.end_iter(), false)
+    }
+
+    /// To call when the user changes a field.
+    fn keep_changes(&self) {
+        if let Some(draft) = self.drafts.borrow_mut().get_mut(&self.uuid.get()) {
+            draft.edited = Values {
+                save_to: self.save_to.text().into(),
+                comment: self.comment_text().into(),
+                priority: self.priority.selected(),
+                password: self.password.text().into(),
+                auto_extract: self.auto_extract.is_active(),
+            };
+        }
+    }
+
+    fn start_editing(&self) {
+        {
+            let mut drafts = self.drafts.borrow_mut();
+            // Unless it has just been saved.
+            let last = drafts.remove(&self.uuid.get()).map(|draft| draft.edited);
+            let values = last.unwrap_or_else(|| self.values.borrow().clone());
+            let draft = Draft { original: values.clone(), edited: values, saved: None };
+            drafts.insert(self.uuid.get(), draft);
+        }
+        self.show_values();
+        self.save_to.grab_focus_without_selecting();
+        self.save_to.set_position(-1);
+    }
+
+    /// Applies what the user has changed, or forgets it.
+    fn finish_editing(&self, save: bool) {
+        let uuid = self.uuid.get();
+        let Some(mut draft) = self.drafts.borrow_mut().remove(&uuid) else {
+            return;
+        };
+        if save {
+            let Draft { original, edited, .. } = &mut draft;
+            if edited.save_to.trim().is_empty() {
+                edited.save_to.clone_from(&original.save_to);
+            }
+            let actions = &self.actions;
+            if edited.save_to != original.save_to {
+                (actions.set_directory)(uuid, edited.save_to.clone());
+            }
+            if edited.comment != original.comment {
+                (actions.set_comment)(uuid, edited.comment.clone());
+            }
+            if edited.priority != original.priority {
+                if let Some(key) = PRIORITIES.get(edited.priority as usize) {
+                    (actions.set_priority)(uuid, key.to_string());
+                }
+            }
+            if edited.password != original.password || edited.auto_extract != original.auto_extract {
+                self.forget_extras();
+                let password = Some(&edited.password).filter(|password| **password != original.password);
+                let auto_extract =
+                    Some(edited.auto_extract).filter(|enabled| *enabled != original.auto_extract);
+                (actions.set_archive)(uuid, password.cloned(), auto_extract);
+            }
+            draft.saved = Some(std::time::Instant::now());
+            self.drafts.borrow_mut().insert(uuid, draft);
+        }
+        let focus = self.widget.root().and_then(|root| root.focus());
+        let had_focus = focus.is_some_and(|focus| focus.is_ancestor(&self.widget));
+        self.show_values();
+        if had_focus {
+            self.focus_first_link();
+        }
+    }
+
+    /// Gives the focus back to the list, for its shortcuts to work.
+    fn focus_first_link(&self) {
+        let header = self.widget.ancestor(gtk4::ColumnView::static_type()).zip(self.list_header.upgrade());
+        let Some((view, header)) = header else {
+            return;
+        };
+        let link = header.item().and_downcast::<gtk4::TreeListRow>();
+        if let Some((view, link)) = view.downcast::<gtk4::ColumnView>().ok().zip(link) {
+            view.scroll_to(link.position(), None, gtk4::ListScrollFlags::FOCUS, None);
         }
     }
 
@@ -948,7 +1091,7 @@ impl Strip {
             };
             if strip.uuid.get() == uuid && strip.edits.get() == edits {
                 strip.known_extras.borrow_mut().insert(uuid, extras.clone());
-                strip.set_extras(extras, true);
+                strip.set_extras(extras);
             }
         };
         (self.actions.load_extras)(uuid, Box::new(on_loaded));
@@ -960,19 +1103,19 @@ impl Strip {
         self.known_extras.borrow_mut().remove(&self.uuid.get());
     }
 
-    fn set_extras(&self, extras: PackageExtras, same_package: bool) {
+    fn set_extras(&self, extras: PackageExtras) {
         for widget in &self.archive {
             widget.set_visible(extras.archive.is_some());
         }
         let archive = extras.archive.clone().unwrap_or_default();
-        if !(same_package && self.password.has_changes()) {
-            self.password.load(&archive.password);
+        {
+            let mut values = self.values.borrow_mut();
+            values.password = archive.password;
+            values.auto_extract = archive.auto_extract;
         }
-        self.loading.set(true);
-        self.auto_extract.set_active(archive.auto_extract);
-        self.loading.set(false);
+        self.show_values();
         let max_chunks = Some(extras.max_chunks).filter(|chunks| !chunks.is_empty());
-        self.max_chunks.set_text(max_chunks.as_deref().unwrap_or("–"));
+        self.max_chunks.set_text(max_chunks.as_deref().unwrap_or(NOTHING));
     }
 }
 
@@ -1084,7 +1227,7 @@ fn captioned(text: &str, widget: &impl IsA<gtk4::Widget>) -> gtk4::Box {
     captioned
 }
 
-/// Lets the user choose the folder in `entry`, and applies it.
+/// Lets the user choose the folder in `entry`.
 fn browse_folder(button: &gtk4::Button, entry: &gtk4::Entry) {
     let dialog = gtk4::FileDialog::new();
     dialog.set_title(tr!("Select Folder").as_ref());
@@ -1100,9 +1243,8 @@ fn browse_folder(button: &gtk4::Button, entry: &gtk4::Entry) {
         let Ok(folder) = dialog.select_folder_future(window.as_ref()).await else {
             return;
         };
-        if let Some(path) = folder.path().filter(|_| entry.text() == previous) {
+        if let Some(path) = folder.path().filter(|_| entry.is_editable() && entry.text() == previous) {
             entry.set_text(&path.to_string_lossy());
-            entry.emit_activate();
         }
     });
 }

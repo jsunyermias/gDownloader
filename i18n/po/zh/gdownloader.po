@@ -1882,6 +1882,14 @@ msgstr "删除包“{}”？"
 msgid "More"
 msgstr "更多"
 
+#: src/gui/package_info.rs
+msgid "Yes"
+msgstr "是"
+
+#: src/gui/package_info.rs
+msgid "No"
+msgstr "否"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "未找到 JDownloader.jar。请设置 JDOWNLOADER_JAR。"
 

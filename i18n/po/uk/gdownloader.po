@@ -1925,6 +1925,14 @@ msgstr "Видалити пакет «{}»?"
 msgid "More"
 msgstr "Більше"
 
+#: src/gui/package_info.rs
+msgid "Yes"
+msgstr "Так"
+
+#: src/gui/package_info.rs
+msgid "No"
+msgstr "Ні"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar не знайдено. Встановіть JDOWNLOADER_JAR."
 

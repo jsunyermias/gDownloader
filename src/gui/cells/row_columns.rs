@@ -241,7 +241,7 @@ mod tests {
     fn steady_size_has_both_decimals() {
         for (size, steady) in [
             ("6 MiB / 57.2 MiB", "6.00 MiB / 57.2 MiB"),
-            ("[2] 6.2 MiB / 1 GiB", "[2] 6.20 MiB / 1 GiB"),
+            ("6.2 MiB / 1 GiB", "6.20 MiB / 1 GiB"),
             ("6.25 MiB / 1 GiB", "6.25 MiB / 1 GiB"),
             ("0 B / 1 GiB", "0 B / 1 GiB"),
         ] {

@@ -23,7 +23,8 @@ All notable changes to gDownloader are documented in this file.
 - Downloads list: expanding a package also shows its details (hosters,
   availability...) before its links and its dates and duration after them, and
   lets you enable, disable or delete it and edit its folder, comment,
-  priority, extraction password and automatic extraction.
+  priority, extraction password and automatic extraction. The number of links
+  of each package is at the end of its name.
 - The button that expands a package is now at the right end of its row.
 - Link Collector: column titles line up with the data below them.
 - The speed limit moved to Settings > General, next to the other download

@@ -1907,6 +1907,14 @@ msgstr "Hapus Paket “{}”?"
 msgid "More"
 msgstr "Lainnya"
 
+#: src/gui/package_info.rs
+msgid "Yes"
+msgstr "Ya"
+
+#: src/gui/package_info.rs
+msgid "No"
+msgstr "Tidak"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar tidak ditemukan. Atur JDOWNLOADER_JAR."
 

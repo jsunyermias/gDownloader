@@ -1922,6 +1922,14 @@ msgstr "Διαγραφή του πακέτου «{}»;"
 msgid "More"
 msgstr "Περισσότερα"
 
+#: src/gui/package_info.rs
+msgid "Yes"
+msgstr "Ναι"
+
+#: src/gui/package_info.rs
+msgid "No"
+msgstr "Όχι"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr ""
 #~ "Δεν βρέθηκε το JDownloader.jar. Ορίστε τη μεταβλητή JDOWNLOADER_JAR."

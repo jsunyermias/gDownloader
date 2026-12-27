@@ -1914,6 +1914,14 @@ msgstr "Pakket ‘{}’ verwijderen?"
 msgid "More"
 msgstr "Meer"
 
+#: src/gui/package_info.rs
+msgid "Yes"
+msgstr "Ja"
+
+#: src/gui/package_info.rs
+msgid "No"
+msgstr "Nee"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar niet gevonden. Stel JDOWNLOADER_JAR in."
 

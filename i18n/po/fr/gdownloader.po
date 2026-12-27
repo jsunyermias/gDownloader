@@ -1920,6 +1920,14 @@ msgstr "Supprimer le paquet « {} » ?"
 msgid "More"
 msgstr "Plus"
 
+#: src/gui/package_info.rs
+msgid "Yes"
+msgstr "Oui"
+
+#: src/gui/package_info.rs
+msgid "No"
+msgstr "Non"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar non trouvé. Définissez JDOWNLOADER_JAR."
 

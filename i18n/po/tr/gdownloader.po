@@ -1918,6 +1918,14 @@ msgstr "“{}” paketi silinsin mi?"
 msgid "More"
 msgstr "Daha fazla"
 
+#: src/gui/package_info.rs
+msgid "Yes"
+msgstr "Evet"
+
+#: src/gui/package_info.rs
+msgid "No"
+msgstr "Hayır"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar bulunamadı. JDOWNLOADER_JAR değişkenini ayarlayın."
 

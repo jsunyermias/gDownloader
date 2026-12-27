@@ -1923,6 +1923,14 @@ msgstr "حذف الحزمة «{}»؟"
 msgid "More"
 msgstr "المزيد"
 
+#: src/gui/package_info.rs
+msgid "Yes"
+msgstr "نعم"
+
+#: src/gui/package_info.rs
+msgid "No"
+msgstr "لا"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "لم يتم العثور على JDownloader.jar. اضبط JDOWNLOADER_JAR."
 

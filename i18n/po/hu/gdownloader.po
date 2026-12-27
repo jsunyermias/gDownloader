@@ -643,10 +643,7 @@ msgstr ""
 
 #: src/gui/downloads_panel.rs:2306
 msgid "Move downloaded files to Trash & remove links from JDownloader"
-msgstr ""
-"Letöltött fájlok áthelyezése a Kukába, és a linkek eltávolítása a "
-"JDownloaderbőlLetöltött fájlok áthelyezése a Kukába, és a linkek "
-"eltávolítása a JDownloaderből"
+msgstr "Letöltött fájlok áthelyezése a Kukába, és a linkek eltávolítása a JDownloaderből"
 
 #: src/gui/downloads_panel.rs:2307
 msgid ""
@@ -1853,6 +1850,85 @@ msgstr "Linkgyűjtő alsó sáv gombja megnyomva"
 #: src/jd/settings/event_scripter_settings.rs:168
 msgid "Traymenu Button Pressed"
 msgstr "Tálca menü gombja megnyomva"
+
+#: src/gui/header.rs
+msgid "About gDownloader"
+msgstr "A gDownloader névjegye"
+
+#: src/gui/header.rs
+msgid "Main Menu"
+msgstr "Főmenü"
+
+#: src/gui/downloads_panel.rs
+msgid "No Downloads"
+msgstr "Nincsenek letöltések"
+
+#: src/gui/link_grabber_panel.rs
+msgid "No Links"
+msgstr "Nincsenek hivatkozások"
+
+#: src/gui/package_tree.rs
+msgid "View Options"
+msgstr "Nézetbeállítások"
+
+#: src/gui/downloads_panel.rs
+msgid "Added"
+msgstr "Hozzáadva"
+
+#: src/gui/downloads_panel.rs
+msgid "Finished"
+msgstr "Befejezve"
+
+#: src/gui/package_info.rs
+msgid "Extraction Password"
+msgstr "Kicsomagolási jelszó"
+
+#: src/gui/package_info.rs
+msgid "Download from"
+msgstr "Letöltés innen"
+
+#: src/gui/downloads_panel.rs
+msgid "Modified"
+msgstr "Módosítva"
+
+#: src/gui/downloads_panel.rs
+msgid "Duration"
+msgstr "Időtartam"
+
+#: src/gui/downloads_panel.rs
+msgid "Not checked"
+msgstr "Nincs ellenőrizve"
+
+#: src/gui/downloads_panel.rs
+msgid "{}/{} online"
+msgstr "{}/{} online"
+
+#: src/gui/package_info.rs
+msgid "Enable"
+msgstr "Engedélyezés"
+
+#: src/gui/package_info.rs
+msgid "Disable"
+msgstr "Letiltás"
+
+#: src/gui/downloads_panel.rs
+msgid "Delete the Package “{}”?"
+msgstr "Törli a(z) „{}” csomagot?"
+
+#: src/gui/package_info.rs
+msgid "More"
+msgstr "Továbbiak"
+
+#: src/gui/package_info.rs
+msgid "Yes"
+msgstr "Igen"
+
+#: src/gui/package_info.rs
+msgid "No"
+msgstr "Nem"
+
+msgid "There is no complete archive to extract"
+msgstr "Nincs kicsomagolható teljes archívum"
 
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr ""

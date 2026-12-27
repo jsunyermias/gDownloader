@@ -349,8 +349,7 @@ impl PackagizerRuleDialog {
         }
 
         let cond_section = ConfigSection::new(
-            crate::gui::icon_key::ICON_PACKAGIZER,
-            tr!("If").as_ref(),
+            Some(tr!("If").as_ref()),
             Some(tr!("Match downloads based on these conditions.").as_ref()),
             &cond_form,
         );
@@ -402,8 +401,7 @@ impl PackagizerRuleDialog {
         let link_enabled_row = EnabledDisabledRow::build(&then_form, tr!("Link enabled").as_ref());
 
         let then_section = ConfigSection::new(
-            crate::gui::icon_key::ICON_DOWNLOADMANAGMENT,
-            tr!("Then").as_ref(),
+            Some(tr!("Then").as_ref()),
             None,
             &then_form,
         );
@@ -416,8 +414,7 @@ impl PackagizerRuleDialog {
         let rename_row = TextActionRow::build(&do_form, tr!("Rename to").as_ref(), false);
 
         let do_section = ConfigSection::new(
-            crate::gui::icon_key::ICON_PACKAGE_OPEN,
-            tr!("...and do").as_ref(),
+            Some(tr!("...and do").as_ref()),
             None,
             &do_form,
         );

@@ -10,7 +10,8 @@ use gtk4::glib;
 use serde_json::Value;
 
 use crate::gui::package_tree::{
-    build_name_column, sync_store, sync_store_keep_expanded, tree_item, PackageTree,
+    align_header, append_expander_column, build_name_column, sync_store, sync_store_keep_expanded,
+    tree_item, HeaderAlign, NAME_OFFSET, PackageTree,
 };
 use crate::jd::{
     AddLinksOptions, GraphicalUserInterfaceSettings, JdApi, LinkFilterSettings, LinkgrabberSettings,
@@ -104,6 +105,8 @@ impl PartialEq for LinkGrabberPackageRow {
 }
 
 pub struct LinkGrabberPanel {
+    /// Header-bar button opening this view's options popover.
+    pub view_options: gtk4::Box,
     pub widget: gtk4::Box,
     /// Top-level store of packages. Each package's children live in their
     /// own store, held in `child_stores`, lazily attached by the
@@ -366,7 +369,7 @@ impl LinkGrabberPanel {
         // File column itself always stays visible, matching JDownloader).
         let mut togglable_columns: Vec<(&'static str, String, gtk4::ColumnViewColumn)> = Vec::new();
 
-        // File: TreeExpander (package/link indentation + expand triangle) + icon + label.
+        // File: TreeExpander (package/link indentation) + icon + label.
         {
             let col = build_name_column::<LinkGrabberPackageRow, LinkGrabberRow>(
                 tr!("File").as_ref(),
@@ -378,6 +381,7 @@ impl LinkGrabberPanel {
                 (|r| &r.file_icon, |r| &r.file),
             );
             view.append_column(&col);
+            align_header(&view, &col, HeaderAlign::Start(NAME_OFFSET));
         }
         // Variant: mirrors JDownloader's in-cell variant chooser (e.g. video
         // resolution/format). Shown only for links whose plugin supports
@@ -586,6 +590,8 @@ impl LinkGrabberPanel {
             col.set_expand(true);
             togglable_columns.push(("variant", tr!("Variant").to_string(), col.clone()));
             view.append_column(&col);
+            // The button's own padding.
+            align_header(&view, &col, HeaderAlign::Start(6));
         }
         let save_to_col = dual_text_col(
             |p| &p.save_to,
@@ -612,6 +618,7 @@ impl LinkGrabberPanel {
         );
         togglable_columns.push(("size", tr!("Size").to_string(), size_col.clone()));
         view.append_column(&size_col);
+        align_header(&view, &size_col, HeaderAlign::End);
 
         // Icon columns: link-only (Hoster/Availability are blank on package rows).
         let icon_col = |accessor: fn(&LinkGrabberRow) -> &gtk4::gio::Icon,
@@ -684,7 +691,7 @@ impl LinkGrabberPanel {
         let availability_col = icon_col(
             |r| &r.avail_icon,
             |r| &r.avail_tooltip,
-            90,
+            104,
             tr!("Availability").as_ref(),
         );
         togglable_columns.push((
@@ -693,6 +700,7 @@ impl LinkGrabberPanel {
             availability_col.clone(),
         ));
         view.append_column(&availability_col);
+        append_expander_column(&view);
 
         let table_scroll = gtk4::ScrolledWindow::builder()
             .child(&view)
@@ -708,24 +716,15 @@ impl LinkGrabberPanel {
         // config: JDownloader keeps this as internal Swing table-model
         // state with no RemoteAPI exposure.
         let columns_btn = gtk4::MenuButton::new();
-        let columns_btn_icon = gtk4::Image::from_gicon(&crate::gui::jd_icon::resolve(
-            crate::gui::icon_key::ICON_EXTTABLE_COLUMNBUTTON,
-        ));
-        columns_btn_icon.set_pixel_size(10);
-        columns_btn.set_child(Some(&columns_btn_icon));
+        columns_btn.set_icon_name("view-more-symbolic");
         columns_btn.set_has_frame(false);
         columns_btn.set_tooltip_text(Some(tr!("Choose visible columns").as_ref()));
         columns_btn.set_halign(gtk4::Align::End);
         columns_btn.set_valign(gtk4::Align::Start);
-        columns_btn.set_margin_top(2);
-        columns_btn.set_margin_end(2);
+        columns_btn.add_css_class("columns-button");
         {
             let saved = crate::config::get_bool_map("linkgrabber_columns");
             let columns_box = gtk4::Box::new(gtk4::Orientation::Vertical, 4);
-            columns_box.set_margin_start(8);
-            columns_box.set_margin_end(8);
-            columns_box.set_margin_top(8);
-            columns_box.set_margin_bottom(8);
             for (key, title, col) in &togglable_columns {
                 let visible = saved.get(*key).copied().unwrap_or(true);
                 col.set_visible(visible);
@@ -752,82 +751,12 @@ impl LinkGrabberPanel {
         table_overlay.set_vexpand(true);
         table_overlay.set_hexpand(true);
 
-        // Sidebar
-        let sidebar = gtk4::Box::new(gtk4::Orientation::Vertical, 6);
-        sidebar.set_margin_start(6);
-        sidebar.set_margin_end(6);
-        sidebar.set_margin_top(6);
-        sidebar.set_margin_bottom(6);
-
-        let exceptions_frame = gtk4::Frame::new(Some("Exceptions"));
-        let exceptions_list = gtk4::ListBox::new();
-        exceptions_list.set_selection_mode(gtk4::SelectionMode::None);
-        for item in &["Exception 1", "Exception 2"] {
-            let row = gtk4::ListBoxRow::new();
-            let label = gtk4::Label::new(Some(*item));
-            label.set_halign(gtk4::Align::Start);
-            label.set_margin_start(6);
-            label.set_margin_end(6);
-            row.set_child(Some(&label));
-            exceptions_list.append(&row);
-        }
-        exceptions_frame.set_child(Some(&exceptions_list));
-        sidebar.append(&exceptions_frame);
-
-        let ext_frame = gtk4::Frame::new(Some("Extension filter"));
-        let ext_list = gtk4::ListBox::new();
-        ext_list.set_selection_mode(gtk4::SelectionMode::None);
-        for item in &["*.mp4", "*.zip", "*.exe"] {
-            let row = gtk4::ListBoxRow::new();
-            let label = gtk4::Label::new(Some(*item));
-            label.set_halign(gtk4::Align::Start);
-            label.set_margin_start(6);
-            label.set_margin_end(6);
-            row.set_child(Some(&label));
-            ext_list.append(&row);
-        }
-        ext_frame.set_child(Some(&ext_list));
-        sidebar.append(&ext_frame);
-
-        let hoster_frame = gtk4::Frame::new(Some("Hoster filter"));
-        let hoster_list = gtk4::ListBox::new();
-        hoster_list.set_selection_mode(gtk4::SelectionMode::None);
-        for item in &["youtube.com", "mega.nz"] {
-            let row = gtk4::ListBoxRow::new();
-            let label = gtk4::Label::new(Some(*item));
-            label.set_halign(gtk4::Align::Start);
-            label.set_margin_start(6);
-            label.set_margin_end(6);
-            row.set_child(Some(&label));
-            hoster_list.append(&row);
-        }
-        hoster_frame.set_child(Some(&hoster_list));
-        sidebar.append(&hoster_frame);
-
-        // Fixed-width right panel: 220px min and max, not user-resizable.
-        // `set_size_request` is the authoritative floor here — GTK guarantees
-        // natural size >= requested minimum, so this alone forces exactly
-        // 220px for the current (narrow) content; `min/max-content-width` +
-        // `propagate-natural-width` additionally cap it at 220px should the
-        // filter lists ever contain wider content.
-        let sidebar_scroll = gtk4::ScrolledWindow::builder()
-            .child(&sidebar)
-            .vexpand(true)
-            .hexpand(false)
-            .hscrollbar_policy(gtk4::PolicyType::Never)
-            .min_content_width(220)
-            .max_content_width(220)
-            .propagate_natural_width(true)
-            .build();
-        sidebar_scroll.set_size_request(220, -1);
-
-        let content_row = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
-        content_row.set_vexpand(true);
-        content_row.set_hexpand(true);
-        content_row.append(&table_overlay);
-        content_row.append(&sidebar_scroll);
-
-        page.append(&content_row);
+        page.append(&crate::gui::package_tree::with_empty_state(
+            &table_overlay,
+            &store,
+            crate::gui::icon_key::ICON_LINKGRABBER,
+            tr!("No Links").as_ref(),
+        ));
 
         // Properties panel: shown for the selected link, hidden otherwise.
         let properties = Rc::new(crate::gui::properties_panel::PropertiesPanel::build(
@@ -862,6 +791,23 @@ impl LinkGrabberPanel {
                     gui_settings.get_flag(CFG_COMMENT_VISIBLE, true).unwrap_or(true),
                 ),
             ]
+            }
+        });
+        // Removing the selected rows doesn't emit `selection-changed`. Checked
+        // from idle so a refresh gets to restore the selection first.
+        selection.connect_items_changed({
+            let properties = properties.clone();
+            move |selection, _, removed, _| {
+                if removed == 0 {
+                    return;
+                }
+                let selection = selection.clone();
+                let properties = properties.clone();
+                glib::idle_add_local_once(move || {
+                    if selection.selection().is_empty() {
+                        properties.update(None);
+                    }
+                });
             }
         });
         // Properties panel only supports link-level detail for now: package
@@ -909,8 +855,6 @@ impl LinkGrabberPanel {
 
         // Overview
         let overview = Rc::new(crate::gui::overview_panel::OverviewPanel::build(
-            tr!("Overview").as_ref(),
-            crate::gui::icon_key::ICON_LINKGRABBER,
             overview_field_defs(),
             overview_actions(gui_settings.clone()),
         ));
@@ -935,219 +879,6 @@ impl LinkGrabberPanel {
             },
         );
 
-        // Bottom bar split left/right — `left_bar` itself expands (rather
-        // than a dedicated spacer widget) so the search field it ends with
-        // stretches to fill the available width, matching the downloads
-        // panel's own bottom bar.
-        let left_bar = gtk4::Box::new(gtk4::Orientation::Horizontal, 2);
-        left_bar.set_valign(gtk4::Align::Center);
-        left_bar.set_hexpand(true);
-
-        // Add — icon + text like JDownloader's own button, with the arrow
-        // menu button visually joined to it (GTK's "linked" segmented style).
-        let add_btn_content = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
-        add_btn_content.append(&gtk4::Image::from_gicon(&crate::gui::jd_icon::resolve(
-            crate::gui::icon_key::ICON_ADD,
-        )));
-        add_btn_content.append(&gtk4::Label::new(Some(tr!("Add Links").as_ref())));
-        let add_btn = gtk4::Button::builder().child(&add_btn_content).build();
-        add_btn.set_tooltip_text(Some(tr!("Add links to linkgrabber").as_ref()));
-
-        let add_popover_box = gtk4::Box::new(gtk4::Orientation::Vertical, 4);
-        add_popover_box.set_margin_start(8);
-        add_popover_box.set_margin_end(8);
-        add_popover_box.set_margin_top(8);
-        add_popover_box.set_margin_bottom(8);
-        // Shared across this popover's rows so their icon+label portion is
-        // equally wide, lining up the trailing shortcut hints in a column.
-        let add_popover_size_group = gtk4::SizeGroup::new(gtk4::SizeGroupMode::Horizontal);
-        let add_links_row = gtk4::Button::builder()
-            .child(&crate::gui::menus::icon_label_with_accel(
-                crate::gui::icon_key::ICON_ADD,
-                tr!("Analyse Text with Links").as_ref(),
-                Some("<Primary>L"),
-                Some(&add_popover_size_group),
-            ))
-            .has_frame(false)
-            .halign(gtk4::Align::Start)
-            .build();
-        add_popover_box.append(&add_links_row);
-
-        // Loading `.crawljob`/`.dlc` container files isn't implemented yet
-        // (a different RemoteAPI endpoint, `linkgrabberv2/addContainer`).
-        let add_container_row = gtk4::Button::builder()
-            .child(&crate::gui::menus::icon_label_with_accel(
-                crate::gui::icon_key::ICON_LOAD,
-                tr!("Add Container").as_ref(),
-                None,
-                Some(&add_popover_size_group),
-            ))
-            .has_frame(false)
-            .halign(gtk4::Align::Start)
-            .sensitive(false)
-            .build();
-        add_container_row.set_tooltip_text(Some(
-            tr!("Loading link container files isn't supported yet.").as_ref(),
-        ));
-        add_popover_box.append(&add_container_row);
-
-        let paste_links_row = gtk4::Button::builder()
-            .child(&crate::gui::menus::icon_label_with_accel(
-                crate::gui::icon_key::ICON_CLIPBOARD,
-                tr!("Paste Links").as_ref(),
-                Some("<Primary>V"),
-                Some(&add_popover_size_group),
-            ))
-            .has_frame(false)
-            .halign(gtk4::Align::Start)
-            .build();
-        add_popover_box.append(&paste_links_row);
-
-        let paste_links_deep_row = gtk4::Button::builder()
-            .child(&crate::gui::menus::icon_label_with_accel(
-                crate::gui::icon_key::ICON_CLIPBOARD,
-                tr!("Paste Links (Deep Analyse)").as_ref(),
-                Some("<Primary><Shift>V"),
-                Some(&add_popover_size_group),
-            ))
-            .has_frame(false)
-            .halign(gtk4::Align::Start)
-            .build();
-        add_popover_box.append(&paste_links_deep_row);
-        let add_popover = gtk4::Popover::new();
-        add_popover.set_child(Some(&add_popover_box));
-        let add_arrow = gtk4::MenuButton::new();
-        add_arrow.set_direction(gtk4::ArrowType::Down);
-        add_arrow.set_popover(Some(&add_popover));
-
-        let add_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
-        add_box.add_css_class("linked");
-        add_box.append(&add_btn);
-        add_box.append(&add_arrow);
-        left_bar.append(&add_box);
-
-        // Clear — JDownloader's own `ClearLinkgrabberAction` sits right next
-        // to Add Links, using its "reset" (yellow arrow) icon rather than a
-        // plain trash can, and wipes the whole link collector regardless of
-        // selection/filtering.
-        let clear_filtered_btn = gtk4::Button::builder()
-            .child(&gtk4::Image::from_gicon(&crate::gui::jd_icon::resolve(crate::gui::icon_key::ICON_RESET)))
-            .build();
-        clear_filtered_btn.set_tooltip_text(Some(tr!("Clear linkgrabber").as_ref()));
-
-        let filtered_popover_box = gtk4::Box::new(gtk4::Orientation::Vertical, 4);
-        filtered_popover_box.set_margin_start(8);
-        filtered_popover_box.set_margin_end(8);
-        filtered_popover_box.set_margin_top(8);
-        filtered_popover_box.set_margin_bottom(8);
-        let clear_filtered_row = gtk4::Button::builder()
-            .child(&crate::gui::menus::icon_label(
-                crate::gui::icon_key::ICON_FILTER,
-                tr!("Clear filtered links").as_ref(),
-            ))
-            .has_frame(false)
-            .halign(gtk4::Align::Start)
-            .sensitive(false)
-            .build();
-        filtered_popover_box.append(&clear_filtered_row);
-        let restore_filtered_row = gtk4::Button::builder()
-            .child(&crate::gui::menus::icon_label(
-                crate::gui::icon_key::ICON_FILTER,
-                tr!("Restore filtered links").as_ref(),
-            ))
-            .has_frame(false)
-            .halign(gtk4::Align::Start)
-            .sensitive(false)
-            .build();
-        filtered_popover_box.append(&restore_filtered_row);
-        let filtered_popover = gtk4::Popover::new();
-        filtered_popover.set_child(Some(&filtered_popover_box));
-        let filtered_arrow = gtk4::MenuButton::new();
-        filtered_arrow.set_direction(gtk4::ArrowType::Down);
-        filtered_arrow.set_popover(Some(&filtered_popover));
-        filtered_arrow.set_sensitive(false);
-        filtered_arrow.set_tooltip_text(Some(
-            tr!("Not available: JDownloader doesn't expose its filtered-links list over the RemoteAPI.").as_ref(),
-        ));
-
-        let clear_filtered_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
-        clear_filtered_box.add_css_class("linked");
-        clear_filtered_box.append(&clear_filtered_btn);
-        clear_filtered_box.append(&filtered_arrow);
-        left_bar.append(&clear_filtered_box);
-
-        clear_filtered_btn.connect_clicked({
-            let api = api.clone();
-            let child_stores = child_stores.clone();
-            let store = store.clone();
-            let view = view.clone();
-            move |_| {
-                let uuids = all_uuids(&child_stores);
-                if uuids.is_empty() {
-                    return;
-                }
-                let count = uuids.len();
-                let ids: Vec<i64> = uuids.iter().filter_map(|u| u.parse().ok()).collect();
-                let task_text = tr!(
-                    "Clear {n} link from the Link Collector" | "Clear {n} links from the Link Collector" % count
-                )
-                .to_string();
-                let api = api.clone();
-                let child_stores = child_stores.clone();
-                let store = store.clone();
-                confirm_action(&view, "skip_confirm_linkgrabber_clear", task_text, move || {
-                    crate::gui::spawn::api_call(
-                        move || {
-                            let _ = api.remove_linkgrabber_links(&ids);
-                        },
-                        move |_| {
-                            remove_rows_by_uuid(&child_stores, &uuids);
-                            prune_empty_packages(&store, &child_stores);
-                        },
-                    );
-                });
-            }
-        });
-
-        add_btn.connect_clicked({
-            let api = api.clone();
-            move |btn| {
-                if let Some(root) = btn.root() {
-                    if let Ok(window) = root.downcast::<gtk4::Window>() {
-                        crate::gui::dialogs::AddLinksDialog::show(&window, &api);
-                    }
-                }
-            }
-        });
-        add_links_row.connect_clicked({
-            let api = api.clone();
-            let add_popover = add_popover.clone();
-            move |btn| {
-                add_popover.popdown();
-                if let Some(root) = btn.root() {
-                    if let Ok(window) = root.downcast::<gtk4::Window>() {
-                        crate::gui::dialogs::AddLinksDialog::show(&window, &api);
-                    }
-                }
-            }
-        });
-        paste_links_row.connect_clicked({
-            let api = api.clone();
-            let add_popover = add_popover.clone();
-            move |_| {
-                add_popover.popdown();
-                paste_links(api.clone(), false);
-            }
-        });
-        paste_links_deep_row.connect_clicked({
-            let api = api.clone();
-            let add_popover = add_popover.clone();
-            move |_| {
-                add_popover.popdown();
-                paste_links(api.clone(), true);
-            }
-        });
-
         // Ctrl+V / Ctrl+Shift+V "Paste Links" shortcuts (JDownloader's own
         // `PasteLinksAction` accelerators), active while the link table
         // itself has focus — attached to `view` rather than the whole
@@ -1168,362 +899,149 @@ impl LinkGrabberPanel {
         });
         view.add_controller(paste_shortcut_controller);
 
-        left_bar.append(&gtk4::Separator::new(gtk4::Orientation::Vertical));
-
-        // Search — a category combobox (icon per entry) linked to a text
-        // field whose placeholder changes with the selected category,
-        // matching JDownloader's own `LinkgrabberSearchField`/
-        // `LinktablesSearchCategory`. The link grabber offers one fewer
-        // category than the downloads panel: no "Status", since crawled
-        // links have no download status yet.
-        let search_categories: [(&str, String, String); 6] = [
-            (
-                crate::gui::icon_key::ICON_TEXT,
-                tr!("File Name").to_string(),
-                tr!("Please enter the file name you are looking for...").to_string(),
-            ),
-            (
-                crate::gui::icon_key::ICON_TEXT,
-                tr!("File Path").to_string(),
-                tr!("Please enter the file path you are looking for...").to_string(),
-            ),
-            (
-                crate::gui::icon_key::ICON_BROWSE,
-                tr!("Hoster").to_string(),
-                tr!("Please enter the domain you are looking for...").to_string(),
-            ),
-            (
-                crate::gui::icon_key::ICON_PACKAGE_OPEN,
-                tr!("Package Name").to_string(),
-                tr!("Please enter the package name you are looking for...").to_string(),
-            ),
-            (
-                crate::gui::icon_key::ICON_LIST,
-                tr!("Comment").to_string(),
-                tr!("Please enter the comment you are looking for...").to_string(),
-            ),
-            (
-                crate::gui::icon_key::ICON_LIST,
-                tr!("Comment(Package)").to_string(),
-                tr!("Please enter the comment you are looking for...").to_string(),
-            ),
-        ];
-        let search_category_model = gtk4::StringList::new(&[]);
-        for (_, label, _) in &search_categories {
-            search_category_model.append(label);
-        }
-        let search_category_icons: Vec<&'static str> =
-            search_categories.iter().map(|(icon, _, _)| *icon).collect();
-        let search_category_dropdown =
-            crate::gui::fields::icon_dropdown(search_category_model, search_category_icons);
-
-        let search_entry = gtk4::Entry::new();
-        search_entry.set_hexpand(true);
-        search_entry.set_placeholder_text(Some(&search_categories[0].2));
-
-        let search_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
-        search_box.add_css_class("linked");
-        search_box.set_hexpand(true);
-        search_box.append(&search_category_dropdown);
-        search_box.append(&search_entry);
-        left_bar.append(&search_box);
-
-        search_category_dropdown.connect_selected_notify({
-            let search_entry = search_entry.clone();
-            let placeholders: Vec<String> =
-                search_categories.iter().map(|(_, _, help)| help.clone()).collect();
-            move |dropdown| {
-                if let Some(placeholder) = placeholders.get(dropdown.selected() as usize) {
-                    search_entry.set_placeholder_text(Some(placeholder));
-                }
-            }
-        });
-
-        // Right bar
-        let right_bar = gtk4::Box::new(gtk4::Orientation::Horizontal, 2);
-        right_bar.set_valign(gtk4::Align::Center);
-
-        // Confirm — default click mirrors JDownloader's own default
-        // (`ConfirmSelectionBarAction_main_button_add_and_start_all`), icon
-        // included: `updateLabelAndIcon()` merges a small "add" badge onto
-        // "media-playback-start" for the (default) auto-start case. The
-        // arrow menu button is visually joined to it (GTK's "linked"
-        // segmented style) just like the Add Links split button, and its
-        // menu mirrors JD's own nested structure — "Download All"/
-        // "Download Selected" (`ConfirmOptionsAction`), each opening a
-        // submenu of the 3 `ConfirmSelectionBarActionSub` variants.
-        let confirm_btn = gtk4::Button::builder()
-            .child(&crate::gui::menus::merged_icon_label(
-                crate::gui::icon_key::ICON_MEDIA_PLAYBACK_START,
-                16,
-                crate::gui::icon_key::ICON_ADD,
-                8,
-                8.0,
-                8.0,
-                tr!("Start all Downloads").as_ref(),
-            ))
+        // Clear: wipes the whole link collector regardless of selection,
+        // like JDownloader's own `ClearLinkgrabberAction`.
+        let clear_btn = gtk4::Button::builder()
+            .child(&gtk4::Image::from_gicon(&crate::gui::jd_icon::resolve(
+                crate::gui::icon_key::ICON_RESET,
+            )))
+            .tooltip_text(tr!("Clear linkgrabber").to_string())
             .build();
-        confirm_btn.set_size_request(120, 24);
-
-        // A submenu's 3 rows: "... add to Download List", "... start
-        // Downloads", "... Force Start" — same wording for both "All" and
-        // "Selected" (the parent row already says which). Force Start has
-        // no RemoteAPI surface at all (JD keeps it as an in-memory flag on
-        // the `DownloadLink`, never sent over the wire), so it stays
-        // disabled like the other RemoteAPI-gap stubs in this file.
-        let build_confirm_submenu = |on_add: Box<dyn Fn() + 'static>, on_start: Box<dyn Fn() + 'static>| -> gtk4::Popover {
-            let box_ = gtk4::Box::new(gtk4::Orientation::Vertical, 4);
-            box_.set_margin_start(8);
-            box_.set_margin_end(8);
-            box_.set_margin_top(8);
-            box_.set_margin_bottom(8);
-
-            let add_row = gtk4::Button::builder()
-                .child(&crate::gui::menus::icon_label(
-                    crate::gui::icon_key::ICON_GO_NEXT,
-                    tr!("... add to Download List").as_ref(),
-                ))
-                .has_frame(false)
-                .halign(gtk4::Align::Start)
-                .build();
-            box_.append(&add_row);
-
-            let start_row = gtk4::Button::builder()
-                .child(&crate::gui::menus::merged_icon_label(
-                    crate::gui::icon_key::ICON_MEDIA_PLAYBACK_START,
-                    16,
-                    crate::gui::icon_key::ICON_ADD,
-                    8,
-                    8.0,
-                    8.0,
-                    tr!("... start Downloads").as_ref(),
-                ))
-                .has_frame(false)
-                .halign(gtk4::Align::Start)
-                .build();
-            box_.append(&start_row);
-
-            let force_row = gtk4::Button::builder()
-                .child(&crate::gui::menus::merged_icon_label(
-                    crate::gui::icon_key::ICON_MEDIA_PLAYBACK_START,
-                    20,
-                    crate::gui::icon_key::ICON_PRIO_3,
-                    10,
-                    10.0,
-                    0.0,
-                    tr!("... Force Start").as_ref(),
-                ))
-                .has_frame(false)
-                .halign(gtk4::Align::Start)
-                .sensitive(false)
-                .build();
-            force_row.set_tooltip_text(Some(
-                tr!("Not available: JDownloader keeps \"forced\" as an in-memory flag that isn't exposed over the RemoteAPI.").as_ref(),
-            ));
-            box_.append(&force_row);
-
-            let popover = gtk4::Popover::new();
-            popover.set_child(Some(&box_));
-
-            add_row.connect_clicked({
-                let popover = popover.clone();
-                move |_| {
-                    popover.popdown();
-                    on_add();
-                }
-            });
-            start_row.connect_clicked({
-                let popover = popover.clone();
-                move |_| {
-                    popover.popdown();
-                    on_start();
-                }
-            });
-
-            popover
-        };
-
-        let confirm_all_popover = build_confirm_submenu(
-            {
-                let api = api.clone();
-                let child_stores = child_stores.clone();
-                Box::new(move || {
-                    let uuids = all_uuids(&child_stores);
-                    let ids: Vec<i64> = uuids.iter().filter_map(|u| u.parse().ok()).collect();
-                    if !ids.is_empty() {
-                        let api = api.clone();
-                        std::thread::spawn(move || {
-                            let _ = api.move_linkgrabber_to_downloadlist(&ids);
-                        });
-                    }
-                })
-            },
-            {
-                let api = api.clone();
-                let child_stores = child_stores.clone();
-                Box::new(move || {
-                    let uuids = all_uuids(&child_stores);
-                    let ids: Vec<u64> = uuids.iter().filter_map(|u| u.parse().ok()).collect();
-                    if !ids.is_empty() {
-                        let api = api.clone();
-                        std::thread::spawn(move || {
-                            let _ = api.start_linkgrabber_downloads(&ids);
-                        });
-                    }
-                })
-            },
-        );
-        let confirm_all_btn = gtk4::MenuButton::builder()
-            .child(&crate::gui::menus::icon_label(
-                crate::gui::icon_key::ICON_CONFIRMALL,
-                tr!("Download All").as_ref(),
-            ))
-            .has_frame(false)
-            .halign(gtk4::Align::Fill)
-            .direction(gtk4::ArrowType::Right)
-            .always_show_arrow(true)
-            .popover(&confirm_all_popover)
-            .build();
-
-        let confirm_selected_popover = build_confirm_submenu(
-            {
-                let api = api.clone();
-                let selection = selection.clone();
-                let child_stores = child_stores.clone();
-                Box::new(move || {
-                    let uuids = selected_uuids(&selection, &child_stores);
-                    let ids: Vec<i64> = uuids.iter().filter_map(|u| u.parse().ok()).collect();
-                    if !ids.is_empty() {
-                        let api = api.clone();
-                        std::thread::spawn(move || {
-                            let _ = api.move_linkgrabber_to_downloadlist(&ids);
-                        });
-                    }
-                })
-            },
-            {
-                let api = api.clone();
-                let selection = selection.clone();
-                let child_stores = child_stores.clone();
-                Box::new(move || {
-                    let uuids = selected_uuids(&selection, &child_stores);
-                    let ids: Vec<u64> = uuids.iter().filter_map(|u| u.parse().ok()).collect();
-                    if !ids.is_empty() {
-                        let api = api.clone();
-                        std::thread::spawn(move || {
-                            let _ = api.start_linkgrabber_downloads(&ids);
-                        });
-                    }
-                })
-            },
-        );
-        let confirm_selected_btn = gtk4::MenuButton::builder()
-            .child(&crate::gui::menus::icon_label(
-                crate::gui::icon_key::ICON_CONFIRMSELECTEDLINKS,
-                tr!("Download Selected").as_ref(),
-            ))
-            .has_frame(false)
-            .halign(gtk4::Align::Fill)
-            .direction(gtk4::ArrowType::Right)
-            .always_show_arrow(true)
-            .popover(&confirm_selected_popover)
-            .build();
-
-        let confirm_popover_box = gtk4::Box::new(gtk4::Orientation::Vertical, 4);
-        confirm_popover_box.set_margin_start(8);
-        confirm_popover_box.set_margin_end(8);
-        confirm_popover_box.set_margin_top(8);
-        confirm_popover_box.set_margin_bottom(8);
-        confirm_popover_box.append(&confirm_all_btn);
-        confirm_popover_box.append(&confirm_selected_btn);
-        let confirm_popover = gtk4::Popover::new();
-        confirm_popover.set_child(Some(&confirm_popover_box));
-        let confirm_arrow = gtk4::MenuButton::new();
-        confirm_arrow.set_direction(gtk4::ArrowType::Down);
-        confirm_arrow.set_popover(Some(&confirm_popover));
-
-        let confirm_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
-        confirm_box.add_css_class("linked");
-        confirm_box.append(&confirm_btn);
-        confirm_box.append(&confirm_arrow);
-        right_bar.append(&confirm_box);
-
-        confirm_btn.connect_clicked({
+        clear_btn.connect_clicked({
             let api = api.clone();
             let child_stores = child_stores.clone();
+            let store = store.clone();
+            let view = view.clone();
             move |_| {
                 let uuids = all_uuids(&child_stores);
-                let ids: Vec<u64> = uuids.iter().filter_map(|u| u.parse().ok()).collect();
-                if !ids.is_empty() {
-                    let api = api.clone();
-                    std::thread::spawn(move || {
-                        let _ = api.start_linkgrabber_downloads(&ids);
-                    });
+                if uuids.is_empty() {
+                    return;
                 }
+                let count = uuids.len();
+                let ids: Vec<i64> = uuids.iter().filter_map(|u| u.parse().ok()).collect();
+                let task_text = tr!(
+                    "Clear {n} link from the Link Collector" | "Clear {n} links from the Link Collector" % count
+                )
+                .to_string();
+                let api = api.clone();
+                let child_stores = child_stores.clone();
+                let store = store.clone();
+                let on_confirm = move |_| {
+                    crate::gui::spawn::api_call(
+                        move || {
+                            let _ = api.remove_linkgrabber_links(&ids);
+                        },
+                        move |_| {
+                            remove_rows_by_uuid(&child_stores, &uuids);
+                            prune_empty_packages(&store, &child_stores);
+                        },
+                    );
+                };
+                crate::gui::dialogs::confirm(
+                    &view,
+                    "skip_confirm_linkgrabber_clear",
+                    tr!("Are you sure?").as_ref(),
+                    &task_text,
+                    &[],
+                    on_confirm,
+                );
             }
         });
 
-        right_bar.append(&gtk4::Separator::new(gtk4::Orientation::Vertical));
+        // Confirm: the main button sends every link to the download list and
+        // starts it (JDownloader's own default,
+        // `ConfirmSelectionBarAction_main_button_add_and_start_all`); its
+        // menu has the "only add" and "only the selected ones" variants.
+        let confirm_actions = gio::SimpleActionGroup::new();
+        for (name, only_selected, start) in [
+            ("add-all", false, false),
+            ("start-all", false, true),
+            ("add-selected", true, false),
+            ("start-selected", true, true),
+        ] {
+            let action = gio::SimpleAction::new(name, None);
+            action.connect_activate({
+                let api = api.clone();
+                let selection = selection.clone();
+                let child_stores = child_stores.clone();
+                move |_, _| {
+                    let uuids = if only_selected {
+                        selected_uuids(&selection, &child_stores)
+                    } else {
+                        all_uuids(&child_stores)
+                    };
+                    let ids: Vec<u64> = uuids.iter().filter_map(|u| u.parse().ok()).collect();
+                    if ids.is_empty() {
+                        return;
+                    }
+                    let api = api.clone();
+                    crate::gui::spawn::api_fire(move || {
+                        let result = if start {
+                            api.start_linkgrabber_downloads(&ids).map(|_| ())
+                        } else {
+                            let ids: Vec<i64> = ids.iter().map(|&id| id as i64).collect();
+                            api.move_linkgrabber_to_downloadlist(&ids).map(|_| ())
+                        };
+                        if let Err(e) = result {
+                            log::warn!("confirming links failed: {}", e);
+                        }
+                    });
+                }
+            });
+            confirm_actions.add_action(&action);
+        }
+        page.insert_action_group("confirm", Some(&confirm_actions));
 
-        // Quick settings
-        let settings_popover_box = gtk4::Box::new(gtk4::Orientation::Vertical, 4);
-        settings_popover_box.set_margin_start(8);
-        settings_popover_box.set_margin_end(8);
-        settings_popover_box.set_margin_top(8);
-        settings_popover_box.set_margin_bottom(8);
-        // Icons match each toggle's real JD action class (`AddAtTopToggleAction`,
-        // `AutoConfirmToggleAction`, `AutoStartToggleAction`, `LinkFilterToggleAction`,
-        // `LinkgrabberPropertiesToggleAction`/`LinkgrabberOverviewPanelToggleAction`
-        // — both `ICON_BOTTOMBAR` in JD itself — and `LinkgrabberSidebarToggleAction`).
-        let (add_at_top_row, add_at_top_check) = crate::gui::menus::check_row_with_icon(
-            crate::gui::icon_key::ICON_GO_TOP,
-            tr!("Add at top").as_ref(),
-        );
+        let confirm_menu = gio::Menu::new();
+        for (title, add, start) in [
+            (tr!("Download All"), "confirm.add-all", "confirm.start-all"),
+            (tr!("Download Selected"), "confirm.add-selected", "confirm.start-selected"),
+        ] {
+            let section = gio::Menu::new();
+            section.append(Some(tr!("... add to Download List").as_ref()), Some(add));
+            section.append(Some(tr!("... start Downloads").as_ref()), Some(start));
+            confirm_menu.append_section(Some(title.as_ref()), &section);
+        }
+        let confirm_btn = adw::SplitButton::new();
+        confirm_btn.set_label(tr!("Start all Downloads").as_ref());
+        confirm_btn.set_action_name(Some("confirm.start-all"));
+        confirm_btn.set_menu_model(Some(&confirm_menu));
+        confirm_btn.set_direction(gtk4::ArrowType::Up);
+        confirm_btn.add_css_class("suggested-action");
+
+        let action_bar = gtk4::ActionBar::new();
+        action_bar.pack_start(&clear_btn);
+        action_bar.pack_end(&confirm_btn);
+        // Nothing to clear or start while the list is empty.
+        action_bar.set_revealed(store.n_items() > 0);
+        store.connect_items_changed({
+            let action_bar = action_bar.clone();
+            move |store, _, _, _| action_bar.set_revealed(store.n_items() > 0)
+        });
+
+        let settings_popover_box = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+        // View options, shown in the main menu while this view is current.
+        let (add_at_top_row, add_at_top_check) =
+            crate::gui::menus::check_row(tr!("Add at top").as_ref());
         settings_popover_box.append(&add_at_top_row);
-        let (auto_confirm_row, auto_confirm_check) = crate::gui::menus::check_row_with_icon(
-            crate::gui::icon_key::ICON_GO_NEXT,
-            tr!("Auto confirm").as_ref(),
-        );
+        let (auto_confirm_row, auto_confirm_check) =
+            crate::gui::menus::check_row(tr!("Auto confirm").as_ref());
         settings_popover_box.append(&auto_confirm_row);
-        let (auto_start_row, auto_start_check) = crate::gui::menus::check_row_with_icon(
-            crate::gui::icon_key::ICON_MEDIA_PLAYBACK_START,
-            tr!("Auto start").as_ref(),
-        );
+        let (auto_start_row, auto_start_check) =
+            crate::gui::menus::check_row(tr!("Auto start").as_ref());
         settings_popover_box.append(&auto_start_row);
-        let (link_filter_row, link_filter_check) = crate::gui::menus::check_row_with_icon(
-            crate::gui::icon_key::ICON_FILTER,
-            tr!("Link filter").as_ref(),
-        );
+        let (link_filter_row, link_filter_check) =
+            crate::gui::menus::check_row(tr!("Link filter").as_ref());
         settings_popover_box.append(&link_filter_row);
         settings_popover_box.append(&gtk4::Separator::new(gtk4::Orientation::Horizontal));
-        let (properties_row, properties_check) = crate::gui::menus::check_row_with_icon(
-            crate::gui::icon_key::ICON_BOTTOMBAR,
-            tr!("Properties").as_ref(),
-        );
+        let (properties_row, properties_check) =
+            crate::gui::menus::check_row(tr!("Properties").as_ref());
         settings_popover_box.append(&properties_row);
-        let (overview_row, overview_check) = crate::gui::menus::check_row_with_icon(
-            crate::gui::icon_key::ICON_BOTTOMBAR,
-            tr!("Overview").as_ref(),
-        );
+        let (overview_row, overview_check) =
+            crate::gui::menus::check_row(tr!("Overview").as_ref());
         settings_popover_box.append(&overview_row);
-        let (sidebar_row, sidebar_check) = crate::gui::menus::check_row_with_icon(
-            crate::gui::icon_key::ICON_SIDEBAR,
-            tr!("Sidebar").as_ref(),
-        );
-        settings_popover_box.append(&sidebar_row);
-        // "Bottom bar manager" (JDownloader's own menu-customization system)
-        // has no gDownloader equivalent, so it isn't offered here.
-        let settings_popover = gtk4::Popover::new();
-        settings_popover.set_child(Some(&settings_popover_box));
-        let settings_btn = gtk4::MenuButton::new();
-        settings_btn.set_child(Some(&gtk4::Image::from_gicon(&crate::gui::jd_icon::resolve(crate::gui::icon_key::ICON_SETTINGS))));
-        settings_btn.set_always_show_arrow(true);
-        settings_btn.set_direction(gtk4::ArrowType::Down);
-        settings_btn.set_popover(Some(&settings_popover));
-        right_bar.append(&settings_btn);
-
-        // Loads the 7 toggles' current state once, then applies both the
-        // checkbox state and (for the 3 panel toggles) the actual panel
+        // Loads the 6 toggles' current state once, then applies both the
+        // checkbox state and (for the 2 panel toggles) the actual panel
         // visibility. `loading_settings` suppresses each checkbox's
         // `connect_toggled` persistence handler while this initial
         // `set_active` call is still in flight.
@@ -1543,7 +1061,6 @@ impl LinkGrabberPanel {
                         link_filter_settings.get_link_filter_enabled().unwrap_or(true),
                         gui_settings.get_flag("LinkgrabberTabPropertiesPanelVisible", true).unwrap_or(true),
                         gui_settings.get_flag("LinkgrabberTabOverviewVisible", true).unwrap_or(true),
-                        gui_settings.get_flag("LinkgrabberSidebarVisible", true).unwrap_or(true),
                     )
                 }
             },
@@ -1555,21 +1072,17 @@ impl LinkGrabberPanel {
                 let link_filter_check = link_filter_check.clone();
                 let properties_check = properties_check.clone();
                 let overview_check = overview_check.clone();
-                let sidebar_check = sidebar_check.clone();
                 let properties = properties.clone();
                 let overview = overview.clone();
-                let sidebar_scroll = sidebar_scroll.clone();
-                move |(add_top, auto_confirm, auto_start, link_filter, props_visible, overview_visible, sidebar_visible)| {
+                move |(add_top, auto_confirm, auto_start, link_filter, props_visible, overview_visible)| {
                     add_at_top_check.set_active(add_top);
                     auto_confirm_check.set_active(auto_confirm);
                     auto_start_check.set_active(auto_start);
                     link_filter_check.set_active(link_filter);
                     properties_check.set_active(props_visible);
                     overview_check.set_active(overview_visible);
-                    sidebar_check.set_active(sidebar_visible);
                     properties.widget.set_visible(props_visible);
                     overview.widget.set_visible(overview_visible);
-                    sidebar_scroll.set_visible(sidebar_visible);
                     loading_settings.set(false);
                 }
             },
@@ -1663,37 +1176,11 @@ impl LinkGrabberPanel {
                 });
             }
         });
-        sidebar_check.connect_toggled({
-            let gui_settings = gui_settings.clone();
-            let loading_settings = loading_settings.clone();
-            let sidebar_scroll = sidebar_scroll.clone();
-            move |btn| {
-                let value = btn.is_active();
-                sidebar_scroll.set_visible(value);
-                if loading_settings.get() {
-                    return;
-                }
-                let gui_settings = gui_settings.clone();
-                crate::gui::spawn::api_fire(move || {
-                    let _ = gui_settings.set_flag("LinkgrabberSidebarVisible", value);
-                });
-            }
-        });
-
-        let bottom_bar = gtk4::Box::new(gtk4::Orientation::Horizontal, 2);
-        bottom_bar.set_margin_start(6);
-        bottom_bar.set_margin_end(6);
-        bottom_bar.set_margin_top(3);
-        bottom_bar.set_margin_bottom(3);
-        bottom_bar.set_valign(gtk4::Align::Center);
-        bottom_bar.set_size_request(-1, 24);
-        bottom_bar.append(&left_bar);
-        bottom_bar.append(&right_bar);
-
-        page.append(&bottom_bar);
+        page.append(&action_bar);
 
         Self {
             widget: page,
+            view_options: settings_popover_box,
             store,
             child_stores,
             selection,
@@ -1715,10 +1202,6 @@ impl LinkGrabberPanel {
         let selection = self.selection.clone();
         let overview = self.overview.clone();
         let expanded_state = self.expanded_state.clone();
-        let last_packages: Rc<RefCell<Vec<LinkGrabberPackageRow>>> =
-            Rc::new(RefCell::new(Vec::new()));
-        let last_links_by_package: Rc<RefCell<HashMap<i64, Vec<LinkGrabberRow>>>> =
-            Rc::new(RefCell::new(HashMap::new()));
         let fetching: Arc<Mutex<std::collections::HashSet<String>>> =
             Arc::new(Mutex::new(std::collections::HashSet::new()));
         let variant_fetching: Arc<Mutex<std::collections::HashSet<String>>> =
@@ -1734,8 +1217,6 @@ impl LinkGrabberPanel {
             let variant_fetching = variant_fetching.clone();
             let overview = overview.clone();
             let expanded_state = expanded_state.clone();
-            let last_packages = last_packages.clone();
-            let last_links_by_package = last_links_by_package.clone();
 
             let (tx, rx) = async_channel::bounded::<(Vec<Value>, Vec<Value>)>(1);
             let api_fetch = api.clone();
@@ -1841,13 +1322,10 @@ impl LinkGrabberPanel {
                         links_by_package.entry(row.package_uuid).or_default().push(row);
                     }
 
-                    // sync_store/sync_store_keep_expanded rebuild rows via
-                    // remove_all()+re-append when the list changes, which
-                    // tears down the GtkListItem holding keyboard focus (if
-                    // the user had clicked a row). GTK doesn't reassign focus
-                    // on its own, so without this the Delete shortcut (wired
-                    // on `view` in mod.rs) silently stops receiving events a
-                    // few seconds after the row is touched.
+                    // Changing the row with the keyboard focus (if the user had
+                    // clicked it) destroys its widget, and GTK doesn't reassign
+                    // the focus on its own, so without this the Delete shortcut
+                    // would silently stop receiving events.
                     let had_focus = view
                         .root()
                         .and_then(|r| r.focus())
@@ -1855,7 +1333,6 @@ impl LinkGrabberPanel {
 
                     sync_store_keep_expanded(
                         &store,
-                        &mut last_packages.borrow_mut(),
                         new_packages,
                         |p| p.uuid,
                         |old, new| {
@@ -1865,13 +1342,10 @@ impl LinkGrabberPanel {
                         |_| {},
                     );
 
-                    // Drop child stores/history for packages that no longer exist.
+                    // Drop child stores for packages that no longer exist.
                     let current_uuids: std::collections::HashSet<i64> =
                         links_by_package.keys().copied().collect();
                     child_stores
-                        .borrow_mut()
-                        .retain(|uuid, _| current_uuids.contains(uuid));
-                    last_links_by_package
                         .borrow_mut()
                         .retain(|uuid, _| current_uuids.contains(uuid));
 
@@ -1885,12 +1359,7 @@ impl LinkGrabberPanel {
                                     .build()
                             })
                             .clone();
-                        let mut last = last_links_by_package
-                            .borrow_mut()
-                            .remove(&package_uuid)
-                            .unwrap_or_default();
-                        sync_store(&child_store, &mut last, links, |l| l.uuid.clone());
-                        last_links_by_package.borrow_mut().insert(package_uuid, last);
+                        sync_store(&child_store, links, |l| l.uuid.clone());
                     }
 
                     // Restore the previous selection by identity.
@@ -1920,7 +1389,7 @@ impl LinkGrabberPanel {
                     }
 
                     if had_focus {
-                        view.grab_focus();
+                        super::downloads_panel::focus_list(&view);
                     }
                 }
             });
@@ -2063,159 +1532,27 @@ fn prune_empty_packages(
 /// by `GenericResetLinkgrabberRlyDialog.getDontShowAgainKey()`).
 const SKIP_CONFIRM_KEY: &str = "skip_confirm_linkgrabber_remove";
 
-/// Shows JDownloader's "Are you sure?" removal dialog for the link grabber
-/// (mirrors `GenericResetLinkgrabberRlyDialog`). Collected links haven't
-/// been downloaded yet, so unlike the downloads list there is no
-/// recycle/delete-on-disk choice. Always shown (even for a single link) as
-/// JDownloader does, unless the user previously ticked "Don't show this
-/// again". Calls `on_confirm` if the user confirms (or if the dialog is
-/// currently skipped).
-///
-/// Uses a plain `gtk4::Window` rather than `adw::AlertDialog` so the "Don't
-/// show this again" checkbox can sit on the same row as the Continue/Cancel
-/// buttons, matching JDownloader's layout (`AlertDialog`'s response row is
-/// fixed and can't host extra widgets).
-fn confirm_remove<W: IsA<gtk4::Widget> + Clone + 'static>(
-    parent: &W,
+/// Asks before removing collected links. They haven't been downloaded yet,
+/// so unlike the downloads list there is no recycle/delete-on-disk choice.
+fn confirm_remove(
+    parent: &impl IsA<gtk4::Widget>,
     link_count: usize,
     links_left: usize,
     on_confirm: impl FnOnce() + 'static,
 ) {
-    if crate::config::get_bool_map("dialog_prefs")
-        .get(SKIP_CONFIRM_KEY)
-        .copied()
-        .unwrap_or(false)
-    {
-        on_confirm();
-        return;
-    }
-
-    let Some(parent_window) = parent.root().and_then(|r| r.downcast::<gtk4::Window>().ok())
-    else {
-        on_confirm();
-        return;
-    };
-
-    let dialog = gtk4::Window::new();
-    dialog.set_transient_for(Some(&parent_window));
-    dialog.set_modal(true);
-    dialog.set_resizable(false);
-    dialog.set_title(Some(tr!("Are you sure?").as_ref()));
-
-    let outer = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
-
-    let content = gtk4::Box::new(gtk4::Orientation::Horizontal, 12);
-    content.set_margin_top(18);
-    content.set_margin_bottom(12);
-    content.set_margin_start(18);
-    content.set_margin_end(18);
-
-    let robot = gtk4::Image::from_gicon(&crate::gui::jd_icon::resolve(
-        crate::gui::icon_key::ICON_BOTTY_ROBOT_DEL,
-    ));
-    robot.set_pixel_size(100);
-    robot.set_valign(gtk4::Align::Start);
-    content.append(&robot);
-
-    let text_box = gtk4::Box::new(gtk4::Orientation::Vertical, 10);
-    text_box.set_hexpand(true);
-
-    let intro_label = gtk4::Label::new(Some(&format!(
-        "{}\n{}",
-        tr!("Do you really want to perform this clean up action:"),
-        tr!("Delete Selected Links?")
-    )));
-    intro_label.set_halign(gtk4::Align::Start);
-    intro_label.set_xalign(0.0);
-    intro_label.set_wrap(true);
-    intro_label.set_natural_wrap_mode(gtk4::NaturalWrapMode::Word);
-    text_box.append(&intro_label);
-
-    let tasks_label = gtk4::Label::new(Some(tr!("Tasks to do:").as_ref()));
-    tasks_label.set_halign(gtk4::Align::Start);
-    tasks_label.set_xalign(0.0);
-    tasks_label.add_css_class("heading");
-    tasks_label.set_margin_top(6);
-    text_box.append(&tasks_label);
-
-    let task_text = format!(
+    let body = format!(
         "{} — {}",
         tr!("Delete selected link" | "Delete selected links" % link_count),
         tr!("{n} link remaining" | "{n} links remaining" % links_left),
     );
-    let task_label = gtk4::Label::new(Some(&task_text));
-    task_label.set_halign(gtk4::Align::Start);
-    task_label.set_xalign(0.0);
-    task_label.set_wrap(true);
-    task_label.set_natural_wrap_mode(gtk4::NaturalWrapMode::Word);
-    text_box.append(&task_label);
-
-    content.append(&text_box);
-    outer.append(&content);
-
-    let button_row = gtk4::Box::new(gtk4::Orientation::Horizontal, 12);
-    button_row.set_margin_top(6);
-    button_row.set_margin_bottom(12);
-    button_row.set_margin_start(18);
-    button_row.set_margin_end(18);
-
-    let dont_show_again = gtk4::CheckButton::with_label(tr!("Don't show this again").as_ref());
-    dont_show_again.set_valign(gtk4::Align::Center);
-    dont_show_again.set_hexpand(true);
-    dont_show_again.set_halign(gtk4::Align::Start);
-    button_row.append(&dont_show_again);
-
-    let cancel_btn = gtk4::Button::with_label(tr!("Cancel").as_ref());
-    let continue_btn = gtk4::Button::with_label(tr!("Continue").as_ref());
-    continue_btn.add_css_class("suggested-action");
-
-    let button_size_group = gtk4::SizeGroup::new(gtk4::SizeGroupMode::Horizontal);
-    button_size_group.add_widget(&cancel_btn);
-    button_size_group.add_widget(&continue_btn);
-
-    let buttons_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 12);
-    buttons_box.set_halign(gtk4::Align::End);
-    buttons_box.append(&continue_btn);
-    buttons_box.append(&cancel_btn);
-    button_row.append(&buttons_box);
-    outer.append(&button_row);
-
-    dialog.set_child(Some(&outer));
-    dialog.set_default_widget(Some(&continue_btn));
-
-    let escape_controller = gtk4::EventControllerKey::new();
-    escape_controller.connect_key_pressed({
-        let cancel_btn = cancel_btn.clone();
-        move |_, key, _, _| {
-            if key == gtk4::gdk::Key::Escape {
-                cancel_btn.activate();
-                glib::Propagation::Stop
-            } else {
-                glib::Propagation::Proceed
-            }
-        }
-    });
-    dialog.add_controller(escape_controller);
-
-    cancel_btn.connect_clicked({
-        let dialog = dialog.clone();
-        move |_| dialog.close()
-    });
-
-    let on_confirm = Rc::new(RefCell::new(Some(on_confirm)));
-    let dialog_c = dialog.clone();
-    continue_btn.connect_clicked(move |_| {
-        if dont_show_again.is_active() {
-            crate::config::set_bool_entry("dialog_prefs", SKIP_CONFIRM_KEY, true);
-        }
-        if let Some(f) = on_confirm.borrow_mut().take() {
-            f();
-        }
-        dialog_c.close();
-    });
-
-    dialog.present();
-    continue_btn.grab_focus();
+    crate::gui::dialogs::confirm(
+        parent,
+        SKIP_CONFIRM_KEY,
+        tr!("Delete Selected Links?").as_ref(),
+        &body,
+        &[],
+        move |_| on_confirm(),
+    );
 }
 
 /// Reads the GTK clipboard and, if it holds non-empty text, submits it
@@ -2245,149 +1582,6 @@ pub(crate) fn paste_links(api: Arc<JdApi>, deep_decrypt: bool) {
                 let _ = api.add_links_with_options(&opts);
             });
         });
-}
-
-/// Shows JDownloader's generic "Are you sure?" clean-up confirmation dialog
-/// (the same `GenericResetLinkgrabberRlyDialog` chrome as [`confirm_remove`],
-/// parametrized for other bottom bar clean-up actions — e.g. "Clear
-/// linkgrabber" — each with its own "don't show again" key so silencing one
-/// doesn't silence the others).
-fn confirm_action<W: IsA<gtk4::Widget> + Clone + 'static>(
-    parent: &W,
-    skip_key: &'static str,
-    task_text: String,
-    on_confirm: impl FnOnce() + 'static,
-) {
-    if crate::config::get_bool_map("dialog_prefs")
-        .get(skip_key)
-        .copied()
-        .unwrap_or(false)
-    {
-        on_confirm();
-        return;
-    }
-
-    let Some(parent_window) = parent.root().and_then(|r| r.downcast::<gtk4::Window>().ok())
-    else {
-        on_confirm();
-        return;
-    };
-
-    let dialog = gtk4::Window::new();
-    dialog.set_transient_for(Some(&parent_window));
-    dialog.set_modal(true);
-    dialog.set_resizable(false);
-    dialog.set_title(Some(tr!("Are you sure?").as_ref()));
-
-    let outer = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
-
-    let content = gtk4::Box::new(gtk4::Orientation::Horizontal, 12);
-    content.set_margin_top(18);
-    content.set_margin_bottom(12);
-    content.set_margin_start(18);
-    content.set_margin_end(18);
-
-    let robot = gtk4::Image::from_gicon(&crate::gui::jd_icon::resolve(
-        crate::gui::icon_key::ICON_BOTTY_ROBOT_DEL,
-    ));
-    robot.set_pixel_size(100);
-    robot.set_valign(gtk4::Align::Start);
-    content.append(&robot);
-
-    let text_box = gtk4::Box::new(gtk4::Orientation::Vertical, 10);
-    text_box.set_hexpand(true);
-
-    let intro_label = gtk4::Label::new(Some(&format!(
-        "{}\n{}",
-        tr!("Do you really want to perform this clean up action:"),
-        tr!("Delete Selected Links?")
-    )));
-    intro_label.set_halign(gtk4::Align::Start);
-    intro_label.set_xalign(0.0);
-    intro_label.set_wrap(true);
-    intro_label.set_natural_wrap_mode(gtk4::NaturalWrapMode::Word);
-    text_box.append(&intro_label);
-
-    let tasks_label = gtk4::Label::new(Some(tr!("Tasks to do:").as_ref()));
-    tasks_label.set_halign(gtk4::Align::Start);
-    tasks_label.set_xalign(0.0);
-    tasks_label.add_css_class("heading");
-    tasks_label.set_margin_top(6);
-    text_box.append(&tasks_label);
-
-    let task_label = gtk4::Label::new(Some(&task_text));
-    task_label.set_halign(gtk4::Align::Start);
-    task_label.set_xalign(0.0);
-    task_label.set_wrap(true);
-    task_label.set_natural_wrap_mode(gtk4::NaturalWrapMode::Word);
-    text_box.append(&task_label);
-
-    content.append(&text_box);
-    outer.append(&content);
-
-    let button_row = gtk4::Box::new(gtk4::Orientation::Horizontal, 12);
-    button_row.set_margin_top(6);
-    button_row.set_margin_bottom(12);
-    button_row.set_margin_start(18);
-    button_row.set_margin_end(18);
-
-    let dont_show_again = gtk4::CheckButton::with_label(tr!("Don't show this again").as_ref());
-    dont_show_again.set_valign(gtk4::Align::Center);
-    dont_show_again.set_hexpand(true);
-    dont_show_again.set_halign(gtk4::Align::Start);
-    button_row.append(&dont_show_again);
-
-    let cancel_btn = gtk4::Button::with_label(tr!("Cancel").as_ref());
-    let continue_btn = gtk4::Button::with_label(tr!("Continue").as_ref());
-    continue_btn.add_css_class("suggested-action");
-
-    let button_size_group = gtk4::SizeGroup::new(gtk4::SizeGroupMode::Horizontal);
-    button_size_group.add_widget(&cancel_btn);
-    button_size_group.add_widget(&continue_btn);
-
-    let buttons_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 12);
-    buttons_box.set_halign(gtk4::Align::End);
-    buttons_box.append(&continue_btn);
-    buttons_box.append(&cancel_btn);
-    button_row.append(&buttons_box);
-    outer.append(&button_row);
-
-    dialog.set_child(Some(&outer));
-    dialog.set_default_widget(Some(&continue_btn));
-
-    let escape_controller = gtk4::EventControllerKey::new();
-    escape_controller.connect_key_pressed({
-        let cancel_btn = cancel_btn.clone();
-        move |_, key, _, _| {
-            if key == gtk4::gdk::Key::Escape {
-                cancel_btn.activate();
-                glib::Propagation::Stop
-            } else {
-                glib::Propagation::Proceed
-            }
-        }
-    });
-    dialog.add_controller(escape_controller);
-
-    cancel_btn.connect_clicked({
-        let dialog = dialog.clone();
-        move |_| dialog.close()
-    });
-
-    let on_confirm = Rc::new(RefCell::new(Some(on_confirm)));
-    let dialog_c = dialog.clone();
-    continue_btn.connect_clicked(move |_| {
-        if dont_show_again.is_active() {
-            crate::config::set_bool_entry("dialog_prefs", skip_key, true);
-        }
-        if let Some(f) = on_confirm.borrow_mut().take() {
-            f();
-        }
-        dialog_c.close();
-    });
-
-    dialog.present();
-    continue_btn.grab_focus();
 }
 
 /// Removes the selected links from the link collector, mirroring
@@ -2550,7 +1744,7 @@ fn row_from_json(link: &Value) -> LinkGrabberRow {
         variant_icon_resolved.unwrap_or_else(|| crate::gui::jd_icon::resolve(&variant_icon_key));
     let file_icon = crate::gui::jd_icon::resolve(super::downloads_panel::file_type_icon_key(&name));
     let has_host_icon = !host.is_empty() && crate::gui::jd_icon::resolve_path(&host).is_some();
-    let host_icon = crate::gui::jd_icon::resolve_or(&host, crate::gui::icon_key::ICON_FILE);
+    let host_icon = crate::gui::jd_icon::resolve_or(&host, crate::gui::icon_key::ICON_BROWSE);
     let (avail_icon, avail_tooltip) = match availability.as_str() {
         "ONLINE" | "Online" => (
             crate::gui::jd_icon::resolve(crate::gui::icon_key::ICON_OK),

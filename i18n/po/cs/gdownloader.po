@@ -1077,10 +1077,7 @@ msgstr "kopie"
 
 #: src/gui/components/settings/scripts.rs:26
 msgid "Create an Info-File in the Download-Folder with detailed information"
-msgstr ""
-"Vytvořit informační soubor s podrobnými údaji ve složce pro "
-"stahováníVytvořit informační soubor ve složce stahování s podrobnými "
-"informacemi"
+msgstr "Vytvořit informační soubor s podrobnými údaji ve složce pro stahování"
 
 #: src/gui/components/settings/scripts.rs:32
 msgid "Play a Wav File"
@@ -1849,6 +1846,85 @@ msgstr "Stisknuto tlačítko spodní lišty sběrače odkazů"
 #: src/jd/settings/event_scripter_settings.rs:168
 msgid "Traymenu Button Pressed"
 msgstr "Stisknuto tlačítko nabídky v oznamovací oblasti"
+
+#: src/gui/header.rs
+msgid "About gDownloader"
+msgstr "O aplikaci gDownloader"
+
+#: src/gui/header.rs
+msgid "Main Menu"
+msgstr "Hlavní nabídka"
+
+#: src/gui/downloads_panel.rs
+msgid "No Downloads"
+msgstr "Žádná stahování"
+
+#: src/gui/link_grabber_panel.rs
+msgid "No Links"
+msgstr "Žádné odkazy"
+
+#: src/gui/package_tree.rs
+msgid "View Options"
+msgstr "Možnosti zobrazení"
+
+#: src/gui/downloads_panel.rs
+msgid "Added"
+msgstr "Přidáno"
+
+#: src/gui/downloads_panel.rs
+msgid "Finished"
+msgstr "Dokončeno"
+
+#: src/gui/package_info.rs
+msgid "Extraction Password"
+msgstr "Heslo pro rozbalení"
+
+#: src/gui/package_info.rs
+msgid "Download from"
+msgstr "Stáhnout z"
+
+#: src/gui/downloads_panel.rs
+msgid "Modified"
+msgstr "Změněno"
+
+#: src/gui/downloads_panel.rs
+msgid "Duration"
+msgstr "Doba trvání"
+
+#: src/gui/downloads_panel.rs
+msgid "Not checked"
+msgstr "Nezkontrolováno"
+
+#: src/gui/downloads_panel.rs
+msgid "{}/{} online"
+msgstr "{}/{} online"
+
+#: src/gui/package_info.rs
+msgid "Enable"
+msgstr "Povolit"
+
+#: src/gui/package_info.rs
+msgid "Disable"
+msgstr "Zakázat"
+
+#: src/gui/downloads_panel.rs
+msgid "Delete the Package “{}”?"
+msgstr "Smazat balíček „{}“?"
+
+#: src/gui/package_info.rs
+msgid "More"
+msgstr "Více"
+
+#: src/gui/package_info.rs
+msgid "Yes"
+msgstr "Ano"
+
+#: src/gui/package_info.rs
+msgid "No"
+msgstr "Ne"
+
+msgid "There is no complete archive to extract"
+msgstr "Není zde žádný úplný archiv k rozbalení"
 
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar nebyl nalezen. Nastavte proměnnou JDOWNLOADER_JAR."

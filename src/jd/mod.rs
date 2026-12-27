@@ -6,6 +6,7 @@ pub mod jar;
 pub mod log_watcher;
 pub mod plugins;
 pub mod process;
+pub mod saved_downloads;
 pub mod settings;
 
 pub use accounts::{AccountQuery, AccountStorable, JdAccounts};

@@ -66,8 +66,7 @@ impl ScriptEditDialog {
         let interval_row = form.add_row(tr!("Interval (ms)").as_ref(), None, &interval_spin);
 
         let section = ConfigSection::new(
-            crate::gui::icon_key::ICON_EVENT,
-            tr!("Trigger").as_ref(),
+            Some(tr!("Trigger").as_ref()),
             Some(tr!("Choose when this script should run.").as_ref()),
             &form,
         );

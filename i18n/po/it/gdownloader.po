@@ -1074,10 +1074,7 @@ msgstr "copia"
 
 #: src/gui/components/settings/scripts.rs:26
 msgid "Create an Info-File in the Download-Folder with detailed information"
-msgstr ""
-"Crea un file informativo nella cartella di download con informazioni "
-"dettagliateCrea un file informativo nella cartella di download con "
-"informazioni dettagliate"
+msgstr "Crea un file informativo nella cartella di download con informazioni dettagliate"
 
 #: src/gui/components/settings/scripts.rs:32
 msgid "Play a Wav File"
@@ -1850,6 +1847,85 @@ msgstr "Pulsante della barra inferiore del linkgrabber premuto"
 #: src/jd/settings/event_scripter_settings.rs:168
 msgid "Traymenu Button Pressed"
 msgstr "Pulsante del menu del vassoio premuto"
+
+#: src/gui/header.rs
+msgid "About gDownloader"
+msgstr "Informazioni su gDownloader"
+
+#: src/gui/header.rs
+msgid "Main Menu"
+msgstr "Menu principale"
+
+#: src/gui/downloads_panel.rs
+msgid "No Downloads"
+msgstr "Nessun download"
+
+#: src/gui/link_grabber_panel.rs
+msgid "No Links"
+msgstr "Nessun collegamento"
+
+#: src/gui/package_tree.rs
+msgid "View Options"
+msgstr "Opzioni di visualizzazione"
+
+#: src/gui/downloads_panel.rs
+msgid "Added"
+msgstr "Aggiunto"
+
+#: src/gui/downloads_panel.rs
+msgid "Finished"
+msgstr "Completato"
+
+#: src/gui/package_info.rs
+msgid "Extraction Password"
+msgstr "Password di estrazione"
+
+#: src/gui/package_info.rs
+msgid "Download from"
+msgstr "Scarica da"
+
+#: src/gui/downloads_panel.rs
+msgid "Modified"
+msgstr "Modificato"
+
+#: src/gui/downloads_panel.rs
+msgid "Duration"
+msgstr "Durata"
+
+#: src/gui/downloads_panel.rs
+msgid "Not checked"
+msgstr "Non verificato"
+
+#: src/gui/downloads_panel.rs
+msgid "{}/{} online"
+msgstr "{}/{} online"
+
+#: src/gui/package_info.rs
+msgid "Enable"
+msgstr "Abilita"
+
+#: src/gui/package_info.rs
+msgid "Disable"
+msgstr "Disabilita"
+
+#: src/gui/downloads_panel.rs
+msgid "Delete the Package “{}”?"
+msgstr "Eliminare il pacchetto «{}»?"
+
+#: src/gui/package_info.rs
+msgid "More"
+msgstr "Altro"
+
+#: src/gui/package_info.rs
+msgid "Yes"
+msgstr "Sì"
+
+#: src/gui/package_info.rs
+msgid "No"
+msgstr "No"
+
+msgid "There is no complete archive to extract"
+msgstr "Non c'è nessun archivio completo da estrarre"
 
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar non trovato. Imposta JDOWNLOADER_JAR."

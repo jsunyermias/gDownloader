@@ -168,13 +168,12 @@ impl ExtensionManagerPage {
             ConfigSectionForm::new(&label_size_group, &checkbox_size_group, &input_size_group);
 
         let header_section = ConfigSection::new(
-            crate::gui::icon_key::ICON_EXTENSIONMANAGER,
-            tr!("Extension Manager").as_ref(),
+            None,
             Some(tr!("Enable, disable or install JDownloader extensions.").as_ref()),
             &empty_form,
         );
 
-        let refresh_btn = gtk4::Button::from_icon_name(crate::gui::icon_key::ICON_REFRESH);
+        let refresh_btn = gtk4::Button::from_icon_name("view-refresh-symbolic");
         refresh_btn.set_tooltip_text(Some(tr!("Refresh").as_ref()));
         refresh_btn.set_valign(gtk4::Align::Start);
 

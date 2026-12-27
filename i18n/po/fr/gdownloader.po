@@ -634,17 +634,11 @@ msgstr[1] "{n} fichiers ({}) sur le disque"
 
 #: src/gui/downloads_panel.rs:2305
 msgid "Keep all downloaded files - just remove links from JDownloader"
-msgstr ""
-"Conserver tous les fichiers téléchargés - retirer uniquement les liens de "
-"JDownloaderConserver tous les fichiers téléchargés - retirer uniquement les "
-"liens de JDownloader"
+msgstr "Conserver tous les fichiers téléchargés - retirer uniquement les liens de JDownloader"
 
 #: src/gui/downloads_panel.rs:2306
 msgid "Move downloaded files to Trash & remove links from JDownloader"
-msgstr ""
-"Déplacer les fichiers téléchargés vers la corbeille et retirer les liens de "
-"JDownloaderDéplacer les fichiers téléchargés vers la corbeille et retirer "
-"les liens de JDownloader"
+msgstr "Déplacer les fichiers téléchargés vers la corbeille et retirer les liens de JDownloader"
 
 #: src/gui/downloads_panel.rs:2307
 msgid ""
@@ -1007,9 +1001,7 @@ msgstr "Vérification SFV / CRC si possible"
 
 #: src/gui/components/settings/general.rs:274
 msgid "Restart Downloads when SFV/CRC check fails"
-msgstr ""
-"Redémarrer les téléchargements en cas d'échec de la vérification SFV/"
-"CRCRedémarrer les téléchargements en cas d'échec de la vérification SFV/CRC"
+msgstr "Redémarrer les téléchargements en cas d'échec de la vérification SFV/CRC"
 
 #: src/gui/components/settings/general.rs:281
 msgid "File Writing"
@@ -1859,6 +1851,85 @@ msgstr "Bouton de la barre inférieure du collecteur de liens pressé"
 #: src/jd/settings/event_scripter_settings.rs:168
 msgid "Traymenu Button Pressed"
 msgstr "Bouton du menu de la zone de notification pressé"
+
+#: src/gui/header.rs
+msgid "About gDownloader"
+msgstr "À propos de gDownloader"
+
+#: src/gui/header.rs
+msgid "Main Menu"
+msgstr "Menu principal"
+
+#: src/gui/downloads_panel.rs
+msgid "No Downloads"
+msgstr "Aucun téléchargement"
+
+#: src/gui/link_grabber_panel.rs
+msgid "No Links"
+msgstr "Aucun lien"
+
+#: src/gui/package_tree.rs
+msgid "View Options"
+msgstr "Options d’affichage"
+
+#: src/gui/downloads_panel.rs
+msgid "Added"
+msgstr "Ajouté"
+
+#: src/gui/downloads_panel.rs
+msgid "Finished"
+msgstr "Terminé"
+
+#: src/gui/package_info.rs
+msgid "Extraction Password"
+msgstr "Mot de passe d’extraction"
+
+#: src/gui/package_info.rs
+msgid "Download from"
+msgstr "Télécharger depuis"
+
+#: src/gui/downloads_panel.rs
+msgid "Modified"
+msgstr "Modifié"
+
+#: src/gui/downloads_panel.rs
+msgid "Duration"
+msgstr "Durée"
+
+#: src/gui/downloads_panel.rs
+msgid "Not checked"
+msgstr "Non vérifié"
+
+#: src/gui/downloads_panel.rs
+msgid "{}/{} online"
+msgstr "{}/{} en ligne"
+
+#: src/gui/package_info.rs
+msgid "Enable"
+msgstr "Activer"
+
+#: src/gui/package_info.rs
+msgid "Disable"
+msgstr "Désactiver"
+
+#: src/gui/downloads_panel.rs
+msgid "Delete the Package “{}”?"
+msgstr "Supprimer le paquet « {} » ?"
+
+#: src/gui/package_info.rs
+msgid "More"
+msgstr "Plus"
+
+#: src/gui/package_info.rs
+msgid "Yes"
+msgstr "Oui"
+
+#: src/gui/package_info.rs
+msgid "No"
+msgstr "Non"
+
+msgid "There is no complete archive to extract"
+msgstr "Aucune archive complète à extraire"
 
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar non trouvé. Définissez JDOWNLOADER_JAR."

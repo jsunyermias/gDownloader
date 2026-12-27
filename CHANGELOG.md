@@ -2,6 +2,81 @@
 
 All notable changes to gDownloader are documented in this file.
 
+## [Unreleased]
+
+### Changed
+- The interface now follows the GNOME design guidelines. The menu bar, tool
+  bar, tabs and status bar are replaced by a single header bar with a view
+  switcher, a tools menu (clipboard monitoring, premium accounts, silent
+  mode, reconnect) and a main menu. The window is at least 940 pixels
+  wide, for everything to fit.
+- Downloads list: a progress bar now fills each row's background, in blue while
+  downloading, yellow when paused or stopped, green when finished and red on
+  errors. Each package is a card of its own, together with its links when
+  expanded.
+- Downloads list: only the name, the size (downloaded / total), the status with
+  the progress, or the speed while downloading, and the time left are shown,
+  without column titles or a menu to choose columns. The status icon is now an
+  emblem on the row's icon.
+- Downloads list: the size column is as narrow as its values allow, and the
+  name is always 1.6 times as wide as the status.
+- Downloads list: expanding a package also shows its details (hosters,
+  availability...) before its links and its dates and duration after them, and
+  lets you enable, disable or delete it and edit its name, folder, comment,
+  priority, extraction password and automatic extraction, or extract it right
+  away. After the name is how many of its files are finished, not counting
+  mirrors.
+- Downloads: a circle before the icon of each package and link selects several
+  of them without the keyboard.
+- Header bar: the button to add links only shows in the Link Collector, and
+  start, stop and pause only in Downloads.
+- Downloads: drag a package, or a link within its package, to change its order.
+- Downloads: nothing is left selected after deleting.
+- Downloads: percentages have no decimals.
+- The button that expands a package is now at the right end of its row.
+- Link Collector: column titles line up with the data below them.
+- The speed limit moved to Settings > General, next to the other download
+  limits, which are no longer repeated in the Downloads view.
+- Icons are now symbolic, in the Adwaita style, and follow the light, dark
+  and accent colours. Those missing from the Adwaita icon theme come from
+  the GNOME Icon Development Kit (CC0).
+- Settings opens as a dialog with a sidebar instead of a tab.
+- Confirmation, donation and About dialogs use the standard GNOME ones.
+- Keyboard shortcuts: Ctrl+L adds links, Ctrl+comma opens Settings, Ctrl+Q
+  quits, and Alt+Home/Up/Down/End move the selected packages.
+
+- Spanish: hosters are now called «Proveedor» instead of «Servidor».
+
+### Removed
+- Controls that had no effect: the search fields, the filter and "Clear
+  list" of the Downloads bottom bar, the sample filter sidebar of the Link
+  Collector, and permanently disabled menu entries.
+
+### Fixed
+- Clicks on the details of an expanded package were sometimes lost while
+  downloading.
+- An expanded package could stop updating its progress and speed while its
+  files kept downloading.
+- Expanded packages no longer collapse by themselves when a download starts,
+  stops or finishes.
+- Adding, removing or moving a package or link no longer rebuilds the whole
+  list, which made it jump to the top and lose the selection.
+- «Downloads complete» is no longer shown when stopping the downloads, and only
+  counts the files finished since the last time.
+- The keyboard keeps working on the list after deleting from it.
+- The properties panel no longer keeps showing a link after it is removed.
+- Translations that showed the same sentence twice in 17 languages, and
+  several wrong Spanish ones.
+- The app no longer crashes when opening Settings from the menu, when
+  toggling it closed, or when reopening it after closing its tab.
+- The Download and Link Collector tabs can no longer be closed, which left
+  no way to get them back short of restarting.
+- Startup no longer hangs on the splash screen if JDownloader's log is read
+  in the middle of an update message.
+- The window no longer freezes for a few seconds while the tray icon blinks
+  for newly captured links.
+- A `config.json` that isn't a JSON object no longer crashes the app.
+
 ## [0.5.0] - 2026-11-14
 
 ### Added

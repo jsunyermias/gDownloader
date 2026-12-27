@@ -1,5 +1,7 @@
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 
@@ -70,6 +72,23 @@ fn fetch_from_site(host: &str) -> Result<Vec<u8>> {
         }
     }
     anyhow::bail!("No favicon found on {}: tried {:?}", host, tried)
+}
+
+/// Gets the icon of `host` in the background, unless it's there or has been
+/// tried already.
+pub fn request(api: &Arc<JdApi>, host: &str) {
+    static REQUESTED: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
+
+    let mut requested = REQUESTED.lock().unwrap_or_else(|e| e.into_inner());
+    if !requested.insert(host.to_string()) || crate::gui::jd_icon::resolve_path(host).is_some() {
+        return;
+    }
+    let (api, host) = (api.clone(), host.to_string());
+    thread::spawn(move || {
+        if let Err(e) = resolve(&api, &host) {
+            warn!("favicon for {}: {}", host, e);
+        }
+    });
 }
 
 pub fn resolve(api: &JdApi, host: &str) -> Result<PathBuf> {

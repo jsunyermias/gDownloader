@@ -1844,6 +1844,85 @@ msgstr "Bunnlinjeknapp for lenkesamler trykket"
 msgid "Traymenu Button Pressed"
 msgstr "Systemstatusfelt-menyknapp trykket"
 
+#: src/gui/header.rs
+msgid "About gDownloader"
+msgstr "Om gDownloader"
+
+#: src/gui/header.rs
+msgid "Main Menu"
+msgstr "Hovedmeny"
+
+#: src/gui/downloads_panel.rs
+msgid "No Downloads"
+msgstr "Ingen nedlastinger"
+
+#: src/gui/link_grabber_panel.rs
+msgid "No Links"
+msgstr "Ingen lenker"
+
+#: src/gui/package_tree.rs
+msgid "View Options"
+msgstr "Visningsvalg"
+
+#: src/gui/downloads_panel.rs
+msgid "Added"
+msgstr "Lagt til"
+
+#: src/gui/downloads_panel.rs
+msgid "Finished"
+msgstr "Fullført"
+
+#: src/gui/package_info.rs
+msgid "Extraction Password"
+msgstr "Utpakkingspassord"
+
+#: src/gui/package_info.rs
+msgid "Download from"
+msgstr "Last ned fra"
+
+#: src/gui/downloads_panel.rs
+msgid "Modified"
+msgstr "Endret"
+
+#: src/gui/downloads_panel.rs
+msgid "Duration"
+msgstr "Varighet"
+
+#: src/gui/downloads_panel.rs
+msgid "Not checked"
+msgstr "Ikke kontrollert"
+
+#: src/gui/downloads_panel.rs
+msgid "{}/{} online"
+msgstr "{}/{} online"
+
+#: src/gui/package_info.rs
+msgid "Enable"
+msgstr "Aktiver"
+
+#: src/gui/package_info.rs
+msgid "Disable"
+msgstr "Deaktiver"
+
+#: src/gui/downloads_panel.rs
+msgid "Delete the Package “{}”?"
+msgstr "Slette pakken «{}»?"
+
+#: src/gui/package_info.rs
+msgid "More"
+msgstr "Mer"
+
+#: src/gui/package_info.rs
+msgid "Yes"
+msgstr "Ja"
+
+#: src/gui/package_info.rs
+msgid "No"
+msgstr "Nei"
+
+msgid "There is no complete archive to extract"
+msgstr "Det finnes ikke noe komplett arkiv å pakke ut"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "Fant ikke JDownloader.jar. Angi JDOWNLOADER_JAR."
 

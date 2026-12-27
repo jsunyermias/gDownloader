@@ -1855,6 +1855,85 @@ msgstr "تم الضغط على زر الشريط السفلي لملتقط ال�
 msgid "Traymenu Button Pressed"
 msgstr "تم الضغط على زر قائمة علبة النظام"
 
+#: src/gui/header.rs
+msgid "About gDownloader"
+msgstr "حول gDownloader"
+
+#: src/gui/header.rs
+msgid "Main Menu"
+msgstr "القائمة الرئيسية"
+
+#: src/gui/downloads_panel.rs
+msgid "No Downloads"
+msgstr "لا توجد تنزيلات"
+
+#: src/gui/link_grabber_panel.rs
+msgid "No Links"
+msgstr "لا توجد روابط"
+
+#: src/gui/package_tree.rs
+msgid "View Options"
+msgstr "خيارات العرض"
+
+#: src/gui/downloads_panel.rs
+msgid "Added"
+msgstr "أضيف"
+
+#: src/gui/downloads_panel.rs
+msgid "Finished"
+msgstr "اكتمل"
+
+#: src/gui/package_info.rs
+msgid "Extraction Password"
+msgstr "كلمة مرور فك الضغط"
+
+#: src/gui/package_info.rs
+msgid "Download from"
+msgstr "التنزيل من"
+
+#: src/gui/downloads_panel.rs
+msgid "Modified"
+msgstr "آخر تعديل"
+
+#: src/gui/downloads_panel.rs
+msgid "Duration"
+msgstr "المدة"
+
+#: src/gui/downloads_panel.rs
+msgid "Not checked"
+msgstr "لم يتم التحقق"
+
+#: src/gui/downloads_panel.rs
+msgid "{}/{} online"
+msgstr "{}/{} متصل"
+
+#: src/gui/package_info.rs
+msgid "Enable"
+msgstr "تفعيل"
+
+#: src/gui/package_info.rs
+msgid "Disable"
+msgstr "تعطيل"
+
+#: src/gui/downloads_panel.rs
+msgid "Delete the Package “{}”?"
+msgstr "حذف الحزمة «{}»؟"
+
+#: src/gui/package_info.rs
+msgid "More"
+msgstr "المزيد"
+
+#: src/gui/package_info.rs
+msgid "Yes"
+msgstr "نعم"
+
+#: src/gui/package_info.rs
+msgid "No"
+msgstr "لا"
+
+msgid "There is no complete archive to extract"
+msgstr "لا يوجد أرشيف مكتمل لفك ضغطه"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "لم يتم العثور على JDownloader.jar. اضبط JDOWNLOADER_JAR."
 

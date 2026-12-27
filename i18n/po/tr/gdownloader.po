@@ -644,10 +644,7 @@ msgstr ""
 
 #: src/gui/downloads_panel.rs:2306
 msgid "Move downloaded files to Trash & remove links from JDownloader"
-msgstr ""
-"İndirilen dosyaları Çöp Kutusuna taşı ve bağlantıları JDownloader'dan "
-"kaldırİndirilen dosyaları Çöp Kutusuna taşı ve bağlantıları JDownloader'dan "
-"kaldır"
+msgstr "İndirilen dosyaları Çöp Kutusuna taşı ve bağlantıları JDownloader'dan kaldır"
 
 #: src/gui/downloads_panel.rs:2307
 msgid ""
@@ -1852,6 +1849,85 @@ msgstr "Bağlantı toplayıcı alt çubuğu düğmesine basıldı"
 #: src/jd/settings/event_scripter_settings.rs:168
 msgid "Traymenu Button Pressed"
 msgstr "Sistem tepsisi menü düğmesine basıldı"
+
+#: src/gui/header.rs
+msgid "About gDownloader"
+msgstr "gDownloader Hakkında"
+
+#: src/gui/header.rs
+msgid "Main Menu"
+msgstr "Ana Menü"
+
+#: src/gui/downloads_panel.rs
+msgid "No Downloads"
+msgstr "İndirme Yok"
+
+#: src/gui/link_grabber_panel.rs
+msgid "No Links"
+msgstr "Bağlantı Yok"
+
+#: src/gui/package_tree.rs
+msgid "View Options"
+msgstr "Görünüm Seçenekleri"
+
+#: src/gui/downloads_panel.rs
+msgid "Added"
+msgstr "Eklendi"
+
+#: src/gui/downloads_panel.rs
+msgid "Finished"
+msgstr "Tamamlandı"
+
+#: src/gui/package_info.rs
+msgid "Extraction Password"
+msgstr "Çıkarma Parolası"
+
+#: src/gui/package_info.rs
+msgid "Download from"
+msgstr "İndirme kaynağı"
+
+#: src/gui/downloads_panel.rs
+msgid "Modified"
+msgstr "Değiştirilme"
+
+#: src/gui/downloads_panel.rs
+msgid "Duration"
+msgstr "Süre"
+
+#: src/gui/downloads_panel.rs
+msgid "Not checked"
+msgstr "Denetlenmedi"
+
+#: src/gui/downloads_panel.rs
+msgid "{}/{} online"
+msgstr "{}/{} çevrimiçi"
+
+#: src/gui/package_info.rs
+msgid "Enable"
+msgstr "Etkinleştir"
+
+#: src/gui/package_info.rs
+msgid "Disable"
+msgstr "Devre dışı bırak"
+
+#: src/gui/downloads_panel.rs
+msgid "Delete the Package “{}”?"
+msgstr "“{}” paketi silinsin mi?"
+
+#: src/gui/package_info.rs
+msgid "More"
+msgstr "Daha fazla"
+
+#: src/gui/package_info.rs
+msgid "Yes"
+msgstr "Evet"
+
+#: src/gui/package_info.rs
+msgid "No"
+msgstr "Hayır"
+
+msgid "There is no complete archive to extract"
+msgstr "Çıkartılacak eksiksiz bir arşiv yok"
 
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar bulunamadı. JDOWNLOADER_JAR değişkenini ayarlayın."

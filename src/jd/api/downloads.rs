@@ -14,7 +14,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use anyhow::Result;
 use serde_json::Value;
@@ -78,6 +78,17 @@ impl JdApi {
         Ok(())
     }
 
+    /// Moves links via `/downloadsV2/moveLinks` to just after `after_link_id` in
+    /// `package_id`, or to its start when `after_link_id <= 0`.
+    pub fn move_download_links(&self, link_ids: &[i64], after_link_id: i64, package_id: i64) -> Result<()> {
+        let link_ids_json = serde_json::to_string(link_ids)?;
+        self.call(
+            "downloadsV2/moveLinks",
+            &[&link_ids_json, &after_link_id.to_string(), &package_id.to_string()],
+        )?;
+        Ok(())
+    }
+
     /// Queries downloads via `/downloadsV2/queryLinks` and `/downloadsV2/queryPackages`.
     ///
     /// Returns `(packages, links)`: `packages` are returned as-is (each with
@@ -108,15 +119,32 @@ impl JdApi {
         // `current`/`total` of whichever children are mid-extraction
         // (`id: "EXTRACTION"`) into each package.
         let mut extraction_progress_by_package: HashMap<u64, (i64, i64)> = HashMap::new();
+        // Same for whether any child is actually transferring data, as
+        // opposed to connecting, waiting, extracting...
+        let mut downloading_packages: HashSet<u64> = HashSet::new();
+        // And for when its first child was added and the last one finished.
+        let mut dates_by_package: HashMap<u64, (Option<i64>, Option<i64>)> = HashMap::new();
+        // And its children themselves, for what the API only tells of links.
+        let mut links_by_package: HashMap<u64, Vec<&Value>> = HashMap::new();
         for link in &links {
             let Some(package_uuid) = link.get("packageUUID").and_then(Value::as_u64) else {
                 continue;
             };
+            links_by_package.entry(package_uuid).or_default().push(link);
+            let date = |key: &str| link.get(key).and_then(Value::as_i64).filter(|date| *date > 0);
+            let (added, finished) = dates_by_package.entry(package_uuid).or_default();
+            *added = [*added, date("addedDate")].into_iter().flatten().min();
+            *finished = (*finished).max(date("finishedDate"));
             let Some(progress) = link.pointer("/advancedStatus/PluginProgress") else {
                 continue;
             };
-            if progress.get("id").and_then(Value::as_str) != Some("EXTRACTION") {
-                continue;
+            match progress.get("id").and_then(Value::as_str) {
+                Some("EXTRACTION") => {}
+                Some("DOWNLOAD") => {
+                    downloading_packages.insert(package_uuid);
+                    continue;
+                }
+                _ => continue,
             }
             let current = progress.get("current").and_then(Value::as_i64).unwrap_or(0);
             let total = progress.get("total").and_then(Value::as_i64).unwrap_or(0);
@@ -130,6 +158,23 @@ impl JdApi {
                 pkg["extractionCurrent"] = Value::from(*current);
                 pkg["extractionTotal"] = Value::from(*total);
             }
+            let (added, finished) = dates_by_package.get(&uuid).copied().unwrap_or_default();
+            pkg["addedDate"] = Value::from(added);
+            pkg["downloading"] = Value::from(downloading_packages.contains(&uuid));
+            let links = links_by_package.get(&uuid).map(Vec::as_slice).unwrap_or_default();
+            let count = |pointer: &str, value: Value| {
+                links.iter().filter(|link| link.pointer(pointer) == Some(&value)).count()
+            };
+            let (finished_files, files) = count_files(links);
+            pkg["finishedFileCount"] = Value::from(finished_files);
+            pkg["fileCount"] = Value::from(files);
+            // Not the package's own `finished`, which is false when disabled.
+            pkg["finishedDate"] = Value::from(finished.filter(|_| finished_files == files));
+            pkg["runningCount"] = Value::from(count("/running", Value::from(true)));
+            pkg["onlineCount"] =
+                Value::from(count("/advancedStatus/AvailableStatus/id", Value::from("TRUE")));
+            pkg["offlineCount"] =
+                Value::from(count("/advancedStatus/AvailableStatus/id", Value::from("FALSE")));
         }
 
         let mut result = Vec::new();
@@ -160,13 +205,13 @@ impl JdApi {
             "maxResults": -1,
             "packageUUIDs": [],
             "childCount": true,
-            "hosts": false,
+            "hosts": true,
             "bytesTotal": true,
             "bytesLoaded": true,
             "comment": true,
             "enabled": true,
             "eta": true,
-            "priority": false,
+            "priority": true,
             "finished": true,
             "running": true,
             "speed": true,
@@ -220,6 +265,14 @@ impl JdApi {
             "downloadsV2/renamePackage",
             &[&package_id.to_string(), &new_name_json],
         )?;
+        Ok(())
+    }
+
+    /// Enables or disables the given packages, with all their links, via
+    /// `/downloadsV2/setEnabled`.
+    pub fn set_download_packages_enabled(&self, enabled: bool, package_ids: &[i64]) -> Result<()> {
+        let package_ids_json = serde_json::to_string(package_ids)?;
+        self.call("downloadsV2/setEnabled", &[&enabled.to_string(), "[]", &package_ids_json])?;
         Ok(())
     }
 
@@ -304,13 +357,39 @@ impl JdApi {
             "eta": true,
             "skipped": true,
             "jobUUID": false,
-            "addedDate": false,
-            "finishedDate": false,
+            "addedDate": true,
+            "finishedDate": true,
             "extractionStatus": false
         });
         match self.get_v2("downloadsV2/queryLinks", "queryParams", params)? {
             Value::Array(arr) => Ok(arr),
             _ => Ok(vec![]),
         }
+    }
+}
+
+/// How many of the files of a package are finished, and how many there are.
+/// Links with the same name are mirrors of one file: JDownloader downloads just
+/// one of them, and tells them apart the same way for the size of the package.
+fn count_files(links: &[&Value]) -> (usize, usize) {
+    let mut files: HashMap<&str, bool> = HashMap::new();
+    for link in links {
+        let name = link.get("name").and_then(Value::as_str).unwrap_or_default();
+        let finished = link.get("finished").and_then(Value::as_bool).unwrap_or(false);
+        *files.entry(name).or_default() |= finished;
+    }
+    (files.values().filter(|finished| **finished).count(), files.len())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn mirrors_count_as_one_file() {
+        let link = |name: &str, finished: bool| serde_json::json!({ "name": name, "finished": finished });
+        let links = [link("a", false), link("a", true), link("b", false), link("c", true)];
+        assert_eq!(count_files(&links.iter().collect::<Vec<_>>()), (2, 3));
+        assert_eq!(count_files(&[]), (0, 0));
     }
 }

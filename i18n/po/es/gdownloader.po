@@ -85,7 +85,7 @@ msgstr "Paquete:"
 
 #: src/gui/pending_jd_dialogs.rs:563
 msgid "Hoster:"
-msgstr "Servidor:"
+msgstr "Proveedor:"
 
 #: src/gui/pending_jd_dialogs.rs:566
 msgid "Archive:"
@@ -204,7 +204,7 @@ msgstr "En línea"
 #: src/gui/downloads_panel.rs:749 src/gui/downloads_panel.rs:751
 #: src/gui/downloads_panel.rs:1351 src/gui/components/account_table.rs:182
 msgid "Hoster"
-msgstr "Servidor"
+msgstr "Proveedor"
 
 #: src/gui/link_grabber_panel.rs:175 src/gui/link_grabber_panel.rs:2561
 msgid "Offline"
@@ -241,7 +241,6 @@ msgid "Overview"
 msgstr "Resumen"
 
 #: src/gui/link_grabber_panel.rs:952 src/gui/downloads_panel.rs:1153
-#, fuzzy
 msgid "Add Links"
 msgstr "Añadir enlaces"
 
@@ -264,7 +263,6 @@ msgid "Loading link container files isn't supported yet."
 msgstr "La carga de archivos contenedores de enlaces aún no es compatible."
 
 #: src/gui/link_grabber_panel.rs:997 src/gui/downloads_panel.rs:1198
-#, fuzzy
 msgid "Paste Links"
 msgstr "Pegar enlaces"
 
@@ -322,7 +320,6 @@ msgid "Please enter the domain you are looking for..."
 msgstr "Introduzca el dominio que busca..."
 
 #: src/gui/link_grabber_panel.rs:1197 src/gui/downloads_panel.rs:1356
-#, fuzzy
 msgid "Package Name"
 msgstr "Nombre del paquete"
 
@@ -349,19 +346,16 @@ msgid "Comment(Package)"
 msgstr "Comentario"
 
 #: src/gui/link_grabber_panel.rs:1263
-#, fuzzy
 msgid "Start all Downloads"
 msgstr "Iniciar todas las descargas"
 
 #: src/gui/link_grabber_panel.rs:1284
-#, fuzzy
 msgid "... add to Download List"
-msgstr "Añadir a la lista de descargas"
+msgstr "... añadir a la lista de descargas"
 
 #: src/gui/link_grabber_panel.rs:1299
-#, fuzzy
 msgid "... start Downloads"
-msgstr "Iniciar descargas"
+msgstr "... iniciar descargas"
 
 #: src/gui/link_grabber_panel.rs:1314
 #, fuzzy
@@ -377,14 +371,12 @@ msgstr ""
 "que no se expone a través de la RemoteAPI."
 
 #: src/gui/link_grabber_panel.rs:1379
-#, fuzzy
 msgid "Download All"
-msgstr "Descargas"
+msgstr "Descargar todo"
 
 #: src/gui/link_grabber_panel.rs:1423
-#, fuzzy
 msgid "Download Selected"
-msgstr "Descargas completadas"
+msgstr "Descargar selección"
 
 #: src/gui/link_grabber_panel.rs:1480
 msgid "Add at top"
@@ -586,26 +578,23 @@ msgstr "Descargas en curso"
 
 #: src/gui/downloads_panel.rs:1476 src/gui/menus/settings.rs:28
 #: src/gui/menus/settings.rs:78
-#, fuzzy
 msgid "Max. chunks per download"
 msgstr "Máx. de fragmentos por descarga"
 
 #: src/gui/downloads_panel.rs:1491 src/gui/menus/settings.rs:33
 #: src/gui/menus/settings.rs:90
-#, fuzzy
 msgid "Max. simultaneous downloads"
 msgstr "Máx. de descargas simultáneas"
 
 #: src/gui/downloads_panel.rs:1510 src/gui/menus/settings.rs:38
 #: src/gui/menus/settings.rs:103
 msgid "Max. sim. Downloads per Hoster"
-msgstr "Máx. de descargas simultáneas por servidor"
+msgstr "Máx. de descargas simultáneas por proveedor"
 
 #: src/gui/downloads_panel.rs:1527 src/gui/menus/settings.rs:43
 #: src/gui/menus/settings.rs:118
-#, fuzzy
 msgid "Speed limit (KiB/s)"
-msgstr "Límite de velocidad"
+msgstr "Límite de velocidad (KiB/s)"
 
 #: src/gui/downloads_panel.rs:1544
 msgid "Package or Link Properties"
@@ -639,15 +628,11 @@ msgstr[1] "{n} archivos ({}) en el disco"
 msgid "Keep all downloaded files - just remove links from JDownloader"
 msgstr ""
 "Conservar todos los archivos descargados: solo eliminar los enlaces de "
-"JDownloaderConservar todos los archivos descargados; solo eliminar los "
-"enlaces de JDownloader"
+"JDownloader"
 
 #: src/gui/downloads_panel.rs:2306
 msgid "Move downloaded files to Trash & remove links from JDownloader"
-msgstr ""
-"Mover los archivos descargados a la papelera y eliminar los enlaces de "
-"JDownloaderMover los archivos descargados a la papelera y eliminar los "
-"enlaces de JDownloader"
+msgstr "Mover los archivos descargados a la papelera y eliminar los enlaces de JDownloader"
 
 #: src/gui/downloads_panel.rs:2307
 msgid ""
@@ -911,7 +896,7 @@ msgstr "Máx. de descargas simultáneas"
 
 #: src/gui/components/settings/general.rs:167
 msgid "Maximum of simultaneous downloads per host"
-msgstr "Máximo de descargas simultáneas por servidor"
+msgstr "Máximo de descargas simultáneas por proveedor"
 
 #: src/gui/components/settings/general.rs:174
 msgid "Max. Chunks per Download"
@@ -1080,10 +1065,7 @@ msgstr "copia"
 
 #: src/gui/components/settings/scripts.rs:26
 msgid "Create an Info-File in the Download-Folder with detailed information"
-msgstr ""
-"Crear un archivo de información en la carpeta de descargas con datos "
-"detalladosCrear un archivo de información en la carpeta de descargas con "
-"datos detallados"
+msgstr "Crear un archivo de información en la carpeta de descargas con datos detallados"
 
 #: src/gui/components/settings/scripts.rs:32
 msgid "Play a Wav File"
@@ -1124,7 +1106,7 @@ msgstr "Añadir nueva cuenta"
 
 #: src/gui/dialogs/account_add_dialog.rs:43
 msgid "1. Choose a Hoster"
-msgstr "1. Elija un servidor"
+msgstr "1. Elija un proveedor"
 
 #: src/gui/dialogs/account_add_dialog.rs:53
 msgid "Search"
@@ -1171,9 +1153,8 @@ msgid "Adding account..."
 msgstr "Añadiendo cuenta..."
 
 #: src/gui/dialogs/add_links_dialog.rs:39
-#, fuzzy
 msgid "Analyse and Add Links"
-msgstr "Analizar texto con enlaces"
+msgstr "Analizar y añadir enlaces"
 
 #: src/gui/dialogs/add_links_dialog.rs:63
 msgid "Enter Links, URLs, Websites, or any other text here..."
@@ -1210,12 +1191,10 @@ msgstr ""
 
 #: src/gui/dialogs/add_links_dialog.rs:120
 #: src/gui/dialogs/add_links_dialog.rs:131
-#, fuzzy
 msgid "Enter the archive's extraction password"
-msgstr "Extracción de archivo finalizada"
+msgstr "Introduzca la contraseña de extracción del archivo"
 
 #: src/gui/dialogs/add_links_dialog.rs:121
-#, fuzzy
 msgid "Auto Extract"
 msgstr "Extracción automática"
 
@@ -1243,9 +1222,8 @@ msgid "Start Normal Link Analyse"
 msgstr "Iniciar análisis normal de enlaces"
 
 #: src/gui/dialogs/add_links_dialog.rs:425
-#, fuzzy
 msgid "Adding links..."
-msgstr "Añadir enlaces"
+msgstr "Añadiendo enlaces..."
 
 #: src/gui/dialogs/packagizer_rule_dialog.rs:21
 msgid "Contains"
@@ -1292,7 +1270,7 @@ msgstr "Nombre del paquete"
 
 #: src/gui/dialogs/packagizer_rule_dialog.rs:244
 msgid "Hoster / URL"
-msgstr "Servidor / URL"
+msgstr "Proveedor / URL"
 
 #: src/gui/dialogs/packagizer_rule_dialog.rs:245
 msgid "Source URL"
@@ -1632,9 +1610,8 @@ msgid "The power of JDownloader, the elegance of GNOME"
 msgstr "El poder de JDownloader, la elegancia de GNOME"
 
 #: src/gui/mod.rs:276 src/gui/mod.rs:304
-#, fuzzy
 msgid "Add New Links"
-msgstr "Añadir enlaces"
+msgstr "Añadir nuevos enlaces"
 
 #: src/gui/mod.rs:282 src/gui/mod.rs:314
 msgid "Start Downloads"
@@ -1856,6 +1833,85 @@ msgstr "Botón de la barra inferior del recolector de enlaces pulsado"
 #: src/jd/settings/event_scripter_settings.rs:168
 msgid "Traymenu Button Pressed"
 msgstr "Botón del menú de la bandeja pulsado"
+
+#: src/gui/header.rs
+msgid "About gDownloader"
+msgstr "Acerca de gDownloader"
+
+#: src/gui/header.rs
+msgid "Main Menu"
+msgstr "Menú principal"
+
+#: src/gui/downloads_panel.rs
+msgid "No Downloads"
+msgstr "No hay descargas"
+
+#: src/gui/link_grabber_panel.rs
+msgid "No Links"
+msgstr "No hay enlaces"
+
+#: src/gui/package_tree.rs
+msgid "View Options"
+msgstr "Opciones de vista"
+
+#: src/gui/downloads_panel.rs
+msgid "Added"
+msgstr "Añadido"
+
+#: src/gui/downloads_panel.rs
+msgid "Finished"
+msgstr "Terminado"
+
+#: src/gui/package_info.rs
+msgid "Extraction Password"
+msgstr "Contraseña de extracción"
+
+#: src/gui/package_info.rs
+msgid "Download from"
+msgstr "Descargar desde"
+
+#: src/gui/downloads_panel.rs
+msgid "Modified"
+msgstr "Modificado"
+
+#: src/gui/downloads_panel.rs
+msgid "Duration"
+msgstr "Duración"
+
+#: src/gui/downloads_panel.rs
+msgid "Not checked"
+msgstr "Sin comprobar"
+
+#: src/gui/downloads_panel.rs
+msgid "{}/{} online"
+msgstr "{}/{} en línea"
+
+#: src/gui/package_info.rs
+msgid "Enable"
+msgstr "Habilitar"
+
+#: src/gui/package_info.rs
+msgid "Disable"
+msgstr "Deshabilitar"
+
+#: src/gui/downloads_panel.rs
+msgid "Delete the Package “{}”?"
+msgstr "¿Eliminar el paquete «{}»?"
+
+#: src/gui/package_info.rs
+msgid "More"
+msgstr "Más"
+
+#: src/gui/package_info.rs
+msgid "Yes"
+msgstr "Sí"
+
+#: src/gui/package_info.rs
+msgid "No"
+msgstr "No"
+
+msgid "There is no complete archive to extract"
+msgstr "No hay ningún archivo comprimido completo que extraer"
 
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "No se encontró JDownloader.jar. Defina JDOWNLOADER_JAR."

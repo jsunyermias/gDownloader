@@ -50,8 +50,7 @@ impl PackageManagerPage {
         enable_form.add_row(tr!("Enable Package Manager").as_ref(), None, &enable_switch);
 
         let enable_section = ConfigSection::new(
-            crate::gui::icon_key::ICON_PACKAGIZER,
-            tr!("Package Manager").as_ref(),
+            None,
             Some(
                 tr!("Rules that automatically set the download settings of files based on their properties.").as_ref(),
             ),

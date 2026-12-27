@@ -260,3 +260,6 @@ pub const ICON_EXTRACT_RUN: &str = "extract_run";
 pub const ICON_PLAY_BREAKUP_FORCED_ONLY: &str = "play_breakup_forced_only";
 pub const ICON_LOGO_2CAPTCHA: &str = "logo/2captcha";
 pub const ICON_LOGO_ANTICAPTCHA: &str = "logo/anticaptchaCom";
+
+/// For the button that enables and disables a package.
+pub const ICON_ENABLED: &str = "toggle/enabled";

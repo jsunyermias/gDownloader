@@ -80,8 +80,7 @@ impl ScriptsPage {
             ConfigSectionForm::new(&label_size_group, &checkbox_size_group, &input_size_group);
 
         let header_section = ConfigSection::new(
-            crate::gui::icon_key::ICON_EVENT,
-            tr!("Scripts").as_ref(),
+            None,
             Some(
                 tr!("Run JavaScript automatically when a chosen event occurs (Eventscripter).").as_ref(),
             ),

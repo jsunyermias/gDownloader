@@ -1831,6 +1831,85 @@ msgstr "링크그래버 하단 바 버튼 눌림"
 msgid "Traymenu Button Pressed"
 msgstr "트레이 메뉴 버튼 눌림"
 
+#: src/gui/header.rs
+msgid "About gDownloader"
+msgstr "gDownloader 정보"
+
+#: src/gui/header.rs
+msgid "Main Menu"
+msgstr "주 메뉴"
+
+#: src/gui/downloads_panel.rs
+msgid "No Downloads"
+msgstr "다운로드 없음"
+
+#: src/gui/link_grabber_panel.rs
+msgid "No Links"
+msgstr "링크 없음"
+
+#: src/gui/package_tree.rs
+msgid "View Options"
+msgstr "보기 옵션"
+
+#: src/gui/downloads_panel.rs
+msgid "Added"
+msgstr "추가됨"
+
+#: src/gui/downloads_panel.rs
+msgid "Finished"
+msgstr "완료됨"
+
+#: src/gui/package_info.rs
+msgid "Extraction Password"
+msgstr "압축 해제 비밀번호"
+
+#: src/gui/package_info.rs
+msgid "Download from"
+msgstr "다운로드 위치"
+
+#: src/gui/downloads_panel.rs
+msgid "Modified"
+msgstr "수정됨"
+
+#: src/gui/downloads_panel.rs
+msgid "Duration"
+msgstr "소요 시간"
+
+#: src/gui/downloads_panel.rs
+msgid "Not checked"
+msgstr "확인되지 않음"
+
+#: src/gui/downloads_panel.rs
+msgid "{}/{} online"
+msgstr "{}/{} 온라인"
+
+#: src/gui/package_info.rs
+msgid "Enable"
+msgstr "활성화"
+
+#: src/gui/package_info.rs
+msgid "Disable"
+msgstr "비활성화"
+
+#: src/gui/downloads_panel.rs
+msgid "Delete the Package “{}”?"
+msgstr "패키지 “{}”을(를) 삭제할까요?"
+
+#: src/gui/package_info.rs
+msgid "More"
+msgstr "더 보기"
+
+#: src/gui/package_info.rs
+msgid "Yes"
+msgstr "예"
+
+#: src/gui/package_info.rs
+msgid "No"
+msgstr "아니요"
+
+msgid "There is no complete archive to extract"
+msgstr "압축을 풀 수 있는 완전한 압축 파일이 없습니다"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar를 찾을 수 없습니다. JDOWNLOADER_JAR를 설정하세요."
 

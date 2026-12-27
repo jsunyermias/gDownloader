@@ -648,10 +648,7 @@ msgstr "Сохранить все загруженные файлы — толь
 
 #: src/gui/downloads_panel.rs:2306
 msgid "Move downloaded files to Trash & remove links from JDownloader"
-msgstr ""
-"Переместить загруженные файлы в корзину и удалить ссылки из "
-"JDownloaderПереместить загруженные файлы в корзину и удалить ссылки из "
-"JDownloader"
+msgstr "Переместить загруженные файлы в корзину и удалить ссылки из JDownloader"
 
 #: src/gui/downloads_panel.rs:2307
 msgid ""
@@ -1855,6 +1852,85 @@ msgstr "Нажата кнопка нижней панели сборщика с�
 #: src/jd/settings/event_scripter_settings.rs:168
 msgid "Traymenu Button Pressed"
 msgstr "Нажата кнопка меню в трее"
+
+#: src/gui/header.rs
+msgid "About gDownloader"
+msgstr "О приложении gDownloader"
+
+#: src/gui/header.rs
+msgid "Main Menu"
+msgstr "Главное меню"
+
+#: src/gui/downloads_panel.rs
+msgid "No Downloads"
+msgstr "Нет загрузок"
+
+#: src/gui/link_grabber_panel.rs
+msgid "No Links"
+msgstr "Нет ссылок"
+
+#: src/gui/package_tree.rs
+msgid "View Options"
+msgstr "Параметры вида"
+
+#: src/gui/downloads_panel.rs
+msgid "Added"
+msgstr "Добавлено"
+
+#: src/gui/downloads_panel.rs
+msgid "Finished"
+msgstr "Завершено"
+
+#: src/gui/package_info.rs
+msgid "Extraction Password"
+msgstr "Пароль для распаковки"
+
+#: src/gui/package_info.rs
+msgid "Download from"
+msgstr "Скачать с"
+
+#: src/gui/downloads_panel.rs
+msgid "Modified"
+msgstr "Изменено"
+
+#: src/gui/downloads_panel.rs
+msgid "Duration"
+msgstr "Длительность"
+
+#: src/gui/downloads_panel.rs
+msgid "Not checked"
+msgstr "Не проверено"
+
+#: src/gui/downloads_panel.rs
+msgid "{}/{} online"
+msgstr "{}/{} в сети"
+
+#: src/gui/package_info.rs
+msgid "Enable"
+msgstr "Включить"
+
+#: src/gui/package_info.rs
+msgid "Disable"
+msgstr "Отключить"
+
+#: src/gui/downloads_panel.rs
+msgid "Delete the Package “{}”?"
+msgstr "Удалить пакет «{}»?"
+
+#: src/gui/package_info.rs
+msgid "More"
+msgstr "Ещё"
+
+#: src/gui/package_info.rs
+msgid "Yes"
+msgstr "Да"
+
+#: src/gui/package_info.rs
+msgid "No"
+msgstr "Нет"
+
+msgid "There is no complete archive to extract"
+msgstr "Нет полного архива для извлечения"
 
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar не найден. Установите переменную JDOWNLOADER_JAR."

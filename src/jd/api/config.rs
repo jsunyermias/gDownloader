@@ -132,6 +132,14 @@ impl JdApi {
         Ok(())
     }
 
+    /// Fetches what an icon is made of via `/contentV2/getIconDescription`:
+    /// a tree of `rsc` nodes whose leaves carry the plain theme `key` they
+    /// draw (e.g. a favicon merged with `"false"`).
+    pub fn fetch_icon_description(&self, key: &str) -> Result<Value> {
+        let key = serde_json::to_string(key)?;
+        self.call("contentV2/getIconDescription", &[&key])
+    }
+
     /// Fetches an icon's PNG bytes via `/contentV2/getIcon`.
     ///
     /// Unlike `/contentV2/getFavIcon`, this endpoint returns the image

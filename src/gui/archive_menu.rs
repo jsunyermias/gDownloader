@@ -45,23 +45,19 @@ impl ArchiveMenuState {
 }
 
 /// A toggle row's widgets, bundled so its current state (needed to compute
-/// the *next* state on click) travels with the badge that displays it,
+/// the *next* state on click) travels with the checkmark that displays it,
 /// rather than being re-derived by inspecting the icon.
 #[derive(Clone)]
 struct ToggleRow {
     button: gtk4::Button,
-    badge: gtk4::Image,
+    checkmark: gtk4::Image,
     active: Rc<Cell<bool>>,
 }
 
 impl ToggleRow {
     fn set_active(&self, active: bool) {
         self.active.set(active);
-        self.badge.set_from_gicon(&crate::gui::jd_icon::resolve(if active {
-            icon_key::ICON_CHECKBOX_TRUE
-        } else {
-            icon_key::ICON_CHECKBOX_FALSE
-        }));
+        self.checkmark.set_visible(active);
     }
 }
 
@@ -100,19 +96,15 @@ fn row_button(icon: &str, label: &str) -> gtk4::Button {
         .build()
 }
 
-/// Like [`row_button`], but with a small checkbox badge merged into the
-/// icon's corner (see `menus::merged_icon`) — the same toggle presentation
-/// `main_tool_bar.rs` uses for its own toolbar toggles.
+/// Like [`row_button`], but with a trailing checkmark while active (see
+/// `menus::check_row`).
 fn toggle_row_button(icon: &str, label: &str) -> ToggleRow {
-    const BADGE_SIZE: i32 = 10;
-    let (fixed, badge) =
-        menus::merged_icon(icon, 16, icon_key::ICON_CHECKBOX_FALSE, BADGE_SIZE, 6.0, 6.0);
-    badge.set_can_target(false);
-    badge.set_focusable(false);
-    let bx = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
-    bx.set_halign(gtk4::Align::Fill);
-    bx.append(&fixed);
-    bx.append(&gtk4::Label::new(Some(label)));
+    let bx = menus::icon_label(icon, label);
+    let checkmark = gtk4::Image::from_icon_name("object-select-symbolic");
+    checkmark.set_hexpand(true);
+    checkmark.set_halign(gtk4::Align::End);
+    checkmark.set_visible(false);
+    bx.append(&checkmark);
     let button = gtk4::Button::builder()
         .child(&bx)
         .has_frame(false)
@@ -120,7 +112,7 @@ fn toggle_row_button(icon: &str, label: &str) -> ToggleRow {
         .build();
     ToggleRow {
         button,
-        badge,
+        checkmark,
         active: Rc::new(Cell::new(false)),
     }
 }

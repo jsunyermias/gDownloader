@@ -640,10 +640,7 @@ msgstr "Behåll alla hämtade filer – ta bara bort länkarna från JDownloader
 
 #: src/gui/downloads_panel.rs:2306
 msgid "Move downloaded files to Trash & remove links from JDownloader"
-msgstr ""
-"Flytta hämtade filer till papperskorgen och ta bort länkarna från "
-"JDownloaderFlytta hämtade filer till papperskorgen och ta bort länkarna från "
-"JDownloader"
+msgstr "Flytta hämtade filer till papperskorgen och ta bort länkarna från JDownloader"
 
 #: src/gui/downloads_panel.rs:2307
 msgid ""
@@ -1845,6 +1842,85 @@ msgstr "Nedre fältknapp för länkinsamlare tryckt"
 #: src/jd/settings/event_scripter_settings.rs:168
 msgid "Traymenu Button Pressed"
 msgstr "Aktivitetsfältsmenyknapp tryckt"
+
+#: src/gui/header.rs
+msgid "About gDownloader"
+msgstr "Om gDownloader"
+
+#: src/gui/header.rs
+msgid "Main Menu"
+msgstr "Huvudmeny"
+
+#: src/gui/downloads_panel.rs
+msgid "No Downloads"
+msgstr "Inga hämtningar"
+
+#: src/gui/link_grabber_panel.rs
+msgid "No Links"
+msgstr "Inga länkar"
+
+#: src/gui/package_tree.rs
+msgid "View Options"
+msgstr "Visningsalternativ"
+
+#: src/gui/downloads_panel.rs
+msgid "Added"
+msgstr "Tillagd"
+
+#: src/gui/downloads_panel.rs
+msgid "Finished"
+msgstr "Slutförd"
+
+#: src/gui/package_info.rs
+msgid "Extraction Password"
+msgstr "Lösenord för uppackning"
+
+#: src/gui/package_info.rs
+msgid "Download from"
+msgstr "Hämta från"
+
+#: src/gui/downloads_panel.rs
+msgid "Modified"
+msgstr "Ändrad"
+
+#: src/gui/downloads_panel.rs
+msgid "Duration"
+msgstr "Varaktighet"
+
+#: src/gui/downloads_panel.rs
+msgid "Not checked"
+msgstr "Inte kontrollerad"
+
+#: src/gui/downloads_panel.rs
+msgid "{}/{} online"
+msgstr "{}/{} online"
+
+#: src/gui/package_info.rs
+msgid "Enable"
+msgstr "Aktivera"
+
+#: src/gui/package_info.rs
+msgid "Disable"
+msgstr "Inaktivera"
+
+#: src/gui/downloads_panel.rs
+msgid "Delete the Package “{}”?"
+msgstr "Ta bort paketet ”{}”?"
+
+#: src/gui/package_info.rs
+msgid "More"
+msgstr "Mer"
+
+#: src/gui/package_info.rs
+msgid "Yes"
+msgstr "Ja"
+
+#: src/gui/package_info.rs
+msgid "No"
+msgstr "Nej"
+
+msgid "There is no complete archive to extract"
+msgstr "Det finns inget komplett arkiv att extrahera"
 
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar hittades inte. Ange JDOWNLOADER_JAR."

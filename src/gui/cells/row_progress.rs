@@ -1,6 +1,6 @@
 //! Gives the rows of a `GtkColumnView` a progress bar for a background,
-//! underneath all columns but the first (the name) and the last two (the time
-//! left and the button to expand it).
+//! underneath all columns but the first (the name) and the last (the button to
+//! expand it).
 //!
 //! GTK has no API to draw on a row, and style sheets can't take a value from
 //! code, so the progress is one CSS class per step.
@@ -69,14 +69,13 @@ pub fn setup_view(view: &gtk4::ColumnView) {
 
     let widths: Vec<i32> =
         view.columns().iter::<gtk4::ColumnViewColumn>().flatten().map(|c| c.fixed_width()).collect();
-    let [_, bar @ .., eta, expander] = widths.as_slice() else {
+    let [_, bar @ .., end] = widths.as_slice() else {
         return;
     };
     let provider = gtk4::CssProvider::new();
     provider.load_from_string(&format!(
-        ".progress-rows {{ --bar-width: {}px; --bar-end: {}px; }}",
-        bar.iter().sum::<i32>(),
-        eta + expander
+        ".progress-rows {{ --bar-width: {}px; --bar-end: {end}px; }}",
+        bar.iter().sum::<i32>()
     ));
     add_provider(&provider);
 }

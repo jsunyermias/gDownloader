@@ -17,7 +17,7 @@
  */
 
 /* The downloads table: each row has a progress bar for a background, from the
- * column after the name to the one before the time left, in a color that
+ * column after the name to the one before the expand button, in a color that
  * tells the row's state. `gui::cells::row_progress` sets --bar-width and
  * --bar-end (the bar's distance to the end of the row) for the whole table,
  * and --progress (0-1) through a `progress-step-N` class in each row. */

@@ -469,6 +469,7 @@ impl DownloadsPanel {
         // (depth 0) and `link_accessor(&DownloadRow)` for link rows (depth 1).
         let dual_text_col = |pkg_accessor: fn(&PackageRow) -> &str,
                              link_accessor: fn(&DownloadRow) -> &str,
+                             align: gtk4::Align,
                              min_width: i32,
                              title: &str|
          -> (gtk4::ColumnViewColumn, PackageLiveRefresh) {
@@ -477,7 +478,7 @@ impl DownloadsPanel {
             factory.connect_setup(move |_, list_item| {
                 let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
                 let label = gtk4::Label::new(None);
-                label.set_halign(gtk4::Align::End);
+                label.set_halign(align);
                 list_item.set_child(Some(&label));
             });
             factory.connect_bind({
@@ -595,6 +596,7 @@ impl DownloadsPanel {
         let (size_col, size_live) = dual_text_col(
             |p| &p.size_text,
             |r| &r.size_text,
+            gtk4::Align::End,
             215,
             tr!("Size").as_ref(),
         );
@@ -723,6 +725,7 @@ impl DownloadsPanel {
         let (eta_col, eta_live) = dual_text_col(
             |p| &p.eta_text,
             |r| &r.eta_text,
+            gtk4::Align::Center,
             118,
             tr!("ETA").as_ref(),
         );

@@ -202,6 +202,10 @@ impl HeaderBar {
         add_btn.set_tooltip_text(Some(tr!("Add Links").as_ref()));
         add_btn.set_action_name(Some("win.add-links"));
         add_btn.set_menu_model(Some(&add_menu()));
+        if let Some(popover) = add_btn.popover() {
+            // Not to go past the edge of the window.
+            popover.set_halign(gtk4::Align::Start);
+        }
         widget.pack_start(&add_btn);
 
         let playback = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
@@ -226,6 +230,11 @@ impl HeaderBar {
         pause_btn.set_tooltip_text(Some(tr!("Pause downloads").as_ref()));
         pause_btn.set_visible(false);
         playback.append(&pause_btn);
+
+        let tools_btn = gtk4::MenuButton::new();
+        tools_btn.set_icon_name("view-more-symbolic");
+        tools_btn.set_tooltip_text(Some(tr!("Tools").as_ref()));
+        widget.pack_start(&tools_btn);
 
         // Only the current view's options show in the main menu, and only its
         // buttons at the start of the header.
@@ -252,11 +261,6 @@ impl HeaderBar {
         menu_btn.set_primary(true);
         menu_btn.set_popover(Some(&main_menu(&view_options)));
         widget.pack_end(&menu_btn);
-
-        let tools_btn = gtk4::MenuButton::new();
-        tools_btn.set_icon_name("view-more-symbolic");
-        tools_btn.set_tooltip_text(Some(tr!("Tools").as_ref()));
-        widget.pack_end(&tools_btn);
 
         let update_btn = icon_button(icon_key::ICON_UPDATE_B, tr!("Check for updates").as_ref());
         update_btn.set_action_name(Some("win.check-updates"));
@@ -319,6 +323,8 @@ impl HeaderBar {
         }
         let tools_popover = gtk4::Popover::new();
         tools_popover.add_css_class("menu");
+        // Not to go past the edge of the window.
+        tools_popover.set_halign(gtk4::Align::Start);
         tools_popover.set_child(Some(&tools));
         tools_btn.set_popover(Some(&tools_popover));
         header

@@ -560,6 +560,19 @@ pub(crate) fn row_emblem(list_item: &gtk4::ListItem) -> Option<gtk4::Image> {
     icon_overlay.child()?.next_sibling().and_downcast()
 }
 
+/// Changes the name shown in a row of a column built by [`build_name_column`].
+pub(crate) fn set_row_name(list_item: &gtk4::ListItem, name: &str) {
+    let label = list_item
+        .child()
+        .and_downcast::<gtk4::TreeExpander>()
+        .and_then(|expander| expander.child()?.last_child())
+        .and_downcast::<gtk4::Label>();
+    if let Some(label) = label {
+        label.set_text(name);
+        label.set_tooltip_text(Some(name));
+    }
+}
+
 /// Wraps a package table so that a placeholder with an "Add Links" button
 /// shows in its place while `store` has no packages.
 pub(crate) fn with_empty_state(

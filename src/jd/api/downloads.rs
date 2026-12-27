@@ -184,7 +184,7 @@ impl JdApi {
             "comment": true,
             "enabled": true,
             "eta": true,
-            "priority": true,
+            "priority": false,
             "finished": true,
             "running": true,
             "speed": true,

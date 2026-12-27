@@ -13,9 +13,9 @@ use crate::gui::cells::row_columns::{
     fit_columns, Columns, RowSize, PERCENT_CHARS, STATUS_SPACING,
 };
 use crate::gui::cells::row_progress::{set_row_progress, setup_view, RowState};
-use crate::gui::package_info::show_package_info;
+use crate::gui::package_info::{is_editing, show_package_info, PackageActions, PackageInfo};
 use crate::gui::package_tree::{
-    append_expander_column, build_name_column, mark_blocks, row_emblem, sync_store, sync_store_keep_expanded,
+    append_expander_column, build_name_column, mark_blocks, row_emblem, set_row_name, sync_store, sync_store_keep_expanded,
     tree_item, PackageTree,
 };
 use crate::jd::{GeneralSettings, GraphicalUserInterfaceSettings, JdApi};
@@ -133,7 +133,6 @@ pub struct PackageRow {
     pub finished: bool,
     pub running: bool,
     pub comment: String,
-    pub priority: String,
     /// Where its links come from, as a readable list.
     pub hosts: String,
     /// When the first link was added and, once all are finished, when the last
@@ -175,7 +174,6 @@ impl PartialEq for PackageRow {
             && self.finished == other.finished
             && self.running == other.running
             && self.comment == other.comment
-            && self.priority == other.priority
             && self.hosts == other.hosts
             && self.added_text == other.added_text
             && self.finished_text == other.finished_text
@@ -479,22 +477,44 @@ fn update_emblem(
     emblem.set_from_gicon(&icon);
 }
 
-/// What the strip under an expanded package tells about it: whatever its row
-/// doesn't.
-fn package_details(pkg: &PackageRow) -> Vec<(String, String)> {
-    let priority = match pkg.priority.as_str() {
-        "" | "DEFAULT" => String::new(),
-        key => crate::gui::properties_panel::priority_label(key),
-    };
-    vec![
-        (tr!("Save To").to_string(), pkg.save_to.clone()),
-        (tr!("Hoster").to_string(), pkg.hosts.clone()),
-        (tr!("Links").to_string(), pkg.child_count.to_string()),
-        (tr!("Added").to_string(), pkg.added_text.clone()),
-        (tr!("Finished").to_string(), pkg.finished_text.clone()),
-        (tr!("Priority").to_string(), priority),
-        (tr!("Comment").to_string(), pkg.comment.clone()),
-    ]
+/// See [`show_package_info`].
+fn package_info(pkg: &PackageRow) -> PackageInfo {
+    PackageInfo {
+        uuid: pkg.uuid,
+        name: pkg.name.clone(),
+        save_to: pkg.save_to.clone(),
+        comment: pkg.comment.clone(),
+        details: vec![
+            (tr!("Hoster").to_string(), pkg.hosts.clone()),
+            (tr!("Links").to_string(), pkg.child_count.to_string()),
+            (tr!("Added").to_string(), pkg.added_text.clone()),
+            (tr!("Finished").to_string(), pkg.finished_text.clone()),
+        ],
+    }
+}
+
+fn package_actions(api: &Arc<JdApi>) -> PackageActions {
+    fn action(
+        api: &Arc<JdApi>,
+        call: fn(&JdApi, i64, &str) -> anyhow::Result<()>,
+    ) -> Box<dyn Fn(i64, String)> {
+        let api = api.clone();
+        Box::new(move |package, value| {
+            let api = api.clone();
+            crate::gui::spawn::api_fire(move || {
+                if let Err(e) = call(&api, package, &value) {
+                    log::warn!("editing package {}: {}", package, e);
+                }
+            });
+        })
+    }
+    PackageActions {
+        rename: action(api, |api, package, name| api.rename_download_package(package, name)),
+        set_directory: action(api, |api, package, dir| api.set_download_directory(dir, &[package])),
+        set_comment: action(api, |api, package, comment| {
+            api.set_download_comment(&[], &[package], false, comment)
+        }),
+    }
 }
 
 impl DownloadsPanel {
@@ -515,9 +535,12 @@ impl DownloadsPanel {
         } = PackageTree::build::<PackageRow>("downloads", |p| p.uuid);
 
         let view = gtk4::ColumnView::new(Some(selection.clone()));
-        let update_package_info = show_package_info(&view, &selection, |package| {
-            package.try_borrow::<PackageRow>().map(|pkg| package_details(&pkg)).unwrap_or_default()
-        });
+        let update_package_info = show_package_info(
+            &view,
+            &selection,
+            |package| Some(package_info(&*package.try_borrow::<PackageRow>().ok()?)),
+            package_actions(&api),
+        );
         view.set_vexpand(true);
         view.set_hexpand(true);
         view.set_show_column_separators(false);
@@ -626,6 +649,7 @@ impl DownloadsPanel {
                         }
                         let item = list_item.clone();
                         let update = move |pkg: &PackageRow| {
+                            set_row_name(&item, &pkg.name);
                             set_row_progress(&item, pkg.progress, pkg.state);
                             update_emblem(&emblem, pkg.state, &pkg.status, &pkg.status_icon, pkg.downloading);
                         };
@@ -1212,10 +1236,10 @@ impl DownloadsPanel {
                     // on its own, so without this the Delete shortcut wired
                     // on `view` silently stops receiving events a few
                     // seconds after the row is touched.
-                    let had_focus = view
-                        .root()
-                        .and_then(|r| r.focus())
-                        .is_some_and(|f| f == view.clone().upcast::<gtk4::Widget>() || f.is_ancestor(&view));
+                    // Not while the user is editing a package, though.
+                    let had_focus = view.root().and_then(|r| r.focus()).is_some_and(|f| {
+                        (f == *view.upcast_ref::<gtk4::Widget>() || f.is_ancestor(&view)) && !is_editing(&f)
+                    });
 
                     sync_store_keep_expanded(
                         &store,
@@ -1766,7 +1790,6 @@ fn package_row_from_json(pkg: &Value, state: RowState) -> PackageRow {
         finished: get_bool_at(pkg, "finished"),
         running,
         comment: get_str_at(pkg, "comment"),
-        priority: get_str_at(pkg, "priority"),
         hosts: pkg
             .get("hosts")
             .and_then(Value::as_array)

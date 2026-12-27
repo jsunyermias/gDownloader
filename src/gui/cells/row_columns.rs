@@ -21,8 +21,11 @@ const STATUS_PADDING: i32 = 8;
 /// Between the percentage and the text of the status. The size, in the previous
 /// column, is at the same distance.
 pub const STATUS_SPACING: i32 = 8;
-/// Diameter of the circle of the percentage, which has room for "100%".
-pub const PERCENT_SIZE: i32 = 36;
+/// Characters that every percentage's frame has room for: those in "100%", and
+/// one more as they are bold and "%" is wider than the average.
+pub const PERCENT_CHARS: i32 = 5;
+/// Padding and border of the percentage's frame (see `row_progress.css`).
+const PERCENT_FRAME: i32 = 14;
 /// How many times as wide as the status the name is.
 const NAME_TO_STATUS: f64 = 1.6;
 
@@ -41,11 +44,18 @@ pub struct Columns {
     pub expander: gtk4::ColumnViewColumn,
 }
 
-/// Measures figures, whose digits are all as wide, in the font of a widget, remembering the results.
+/// Of a figure, whose digits are all as wide.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum Style {
+    Regular,
+    Bold,
+}
+
+/// Measures figures in the font of a widget, remembering the results.
 struct Measurer {
     widget: gtk4::Widget,
     font: Option<(Option<pango::FontDescription>, f64)>,
-    widths: HashMap<String, i32>,
+    widths: HashMap<(Style, String), i32>,
 }
 
 impl Measurer {
@@ -64,14 +74,28 @@ impl Measurer {
         }
     }
 
-    fn width(&mut self, text: &str) -> i32 {
+    /// What a label with `width-chars` set to `chars` reserves.
+    fn reserved_width(&self, weight: pango::Weight, chars: i32) -> i32 {
+        let context = self.widget.pango_context();
+        let mut font = context.font_description().unwrap_or_default();
+        font.set_weight(weight);
+        let metrics = context.metrics(Some(&font), None);
+        let char_width = metrics.approximate_char_width().max(metrics.approximate_digit_width());
+        // Rounded up.
+        (char_width * chars + pango::SCALE - 1) / pango::SCALE
+    }
+
+    fn width(&mut self, style: Style, text: &str) -> i32 {
         // Most figures share a single entry.
         let text = text.replace(|c: char| c.is_ascii_digit(), "0");
         let widget = &self.widget;
-        *self.widths.entry(text).or_insert_with_key(|text| {
+        *self.widths.entry((style, text)).or_insert_with_key(|(style, text)| {
             let layout = widget.create_pango_layout(Some(text));
             let attributes = pango::AttrList::new();
             attributes.insert(pango::AttrFontFeatures::new("tnum=1"));
+            if *style == Style::Bold {
+                attributes.insert(pango::AttrInt::new_weight(pango::Weight::Bold));
+            }
             layout.set_attributes(Some(&attributes));
             // Rounding up leaves labels room not to ellipsize.
             layout.pixel_size().0 + 1
@@ -139,18 +163,21 @@ pub fn fit_columns(
                 .filter_map(|item| row_size(item.downcast_ref()?))
                 .map(|size| {
                     let text = if size.downloading { steady_size(&size.text) } else { size.text };
-                    measurer.width(&text)
+                    measurer.width(Style::Regular, &text)
                 })
                 .max()
                 .unwrap_or(0);
 
-            let padding = measurer.width(&"0".repeat(PADDING_CHARS));
+            let padding = measurer.width(Style::Regular, &"0".repeat(PADDING_CHARS));
             // The padding includes that of the cell.
             let size = padding + size + CELL_PADDING / 2;
-            let eta = padding + measurer.width("00:00:00") + padding;
+            let eta = padding + measurer.width(Style::Regular, "00:00:00") + padding;
 
+            let percent = measurer
+                .width(Style::Bold, "100%")
+                .max(measurer.reserved_width(pango::Weight::Bold, PERCENT_CHARS));
             // The percentage always fits, even if the table has to scroll.
-            let status_min = PERCENT_SIZE + STATUS_PADDING;
+            let status_min = percent + PERCENT_FRAME + STATUS_PADDING;
             let expander = columns.expander.fixed_width();
             let status = status_width(available - size - eta - expander).max(status_min);
             let name_min = (f64::from(status_min) * NAME_TO_STATUS).round() as i32;

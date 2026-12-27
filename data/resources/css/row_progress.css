@@ -35,9 +35,8 @@
 }
 .progress-rows > listview > row > cell:first-child { padding: 0 6px 0 0; }
 /* The status: with the padding of the size's cell before it, leaves 8px between
- * the size and the percentage, as between the percentage and its text.
- * The circle isn't to make the row taller. */
-.progress-rows > listview > row > cell:nth-child(3) { padding-top: 0; padding-bottom: 0; padding-left: 2px; }
+ * the size and the percentage, as between the percentage and its text. */
+.progress-rows > listview > row > cell:nth-child(3) { padding-left: 2px; }
 /* Each package is a card of its own, which its links join when expanded. */
 .progress-rows > listview { padding: 6px 0; }
 .progress-rows > listview > row {
@@ -103,9 +102,9 @@
     box-shadow: inset 0 0 0 2px var(--accent-bg-color);
 }
 .progress-rows .progress-percent {
-    border-radius: 9999px;
+    padding: 3px 7px;
+    border-radius: 6px;
     background-color: color-mix(in srgb, currentColor 10%, transparent);
-    font-size: 0.75em;
     font-weight: bold;
 }
 

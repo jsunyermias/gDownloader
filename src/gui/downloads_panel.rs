@@ -10,7 +10,7 @@ use gtk4::glib;
 use serde_json::Value;
 
 use crate::gui::cells::row_columns::{
-    fit_columns, Columns, RowSize, PERCENT_SIZE, STATUS_SPACING,
+    fit_columns, Columns, RowSize, PERCENT_CHARS, STATUS_SPACING,
 };
 use crate::gui::cells::row_progress::{set_row_progress, setup_view, RowState};
 use crate::gui::notifications::{CompletionWatch, LinkProgress};
@@ -932,8 +932,8 @@ impl DownloadsPanel {
                 percent.add_css_class("progress-percent");
                 percent.add_css_class("numeric");
                 percent.set_valign(gtk4::Align::Center);
-                // A circle.
-                percent.set_size_request(PERCENT_SIZE, PERCENT_SIZE);
+                // As wide as "100%" in every row.
+                percent.set_width_chars(PERCENT_CHARS);
                 hbox.append(&percent);
                 hbox.append(&label);
                 list_item.set_child(Some(&hbox));

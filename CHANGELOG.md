@@ -30,7 +30,7 @@ All notable changes to gDownloader are documented in this file.
   of them without the keyboard.
 - Downloads: drag a package, or a link within its package, to change its order.
 - Downloads: nothing is left selected after deleting.
-- Downloads: percentages have no decimals, and are in a circle.
+- Downloads: percentages have no decimals.
 - The button that expands a package is now at the right end of its row.
 - Link Collector: column titles line up with the data below them.
 - The speed limit moved to Settings > General, next to the other download

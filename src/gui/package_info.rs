@@ -1206,7 +1206,6 @@ struct Strip {
     download_password: gtk4::Entry,
     comment: gtk4::Entry,
     priority: gtk4::DropDown,
-    priority_field: gtk4::Box,
     /// Shown when the package has something to extract.
     archive: gtk4::Box,
     password: gtk4::Entry,
@@ -1525,7 +1524,6 @@ impl Strip {
             download_password,
             comment: comment_entry,
             priority,
-            priority_field,
             archive,
             password: password_entry,
             auto_extract,
@@ -1619,6 +1617,7 @@ impl Strip {
     fn set_info(self: &Rc<Self>, info: &PackageInfo) {
         let same_package = self.uuid.replace(info.uuid) == info.uuid;
         let priority = PRIORITIES.iter().position(|key| *key == info.priority);
+        // JDownloader leaves it out when it's this one.
         let default = PRIORITIES.iter().position(|key| *key == "DEFAULT");
         {
             let mut values = self.values.borrow_mut();
@@ -1636,7 +1635,6 @@ impl Strip {
         self.url.set_tooltip_text(Some(&info.url));
         self.url_field.set_visible(!info.url.is_empty());
         self.hash_status.replace(info.hash_status.clone());
-        self.priority_field.set_visible(!info.priority.is_empty());
 
         let hosters = Detail { label: tr!("Hoster").to_string(), values: info.hosters.clone() };
         show_details(&self.hosters, [&hosters].into_iter());

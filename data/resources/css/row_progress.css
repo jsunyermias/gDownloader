@@ -104,6 +104,11 @@
     /* Starts where the package's icon does. */
     padding: 10px 0 8px 15px;
     background-color: color-mix(in srgb, currentColor 5%, transparent);
+    /* Below the progress bar, the same as its empty part. */
+    background-image: image(color-mix(in srgb, currentColor 4%, transparent));
+    background-repeat: no-repeat;
+    background-size: var(--bar-width) 100%;
+    background-position: calc(100% - var(--bar-end)) 0;
     box-shadow: inset 0 1px 0 0 color-mix(in srgb, currentColor 9%, transparent);
     font-weight: normal;
 }

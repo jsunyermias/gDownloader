@@ -1,0 +1,2156 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: gdownloader\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-14 17:20+0000\n"
+"PO-Revision-Date: 2026-08-18 00:00+0000\n"
+"Last-Translator: \n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: src/app.rs:18
+msgid "Error: {}"
+msgstr "Erreur : {}"
+
+#: src/app.rs:39
+msgid "JDownloader did not respond in time"
+msgstr "JDownloader n'a pas répondu dans le délai imparti"
+
+#: src/gui/overview_panel.rs:114 src/gui/properties_panel.rs:218
+msgid "Choose visible fields"
+msgstr "Choisir les champs visibles"
+
+#: src/gui/pending_jd_dialogs.rs:302
+msgid "JDownloader"
+msgstr "JDownloader"
+
+#: src/gui/pending_jd_dialogs.rs:355
+msgid "Don't ask again for this"
+msgstr "Ne plus demander pour ceci"
+
+#: src/gui/pending_jd_dialogs.rs:361
+msgid "Deny"
+msgstr "Refuser"
+
+#: src/gui/pending_jd_dialogs.rs:362
+msgid "Allow"
+msgstr "Autoriser"
+
+#: src/gui/pending_jd_dialogs.rs:487
+msgid "File already exists"
+msgstr "Le fichier existe déjà"
+
+#: src/gui/pending_jd_dialogs.rs:522
+msgid ""
+"There is a problem downloading a file!\n"
+"The file already exists on disk. What do you want to do?"
+msgstr ""
+"Il y a eu un problème en téléchargeant un fichier !\n"
+"Le fichier existe déjà sur le disque dur. Que voulez-vous faire ?"
+
+#: src/gui/pending_jd_dialogs.rs:525
+msgid ""
+"There is a problem extracting an archive.\n"
+"The file to extract already exists on your harddisk. Please choose what to "
+"do:"
+msgstr ""
+"Un problème est survenu lors de l'extraction de l'archive.\n"
+"Le fichier à extraire existe déja sur le disque. Veuillez choisir l'action à "
+"effectuer:"
+
+#: src/gui/pending_jd_dialogs.rs:545
+msgid "Filename:"
+msgstr "Nom de fichier:"
+
+#: src/gui/pending_jd_dialogs.rs:547
+msgid "New File's size:"
+msgstr "Taille du nouveau fichier:"
+
+#: src/gui/pending_jd_dialogs.rs:554
+msgid "Existing File's size:"
+msgstr "Taille du fichier existant:"
+
+#: src/gui/pending_jd_dialogs.rs:560
+msgid "Package:"
+msgstr "Paquet:"
+
+#: src/gui/pending_jd_dialogs.rs:563
+msgid "Hoster:"
+msgstr "Hébergeur:"
+
+#: src/gui/pending_jd_dialogs.rs:566
+msgid "Archive:"
+msgstr "Archive:"
+
+#: src/gui/pending_jd_dialogs.rs:600 src/gui/components/settings/general.rs:193
+msgid "Skip file"
+msgstr "Sauter fichier"
+
+#: src/gui/pending_jd_dialogs.rs:601 src/gui/components/settings/general.rs:192
+msgid "Overwrite existing file"
+msgstr "Écraser le fichier existant"
+
+#: src/gui/pending_jd_dialogs.rs:603
+msgid "Rename file"
+msgstr "Renommer un fichier"
+
+#: src/gui/pending_jd_dialogs.rs:629
+msgid "New Name:"
+msgstr "Nouveau nom:"
+
+#: src/gui/pending_jd_dialogs.rs:651
+msgid "Remember selection for this Package"
+msgstr "Mémoriser la sélection de ce paquet"
+
+#: src/gui/pending_jd_dialogs.rs:653
+msgid "Don't show again for this archive"
+msgstr "Ne plus afficher pour cette archive"
+
+#: src/gui/pending_jd_dialogs.rs:661
+#: src/gui/dialogs/archive_password_dialog.rs:34
+msgid "OK"
+msgstr "OK"
+
+#. #-#-#-#-#  packagizer_rule_dialog.pot (gdownloader 0.5.0)  #-#-#-#-#
+#. Buttons
+#: src/gui/pending_jd_dialogs.rs:663 src/gui/link_grabber_panel.rs:2168
+#: src/gui/link_grabber_panel.rs:2340 src/gui/downloads_panel.rs:2335
+#: src/gui/dialogs/account_add_dialog.rs:114
+#: src/gui/dialogs/add_links_dialog.rs:264
+#: src/gui/dialogs/archive_password_dialog.rs:33
+#: src/gui/dialogs/packagizer_rule_dialog.rs:444
+#: src/gui/dialogs/script_edit_dialog.rs:119 src/gui/donate.rs:34
+msgid "Cancel"
+msgstr "Annuler"
+
+#: src/gui/clipboard.rs:208
+msgid "New links from clipboard"
+msgstr "Nouveaux liens depuis le presse-papiers"
+
+#: src/gui/clipboard.rs:210
+msgid "New links from clipboard ({})"
+msgstr "Nouveaux liens depuis le presse-papiers ({})"
+
+#: src/gui/clipboard.rs:212
+msgid "One link captured"
+msgid_plural "{n} links captured"
+msgstr[0] "Un lien capturé"
+msgstr[1] "{n} liens capturés"
+
+#: src/gui/clipboard.rs:225
+msgid "Show"
+msgstr "Afficher"
+
+#: src/gui/settings_panel.rs:73 src/gui/settings_panel.rs:94
+msgid "General"
+msgstr "Général"
+
+#: src/gui/settings_panel.rs:76 src/gui/settings_panel.rs:97
+#: src/gui/components/settings/account_manager.rs:43
+msgid "Account Manager"
+msgstr "Gestionnaire de comptes"
+
+#: src/gui/settings_panel.rs:80 src/gui/settings_panel.rs:101
+#: src/gui/components/settings/package_manager.rs:54
+msgid "Package Manager"
+msgstr "Gestionnaire de paquets"
+
+#: src/gui/settings_panel.rs:84 src/gui/settings_panel.rs:105
+#: src/gui/components/settings/extension_manager.rs:172
+msgid "Extension Manager"
+msgstr "Gestionnaire d'extensions"
+
+#: src/gui/settings_panel.rs:86 src/gui/settings_panel.rs:91
+#: src/gui/components/settings/scripts.rs:84
+msgid "Scripts"
+msgstr "Scripts"
+
+#: src/gui/settings_panel.rs:198 src/gui/settings_panel.rs:249
+#: src/gui/settings_panel.rs:264 src/gui/main_menu_bar.rs:50
+#: src/gui/menus/settings.rs:15 src/gui/menus/settings.rs:242
+#: src/gui/menus/tools.rs:21 src/gui/menus/tools.rs:42
+msgid "Settings"
+msgstr "Paramètres"
+
+#: src/gui/link_grabber_panel.rs:145 src/gui/downloads_panel.rs:198
+msgid "Packages"
+msgstr "Paquets"
+
+#: src/gui/link_grabber_panel.rs:151 src/gui/downloads_panel.rs:204
+msgid "Links"
+msgstr "Liens"
+
+#: src/gui/link_grabber_panel.rs:157 src/gui/link_grabber_panel.rs:608
+#: src/gui/link_grabber_panel.rs:613 src/gui/downloads_panel.rs:210
+#: src/gui/downloads_panel.rs:737 src/gui/downloads_panel.rs:740
+msgid "Size"
+msgstr "Taille"
+
+#: src/gui/link_grabber_panel.rs:163 src/gui/link_grabber_panel.rs:2557
+msgid "Online"
+msgstr "En ligne"
+
+#: src/gui/link_grabber_panel.rs:169 src/gui/link_grabber_panel.rs:679
+#: src/gui/link_grabber_panel.rs:681 src/gui/link_grabber_panel.rs:1192
+#: src/gui/downloads_panel.rs:749 src/gui/downloads_panel.rs:751
+#: src/gui/downloads_panel.rs:1351 src/gui/components/account_table.rs:182
+msgid "Hoster"
+msgstr "Hébergeur"
+
+#: src/gui/link_grabber_panel.rs:175 src/gui/link_grabber_panel.rs:2561
+msgid "Offline"
+msgstr "Hors ligne"
+
+#: src/gui/link_grabber_panel.rs:181 src/gui/link_grabber_panel.rs:2569
+msgid "Unknown"
+msgstr "Inconnu"
+
+#: src/gui/link_grabber_panel.rs:372 src/gui/main_menu_bar.rs:49
+msgid "File"
+msgstr "Fichier"
+
+#: src/gui/link_grabber_panel.rs:585 src/gui/link_grabber_panel.rs:587
+msgid "Variant"
+msgstr "Variante"
+
+#: src/gui/link_grabber_panel.rs:595 src/gui/link_grabber_panel.rs:600
+#: src/gui/downloads_panel.rs:945 src/gui/downloads_panel.rs:951
+msgid "Save To"
+msgstr "Enregistrer sous"
+
+#: src/gui/link_grabber_panel.rs:688 src/gui/link_grabber_panel.rs:692
+msgid "Availability"
+msgstr "Disponibilité"
+
+#: src/gui/link_grabber_panel.rs:717 src/gui/downloads_panel.rs:990
+msgid "Choose visible columns"
+msgstr "Choisir les colonnes visibles"
+
+#: src/gui/link_grabber_panel.rs:912 src/gui/link_grabber_panel.rs:1506
+#: src/gui/downloads_panel.rs:1110 src/gui/components/account_table.rs:248
+msgid "Overview"
+msgstr "Vue d'ensemble"
+
+#: src/gui/link_grabber_panel.rs:952 src/gui/downloads_panel.rs:1153
+#, fuzzy
+msgid "Add Links"
+msgstr "Ajouter des liens"
+
+#: src/gui/link_grabber_panel.rs:954 src/gui/downloads_panel.rs:1155
+msgid "Add links to linkgrabber"
+msgstr "Ajouter des liens au collecteur"
+
+#: src/gui/link_grabber_panel.rs:967 src/gui/downloads_panel.rs:1168
+#: src/gui/menus/file.rs:35 src/gui/menus/file.rs:71
+msgid "Analyse Text with Links"
+msgstr "Analyser le texte contenant des liens"
+
+#: src/gui/link_grabber_panel.rs:981 src/gui/downloads_panel.rs:1182
+#: src/gui/menus/file.rs:40 src/gui/menus/file.rs:80
+msgid "Add Container"
+msgstr "Ajouter un conteneur"
+
+#: src/gui/link_grabber_panel.rs:990 src/gui/downloads_panel.rs:1191
+msgid "Loading link container files isn't supported yet."
+msgstr ""
+"Le chargement des fichiers conteneurs de liens n'est pas encore pris en "
+"charge."
+
+#: src/gui/link_grabber_panel.rs:997 src/gui/downloads_panel.rs:1198
+#, fuzzy
+msgid "Paste Links"
+msgstr "Coller des liens"
+
+#: src/gui/link_grabber_panel.rs:1009 src/gui/downloads_panel.rs:1210
+msgid "Paste Links (Deep Analyse)"
+msgstr "Coller des liens (analyse approfondie)"
+
+#: src/gui/link_grabber_panel.rs:1036
+msgid "Clear linkgrabber"
+msgstr "Vider le collecteur de liens"
+
+#: src/gui/link_grabber_panel.rs:1046
+msgid "Clear filtered links"
+msgstr "Effacer les liens filtrés"
+
+#: src/gui/link_grabber_panel.rs:1056
+#, fuzzy
+msgid "Restore filtered links"
+msgstr "Effacer les liens filtrés"
+
+#: src/gui/link_grabber_panel.rs:1070
+msgid ""
+"Not available: JDownloader doesn't expose its filtered-links list over the "
+"RemoteAPI."
+msgstr ""
+"Non disponible : JDownloader n'expose pas sa liste de liens filtrés via la "
+"RemoteAPI."
+
+#: src/gui/link_grabber_panel.rs:1092
+msgid "Clear {n} link from the Link Collector"
+msgid_plural "Clear {n} links from the Link Collector"
+msgstr[0] "Supprimer {n} lien du collecteur de liens"
+msgstr[1] "Supprimer {n} liens du collecteur de liens"
+
+#: src/gui/link_grabber_panel.rs:1182 src/gui/downloads_panel.rs:1341
+#, fuzzy
+msgid "File Name"
+msgstr "Nom du fichier"
+
+#: src/gui/link_grabber_panel.rs:1183 src/gui/downloads_panel.rs:1342
+msgid "Please enter the file name you are looking for..."
+msgstr "Veuillez saisir le nom du fichier recherché..."
+
+#: src/gui/link_grabber_panel.rs:1187 src/gui/downloads_panel.rs:1346
+#, fuzzy
+msgid "File Path"
+msgstr "Type de fichier"
+
+#: src/gui/link_grabber_panel.rs:1188 src/gui/downloads_panel.rs:1347
+msgid "Please enter the file path you are looking for..."
+msgstr "Veuillez saisir le chemin du fichier recherché..."
+
+#: src/gui/link_grabber_panel.rs:1193 src/gui/downloads_panel.rs:1352
+msgid "Please enter the domain you are looking for..."
+msgstr "Veuillez saisir le domaine recherché..."
+
+#: src/gui/link_grabber_panel.rs:1197 src/gui/downloads_panel.rs:1356
+#, fuzzy
+msgid "Package Name"
+msgstr "Nom du paquet"
+
+#: src/gui/link_grabber_panel.rs:1198 src/gui/downloads_panel.rs:1357
+msgid "Please enter the package name you are looking for..."
+msgstr "Veuillez saisir le nom du paquet recherché..."
+
+#: src/gui/link_grabber_panel.rs:1202 src/gui/downloads_panel.rs:960
+#: src/gui/downloads_panel.rs:966 src/gui/downloads_panel.rs:1361
+#: src/gui/dialogs/packagizer_rule_dialog.rs:243
+#: src/gui/dialogs/packagizer_rule_dialog.rs:386
+#: src/gui/properties_panel.rs:324
+msgid "Comment"
+msgstr "Commentaire"
+
+#: src/gui/link_grabber_panel.rs:1203 src/gui/link_grabber_panel.rs:1208
+#: src/gui/downloads_panel.rs:1362 src/gui/downloads_panel.rs:1367
+msgid "Please enter the comment you are looking for..."
+msgstr "Veuillez saisir le commentaire recherché..."
+
+#: src/gui/link_grabber_panel.rs:1207 src/gui/downloads_panel.rs:1366
+#, fuzzy
+msgid "Comment(Package)"
+msgstr "Commentaire"
+
+#: src/gui/link_grabber_panel.rs:1263
+#, fuzzy
+msgid "Start all Downloads"
+msgstr "Démarrer tous les téléchargements"
+
+#: src/gui/link_grabber_panel.rs:1284
+#, fuzzy
+msgid "... add to Download List"
+msgstr "Ajouter à la liste de téléchargement"
+
+#: src/gui/link_grabber_panel.rs:1299
+#, fuzzy
+msgid "... start Downloads"
+msgstr "Démarrer les téléchargements"
+
+#: src/gui/link_grabber_panel.rs:1314
+#, fuzzy
+msgid "... Force Start"
+msgstr "Démarrage forcé"
+
+#: src/gui/link_grabber_panel.rs:1321
+msgid ""
+"Not available: JDownloader keeps \"forced\" as an in-memory flag that isn't "
+"exposed over the RemoteAPI."
+msgstr ""
+"Non disponible : JDownloader conserve « forcé » comme indicateur interne qui "
+"n'est pas exposé via la RemoteAPI."
+
+#: src/gui/link_grabber_panel.rs:1379
+#, fuzzy
+msgid "Download All"
+msgstr "Téléchargements"
+
+#: src/gui/link_grabber_panel.rs:1423
+#, fuzzy
+msgid "Download Selected"
+msgstr "Téléchargements terminés"
+
+#: src/gui/link_grabber_panel.rs:1480
+msgid "Add at top"
+msgstr "Ajouter en haut"
+
+#: src/gui/link_grabber_panel.rs:1485
+msgid "Auto confirm"
+msgstr "Confirmation automatique"
+
+#: src/gui/link_grabber_panel.rs:1490
+msgid "Auto start"
+msgstr "Démarrage automatique"
+
+#: src/gui/link_grabber_panel.rs:1495
+msgid "Link filter"
+msgstr "Filtre de lien"
+
+#: src/gui/link_grabber_panel.rs:1501
+msgid "Properties"
+msgstr "Propriétés"
+
+#: src/gui/link_grabber_panel.rs:1511
+msgid "Sidebar"
+msgstr "Barre latérale"
+
+#: src/gui/link_grabber_panel.rs:2103 src/gui/link_grabber_panel.rs:2280
+#: src/gui/downloads_panel.rs:2246
+msgid "Are you sure?"
+msgstr "Êtes-vous sûr ?"
+
+#: src/gui/link_grabber_panel.rs:2125 src/gui/link_grabber_panel.rs:2302
+#: src/gui/downloads_panel.rs:2268
+msgid "Do you really want to perform this clean up action:"
+msgstr "Voulez-vous vraiment effectuer cette action de nettoyage :"
+
+#: src/gui/link_grabber_panel.rs:2126 src/gui/link_grabber_panel.rs:2303
+msgid "Delete Selected Links?"
+msgstr "Supprimer les liens sélectionnés ?"
+
+#: src/gui/link_grabber_panel.rs:2134 src/gui/link_grabber_panel.rs:2311
+#: src/gui/downloads_panel.rs:2277
+msgid "Tasks to do:"
+msgstr "Tâches à effectuer :"
+
+#: src/gui/link_grabber_panel.rs:2143 src/gui/downloads_panel.rs:2286
+msgid "Delete selected link"
+msgid_plural "Delete selected links"
+msgstr[0] "Supprimer le lien sélectionné"
+msgstr[1] "Supprimer les liens sélectionnés"
+
+#: src/gui/link_grabber_panel.rs:2144 src/gui/downloads_panel.rs:2287
+msgid "{n} link remaining"
+msgid_plural "{n} links remaining"
+msgstr[0] "{n} lien restant"
+msgstr[1] "{n} liens restants"
+
+#: src/gui/link_grabber_panel.rs:2162 src/gui/link_grabber_panel.rs:2334
+#: src/gui/downloads_panel.rs:2329
+msgid "Don't show this again"
+msgstr "Ne plus afficher ce message"
+
+#. #-#-#-#-#  mod.pot (gdownloader 0.5.0)  #-#-#-#-#
+#. Bottom row: the "overwrites packagizer rules" checkbox on the
+#. left, Cancel and Continue (+ its Deep/Normal Analyse arrow menu,
+#. visually joined via GTK's "linked" segmented style) on the right.
+#. #-#-#-#-#  add_links_dialog.pot (gdownloader 0.5.0)  #-#-#-#-#
+#. Bottom row: the "overwrites packagizer rules" checkbox on the
+#. left, Cancel and Continue (+ its Deep/Normal Analyse arrow menu,
+#. visually joined via GTK's "linked" segmented style) on the right.
+#: src/gui/link_grabber_panel.rs:2169 src/gui/link_grabber_panel.rs:2341
+#: src/gui/downloads_panel.rs:2336 src/gui/dialogs/add_links_dialog.rs:232
+#: src/gui/donate.rs:38
+msgid "Continue"
+msgstr "Continuer"
+
+#: src/gui/link_grabber_panel.rs:2565
+msgid "Temporarily Unknown"
+msgstr "Temporairement inconnu"
+
+#: src/gui/downloads_panel.rs:216 src/gui/downloads_panel.rs:900
+#: src/gui/downloads_panel.rs:906
+msgid "Speed"
+msgstr "Vitesse"
+
+#: src/gui/downloads_panel.rs:222 src/gui/downloads_panel.rs:930
+#: src/gui/downloads_panel.rs:936
+msgid "Loaded"
+msgstr "Chargé"
+
+#: src/gui/downloads_panel.rs:228
+msgid "Remaining"
+msgstr "Restant"
+
+#: src/gui/downloads_panel.rs:234 src/gui/downloads_panel.rs:915
+#: src/gui/downloads_panel.rs:921
+msgid "ETA"
+msgstr "Temps restant"
+
+#: src/gui/downloads_panel.rs:240
+msgid "Running downloads"
+msgstr "Téléchargements en cours"
+
+#: src/gui/downloads_panel.rs:246
+msgid "Finished downloads"
+msgstr "Téléchargements terminés"
+
+#: src/gui/downloads_panel.rs:252
+msgid "Skipped downloads"
+msgstr "Téléchargements ignorés"
+
+#: src/gui/downloads_panel.rs:258
+msgid "Failed downloads"
+msgstr "Téléchargements échoués"
+
+#: src/gui/downloads_panel.rs:579
+#: src/gui/components/settings/package_manager.rs:115
+#: src/gui/components/settings/scripts.rs:166
+#: src/gui/dialogs/script_edit_dialog.rs:41
+msgid "Name"
+msgstr "Nom"
+
+#: src/gui/downloads_panel.rs:596 src/gui/downloads_panel.rs:657
+msgid "Progress"
+msgstr "Progression"
+
+#: src/gui/downloads_panel.rs:802 src/gui/downloads_panel.rs:805
+msgid "Connection"
+msgstr "Connexion"
+
+#: src/gui/downloads_panel.rs:888 src/gui/downloads_panel.rs:891
+#: src/gui/downloads_panel.rs:1371 src/gui/components/account_table.rs:183
+msgid "Status"
+msgstr "État"
+
+#: src/gui/downloads_panel.rs:1300
+#, fuzzy
+msgid "Clear Downloadlist"
+msgstr "Démarrer les téléchargements"
+
+#: src/gui/downloads_panel.rs:1308
+msgid "Delete disabled"
+msgstr "Supprimer les désactivés"
+
+#: src/gui/downloads_panel.rs:1309
+msgid "Delete failed"
+msgstr "Supprimer les échoués"
+
+#: src/gui/downloads_panel.rs:1310
+msgid "Delete finished"
+msgstr "Supprimer les terminés"
+
+#: src/gui/downloads_panel.rs:1311
+msgid "Delete offline"
+msgstr "Supprimer les hors ligne"
+
+#: src/gui/downloads_panel.rs:1372
+msgid "Please enter the Status you are looking for..."
+msgstr "Veuillez saisir l'état recherché..."
+
+#: src/gui/downloads_panel.rs:1420
+#, fuzzy
+msgid "All Downloads"
+msgstr "Démarrer tous les téléchargements"
+
+#: src/gui/downloads_panel.rs:1421
+#, fuzzy
+msgid "Running Downloads"
+msgstr "Téléchargements en cours"
+
+#: src/gui/downloads_panel.rs:1422
+#, fuzzy
+msgid "Failed Downloads"
+msgstr "Téléchargements échoués"
+
+#: src/gui/downloads_panel.rs:1423
+#, fuzzy
+msgid "File exists"
+msgstr "Le fichier existe déjà"
+
+#: src/gui/downloads_panel.rs:1424
+#, fuzzy
+msgid "Offline Downloads"
+msgstr "Téléchargements terminés"
+
+#: src/gui/downloads_panel.rs:1425
+#, fuzzy
+msgid "Skipped Downloads"
+msgstr "Téléchargements ignorés"
+
+#: src/gui/downloads_panel.rs:1426
+#, fuzzy
+msgid "Successful Downloads"
+msgstr "Démarrer les téléchargements"
+
+#: src/gui/downloads_panel.rs:1427
+#, fuzzy
+msgid "Pending Downloads"
+msgstr "Téléchargements en cours"
+
+#: src/gui/downloads_panel.rs:1476 src/gui/menus/settings.rs:28
+#: src/gui/menus/settings.rs:78
+#, fuzzy
+msgid "Max. chunks per download"
+msgstr "Nombre maximum de morceaux par téléchargement"
+
+#: src/gui/downloads_panel.rs:1491 src/gui/menus/settings.rs:33
+#: src/gui/menus/settings.rs:90
+#, fuzzy
+msgid "Max. simultaneous downloads"
+msgstr "Téléchargements simultanés maximums"
+
+#: src/gui/downloads_panel.rs:1510 src/gui/menus/settings.rs:38
+#: src/gui/menus/settings.rs:103
+msgid "Max. sim. Downloads per Hoster"
+msgstr "Téléchargements simultanés maximums par hôte"
+
+#: src/gui/downloads_panel.rs:1527 src/gui/menus/settings.rs:43
+#: src/gui/menus/settings.rs:118
+#, fuzzy
+msgid "Speed limit (KiB/s)"
+msgstr "Limite de vitesse"
+
+#: src/gui/downloads_panel.rs:1544
+msgid "Package or Link Properties"
+msgstr "Propriétés du paquet ou du lien"
+
+#: src/gui/downloads_panel.rs:1547
+msgid "Overview Panel visible"
+msgstr "Panneau Vue d'ensemble visible"
+
+#: src/gui/downloads_panel.rs:1882
+msgid "Downloads complete"
+msgstr "Téléchargements terminés"
+
+#: src/gui/downloads_panel.rs:1883
+msgid "One file downloaded successfully"
+msgid_plural "{n} files downloaded successfully"
+msgstr[0] "Un fichier téléchargé avec succès"
+msgstr[1] "{n} fichiers téléchargés avec succès"
+
+#: src/gui/downloads_panel.rs:2269
+msgid "Delete Selected Downloads?"
+msgstr "Supprimer les téléchargements sélectionnés ?"
+
+#: src/gui/downloads_panel.rs:2292
+msgid "{n} file ({}) on disk"
+msgid_plural "{n} files ({}) on disk"
+msgstr[0] "{n} fichier ({}) sur le disque"
+msgstr[1] "{n} fichiers ({}) sur le disque"
+
+#: src/gui/downloads_panel.rs:2305
+msgid "Keep all downloaded files - just remove links from JDownloader"
+msgstr "Conserver tous les fichiers téléchargés - retirer uniquement les liens de JDownloader"
+
+#: src/gui/downloads_panel.rs:2306
+msgid "Move downloaded files to Trash & remove links from JDownloader"
+msgstr "Déplacer les fichiers téléchargés vers la corbeille et retirer les liens de JDownloader"
+
+#: src/gui/downloads_panel.rs:2307
+msgid ""
+"Delete downloaded files permanently from disk & remove links from JDownloader"
+msgstr ""
+"Supprimer définitivement les fichiers téléchargés du disque et retirer les "
+"liens de JDownloader"
+
+#: src/gui/main_menu_bar.rs:51
+msgid "Tools"
+msgstr "Outils"
+
+#: src/gui/main_menu_bar.rs:52
+msgid "Help"
+msgstr "Aide"
+
+#: src/gui/menus/file.rs:11 src/gui/menus/file.rs:23
+msgid "Backup all settings"
+msgstr "Exporter les paramètres"
+
+#: src/gui/menus/file.rs:16 src/gui/menus/file.rs:27
+msgid "Restore settings"
+msgstr "Importer les paramètres"
+
+#: src/gui/menus/file.rs:48 src/gui/menus/file.rs:84
+msgid "Backup"
+msgstr "Export/Import"
+
+#: src/gui/menus/file.rs:56 src/gui/menus/file.rs:88
+msgid "Restart"
+msgstr "Redémarrer"
+
+#: src/gui/menus/file.rs:61 src/gui/menus/file.rs:92 src/gui/tray.rs:204
+msgid "Exit"
+msgstr "Quitter"
+
+#: src/gui/menus/help.rs:10 src/gui/menus/help.rs:49
+msgid "Online Help"
+msgstr "Aide"
+
+#: src/gui/menus/help.rs:15 src/gui/menus/help.rs:53
+msgid "Create a Log"
+msgstr "Créer un journal"
+
+#: src/gui/menus/help.rs:23 src/gui/menus/help.rs:57
+msgid "Find Updates"
+msgstr "Rechercher des mises à jour"
+
+#: src/gui/menus/help.rs:28 src/gui/menus/help.rs:61
+msgid "Changelog"
+msgstr "Journal des modifications"
+
+#: src/gui/menus/help.rs:36 src/gui/menus/help.rs:65
+msgid "Contribute"
+msgstr "Contribuer"
+
+#: src/gui/menus/help.rs:41 src/gui/menus/help.rs:69
+msgid "About JDownloader"
+msgstr "À propos de JDownloader"
+
+#: src/gui/menus/settings.rs:20 src/gui/menus/settings.rs:246
+msgid "My.JDownloader"
+msgstr "My.JDownloader"
+
+#: src/gui/menus/tools.rs:11 src/gui/menus/tools.rs:34 src/gui/mod.rs:194
+msgid "Download"
+msgstr "Téléchargements"
+
+#: src/gui/menus/tools.rs:16 src/gui/menus/tools.rs:38 src/gui/mod.rs:198
+msgid "Link Collector"
+msgstr "Collecteur de liens"
+
+#: src/gui/menus/tools.rs:26 src/gui/menus/tools.rs:46 src/gui/mod.rs:203
+msgid "Donate"
+msgstr "Faire un don"
+
+#: src/gui/menus/tools.rs:54 src/gui/menus/tools.rs:61
+msgid "Windows"
+msgstr "Fenêtres"
+
+#. ── Extract Now ─────────────────────────────────────────────────
+#: src/gui/archive_menu.rs:138 src/gui/archive_menu.rs:178
+msgid "Extract Now"
+msgstr "Extraire maintenant"
+
+#. ── Abort extraction ────────────────────────────────────────────
+#: src/gui/archive_menu.rs:143 src/gui/archive_menu.rs:196
+msgid "Abort extraction"
+msgstr "Annuler l'extraction"
+
+#. ── Validate Archive(s) ─────────────────────────────────────────
+#. JDownloader opens a dedicated `DummyArchiveDialog` here, showing
+#. each part's checksum/presence check interactively — not exposed
+#. over the RemoteAPI at all. This instead summarizes
+#. `getArchiveInfo`'s own per-file `states` as a toast, which is the
+#. same completeness information (`COMPLETE`/`INCOMPLETE`/`MISSING`)
+#. without needing a from-scratch validation UI.
+#: src/gui/archive_menu.rs:148 src/gui/archive_menu.rs:220
+msgid "Validate Archive(s)"
+msgstr "Archive(s) validée(s)"
+
+#. ── Auto Extract Enabled ────────────────────────────────────────
+#: src/gui/archive_menu.rs:154 src/gui/archive_menu.rs:270
+msgid "Auto Extract Enabled"
+msgstr "Extraction automatique activée"
+
+#: src/gui/archive_menu.rs:159 src/gui/archive_menu.rs:294
+#: src/gui/archive_menu.rs:304
+msgid "Set Extraction Path"
+msgstr "Définir le chemin d'extraction"
+
+#: src/gui/archive_menu.rs:164 src/gui/archive_menu.rs:328
+#: src/gui/dialogs/archive_password_dialog.rs:15
+msgid "Set Archive Password"
+msgstr "Définir le mot de passe de l'archive"
+
+#: src/gui/archive_menu.rs:169 src/gui/archive_menu.rs:428
+msgid "Cleanup after Extraction"
+msgstr "Nettoyer après extraction"
+
+#: src/gui/archive_menu.rs:251
+msgid "Archive validated: {} file(s) present"
+msgstr "Archive validée : {} fichier(s) présent(s)"
+
+#: src/gui/archive_menu.rs:254
+msgid "Archive incomplete: {} present, {} incomplete, {} missing"
+msgstr "Archive incomplète : {} présents, {} incomplets, {} manquants"
+
+#: src/gui/archive_menu.rs:357 src/gui/archive_menu.rs:370
+msgid "'Delete Archive Files' enabled"
+msgstr "'Suppression des fichiers archives' permise"
+
+#: src/gui/archive_menu.rs:362 src/gui/archive_menu.rs:399
+msgid "'Remove Links from Downloadlist' enabled"
+msgstr "'Suppression des liens de la liste de téléchargements' permise"
+
+#: src/gui/archive_menu.rs:433 src/gui/mod.rs:388
+msgid "Archive(s)"
+msgstr "Archive(s)"
+
+#: src/gui/components/account_table.rs:31
+#: src/gui/dialogs/packagizer_rule_dialog.rs:107
+msgid "Disabled"
+msgstr "Désactivé"
+
+#: src/gui/components/account_table.rs:37
+msgid "Invalid"
+msgstr "Non valide"
+
+#: src/gui/components/account_table.rs:42
+msgid "Account is ok"
+msgstr "Compte opérationnel"
+
+#: src/gui/components/account_table.rs:70
+msgid "Unlimited"
+msgstr "Illimité"
+
+#. #-#-#-#-#  account_table.pot (gdownloader 0.5.0)  #-#-#-#-#
+#. Icon names and sizes from JDownloader's AccountListPanel.
+#: src/gui/components/account_table.rs:146
+#: src/gui/components/settings/package_manager.rs:81
+#: src/gui/components/settings/scripts.rs:125
+msgid "Add"
+msgstr "Ajouter"
+
+#: src/gui/components/account_table.rs:147
+#: src/gui/components/settings/extension_manager.rs:325
+#: src/gui/components/settings/package_manager.rs:84
+#: src/gui/components/settings/scripts.rs:128
+msgid "Remove"
+msgstr "Supprimer"
+
+#: src/gui/components/account_table.rs:148
+msgid "Buy"
+msgstr "Acheter"
+
+#: src/gui/components/account_table.rs:149
+#: src/gui/components/settings/extension_manager.rs:178
+msgid "Refresh"
+msgstr "Actualiser"
+
+#: src/gui/components/account_table.rs:152
+msgid "Buy premium account"
+msgstr "Acheter un compte premium"
+
+#: src/gui/components/account_table.rs:184
+msgid "Username"
+msgstr "Nom d'utilisateur"
+
+#: src/gui/components/account_table.rs:185
+#: src/gui/dialogs/archive_password_dialog.rs:23
+msgid "Password"
+msgstr "Mot de passe"
+
+#: src/gui/components/account_table.rs:186
+msgid "Expire Date"
+msgstr "Date d'expiration"
+
+#: src/gui/components/account_table.rs:187
+msgid "Download Traffic left"
+msgstr "Trafic de téléchargement restant"
+
+#: src/gui/components/settings/account_manager.rs:36
+msgid "Use Account(s) to download"
+msgstr "Utiliser le(s) compte(s) pour télécharger"
+
+#: src/gui/components/settings/account_manager.rs:45
+msgid "Enter and manage all your Premium/Gold/Platinum accounts."
+msgstr "Saisissez et gérez tous vos comptes Premium/Gold/Platinum."
+
+#: src/gui/components/settings/extension_manager.rs:173
+msgid "Enable, disable or install JDownloader extensions."
+msgstr "Activer, désactiver ou installer des extensions JDownloader."
+
+#: src/gui/components/settings/extension_manager.rs:194
+msgid "Loading extensions…"
+msgstr "Chargement des extensions…"
+
+#: src/gui/components/settings/extension_manager.rs:235
+msgid "No extensions found."
+msgstr "Aucune extension trouvée."
+
+#: src/gui/components/settings/extension_manager.rs:338
+msgid "Removing extension…"
+msgstr "Suppression de l'extension…"
+
+#: src/gui/components/settings/extension_manager.rs:362
+msgid "This extension is built into JDownloader and cannot be removed."
+msgstr ""
+"Cette extension est intégrée à JDownloader et ne peut pas être "
+"supprimée.Cette extension fait partie intégrante de JDownloader et ne peut "
+"pas être supprimée."
+
+#: src/gui/components/settings/extension_manager.rs:369
+msgid "Install"
+msgstr "Installer"
+
+#: src/gui/components/settings/extension_manager.rs:380
+msgid "Installing extension…"
+msgstr "Installation de l'extension…"
+
+#: src/gui/components/settings/general.rs:131
+#: src/gui/dialogs/add_links_dialog.rs:82
+#: src/gui/dialogs/packagizer_rule_dialog.rs:154
+msgid "Browse"
+msgstr "Parcourir"
+
+#: src/gui/components/settings/general.rs:140
+#: src/gui/components/settings/general.rs:144
+msgid "Download Folder"
+msgstr "Dossier de téléchargement"
+
+#: src/gui/components/settings/general.rs:146
+msgid ""
+"Set the default download path here. Changing default path here, affects only "
+"new downloads."
+msgstr ""
+"Définissez ici le chemin de téléchargement par défaut. Changer le chemin ici "
+"n'affecte que les nouveaux téléchargements."
+
+#: src/gui/components/settings/general.rs:160
+msgid "Max. simultaneous Downloads"
+msgstr "Téléchargements simultanés maximums"
+
+#: src/gui/components/settings/general.rs:167
+msgid "Maximum of simultaneous downloads per host"
+msgstr "Téléchargements simultanés par hôte max."
+
+#: src/gui/components/settings/general.rs:174
+msgid "Max. Chunks per Download"
+msgstr "Nombre maximum de morceaux par téléchargement"
+
+#: src/gui/components/settings/general.rs:183
+msgid "Immediate"
+msgstr "Immédiat"
+
+#: src/gui/components/settings/general.rs:184
+msgid "At start"
+msgstr "Au démarrage"
+
+#: src/gui/components/settings/general.rs:185
+msgid "Package ready"
+msgstr "Package prêt"
+
+#: src/gui/components/settings/general.rs:186
+#: src/gui/components/settings/general.rs:217
+msgid "Never"
+msgstr "Jamais"
+
+#: src/gui/components/settings/general.rs:188
+msgid "Remove finished downloads"
+msgstr "Supprimer les téléchargements terminés"
+
+#: src/gui/components/settings/general.rs:194
+msgid "Auto-rename"
+msgstr "Renommage automatique"
+
+#: src/gui/components/settings/general.rs:195
+msgid "Ask for each file"
+msgstr "Demander pour chaque fichier"
+
+#: src/gui/components/settings/general.rs:197
+msgid "If the file already exists"
+msgstr "Si le fichier existe déjà"
+
+#: src/gui/components/settings/general.rs:201
+msgid "Download Management"
+msgstr "Gestion des téléchargements"
+
+#: src/gui/components/settings/general.rs:203
+msgid ""
+"Connection limits, Download order, Priorities, ... Set up the Download "
+"controller details."
+msgstr ""
+"Limites de connexion, ordre de téléchargement, priorités... Configurez les "
+"détails du contrôleur de téléchargement."
+
+#: src/gui/components/settings/general.rs:215
+msgid "Always"
+msgstr "Toujours"
+
+#: src/gui/components/settings/general.rs:216
+msgid "Only if downloads were running at last Session's end"
+msgstr ""
+"Seulement si des téléchargements étaient en cours à la fin de la dernière "
+"sessionUniquement si des téléchargements étaient en cours à la fin de la "
+"dernière session"
+
+#: src/gui/components/settings/general.rs:220
+msgid "Autostart downloads at application start"
+msgstr "Démarrer les téléchargements au lancement de l'application"
+
+#: src/gui/components/settings/general.rs:231
+msgid "Show Countdown (seconds)"
+msgstr "Afficher le compte à rebours (secondes)"
+
+#: src/gui/components/settings/general.rs:238
+msgid "Autostart Downloads"
+msgstr "Démarrage automatique des téléchargements"
+
+#: src/gui/components/settings/general.rs:240
+msgid ""
+"Choose if, and when JDownloader should start pending downloads without user "
+"interaction."
+msgstr ""
+"Choisissez si et quand JDownloader doit démarrer les téléchargements en "
+"attente sans intervention de l'utilisateur."
+
+#: src/gui/components/settings/general.rs:252
+msgid "Group single files in a Various package"
+msgstr "Regrouper les fichiers seuls dans un package Various"
+
+#: src/gui/components/settings/general.rs:259
+msgid "LinkGrabber"
+msgstr "Collecteur de liens"
+
+#: src/gui/components/settings/general.rs:270
+msgid "SFV / CRC check when possible"
+msgstr "Vérification SFV / CRC si possible"
+
+#: src/gui/components/settings/general.rs:274
+msgid "Restart Downloads when SFV/CRC check fails"
+msgstr "Redémarrer les téléchargements en cas d'échec de la vérification SFV/CRC"
+
+#: src/gui/components/settings/general.rs:281
+msgid "File Writing"
+msgstr "Écriture des fichiers"
+
+#: src/gui/components/settings/general.rs:283
+msgid ""
+"JDownloader will verify your downloads for correctness after download using "
+"the hash/check option"
+msgstr ""
+"JDownloader vérifiera l'intégrité de vos téléchargements après "
+"téléchargement en utilisant l'option de vérification par hachage."
+
+#: src/gui/components/settings/general.rs:295
+msgid "Auto open Link Containers (dlc,rsdf,...)"
+msgstr "Ouvrir automatiquement les conteneurs de liens (dlc, rsdf...)"
+
+#: src/gui/components/settings/general.rs:302
+msgid "Miscellaneous"
+msgstr "Divers"
+
+#: src/gui/components/settings/general.rs:325
+#: src/gui/dialogs/add_links_dialog.rs:318
+#: src/gui/dialogs/packagizer_rule_dialog.rs:161
+#: src/gui/properties_panel.rs:419
+msgid "Select Folder"
+msgstr "Sélectionner un dossier"
+
+#: src/gui/components/settings/package_manager.rs:50
+msgid "Enable Package Manager"
+msgstr "Activer le gestionnaire de packages"
+
+#: src/gui/components/settings/package_manager.rs:56
+msgid ""
+"Rules that automatically set the download settings of files based on their "
+"properties."
+msgstr ""
+"Règles qui définissent automatiquement les paramètres de téléchargement des "
+"fichiers selon leurs propriétés."
+
+#: src/gui/components/settings/package_manager.rs:82
+#: src/gui/components/settings/scripts.rs:126
+msgid "Edit"
+msgstr "Modifier"
+
+#: src/gui/components/settings/package_manager.rs:86
+msgid "Duplicate"
+msgstr "Dupliquer"
+
+#: src/gui/components/settings/package_manager.rs:88
+#: src/gui/main_tool_bar.rs:150
+msgid "Move up"
+msgstr "Monter"
+
+#: src/gui/components/settings/package_manager.rs:90
+#: src/gui/main_tool_bar.rs:152
+msgid "Move down"
+msgstr "Descendre"
+
+#: src/gui/components/settings/package_manager.rs:107
+#: src/gui/components/settings/scripts.rs:158
+#: src/gui/dialogs/packagizer_rule_dialog.rs:106
+msgid "Enabled"
+msgstr "Activé"
+
+#: src/gui/components/settings/package_manager.rs:201
+msgid "New rule"
+msgstr "Nouvelle règle"
+
+#: src/gui/components/settings/package_manager.rs:287
+msgid "copy"
+msgstr "copie"
+
+#: src/gui/components/settings/scripts.rs:26
+msgid "Create an Info-File in the Download-Folder with detailed information"
+msgstr ""
+"Créer un fichier d'informations détaillées dans le dossier de "
+"téléchargementCréer un fichier d'informations dans le dossier de "
+"téléchargement avec des détails complets"
+
+#: src/gui/components/settings/scripts.rs:32
+msgid "Play a Wav File"
+msgstr "Jouer un fichier Wav"
+
+#: src/gui/components/settings/scripts.rs:37
+msgid "Play a Sound (Wav) when downloads and extraction stopped"
+msgstr "Jouer un son (Wav) à l'arrêt des téléchargements et de l'extraction"
+
+#: src/gui/components/settings/scripts.rs:44
+msgid "Reset a Download if the speed is low"
+msgstr "Réinitialiser un téléchargement si la vitesse est faible"
+
+#: src/gui/components/settings/scripts.rs:86
+msgid ""
+"Run JavaScript automatically when a chosen event occurs (Eventscripter)."
+msgstr ""
+"Exécute un script JavaScript automatiquement lorsqu'un événement choisi se "
+"produit (Eventscripter)."
+
+#: src/gui/components/settings/scripts.rs:131
+msgid "Example Scripts"
+msgstr "Scripts d'exemple"
+
+#: src/gui/components/settings/scripts.rs:175
+#: src/gui/dialogs/script_edit_dialog.rs:48
+msgid "Event trigger"
+msgstr "Événement déclencheur"
+
+#: src/gui/components/settings/scripts.rs:327
+msgid "New script"
+msgstr "Nouveau script"
+
+#: src/gui/dialogs/account_add_dialog.rs:35
+msgid "Add new Account"
+msgstr "Ajouter un nouveau compte"
+
+#: src/gui/dialogs/account_add_dialog.rs:43
+msgid "1. Choose a Hoster"
+msgstr "1. Choisissez un hébergeur"
+
+#: src/gui/dialogs/account_add_dialog.rs:53
+msgid "Search"
+msgstr "Rechercher"
+
+#: src/gui/dialogs/account_add_dialog.rs:63
+msgid "Domain"
+msgstr "Domaine"
+
+#: src/gui/dialogs/account_add_dialog.rs:78
+msgid "2. Enter your Login Information"
+msgstr "2. Saisissez vos informations de connexion"
+
+#: src/gui/dialogs/account_add_dialog.rs:85
+msgid "Name:"
+msgstr "Nom :"
+
+#: src/gui/dialogs/account_add_dialog.rs:86
+#: src/jd/plugins/hoster/onefichiercom.rs:56
+msgid "Pass:"
+msgstr "Mot de passe :"
+
+#: src/gui/dialogs/account_add_dialog.rs:91
+msgid "Enter Username..."
+msgstr "Saisissez le nom d'utilisateur..."
+
+#: src/gui/dialogs/account_add_dialog.rs:96
+#: src/jd/plugins/hoster/onefichiercom.rs:61
+msgid "Enter password..."
+msgstr "Saisissez le mot de passe..."
+
+#: src/gui/dialogs/account_add_dialog.rs:115
+#: src/gui/dialogs/packagizer_rule_dialog.rs:445
+#: src/gui/dialogs/script_edit_dialog.rs:120
+msgid "Save"
+msgstr "Enregistrer"
+
+#: src/gui/dialogs/account_add_dialog.rs:163
+msgid "2. Enter your {} Login Information"
+msgstr "2. Saisissez vos informations de connexion à {}"
+
+#: src/gui/dialogs/account_add_dialog.rs:253
+msgid "Adding account..."
+msgstr "Ajout du compte..."
+
+#: src/gui/dialogs/add_links_dialog.rs:39
+#, fuzzy
+msgid "Analyse and Add Links"
+msgstr "Analyser le texte contenant des liens"
+
+#: src/gui/dialogs/add_links_dialog.rs:63
+msgid "Enter Links, URLs, Websites, or any other text here..."
+msgstr "Saisissez des liens, URL, sites web ou tout autre texte ici..."
+
+#: src/gui/dialogs/add_links_dialog.rs:91
+msgid "Please choose Download Destination here."
+msgstr "Veuillez choisir ici la destination de téléchargement."
+
+#: src/gui/dialogs/add_links_dialog.rs:98
+msgid "Enter a Package name, or leave empty for auto mode"
+msgstr "Saisissez un nom de paquet, ou laissez vide pour le mode automatique"
+
+#: src/gui/dialogs/add_links_dialog.rs:102
+msgid ""
+"Choose a Package Name for the Downloads above. If empty, JDownloader will "
+"create Packages based on the filenames"
+msgstr ""
+"Choisissez un nom de paquet pour les téléchargements ci-dessus. Si vide, "
+"JDownloader créera des paquets basés sur les noms de fichiers"
+
+#: src/gui/dialogs/add_links_dialog.rs:108
+msgid "Enter a comment or leave empty..."
+msgstr "Saisissez un commentaire ou laissez vide..."
+
+#: src/gui/dialogs/add_links_dialog.rs:112
+msgid ""
+"Enter a comment. This comment will be stored in every package and "
+"downloadlink."
+msgstr ""
+"Saisissez un commentaire. Ce commentaire sera stocké dans chaque paquet et "
+"lien de téléchargement."
+
+#: src/gui/dialogs/add_links_dialog.rs:120
+#: src/gui/dialogs/add_links_dialog.rs:131
+#, fuzzy
+msgid "Enter the archive's extraction password"
+msgstr "Extraction de l'archive terminée"
+
+#: src/gui/dialogs/add_links_dialog.rs:121
+#, fuzzy
+msgid "Auto Extract"
+msgstr "Extraction automatique"
+
+#: src/gui/dialogs/add_links_dialog.rs:123
+msgid "Enable this option to extract all found archives after download"
+msgstr ""
+"Activez cette option pour extraire toutes les archives trouvées après le "
+"téléchargement"
+
+#: src/gui/dialogs/add_links_dialog.rs:139
+#: src/gui/dialogs/add_links_dialog.rs:155
+msgid "Enter a Password for protected Links"
+msgstr "Saisissez un mot de passe pour les liens protégés"
+
+#: src/gui/dialogs/add_links_dialog.rs:165
+msgid "Information overwrites packagizer rules"
+msgstr "Les informations saisies remplacent les règles du Packagizer"
+
+#: src/gui/dialogs/add_links_dialog.rs:242
+msgid "Start Deep Link Analyse"
+msgstr "Démarrer l'analyse approfondie des liens"
+
+#: src/gui/dialogs/add_links_dialog.rs:247
+msgid "Start Normal Link Analyse"
+msgstr "Démarrer l'analyse normale des liens"
+
+#: src/gui/dialogs/add_links_dialog.rs:425
+#, fuzzy
+msgid "Adding links..."
+msgstr "Ajouter des liens"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:21
+msgid "Contains"
+msgstr "Contient"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:22
+msgid "Equals"
+msgstr "Est égal à"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:23
+msgid "Does not contain"
+msgstr "Ne contient pas"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:24
+msgid "Does not equal"
+msgstr "N'est pas égal à"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:48
+msgid "Regex"
+msgstr "Expression régulière"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:210
+msgid "Package Manager Rule"
+msgstr "Règle du gestionnaire de paquets"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:231
+msgid "Rule name"
+msgstr "Nom de la règle"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:239
+msgid "Always matches"
+msgstr "Correspond toujours"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:241
+#: src/gui/dialogs/packagizer_rule_dialog.rs:385
+msgid "Filename"
+msgstr "Nom de fichier"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:242
+#: src/gui/dialogs/packagizer_rule_dialog.rs:383
+#: src/gui/properties_panel.rs:257
+msgid "Package name"
+msgstr "Nom du paquet"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:244
+msgid "Hoster / URL"
+msgstr "Hébergeur / URL"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:245
+msgid "Source URL"
+msgstr "URL source"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:250
+msgid "Between"
+msgstr "Entre"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:251
+msgid "Not between"
+msgstr "Pas entre"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:270
+#: src/gui/dialogs/packagizer_rule_dialog.rs:272
+msgid "MiB"
+msgstr "Mio"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:273
+msgid "File size"
+msgstr "Taille du fichier"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:289
+msgid "Is"
+msgstr "Est"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:290
+msgid "Is not"
+msgstr "N'est pas"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:293
+msgid "Video"
+msgstr "Vidéo"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:294
+msgid "Audio"
+msgstr "Audio"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:295
+msgid "Archives"
+msgstr "Archives"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:296
+msgid "Images"
+msgstr "Images"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:297
+msgid "Documents"
+msgstr "Documents"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:298
+msgid "Subtitles"
+msgstr "Sous-titres"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:299
+msgid "Executables"
+msgstr "Exécutables"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:300
+msgid "Hash files"
+msgstr "Fichiers de hachage"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:303
+msgid "Custom extensions (e.g. iso,bin)"
+msgstr "Extensions personnalisées (ex. iso,bin)"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:329
+msgid "File type"
+msgstr "Type de fichier"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:353
+msgid "If"
+msgstr "Si"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:354
+msgid "Match downloads based on these conditions."
+msgstr "Faire correspondre les téléchargements selon ces conditions."
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:363
+msgid "Destination Folder"
+msgstr "Dossier de destination"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:367
+msgid "Highest"
+msgstr "Maximale"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:368
+msgid "Higher"
+msgstr "Très haute"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:369
+msgid "High"
+msgstr "Haute"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:370
+msgid "Default"
+msgstr "Par défaut"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:371
+msgid "Low"
+msgstr "Basse"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:372
+msgid "Lower"
+msgstr "Très basse"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:373
+msgid "Lowest"
+msgstr "Minimale"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:377
+msgid "Priority"
+msgstr "Priorité"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:384
+msgid "Package key"
+msgstr "Clé du paquet"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:392
+msgid "Chunks"
+msgstr "Segments"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:398
+msgid "Auto extract"
+msgstr "Extraction automatique"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:399
+msgid "Auto add"
+msgstr "Ajout automatique"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:400
+msgid "Autostart"
+msgstr "Démarrage automatique"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:401
+msgid "Forced start"
+msgstr "Démarrage forcé"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:402
+msgid "Link enabled"
+msgstr "Lien activé"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:406
+msgid "Then"
+msgstr "Alors"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:415
+msgid "Move to"
+msgstr "Déplacer vers"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:416
+msgid "Rename to"
+msgstr "Renommer en"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:420
+msgid "...and do"
+msgstr "...et effectuer"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:431
+msgid "Stop processing further rules if this rule matches"
+msgstr "Arrêter le traitement des règles suivantes si cette règle correspond"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:450
+msgid "This is a predefined rule and cannot be modified."
+msgstr "Ceci est une règle prédéfinie et ne peut pas être modifiée."
+
+#: src/gui/dialogs/script_edit_dialog.rs:19
+msgid "Edit Script"
+msgstr "Modifier le script"
+
+#: src/gui/dialogs/script_edit_dialog.rs:59
+msgid "Run synchronously"
+msgstr "Exécuter de manière synchrone"
+
+#: src/gui/dialogs/script_edit_dialog.rs:66
+msgid "Interval (ms)"
+msgstr "Intervalle (ms)"
+
+#: src/gui/dialogs/script_edit_dialog.rs:70
+msgid "Trigger"
+msgstr "Déclencheur"
+
+#: src/gui/dialogs/script_edit_dialog.rs:71
+msgid "Choose when this script should run."
+msgstr "Choisissez quand ce script doit s'exécuter."
+
+#: src/gui/dialogs/script_edit_dialog.rs:76
+msgid "Script (JavaScript)"
+msgstr "Script (JavaScript)"
+
+#: src/gui/donate.rs:11
+msgid "The JDownloader project needs your help!"
+msgstr "Le projet JDownloader a besoin de votre aide !"
+
+#: src/gui/donate.rs:13
+msgid ""
+"If you are a satisfied user of JDownloader, please think about contributing "
+"to this project. JDownloader is the result of daily hard work since more "
+"than %s1 years. We need your help to keep it free of charge, free of "
+"advertising, free of installer bundles and to improve JDownloader even more. "
+"Moreover, donating is a good way to tell us what modules we should focus our "
+"work on."
+msgstr ""
+"Si vous êtes un utilisateur satisfait de JDownloader, pensez à contribuer à "
+"ce projet. JDownloader est le fruit d'un travail quotidien depuis plus de "
+"%s1 ans. Nous avons besoin de votre aide pour le garder gratuit, sans "
+"publicité, sans installateurs groupés et pour améliorer JDownloader encore "
+"davantage. De plus, faire un don est un bon moyen de nous indiquer sur quels "
+"modules nous devrions concentrer notre travail."
+
+#: src/gui/main_tool_bar.rs:121 src/gui/tray.rs:143
+msgid "Start downloads"
+msgstr "Démarrer les téléchargements"
+
+#: src/gui/main_tool_bar.rs:131 src/gui/tray.rs:159
+msgid "Pause downloads"
+msgstr "Mettre en pause les téléchargements"
+
+#: src/gui/main_tool_bar.rs:140 src/gui/tray.rs:151
+msgid "Stop downloads"
+msgstr "Arrêter les téléchargements"
+
+#. Move actions
+#: src/gui/main_tool_bar.rs:148
+msgid "Move to top"
+msgstr "Déplacer en haut"
+
+#: src/gui/main_tool_bar.rs:154
+msgid "Move bottom"
+msgstr "Déplacer en bas"
+
+#: src/gui/main_tool_bar.rs:162 src/gui/tray.rs:178
+msgid "Clipboard monitoring"
+msgstr "Surveillance du presse-papiers"
+
+#: src/gui/main_tool_bar.rs:167 src/gui/tray.rs:186
+msgid "Auto reconnect"
+msgstr "Reconnexion automatique"
+
+#: src/gui/main_tool_bar.rs:175 src/gui/tray.rs:195
+msgid "Use premium accounts"
+msgstr "Utiliser les comptes premium"
+
+#: src/gui/main_tool_bar.rs:180
+msgid "Silent mode"
+msgstr "Mode silencieux"
+
+#. Misc
+#: src/gui/main_tool_bar.rs:187
+msgid "Reconnect"
+msgstr "Reconnecter"
+
+#: src/gui/main_tool_bar.rs:195
+msgid "Check for updates"
+msgstr "Rechercher des mises à jour"
+
+#: src/gui/properties_panel.rs:103
+msgid "Highest priority"
+msgstr "Priorité maximale"
+
+#: src/gui/properties_panel.rs:104
+msgid "Higher priority"
+msgstr "Priorité plus élevée"
+
+#: src/gui/properties_panel.rs:105
+msgid "High priority"
+msgstr "Priorité haute"
+
+#: src/gui/properties_panel.rs:106
+msgid "Low priority"
+msgstr "Priorité basse"
+
+#: src/gui/properties_panel.rs:107
+msgid "Lower priority"
+msgstr "Priorité plus basse"
+
+#: src/gui/properties_panel.rs:108
+msgid "Lowest priority"
+msgstr "Priorité la plus basse"
+
+#: src/gui/properties_panel.rs:109
+msgid "Default priority"
+msgstr "Priorité par défaut"
+
+#: src/gui/properties_panel.rs:252
+msgid "Package name:"
+msgstr "Nom du paquet :"
+
+#: src/gui/properties_panel.rs:266
+msgid "File name:"
+msgstr "Nom du fichier :"
+
+#: src/gui/properties_panel.rs:271
+msgid "File name"
+msgstr "Nom du fichier"
+
+#: src/gui/properties_panel.rs:277
+msgid "Browse…"
+msgstr "Parcourir…"
+
+#: src/gui/properties_panel.rs:283
+msgid "Save to:"
+msgstr "Enregistrer sous :"
+
+#: src/gui/properties_panel.rs:288
+msgid "Save to"
+msgstr "Enregistrer sous"
+
+#: src/gui/properties_panel.rs:295
+msgid "Source:"
+msgstr "Source :"
+
+#: src/gui/properties_panel.rs:300
+msgid "Source"
+msgstr "Source"
+
+#: src/gui/properties_panel.rs:306
+msgid "Comment:"
+msgstr "Commentaire :"
+
+#: src/gui/properties_panel.rs:509
+msgid "File Properties: {}"
+msgstr "Propriétés du fichier : {}"
+
+#. Mirrors JDownloader's own tray menu entry
+#. (`TrayOpenDefaultDownloadDirectory` / `IconKey.ICON_SAVE`).
+#: src/gui/tray.rs:171
+msgid "Open download folder"
+msgstr "Ouvrir le dossier de téléchargement"
+
+#: src/gui/window.rs:151
+msgid "Waiting for JDownloader to exit..."
+msgstr "En attente de la fermeture de JDownloader"
+
+#: src/gui/mod.rs:185
+msgid "The power of JDownloader, the elegance of GNOME"
+msgstr "La puissance de JDownloader, l'élégance de GNOME"
+
+#: src/gui/mod.rs:276 src/gui/mod.rs:304
+#, fuzzy
+msgid "Add New Links"
+msgstr "Ajouter des liens"
+
+#: src/gui/mod.rs:282 src/gui/mod.rs:314
+msgid "Start Downloads"
+msgstr "Démarrer les téléchargements"
+
+#: src/gui/mod.rs:287 src/gui/mod.rs:321
+msgid "Start All Downloads"
+msgstr "Démarrer tous les téléchargements"
+
+#: src/gui/mod.rs:293 src/gui/mod.rs:327 src/gui/mod.rs:394 src/gui/mod.rs:410
+msgid "Delete"
+msgstr "Supprimer"
+
+#. Status bar.
+#: src/gui/mod.rs:615
+msgid "Ready"
+msgstr "Prêt"
+
+#: src/gui/mod.rs:671 src/jd/settings/event_scripter_settings.rs:138
+msgid "JDownloader started"
+msgstr "JDownloader démarré"
+
+#: src/gui/mod.rs:703 src/gui/mod.rs:710
+msgid "Downloading JDownloader..."
+msgstr "Téléchargement de JDownloader..."
+
+#: src/gui/mod.rs:716
+msgid "Unable to download JDownloader.jar: {}"
+msgstr "Impossible de télécharger JDownloader.jar : {}"
+
+#: src/jd/jar.rs:82
+msgid "Unable to create local JDownloader directory {}: {}"
+msgstr "Impossible de créer le répertoire local JDownloader {} : {}"
+
+#: src/jd/jar.rs:96
+msgid "Unable to copy JDownloader.jar to {}: {}"
+msgstr "Impossible de copier JDownloader.jar vers {} : {}"
+
+#: src/jd/log_watcher.rs:62
+msgid "JDownloader starting, please wait..."
+msgstr "Démarrage de JDownloader, veuillez patienter..."
+
+#: src/jd/log_watcher.rs:68
+msgid "Restarting after update"
+msgstr "Redémarrage après mise à jour"
+
+#: src/jd/log_watcher.rs:73
+msgid "Update"
+msgstr "Mise à jour"
+
+#: src/jd/log_watcher.rs:78
+msgid "JDownloader starting"
+msgstr "Démarrage de JDownloader"
+
+#: src/jd/log_watcher.rs:83
+msgid "Initialization"
+msgstr "Initialisation"
+
+#: src/jd/plugins/hoster/onefichiercom.rs:21
+msgid "Account Type:"
+msgstr "Type de compte :"
+
+#: src/jd/plugins/hoster/onefichiercom.rs:25
+msgid "Premium Account | API Login [Recommended]"
+msgstr "Compte Premium | Connexion API [Recommandé]"
+
+#: src/jd/plugins/hoster/onefichiercom.rs:26
+msgid "Premium GOLD Account | API Login [Recommended]"
+msgstr "Compte Premium GOLD | Connexion API [Recommandé]"
+
+#: src/jd/plugins/hoster/onefichiercom.rs:27
+msgid "Premium Account | Website Login"
+msgstr "Compte Premium | Connexion via le site web"
+
+#: src/jd/plugins/hoster/onefichiercom.rs:28
+msgid "Premium GOLD Account | Website Login"
+msgstr "Compte Premium GOLD | Connexion via le site web"
+
+#: src/jd/plugins/hoster/onefichiercom.rs:29
+msgid "Free Account with paid CDN credits"
+msgstr "Compte gratuit avec crédits CDN payants"
+
+#: src/jd/plugins/hoster/onefichiercom.rs:30
+msgid "Free Account"
+msgstr "Compte gratuit"
+
+#: src/jd/plugins/hoster/onefichiercom.rs:41
+msgid "Premium API Key:"
+msgstr "Clé API Premium :"
+
+#: src/jd/plugins/hoster/onefichiercom.rs:46
+msgid "Enter API key (click here to find it)"
+msgstr "Saisissez la clé API (cliquez ici pour la trouver)"
+
+#: src/jd/plugins/hoster/onefichiercom.rs:51
+msgid "E-Mail:"
+msgstr "E-mail :"
+
+#: src/jd/plugins/hoster/onefichiercom.rs:55
+msgid "Enter e-mail..."
+msgstr "Saisissez l'e-mail..."
+
+#: src/jd/process.rs:24
+msgid "JDownloader is already running"
+msgstr "JDownloader est déjà en cours d'exécution"
+
+#: src/jd/process.rs:29
+msgid "JDownloader.jar has no parent directory"
+msgstr "JDownloader.jar n'a pas de répertoire parent"
+
+#: src/jd/process.rs:32
+msgid "JDownloader.jar has no file name"
+msgstr "JDownloader.jar n'a pas de nom de fichier"
+
+#: src/jd/settings/event_scripter_settings.rs:133
+msgid "A Download started"
+msgstr "Un téléchargement a démarré"
+
+#: src/jd/settings/event_scripter_settings.rs:134
+msgid "A Download stopped"
+msgstr "Un téléchargement s'est arrêté"
+
+#: src/jd/settings/event_scripter_settings.rs:135
+msgid "Package finished"
+msgstr "Paquet terminé"
+
+#: src/jd/settings/event_scripter_settings.rs:136
+msgid "Any Extraction Event"
+msgstr "N'importe quel événement d'extraction"
+
+#: src/jd/settings/event_scripter_settings.rs:137
+msgid "Archive extraction finished"
+msgstr "Extraction de l'archive terminée"
+
+#: src/jd/settings/event_scripter_settings.rs:139
+msgid "None"
+msgstr "Aucun"
+
+#: src/jd/settings/event_scripter_settings.rs:140
+msgid "Remote API Event fired"
+msgstr "Événement API distante déclenché"
+
+#: src/jd/settings/event_scripter_settings.rs:141
+msgid "A new file has been created"
+msgstr "Un nouveau fichier a été créé"
+
+#: src/jd/settings/event_scripter_settings.rs:142
+msgid "New Crawler Job"
+msgstr "Nouvelle tâche du robot d'exploration"
+
+#: src/jd/settings/event_scripter_settings.rs:143
+msgid "Finished Crawler Job"
+msgstr "Tâche du robot d'exploration terminée"
+
+#: src/jd/settings/event_scripter_settings.rs:144
+msgid "A new link has been added"
+msgstr "Un nouveau lien a été ajouté"
+
+#: src/jd/settings/event_scripter_settings.rs:145
+msgid "Packagizer Hook"
+msgstr "Point d'ancrage du Packagizer"
+
+#: src/jd/settings/event_scripter_settings.rs:146
+msgid "Download Controller paused"
+msgstr "Contrôleur de téléchargement en pause"
+
+#: src/jd/settings/event_scripter_settings.rs:147
+msgid "Download Controller started"
+msgstr "Contrôleur de téléchargement démarré"
+
+#: src/jd/settings/event_scripter_settings.rs:148
+msgid "Download Controller stopped"
+msgstr "Contrôleur de téléchargement arrêté"
+
+#: src/jd/settings/event_scripter_settings.rs:149
+msgid "Before a Reconnect"
+msgstr "Avant une reconnexion"
+
+#: src/jd/settings/event_scripter_settings.rs:150
+msgid "After a Reconnect"
+msgstr "Après une reconnexion"
+
+#: src/jd/settings/event_scripter_settings.rs:151
+msgid "Before a Captcha Challenge"
+msgstr "Avant un défi captcha"
+
+#: src/jd/settings/event_scripter_settings.rs:152
+msgid "After a Captcha Challenge"
+msgstr "Après un défi captcha"
+
+#: src/jd/settings/event_scripter_settings.rs:153
+msgid "Interval"
+msgstr "Intervalle"
+
+#: src/jd/settings/event_scripter_settings.rs:154
+msgid "Toolbar Button Pressed"
+msgstr "Bouton de la barre d'outils pressé"
+
+#: src/jd/settings/event_scripter_settings.rs:155
+msgid "Main Menu Button Pressed"
+msgstr "Bouton du menu principal pressé"
+
+#: src/jd/settings/event_scripter_settings.rs:157
+msgid "Downloadlist Contextmenu Button Pressed"
+msgstr "Bouton du menu contextuel de la liste de téléchargements pressé"
+
+#: src/jd/settings/event_scripter_settings.rs:160
+msgid "Linkgrabber Contextmenu Button Pressed"
+msgstr "Bouton du menu contextuel du collecteur de liens pressé"
+
+#: src/jd/settings/event_scripter_settings.rs:163
+msgid "Downloadlist Bottombar Button Pressed"
+msgstr "Bouton de la barre inférieure de la liste de téléchargements pressé"
+
+#: src/jd/settings/event_scripter_settings.rs:166
+msgid "Linkgrabber Bottombar Button Pressed"
+msgstr "Bouton de la barre inférieure du collecteur de liens pressé"
+
+#: src/jd/settings/event_scripter_settings.rs:168
+msgid "Traymenu Button Pressed"
+msgstr "Bouton du menu de la zone de notification pressé"
+
+#: src/gui/header.rs
+msgid "About gJDownloader"
+msgstr "À propos de gJDownloader"
+
+#: src/gui/header.rs
+msgid "Main Menu"
+msgstr "Menu principal"
+
+#: src/gui/downloads_panel.rs
+msgid "No Downloads"
+msgstr "Aucun téléchargement"
+
+#: src/gui/link_grabber_panel.rs
+msgid "No Links"
+msgstr "Aucun lien"
+
+#: src/gui/package_tree.rs
+msgid "View Options"
+msgstr "Options d’affichage"
+
+#: src/gui/downloads_panel.rs
+msgid "Added"
+msgstr "Ajouté"
+
+#: src/gui/downloads_panel.rs
+msgid "Finished"
+msgstr "Terminé"
+
+#: src/gui/package_info.rs
+msgid "Extraction Password"
+msgstr "Mot de passe d’extraction"
+
+#: src/gui/package_info.rs
+msgid "Download from"
+msgstr "Télécharger depuis"
+
+#: src/gui/downloads_panel.rs
+msgid "Modified"
+msgstr "Modifié"
+
+#: src/gui/downloads_panel.rs
+msgid "Duration"
+msgstr "Durée"
+
+#: src/gui/downloads_panel.rs
+msgid "Not checked"
+msgstr "Non vérifié"
+
+#: src/gui/downloads_panel.rs
+msgid "{}/{} online"
+msgstr "{}/{} en ligne"
+
+#: src/gui/package_info.rs
+msgid "Enable"
+msgstr "Activer"
+
+#: src/gui/package_info.rs
+msgid "Disable"
+msgstr "Désactiver"
+
+#: src/gui/downloads_panel.rs
+msgid "Delete the Package “{}”?"
+msgstr "Supprimer le paquet « {} » ?"
+
+#: src/gui/package_info.rs
+msgid "More"
+msgstr "Plus"
+
+#: src/gui/package_info.rs
+msgid "Yes"
+msgstr "Oui"
+
+#: src/gui/package_info.rs
+msgid "No"
+msgstr "Non"
+
+msgid "There is no complete archive to extract"
+msgstr "Aucune archive complète à extraire"
+
+#~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
+#~ msgstr "JDownloader.jar non trouvé. Définissez JDOWNLOADER_JAR."
+
+#~ msgid "Remove incomplete archives"
+#~ msgstr "Supprimer les archives incomplètes"
+
+#, fuzzy
+#~ msgid "Delete {n} disabled link"
+#~ msgid_plural "Delete {n} disabled links"
+#~ msgstr[0] "Supprimer les désactivés"
+#~ msgstr[1] "Supprimer les désactivés"
+
+#, fuzzy
+#~ msgid "Delete {n} offline link"
+#~ msgid_plural "Delete {n} offline links"
+#~ msgstr[0] "Supprimer les hors ligne"
+#~ msgstr[1] "Supprimer les hors ligne"
+
+#, fuzzy
+#~ msgid "Remove {n} link belonging to an incomplete archive"
+#~ msgid_plural "Remove {n} links belonging to incomplete archives"
+#~ msgstr[0] "Supprimer les archives incomplètes"
+#~ msgstr[1] "Supprimer les archives incomplètes"
+
+#~ msgid "Filter"
+#~ msgstr "Filtrer"
+
+#, fuzzy
+#~ msgid "Start selected Downloads"
+#~ msgstr "Démarrer tous les téléchargements"
+
+#, fuzzy
+#~ msgid "Add selected to Download List"
+#~ msgstr "Ajouter à la liste de téléchargement"
+
+#~ msgid "Add container"
+#~ msgstr "Ajouter un conteneur"
+
+#~ msgid "Add filtered stuff"
+#~ msgstr "Ajouter les éléments filtrés"
+
+#~ msgid "Add and start all"
+#~ msgstr "Ajouter et démarrer tout"
+
+#~ msgid "Add and start selected"
+#~ msgstr "Ajouter et démarrer la sélection"
+
+#~ msgid "Add all"
+#~ msgstr "Ajouter tout"
+
+#~ msgid "Add selected"
+#~ msgstr "Ajouter la sélection"
+
+#~ msgid "Bottom bar manager"
+#~ msgstr "Gestionnaire de la barre du bas"
+
+#~ msgid "Delete all"
+#~ msgstr "Tout supprimer"
+
+#~ msgid "Parallel downloads"
+#~ msgstr "Téléchargements parallèles"
+
+#~ msgid "Parallel per host"
+#~ msgstr "Parallèle par hôte"
+
+#~ msgid "Speed Limit"
+#~ msgstr "Vitesse maximum"
+
+#~ msgid "Installing…"
+#~ msgstr "Installation…"
+
+#~ msgid "JDownloader for GNOME"
+#~ msgstr "JDownloader pour GNOME"
+
+#~ msgid "URL"
+#~ msgstr "URL"
+
+#~ msgid "Restore backup"
+#~ msgstr "Restaurer une sauvegarde"
+
+#~ msgid "Parallel downloads per host"
+#~ msgstr "Téléchargements parallèles par hôte"
+
+#~ msgid "Knowledge base"
+#~ msgstr "Base de connaissances"
+
+#~ msgid "Send logs"
+#~ msgstr "Envoyer les journaux"
+
+#~ msgid "Latest changes"
+#~ msgstr "Dernières modifications"
+
+#~ msgid "About"
+#~ msgstr "À propos"
+
+#, fuzzy
+#~ msgid "Download directory"
+#~ msgstr "JDownloader.jar n'a pas de répertoire parent"
+
+#, fuzzy
+#~ msgid "Set the default download directory."
+#~ msgstr "Impossible de créer le répertoire local JDownloader {} : {}"
+
+#, fuzzy
+#~ msgid "Only if closed running"
+#~ msgstr "JDownloader est déjà en cours d'exécution"
+
+#~ msgid "Preparing..."
+#~ msgstr "Préparation..."
+
+msgid "New File's size"
+msgstr "Taille du nouveau fichier"
+
+msgid "Existing File's size"
+msgstr "Taille du fichier existant"
+
+msgid "Archive"
+msgstr "Archive"
+
+msgid "Package"
+msgstr "Paquet"
+
+msgid "Account Type"
+msgstr "Type de compte"
+
+msgid "Premium API Key"
+msgstr "Clé API Premium"
+
+msgid "E-Mail"
+msgstr "E-mail"
+
+msgid "Set Extraction Path…"
+msgstr "Définir le chemin d'extraction…"
+
+msgid "Set Archive Password…"
+msgstr "Définir le mot de passe de l'archive…"
+
+msgid "Active"
+msgstr "Activé"
+
+msgid "Inactive"
+msgstr "Désactivé"
+
+msgid "Extraction"
+msgstr "Extraction"
+
+#. Of the extraction.
+msgid "Automatic"
+msgstr "Automatique"
+
+msgid "In Progress"
+msgstr "En cours"
+
+msgid "Paused or Waiting"
+msgstr "En pause ou en attente"
+
+msgid "With Errors"
+msgstr "Avec erreurs"
+
+msgid "Filters"
+msgstr "Filtres"
+
+msgid "No Results Found"
+msgstr "Aucun résultat"
+
+msgid "Previous Result"
+msgstr "Résultat précédent"
+
+msgid "Next Result"
+msgstr "Résultat suivant"
+
+msgid "Clear Filters"
+msgstr "Effacer les filtres"
+
+msgid "{} link"
+msgid_plural "{} links"
+msgstr[0] "{} lien"
+msgstr[1] "{} liens"
+
+msgid "Clean Up"
+msgstr "Nettoyer"
+
+msgid "Clean Up Downloads?"
+msgstr "Nettoyer les téléchargements ?"
+
+msgid "Delete All"
+msgstr "Tout supprimer"
+
+msgid "Sort By"
+msgstr "Trier par"
+
+msgid "Download Order"
+msgstr "Ordre de téléchargement"
+
+msgid "Ascending"
+msgstr "Croissant"
+
+msgid "Descending"
+msgstr "Décroissant"
+
+msgid "Select All"
+msgstr "Tout sélectionner"
+
+msgid "Will be checked once downloaded"
+msgstr "Sera vérifié une fois téléchargé"
+
+msgid "Checking the file"
+msgstr "Vérification du fichier"
+
+msgid "The file is correct"
+msgstr "Le fichier est correct"
+
+msgid "The file is not the expected one"
+msgstr "Le fichier n’est pas celui attendu"
+
+msgid "Wrong hash"
+msgstr "Hash incorrect"
+
+msgid "Tags"
+msgstr "Étiquettes"
+
+msgid "Download Password"
+msgstr "Mot de passe de téléchargement"

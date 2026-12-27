@@ -1,9 +1,9 @@
 use adw::prelude::*;
-use gtk4::glib;
 use std::rc::Rc;
 
-use crate::gui::components::{ConfigSection, ConfigSectionForm};
-use crate::gui::fields::{ellipsize_dropdown, icon_dropdown};
+use crate::gui::components::rows;
+use crate::gui::dialogs::form_dialog;
+use crate::gui::priority::{priority_name, PRIORITIES};
 use crate::jd::{
     BooleanFilter, FilesizeFilter, FiletypeFilter, PackagizerRule, Priority, RegexFilter,
     RegexMatchType, SizeMatchType, TypeMatchType,
@@ -16,64 +16,36 @@ const REGEX_MATCH_TAGS: [RegexMatchType; 4] = [
     RegexMatchType::EqualsNot,
 ];
 
-fn regex_match_type_labels() -> gtk4::StringList {
-    let model = gtk4::StringList::new(&[]);
-    model.append(tr!("Contains").as_ref());
-    model.append(tr!("Equals").as_ref());
-    model.append(tr!("Does not contain").as_ref());
-    model.append(tr!("Does not equal").as_ref());
-    model
-}
-
-/// A single `RegexFilter` condition row: an enable switch, a match-type
-/// dropdown, a text/regex entry and a "use regex" checkbox.
+/// A condition on a text, which matches it as it is or as a regular expression.
 struct RegexFilterRow {
-    enable: gtk4::Switch,
-    match_type: gtk4::DropDown,
-    entry: gtk4::Entry,
-    use_regex: gtk4::CheckButton,
+    row: adw::ExpanderRow,
+    match_type: adw::ComboRow,
+    entry: adw::EntryRow,
+    use_regex: adw::SwitchRow,
 }
 
 impl RegexFilterRow {
-    fn build(form: &ConfigSectionForm, label: &str) -> Self {
-        let enable = gtk4::Switch::new();
-
-        let match_type = ellipsize_dropdown(regex_match_type_labels());
-        match_type.set_sensitive(false);
-
-        let entry = gtk4::Entry::new();
-        entry.set_hexpand(true);
-        entry.set_sensitive(false);
-
-        let use_regex = gtk4::CheckButton::with_label(tr!("Regex").as_ref());
-        use_regex.set_sensitive(false);
-
-        let row_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
-        row_box.set_hexpand(true);
-        row_box.append(&match_type);
-        row_box.append(&entry);
-        row_box.append(&use_regex);
-
-        form.add_row(label, Some(&enable), &row_box);
-
-        let match_type_c = match_type.clone();
-        let entry_c = entry.clone();
-        let use_regex_c = use_regex.clone();
-        enable.connect_state_notify(move |s| {
-            let active = s.is_active();
-            match_type_c.set_sensitive(active);
-            entry_c.set_sensitive(active);
-            use_regex_c.set_sensitive(active);
-        });
-
-        Self { enable, match_type, entry, use_regex }
+    fn build(label: &str) -> Self {
+        let match_type = rows::combo_row(
+            tr!("Condition").as_ref(),
+            &[
+                tr!("Contains").to_string(),
+                tr!("Equals").to_string(),
+                tr!("Does not contain").to_string(),
+                tr!("Does not equal").to_string(),
+            ],
+        );
+        let entry = rows::entry_row(label);
+        let use_regex = rows::switch_row(tr!("Regex").as_ref());
+        let row = rows::optional_row(
+            label,
+            &[match_type.upcast_ref(), entry.upcast_ref(), use_regex.upcast_ref()],
+        );
+        Self { row, match_type, entry, use_regex }
     }
 
     fn set(&self, f: &RegexFilter) {
-        self.enable.set_active(f.enabled);
-        self.match_type.set_sensitive(f.enabled);
-        self.entry.set_sensitive(f.enabled);
-        self.use_regex.set_sensitive(f.enabled);
+        self.row.set_enable_expansion(f.enabled);
         if let Some(idx) = REGEX_MATCH_TAGS.iter().position(|t| *t == f.match_type) {
             self.match_type.set_selected(idx as u32);
         }
@@ -84,7 +56,7 @@ impl RegexFilterRow {
     fn get(&self) -> RegexFilter {
         let idx = self.match_type.selected() as usize;
         RegexFilter {
-            enabled: self.enable.is_active(),
+            enabled: self.row.enables_expansion(),
             match_type: REGEX_MATCH_TAGS.get(idx).copied().unwrap_or_default(),
             regex: Some(self.entry.text().to_string()),
             use_regex: self.use_regex.is_active(),
@@ -92,391 +64,178 @@ impl RegexFilterRow {
     }
 }
 
-/// An action row that is either unset or one of two states ("Enabled" /
-/// "Disabled"), matching JDownloader's `Boolean`-typed action fields.
-struct EnabledDisabledRow {
-    enable: gtk4::Switch,
-    dropdown: gtk4::DropDown,
+/// What a rule does with an on/off setting, matching JDownloader's
+/// `Boolean`-typed action fields: nothing, or turn it on or off.
+fn on_off_row(label: &str) -> adw::ComboRow {
+    rows::combo_row(
+        label,
+        &[
+            tr!("Don't change").to_string(),
+            tr!("Enabled").to_string(),
+            tr!("Disabled").to_string(),
+        ],
+    )
 }
 
-impl EnabledDisabledRow {
-    fn build(form: &ConfigSectionForm, label: &str) -> Self {
-        let enable = gtk4::Switch::new();
-        let model = gtk4::StringList::new(&[]);
-        model.append(tr!("Enabled").as_ref());
-        model.append(tr!("Disabled").as_ref());
-        let dropdown = ellipsize_dropdown(model);
-        dropdown.set_sensitive(false);
+fn set_on_off(row: &adw::ComboRow, value: Option<bool>) {
+    row.set_selected(match value {
+        None => 0,
+        Some(true) => 1,
+        Some(false) => 2,
+    });
+}
 
-        form.add_row(label, Some(&enable), &dropdown);
-
-        let dropdown_c = dropdown.clone();
-        enable.connect_state_notify(move |s| dropdown_c.set_sensitive(s.is_active()));
-
-        Self { enable, dropdown }
-    }
-
-    fn set(&self, value: Option<bool>) {
-        let active = value.is_some();
-        self.enable.set_active(active);
-        self.dropdown.set_sensitive(active);
-        self.dropdown.set_selected(if value.unwrap_or(true) { 0 } else { 1 });
-    }
-
-    fn get(&self) -> Option<bool> {
-        if self.enable.is_active() {
-            Some(self.dropdown.selected() == 0)
-        } else {
-            None
-        }
+fn on_off(row: &adw::ComboRow) -> Option<bool> {
+    match row.selected() {
+        1 => Some(true),
+        2 => Some(false),
+        _ => None,
     }
 }
 
-/// A checkbox-gated free-text action row (destination folder, package name,
-/// comment, rename pattern, ...).
-struct TextActionRow {
-    enable: gtk4::Switch,
-    entry: gtk4::Entry,
-}
-
-impl TextActionRow {
-    fn build(form: &ConfigSectionForm, label: &str, browse: bool) -> Self {
-        let enable = gtk4::Switch::new();
-        let entry = gtk4::Entry::new();
-        entry.set_hexpand(true);
-        entry.set_sensitive(false);
-
-        let widget: gtk4::Box = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
-        widget.set_hexpand(true);
-        widget.append(&entry);
-
-        if browse {
-            let browse_btn = gtk4::Button::with_label(tr!("Browse").as_ref());
-            browse_btn.set_sensitive(false);
-            widget.append(&browse_btn);
-
-            let entry_for_browse = entry.clone();
-            browse_btn.connect_clicked(move |btn| {
-                let dialog = gtk4::FileDialog::new();
-                dialog.set_title(tr!("Select Folder").as_ref());
-                let entry_for_browse = entry_for_browse.clone();
-                let root = btn.root().and_then(|r| r.downcast::<gtk4::Window>().ok());
-                glib::MainContext::default().spawn_local(async move {
-                    if let Ok(file) = dialog.select_folder_future(root.as_ref()).await {
-                        if let Some(path) = file.path() {
-                            entry_for_browse.set_text(&path.to_string_lossy());
-                        }
-                    }
-                });
-            });
-
-            let browse_btn_c = browse_btn.clone();
-            enable.connect_state_notify(move |s| browse_btn_c.set_sensitive(s.is_active()));
-        }
-
-        form.add_row(label, Some(&enable), &widget);
-
-        let entry_c = entry.clone();
-        enable.connect_state_notify(move |s| entry_c.set_sensitive(s.is_active()));
-
-        Self { enable, entry }
-    }
-
-    fn set(&self, value: &Option<String>) {
-        let active = value.as_deref().is_some_and(|s| !s.is_empty());
-        self.enable.set_active(active);
-        self.entry.set_sensitive(active);
-        self.entry.set_text(value.as_deref().unwrap_or(""));
-    }
-
-    fn get(&self) -> Option<String> {
-        if self.enable.is_active() {
-            Some(self.entry.text().to_string())
-        } else {
-            None
-        }
-    }
+/// The text of a field of the rule, which isn't changed if there's none.
+fn text_of(row: &adw::EntryRow) -> Option<String> {
+    Some(row.text().to_string()).filter(|text| !text.is_empty())
 }
 
 pub struct PackagizerRuleDialog;
 
 impl PackagizerRuleDialog {
-    pub fn show(parent: &gtk4::Window, rule: PackagizerRule, on_save: Rc<dyn Fn(PackagizerRule)>) {
-        let dialog = gtk4::Window::new();
-        dialog.set_transient_for(Some(parent));
-        dialog.set_modal(true);
-        dialog.set_resizable(true);
-        dialog.set_default_size(720, 760);
-        dialog.set_title(Some(tr!("Package Manager Rule").as_ref()));
-
-        let outer = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
-        outer.set_vexpand(true);
-        outer.set_hexpand(true);
-
-        let page_box = gtk4::Box::new(gtk4::Orientation::Vertical, 15);
-        page_box.set_margin_top(15);
-        page_box.set_margin_bottom(15);
-        page_box.set_margin_start(15);
-        page_box.set_margin_end(15);
-
-        let label_size_group = gtk4::SizeGroup::new(gtk4::SizeGroupMode::Horizontal);
-        let checkbox_size_group = gtk4::SizeGroup::new(gtk4::SizeGroupMode::Horizontal);
-        let input_size_group = gtk4::SizeGroup::new(gtk4::SizeGroupMode::Horizontal);
-
-        // Name
-        let name_form =
-            ConfigSectionForm::new(&label_size_group, &checkbox_size_group, &input_size_group);
-        let name_entry = gtk4::Entry::new();
-        name_entry.set_hexpand(true);
-        name_form.add_row(tr!("Rule name").as_ref(), None, &name_entry);
-        page_box.append(name_form.widget());
+    pub fn show(
+        parent: &impl IsA<gtk4::Widget>,
+        rule: PackagizerRule,
+        on_save: Rc<dyn Fn(PackagizerRule)>,
+    ) {
+        let name_entry = rows::entry_row(tr!("Rule name").as_ref());
+        let name_group = rows::group("", "", &[name_entry.upcast_ref()]);
 
         // Conditions ("If")
-        let cond_form =
-            ConfigSectionForm::new(&label_size_group, &checkbox_size_group, &input_size_group);
+        let always_switch = rows::switch_row(tr!("Always matches").as_ref());
+        let filename_row = RegexFilterRow::build(tr!("Filename").as_ref());
+        let packagename_row = RegexFilterRow::build(tr!("Package name").as_ref());
+        let comment_row = RegexFilterRow::build(tr!("Comment").as_ref());
+        let hoster_row = RegexFilterRow::build(tr!("Hoster / URL").as_ref());
+        let source_row = RegexFilterRow::build(tr!("Source URL").as_ref());
 
-        let always_switch = gtk4::Switch::new();
-        cond_form.add_row(tr!("Always matches").as_ref(), None, &always_switch);
-
-        let filename_row = RegexFilterRow::build(&cond_form, tr!("Filename").as_ref());
-        let packagename_row = RegexFilterRow::build(&cond_form, tr!("Package name").as_ref());
-        let comment_row = RegexFilterRow::build(&cond_form, tr!("Comment").as_ref());
-        let hoster_row = RegexFilterRow::build(&cond_form, tr!("Hoster / URL").as_ref());
-        let source_row = RegexFilterRow::build(&cond_form, tr!("Source URL").as_ref());
-
-        // File size condition
-        let size_enable = gtk4::Switch::new();
-        let size_match_model = gtk4::StringList::new(&[]);
-        size_match_model.append(tr!("Between").as_ref());
-        size_match_model.append(tr!("Not between").as_ref());
-        let size_match = ellipsize_dropdown(size_match_model);
-        size_match.set_sensitive(false);
-        let size_from = gtk4::SpinButton::new(
-            Some(&gtk4::Adjustment::new(0.0, 0.0, 1_000_000.0, 1.0, 100.0, 0.0)),
-            1.0,
-            2,
+        let size_match = rows::combo_row(
+            tr!("Condition").as_ref(),
+            &[tr!("Between").to_string(), tr!("Not between").to_string()],
         );
-        size_from.set_sensitive(false);
-        let size_to = gtk4::SpinButton::new(
-            Some(&gtk4::Adjustment::new(0.0, 0.0, 1_000_000.0, 1.0, 100.0, 0.0)),
-            1.0,
-            2,
+        let size_from = rows::spin_row(tr!("Minimum (MiB)").as_ref(), 0.0, 1_000_000.0, 1.0);
+        size_from.set_digits(2);
+        let size_to = rows::spin_row(tr!("Maximum (MiB)").as_ref(), 0.0, 1_000_000.0, 1.0);
+        size_to.set_digits(2);
+        let size_enable = rows::optional_row(
+            tr!("File size").as_ref(),
+            &[size_match.upcast_ref(), size_from.upcast_ref(), size_to.upcast_ref()],
         );
-        size_to.set_sensitive(false);
-        let size_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
-        size_box.set_hexpand(true);
-        size_box.append(&size_match);
-        size_box.append(&size_from);
-        size_box.append(&gtk4::Label::new(Some(&format!("{} —", tr!("MiB")))));
-        size_box.append(&size_to);
-        size_box.append(&gtk4::Label::new(Some(tr!("MiB").as_ref())));
-        cond_form.add_row(tr!("File size").as_ref(), Some(&size_enable), &size_box);
-        {
-            let size_match_c = size_match.clone();
-            let size_from_c = size_from.clone();
-            let size_to_c = size_to.clone();
-            size_enable.connect_state_notify(move |s| {
-                let active = s.is_active();
-                size_match_c.set_sensitive(active);
-                size_from_c.set_sensitive(active);
-                size_to_c.set_sensitive(active);
-            });
-        }
 
-        // File type condition
-        let type_enable = gtk4::Switch::new();
-        let type_match_model = gtk4::StringList::new(&[]);
-        type_match_model.append(tr!("Is").as_ref());
-        type_match_model.append(tr!("Is not").as_ref());
-        let type_match = ellipsize_dropdown(type_match_model);
-        type_match.set_sensitive(false);
-        let type_video = gtk4::CheckButton::with_label(tr!("Video").as_ref());
-        let type_audio = gtk4::CheckButton::with_label(tr!("Audio").as_ref());
-        let type_archives = gtk4::CheckButton::with_label(tr!("Archives").as_ref());
-        let type_images = gtk4::CheckButton::with_label(tr!("Images").as_ref());
-        let type_docs = gtk4::CheckButton::with_label(tr!("Documents").as_ref());
-        let type_subs = gtk4::CheckButton::with_label(tr!("Subtitles").as_ref());
-        let type_exe = gtk4::CheckButton::with_label(tr!("Executables").as_ref());
-        let type_hash = gtk4::CheckButton::with_label(tr!("Hash files").as_ref());
-        let type_customs = gtk4::Entry::new();
-        type_customs.set_hexpand(true);
-        type_customs.set_placeholder_text(Some(tr!("Custom extensions (e.g. iso,bin)").as_ref()));
-
-        let type_checks_box = gtk4::FlowBox::new();
-        type_checks_box.set_selection_mode(gtk4::SelectionMode::None);
-        type_checks_box.set_max_children_per_line(4);
-        type_checks_box.set_hexpand(true);
-        for c in [
-            &type_video,
-            &type_audio,
-            &type_archives,
-            &type_images,
-            &type_docs,
-            &type_subs,
-            &type_exe,
-            &type_hash,
-        ] {
-            type_checks_box.insert(c, -1);
-        }
-
-        let type_box = gtk4::Box::new(gtk4::Orientation::Vertical, 6);
-        type_box.set_hexpand(true);
-        let type_top = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
-        type_top.append(&type_match);
-        type_top.append(&type_customs);
-        type_box.append(&type_top);
-        type_box.append(&type_checks_box);
-        cond_form.add_row(tr!("File type").as_ref(), Some(&type_enable), &type_box);
-        {
-            let widgets: Vec<gtk4::Widget> = vec![
-                type_match.clone().upcast(),
-                type_customs.clone().upcast(),
-                type_video.clone().upcast(),
-                type_audio.clone().upcast(),
-                type_archives.clone().upcast(),
-                type_images.clone().upcast(),
-                type_docs.clone().upcast(),
-                type_subs.clone().upcast(),
-                type_exe.clone().upcast(),
-                type_hash.clone().upcast(),
-            ];
-            type_enable.connect_state_notify(move |s| {
-                let active = s.is_active();
-                for w in &widgets {
-                    w.set_sensitive(active);
-                }
-            });
-        }
-
-        let cond_section = ConfigSection::new(
-            Some(tr!("If").as_ref()),
-            Some(tr!("Match downloads based on these conditions.").as_ref()),
-            &cond_form,
+        let type_match = rows::combo_row(
+            tr!("Condition").as_ref(),
+            &[tr!("Is").to_string(), tr!("Is not").to_string()],
         );
-        page_box.append(cond_section.widget());
+        let type_video = rows::switch_row(tr!("Video").as_ref());
+        let type_audio = rows::switch_row(tr!("Audio").as_ref());
+        let type_archives = rows::switch_row(tr!("Archives").as_ref());
+        let type_images = rows::switch_row(tr!("Images").as_ref());
+        let type_docs = rows::switch_row(tr!("Documents").as_ref());
+        let type_subs = rows::switch_row(tr!("Subtitles").as_ref());
+        let type_exe = rows::switch_row(tr!("Executables").as_ref());
+        let type_hash = rows::switch_row(tr!("Hash files").as_ref());
+        let type_customs = rows::entry_row(tr!("Custom extensions (e.g. iso,bin)").as_ref());
+        let type_enable = rows::optional_row(
+            tr!("File type").as_ref(),
+            &[
+                type_match.upcast_ref(),
+                type_video.upcast_ref(),
+                type_audio.upcast_ref(),
+                type_archives.upcast_ref(),
+                type_images.upcast_ref(),
+                type_docs.upcast_ref(),
+                type_subs.upcast_ref(),
+                type_exe.upcast_ref(),
+                type_hash.upcast_ref(),
+                type_customs.upcast_ref(),
+            ],
+        );
+        let if_group = rows::group(
+            tr!("If").as_ref(),
+            tr!("Match downloads based on these conditions.").as_ref(),
+            &[
+                always_switch.upcast_ref(),
+                filename_row.row.upcast_ref(),
+                packagename_row.row.upcast_ref(),
+                comment_row.row.upcast_ref(),
+                hoster_row.row.upcast_ref(),
+                source_row.row.upcast_ref(),
+                size_enable.upcast_ref(),
+                type_enable.upcast_ref(),
+            ],
+        );
 
         // "Then" actions
-        let then_form =
-            ConfigSectionForm::new(&label_size_group, &checkbox_size_group, &input_size_group);
-
-        let dest_row = TextActionRow::build(&then_form, tr!("Destination Folder").as_ref(), true);
-
-        let priority_enable = gtk4::Switch::new();
-        let priority_model = gtk4::StringList::new(&[]);
-        priority_model.append(tr!("Highest").as_ref());
-        priority_model.append(tr!("Higher").as_ref());
-        priority_model.append(tr!("High").as_ref());
-        priority_model.append(tr!("Default").as_ref());
-        priority_model.append(tr!("Low").as_ref());
-        priority_model.append(tr!("Lower").as_ref());
-        priority_model.append(tr!("Lowest").as_ref());
-        let priority_dropdown =
-            icon_dropdown(priority_model, crate::gui::properties_panel::priority_icons());
-        priority_dropdown.set_sensitive(false);
-        then_form.add_row(tr!("Priority").as_ref(), Some(&priority_enable), &priority_dropdown);
-        {
-            let priority_dropdown_c = priority_dropdown.clone();
-            priority_enable.connect_state_notify(move |s| priority_dropdown_c.set_sensitive(s.is_active()));
-        }
-
-        let package_name_row = TextActionRow::build(&then_form, tr!("Package name").as_ref(), false);
-        let package_key_row = TextActionRow::build(&then_form, tr!("Package key").as_ref(), false);
-        let filename_action_row = TextActionRow::build(&then_form, tr!("Filename").as_ref(), false);
-        let comment_action_row = TextActionRow::build(&then_form, tr!("Comment").as_ref(), false);
-
-        let chunks_enable = gtk4::Switch::new();
-        let chunks_spin =
-            gtk4::SpinButton::new(Some(&gtk4::Adjustment::new(2.0, 1.0, 20.0, 1.0, 1.0, 0.0)), 1.0, 0);
-        chunks_spin.set_sensitive(false);
-        then_form.add_row(tr!("Chunks").as_ref(), Some(&chunks_enable), &chunks_spin);
-        {
-            let chunks_spin_c = chunks_spin.clone();
-            chunks_enable.connect_state_notify(move |s| chunks_spin_c.set_sensitive(s.is_active()));
-        }
-
-        let extract_row = EnabledDisabledRow::build(&then_form, tr!("Auto extract").as_ref());
-        let add_row = EnabledDisabledRow::build(&then_form, tr!("Auto add").as_ref());
-        let start_row = EnabledDisabledRow::build(&then_form, tr!("Autostart").as_ref());
-        let force_row = EnabledDisabledRow::build(&then_form, tr!("Forced start").as_ref());
-        let link_enabled_row = EnabledDisabledRow::build(&then_form, tr!("Link enabled").as_ref());
-
-        let then_section = ConfigSection::new(
-            Some(tr!("Then").as_ref()),
-            None,
-            &then_form,
+        let dest_row = rows::folder_row(tr!("Destination Folder").as_ref(), |_| {});
+        let package_name_row = rows::entry_row(tr!("Package name").as_ref());
+        let package_key_row = rows::entry_row(tr!("Package key").as_ref());
+        let filename_action_row = rows::entry_row(tr!("Filename").as_ref());
+        let comment_action_row = rows::entry_row(tr!("Comment").as_ref());
+        let mut priorities = vec![tr!("Don't change").to_string()];
+        priorities.extend(PRIORITIES.iter().map(|key| priority_name(key)));
+        let priority_row = rows::combo_row(tr!("Priority").as_ref(), &priorities);
+        let chunks_spin = rows::spin_row(tr!("Chunks").as_ref(), 1.0, 20.0, 1.0);
+        chunks_spin.set_value(2.0);
+        let chunks_enable =
+            rows::optional_row(tr!("Max. Chunks per Download").as_ref(), &[chunks_spin.upcast_ref()]);
+        let extract_row = on_off_row(tr!("Auto extract").as_ref());
+        let add_row = on_off_row(tr!("Auto add").as_ref());
+        let start_row = on_off_row(tr!("Autostart").as_ref());
+        let force_row = on_off_row(tr!("Forced start").as_ref());
+        let link_enabled_row = on_off_row(tr!("Link enabled").as_ref());
+        let then_group = rows::group(
+            tr!("Then").as_ref(),
+            tr!("What's left empty doesn't change.").as_ref(),
+            &[
+                dest_row.upcast_ref(),
+                package_name_row.upcast_ref(),
+                package_key_row.upcast_ref(),
+                filename_action_row.upcast_ref(),
+                comment_action_row.upcast_ref(),
+                priority_row.upcast_ref(),
+                chunks_enable.upcast_ref(),
+                extract_row.upcast_ref(),
+                add_row.upcast_ref(),
+                start_row.upcast_ref(),
+                force_row.upcast_ref(),
+                link_enabled_row.upcast_ref(),
+            ],
         );
-        page_box.append(then_section.widget());
 
         // "...and do" actions
-        let do_form =
-            ConfigSectionForm::new(&label_size_group, &checkbox_size_group, &input_size_group);
-        let move_row = TextActionRow::build(&do_form, tr!("Move to").as_ref(), true);
-        let rename_row = TextActionRow::build(&do_form, tr!("Rename to").as_ref(), false);
-
-        let do_section = ConfigSection::new(
-            Some(tr!("...and do").as_ref()),
-            None,
-            &do_form,
+        let move_row = rows::folder_row(tr!("Move to").as_ref(), |_| {});
+        let rename_row = rows::entry_row(tr!("Rename to").as_ref());
+        let do_group = rows::group(
+            tr!("...and do").as_ref(),
+            "",
+            &[move_row.upcast_ref(), rename_row.upcast_ref()],
         );
-        page_box.append(do_section.widget());
 
-        // Stop after this rule
-        let stop_form =
-            ConfigSectionForm::new(&label_size_group, &checkbox_size_group, &input_size_group);
-        let stop_switch = gtk4::Switch::new();
-        stop_form.add_row(
-            tr!("Stop processing further rules if this rule matches").as_ref(),
-            None,
-            &stop_switch,
-        );
-        page_box.append(stop_form.widget());
+        let stop_switch =
+            rows::switch_row(tr!("Stop processing further rules if this rule matches").as_ref());
+        let stop_group = rows::group("", "", &[stop_switch.upcast_ref()]);
 
-        let scrolled = gtk4::ScrolledWindow::new();
-        scrolled.set_child(Some(&page_box));
-        scrolled.set_vexpand(true);
-        scrolled.set_hexpand(true);
-        outer.append(&scrolled);
-
-        // Buttons
-        let cancel_btn = gtk4::Button::with_label(tr!("Cancel").as_ref());
         let save_btn = gtk4::Button::with_label(tr!("Save").as_ref());
-        save_btn.add_css_class("suggested-action");
-
+        let page = rows::page(&[&name_group, &if_group, &then_group, &do_group, &stop_group]);
+        let content = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
         if rule.static_rule {
+            let banner = adw::Banner::new(tr!("This is a predefined rule and cannot be modified.").as_ref());
+            banner.set_revealed(true);
+            content.append(&banner);
+            page.set_sensitive(false);
             save_btn.set_sensitive(false);
-            save_btn.set_tooltip_text(Some(tr!("This is a predefined rule and cannot be modified.").as_ref()));
         }
-
-        let button_size_group = gtk4::SizeGroup::new(gtk4::SizeGroupMode::Horizontal);
-        button_size_group.add_widget(&cancel_btn);
-        button_size_group.add_widget(&save_btn);
-
-        let button_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 12);
-        button_box.set_halign(gtk4::Align::End);
-        button_box.set_margin_top(6);
-        button_box.set_margin_bottom(12);
-        button_box.set_margin_start(15);
-        button_box.set_margin_end(15);
-        button_box.append(&save_btn);
-        button_box.append(&cancel_btn);
-        outer.append(&button_box);
-
-        dialog.set_child(Some(&outer));
-        dialog.set_default_widget(Some(&save_btn));
-
-        let escape_controller = gtk4::EventControllerKey::new();
-        escape_controller.connect_key_pressed({
-            let cancel_btn = cancel_btn.clone();
-            move |_, key, _, _| {
-                if key == gtk4::gdk::Key::Escape {
-                    cancel_btn.activate();
-                    glib::Propagation::Stop
-                } else {
-                    glib::Propagation::Proceed
-                }
-            }
-        });
-        dialog.add_controller(escape_controller);
+        page.set_vexpand(true);
+        content.append(&page);
+        let dialog = form_dialog(tr!("Package Manager Rule").as_ref(), &save_btn, &content, (640, 760));
 
         // Populate from the current rule.
         name_entry.set_text(rule.name.as_deref().unwrap_or(""));
@@ -487,10 +246,7 @@ impl PackagizerRuleDialog {
         hoster_row.set(&rule.hoster_url_filter);
         source_row.set(&rule.source_url_filter);
 
-        size_enable.set_active(rule.filesize_filter.enabled);
-        size_match.set_sensitive(rule.filesize_filter.enabled);
-        size_from.set_sensitive(rule.filesize_filter.enabled);
-        size_to.set_sensitive(rule.filesize_filter.enabled);
+        size_enable.set_enable_expansion(rule.filesize_filter.enabled);
         size_match.set_selected(match rule.filesize_filter.match_type {
             SizeMatchType::Between => 0,
             SizeMatchType::NotBetween => 1,
@@ -498,21 +254,7 @@ impl PackagizerRuleDialog {
         size_from.set_value(rule.filesize_filter.from as f64 / (1024.0 * 1024.0));
         size_to.set_value(rule.filesize_filter.to as f64 / (1024.0 * 1024.0));
 
-        type_enable.set_active(rule.filetype_filter.enabled);
-        for w in [
-            &type_match.clone().upcast::<gtk4::Widget>(),
-            &type_customs.clone().upcast::<gtk4::Widget>(),
-            &type_video.clone().upcast::<gtk4::Widget>(),
-            &type_audio.clone().upcast::<gtk4::Widget>(),
-            &type_archives.clone().upcast::<gtk4::Widget>(),
-            &type_images.clone().upcast::<gtk4::Widget>(),
-            &type_docs.clone().upcast::<gtk4::Widget>(),
-            &type_subs.clone().upcast::<gtk4::Widget>(),
-            &type_exe.clone().upcast::<gtk4::Widget>(),
-            &type_hash.clone().upcast::<gtk4::Widget>(),
-        ] {
-            w.set_sensitive(rule.filetype_filter.enabled);
-        }
+        type_enable.set_enable_expansion(rule.filetype_filter.enabled);
         type_match.set_selected(match rule.filetype_filter.match_type {
             TypeMatchType::Is => 0,
             TypeMatchType::IsNot => 1,
@@ -527,41 +269,31 @@ impl PackagizerRuleDialog {
         type_hash.set_active(rule.filetype_filter.hash_enabled);
         type_customs.set_text(rule.filetype_filter.customs.as_deref().unwrap_or(""));
 
-        dest_row.set(&rule.download_destination);
-        priority_enable.set_active(rule.priority.is_some());
-        priority_dropdown.set_sensitive(rule.priority.is_some());
-        if let Some(idx) = Priority::ALL.iter().position(|p| Some(*p) == rule.priority) {
-            priority_dropdown.set_selected(idx as u32);
-        } else {
-            priority_dropdown.set_selected(3); // DEFAULT
-        }
-        package_name_row.set(&rule.package_name);
-        package_key_row.set(&rule.package_key);
-        filename_action_row.set(&rule.filename);
-        comment_action_row.set(&rule.comment);
+        dest_row.set_text(rule.download_destination.as_deref().unwrap_or(""));
+        // After the one that doesn't change it.
+        let priority = Priority::ALL.iter().position(|p| Some(*p) == rule.priority);
+        priority_row.set_selected(priority.map_or(0, |index| index as u32 + 1));
+        package_name_row.set_text(rule.package_name.as_deref().unwrap_or(""));
+        package_key_row.set_text(rule.package_key.as_deref().unwrap_or(""));
+        filename_action_row.set_text(rule.filename.as_deref().unwrap_or(""));
+        comment_action_row.set_text(rule.comment.as_deref().unwrap_or(""));
 
         let chunks_active = rule.chunks > 0;
-        chunks_enable.set_active(chunks_active);
-        chunks_spin.set_sensitive(chunks_active);
+        chunks_enable.set_enable_expansion(chunks_active);
         if chunks_active {
             chunks_spin.set_value(rule.chunks as f64);
         }
 
-        extract_row.set(rule.auto_extraction_enabled);
-        add_row.set(rule.auto_add_enabled);
-        start_row.set(rule.auto_start_enabled);
-        force_row.set(rule.auto_forced_start_enabled);
-        link_enabled_row.set(rule.link_enabled);
+        set_on_off(&extract_row, rule.auto_extraction_enabled);
+        set_on_off(&add_row, rule.auto_add_enabled);
+        set_on_off(&start_row, rule.auto_start_enabled);
+        set_on_off(&force_row, rule.auto_forced_start_enabled);
+        set_on_off(&link_enabled_row, rule.link_enabled);
 
-        move_row.set(&rule.moveto);
-        rename_row.set(&rule.rename);
+        move_row.set_text(rule.moveto.as_deref().unwrap_or(""));
+        rename_row.set_text(rule.rename.as_deref().unwrap_or(""));
 
         stop_switch.set_active(rule.stop_after_this_rule);
-
-        cancel_btn.connect_clicked({
-            let dialog = dialog.clone();
-            move |_| dialog.close()
-        });
 
         let dialog_c = dialog.clone();
         save_btn.connect_clicked(move |_| {
@@ -575,7 +307,7 @@ impl PackagizerRuleDialog {
             r.source_url_filter = source_row.get();
 
             r.filesize_filter = FilesizeFilter {
-                enabled: size_enable.is_active(),
+                enabled: size_enable.enables_expansion(),
                 match_type: if size_match.selected() == 0 {
                     SizeMatchType::Between
                 } else {
@@ -586,7 +318,7 @@ impl PackagizerRuleDialog {
             };
 
             r.filetype_filter = FiletypeFilter {
-                enabled: type_enable.is_active(),
+                enabled: type_enable.enables_expansion(),
                 match_type: if type_match.selected() == 0 { TypeMatchType::Is } else { TypeMatchType::IsNot },
                 use_regex: false,
                 hash_enabled: type_hash.is_active(),
@@ -603,31 +335,28 @@ impl PackagizerRuleDialog {
                 },
             };
 
-            r.download_destination = dest_row.get();
-            r.priority = if priority_enable.is_active() {
-                Priority::ALL.get(priority_dropdown.selected() as usize).copied()
-            } else {
-                None
-            };
-            r.package_name = package_name_row.get();
-            r.package_key = package_key_row.get();
-            r.filename = filename_action_row.get();
-            r.comment = comment_action_row.get();
-            r.chunks = if chunks_enable.is_active() { chunks_spin.value() as i32 } else { -1 };
-            r.auto_extraction_enabled = extract_row.get();
-            r.auto_add_enabled = add_row.get();
-            r.auto_start_enabled = start_row.get();
-            r.auto_forced_start_enabled = force_row.get();
-            r.link_enabled = link_enabled_row.get();
-            r.moveto = move_row.get();
-            r.rename = rename_row.get();
+            r.download_destination = text_of(&dest_row);
+            r.priority = (priority_row.selected() as usize)
+                .checked_sub(1)
+                .and_then(|index| Priority::ALL.get(index).copied());
+            r.package_name = text_of(&package_name_row);
+            r.package_key = text_of(&package_key_row);
+            r.filename = text_of(&filename_action_row);
+            r.comment = text_of(&comment_action_row);
+            r.chunks = if chunks_enable.enables_expansion() { chunks_spin.value() as i32 } else { -1 };
+            r.auto_extraction_enabled = on_off(&extract_row);
+            r.auto_add_enabled = on_off(&add_row);
+            r.auto_start_enabled = on_off(&start_row);
+            r.auto_forced_start_enabled = on_off(&force_row);
+            r.link_enabled = on_off(&link_enabled_row);
+            r.moveto = text_of(&move_row);
+            r.rename = text_of(&rename_row);
             r.stop_after_this_rule = stop_switch.is_active();
 
             on_save(r);
             dialog_c.close();
         });
 
-        dialog.present();
-        save_btn.grab_focus();
+        dialog.present(Some(parent));
     }
 }

@@ -15,7 +15,7 @@ pub enum JdMessage {
 pub fn start_jd(path: PathBuf, process: Arc<Mutex<JdProcess>>, tx: async_channel::Sender<JdMessage>) {
     thread::spawn(move || {
         if let Err(e) = process.lock().unwrap().start(&path) {
-            let _ = tx.try_send(JdMessage::Error(tr!("Error: {}", e).to_string()));
+            let _ = tx.try_send(JdMessage::Error(e.to_string()));
             return;
         }
 

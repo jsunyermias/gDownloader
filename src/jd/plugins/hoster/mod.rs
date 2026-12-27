@@ -1,17 +1,19 @@
 use std::rc::Rc;
 
+pub mod login;
 pub mod onefichiercom;
 
+/// The fields to log in to a hoster.
 pub trait HosterAccountBuilder {
-    fn widget(&self) -> gtk4::Box;
+    fn group(&self) -> adw::PreferencesGroup;
+    /// The user name and the password to give JDownloader.
     fn credentials(&self) -> (String, String);
 }
 
-pub fn builder_for(hoster: &str) -> Option<Rc<dyn HosterAccountBuilder>> {
-    let h = hoster.to_lowercase();
-    if h.contains("1fichier") {
-        Some(Rc::new(onefichiercom::OneFichierCom::new()))
+pub fn builder_for(hoster: &str) -> Rc<dyn HosterAccountBuilder> {
+    if hoster.to_lowercase().contains("1fichier") {
+        Rc::new(onefichiercom::OneFichierCom::new())
     } else {
-        None
+        Rc::new(login::Login::new())
     }
 }

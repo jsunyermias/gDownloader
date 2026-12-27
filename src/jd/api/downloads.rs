@@ -268,11 +268,21 @@ impl JdApi {
         Ok(())
     }
 
-    /// Enables or disables the given packages, with all their links, via
+    /// Enables or disables the given links, and packages with all their links, via
     /// `/downloadsV2/setEnabled`.
-    pub fn set_download_packages_enabled(&self, enabled: bool, package_ids: &[i64]) -> Result<()> {
+    pub fn set_downloads_enabled(&self, enabled: bool, link_ids: &[i64], package_ids: &[i64]) -> Result<()> {
+        let link_ids_json = serde_json::to_string(link_ids)?;
         let package_ids_json = serde_json::to_string(package_ids)?;
-        self.call("downloadsV2/setEnabled", &[&enabled.to_string(), "[]", &package_ids_json])?;
+        self.call("downloadsV2/setEnabled", &[&enabled.to_string(), &link_ids_json, &package_ids_json])?;
+        Ok(())
+    }
+
+    /// Sets the password to download the given links via
+    /// `/downloadsV2/setDownloadPassword`.
+    pub fn set_download_password(&self, link_ids: &[i64], password: &str) -> Result<()> {
+        let link_ids_json = serde_json::to_string(link_ids)?;
+        let password_json = serde_json::to_string(password)?;
+        self.call("downloadsV2/setDownloadPassword", &[&link_ids_json, "[]", &password_json])?;
         Ok(())
     }
 
@@ -353,7 +363,7 @@ impl JdApi {
             "url": true,
             "uuid": true,
             "priority": true,
-            "password": false,
+            "password": true,
             "eta": true,
             "skipped": true,
             "jobUUID": false,

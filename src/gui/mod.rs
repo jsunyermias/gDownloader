@@ -9,24 +9,29 @@ pub mod download_limits;
 pub mod favicon;
 pub mod header;
 pub mod downloads_panel;
+pub mod downloads_search;
+pub mod downloads_sort;
 pub mod fields;
+pub mod file_hash;
 pub mod jd_icon;
 pub mod icon_key;
 pub mod link_grabber_panel;
+pub mod link_tags;
 pub mod menus;
 pub mod notifications;
 pub mod overview_panel;
 pub mod package_info;
 pub mod package_tree;
 pub mod pending_jd_dialogs;
-pub mod properties_panel;
+pub mod priority;
+pub mod row_click;
 pub mod row_drag;
 pub mod settings_panel;
 pub mod tray;
 pub mod remote_icon;
 pub mod window;
 
-use std::cell::Cell;
+use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -45,18 +50,20 @@ use crate::gui::header::{HeaderBar, PAGE_COLLECTOR, PAGE_DOWNLOADS};
 use crate::gui::link_grabber_panel::LinkGrabberPanel;
 use crate::gui::settings_panel::SettingsPanel;
 
-#[allow(deprecated)]
 pub fn build_ui(app: &adw::Application) {
+    // Opening it again shows the window that there is already.
+    if let Some(window) = app.windows().first() {
+        window.present();
+        return;
+    }
+
     // ── Window + theming ────────────────────────────────────────────────────
     window::setup_icon_theme();
     window::setup_css();
 
-    let version = env!("CARGO_PKG_VERSION");
-    let title = format!("gDownloader v{}", version);
     let is_dev = !env!("CARGO_PKG_VERSION_PRE").is_empty() || cfg!(debug_assertions);
 
-    let window = window::create_main_window(app, &title, is_dev);
-    let splash = window::create_splash(app);
+    let window = window::create_main_window(app, is_dev);
 
     // ── JDownloader API + process ────────────────────────────────────────────
     let jar_path = find_jar();
@@ -199,6 +206,7 @@ pub fn build_ui(app: &adw::Application) {
     let header = HeaderBar::build(
         &window,
         &stack,
+        &downloads.search.bar,
         &downloads.view_options,
         &collector.view_options,
     );
@@ -220,6 +228,15 @@ pub fn build_ui(app: &adw::Application) {
         let api = Arc::clone(&api);
         add_action(name, Box::new(move || link_grabber_panel::paste_links(api.clone(), deep)));
     }
+    add_action("search", {
+        let (stack, search) = (stack.clone(), downloads.search.clone());
+        Box::new(move || {
+            if stack.visible_child_name().as_deref() == Some(PAGE_DOWNLOADS) {
+                search.open();
+            }
+        })
+    });
+    app.set_accels_for_action("win.search", &["<Primary>F"]);
     add_action("settings", {
         let window = window.clone();
         Box::new(move || settings.present(&window))
@@ -232,22 +249,13 @@ pub fn build_ui(app: &adw::Application) {
         let window = window.clone();
         Box::new(move || window::show_about(&window))
     });
+    #[allow(deprecated)]
+    window.set_help_overlay(Some(&header::shortcuts_window()));
     add_action("exit", {
         let window = window.clone();
         Box::new(move || window.close())
     });
-    for (action, accel) in [
-        // Matches JDownloader's own `AddLinksAction` accelerator.
-        ("win.add-links", "<Primary>L"),
-        ("win.settings", "<Primary>comma"),
-        ("win.exit", "<Primary>Q"),
-        ("win.move-top", "<Alt>Home"),
-        ("win.move-up", "<Alt>Up"),
-        ("win.move-down", "<Alt>Down"),
-        ("win.move-bottom", "<Alt>End"),
-    ] {
-        app.set_accels_for_action(action, &[accel]);
-    }
+    app.set_accels_for_action("win.exit", &["<Primary>Q"]);
 
     // Link grabber context menu.
     let linkgrabber_actions = gio::SimpleActionGroup::new();
@@ -367,9 +375,10 @@ pub fn build_ui(app: &adw::Application) {
         let selection = downloads.selection.clone();
         let store = downloads.store.clone();
         let child_stores = downloads.child_stores.clone();
+        let search = downloads.search.clone();
         let view = downloads.view.clone();
         move |_, _| {
-            downloads_panel::remove_selected(&api, &selection, &store, &child_stores, &view);
+            downloads_panel::remove_selected(&api, &selection, &store, &child_stores, &view, &search);
         }
     });
     downloads_actions.add_action(&remove_downloads_action);
@@ -378,32 +387,58 @@ pub fn build_ui(app: &adw::Application) {
 
     let downloads_context_menu = gio::Menu::new();
     header::append_move_section(&downloads_context_menu);
-    downloads_context_menu.append_item(&menus::custom_item(
-        tr!("Archive(s)").as_ref(),
-        None,
-        "downloads-archive",
-    ));
-    let downloads_delete_section = gio::Menu::new();
-    downloads_delete_section.append(Some(tr!("Delete").as_ref()), Some("downloads.remove"));
-    downloads_context_menu.append_section(None, &downloads_delete_section);
-
-    let downloads_context_popover = gtk4::PopoverMenu::from_model(Some(&downloads_context_menu));
-    downloads_context_popover.set_has_arrow(false);
-    downloads_context_popover.set_halign(gtk4::Align::Start);
-    downloads_context_popover.set_parent(&downloads.view);
     let downloads_archive_menu = archive_menu::ArchiveMenu::build(
         Arc::clone(&api),
         window.clone().upcast::<gtk4::Window>(),
         toast_overlay.clone(),
     );
-    downloads_context_popover.add_child(&downloads_archive_menu.button, "downloads-archive");
+    downloads.view.insert_action_group("archive", Some(&downloads_archive_menu.actions));
+    let downloads_link_section = gio::Menu::new();
+    downloads_link_section
+        .append_submenu(Some(tr!("Archive(s)").as_ref()), &downloads_archive_menu.menu);
+    downloads_context_menu.append_section(None, &downloads_link_section);
+    let downloads_delete_section = gio::Menu::new();
+    downloads_delete_section.append(Some(tr!("Delete").as_ref()), Some("downloads.remove"));
+    downloads_context_menu.append_section(None, &downloads_delete_section);
+
+    let downloads_context_popover = gtk4::PopoverMenu::from_model_full(
+        &downloads_context_menu,
+        gtk4::PopoverMenuFlags::NESTED,
+    );
+    downloads_context_popover.set_has_arrow(false);
+    downloads_context_popover.set_halign(gtk4::Align::Start);
+    downloads_context_popover.set_parent(&downloads.view);
+    // What was selected before the menu was opened on another row.
+    let restore_selection: Rc<RefCell<Option<Box<dyn Fn()>>>> = Rc::default();
+    downloads_context_popover.connect_closed({
+        let restore_selection = restore_selection.clone();
+        move |popover| {
+            let (popover, restore_selection) = (popover.clone(), restore_selection.clone());
+            // Later, since what's chosen in the menu is done after it closes.
+            glib::idle_add_local_once(move || {
+                // It may have been opened again, on another row.
+                if popover.is_visible() {
+                    return;
+                }
+                if let Some(restore) = restore_selection.take() {
+                    restore();
+                }
+            });
+        }
+    });
     let downloads_gesture = gtk4::GestureClick::new();
     downloads_gesture.set_button(gtk4::gdk::BUTTON_SECONDARY);
     downloads_gesture.connect_pressed({
         let popover = downloads_context_popover.clone();
         let api = Arc::clone(&api);
+        let downloads = downloads.clone();
         let selection = downloads.selection.clone();
         move |_, _, x, y| {
+            if let Some(restore) = restore_selection.take() {
+                restore();
+            }
+            let restore = downloads_panel::select_for_menu(&downloads, x, y);
+            restore_selection.replace(restore.map(|restore| Box::new(restore) as Box<dyn Fn()>));
             let (link_ids, package_ids) = downloads_panel::selected_archive_ids(&selection);
             downloads_archive_menu.refresh(&api, link_ids, package_ids);
             popover.set_pointing_to(Some(&gtk4::gdk::Rectangle::new(x as i32, y as i32, 1, 1)));
@@ -418,10 +453,11 @@ pub fn build_ui(app: &adw::Application) {
         let selection = downloads.selection.clone();
         let store = downloads.store.clone();
         let child_stores = downloads.child_stores.clone();
+        let search = downloads.search.clone();
         let view = downloads.view.clone();
         move |_, key, _, _| {
             if key == gtk4::gdk::Key::Delete {
-                downloads_panel::remove_selected(&api, &selection, &store, &child_stores, &view);
+                downloads_panel::remove_selected(&api, &selection, &store, &child_stores, &view, &search);
                 glib::Propagation::Stop
             } else {
                 glib::Propagation::Proceed
@@ -503,9 +539,6 @@ pub fn build_ui(app: &adw::Application) {
         });
     }
 
-    // JDownloader start-up errors.
-    let banner = adw::Banner::new("");
-
     // When the window is narrow for the size of the text, which takes large
     // text, the view switcher moves from the header to a bar at the bottom.
     let switcher_bar = adw::ViewSwitcherBar::new();
@@ -513,7 +546,6 @@ pub fn build_ui(app: &adw::Application) {
 
     let toolbar_view = adw::ToolbarView::new();
     toolbar_view.add_top_bar(&header.widget);
-    toolbar_view.add_top_bar(&banner);
     toolbar_view.set_content(Some(&stack));
     toolbar_view.add_bottom_bar(&switcher_bar);
 
@@ -526,60 +558,42 @@ pub fn build_ui(app: &adw::Application) {
     narrow.add_setter(
         &header.widget,
         "title-widget",
-        Some(&adw::WindowTitle::new("gDownloader", "").to_value()),
+        Some(&adw::WindowTitle::new("gJDownloader", "").to_value()),
     );
     window.add_breakpoint(narrow);
 
     toast_overlay.set_child(Some(&toolbar_view));
-    window.set_content(Some(&toast_overlay));
 
-    // Splash progress pulse.
-    let pulsing = Rc::new(Cell::new(true));
-    {
-        let progress = splash.progress.clone();
-        let pulsing = pulsing.clone();
-        glib::source::timeout_add_local(Duration::from_millis(250), move || {
-            if pulsing.get() { progress.pulse(); }
-            glib::ControlFlow::Continue
-        });
-    }
-
-    // JD startup message loop.
+    // Until JDownloader is ready, the window only tells how the start goes.
     let (tx, rx) = async_channel::bounded::<JdMessage>(32);
+    let launch = {
+        let process = Arc::clone(&process);
+        move || launch_jd(Arc::clone(&process), tx.clone())
+    };
+    let start_page = window::StartPage::build({
+        let launch = launch.clone();
+        move || launch()
+    });
+    let content = gtk4::Stack::new();
+    content.set_transition_type(gtk4::StackTransitionType::Crossfade);
+    content.add_named(&start_page.widget, Some("start"));
+    content.add_named(&toast_overlay, Some("main"));
+    window.set_content(Some(&content));
+
     glib::MainContext::default().spawn_local({
-        let pulsing = pulsing.clone();
-        let banner = banner.clone();
-        let progress = splash.progress.clone();
-        let main_window = window.clone();
-        let splash_window = splash.window.clone();
+        let app = app.clone();
         async move {
-            let mut started = false;
             while let Ok(msg) = rx.recv().await {
                 match msg {
                     JdMessage::Started => {
-                        started = true;
-                        pulsing.set(false);
-                        splash_window.close();
-                        main_window.present();
-                        banner.set_revealed(false);
+                        start_page.finish();
+                        content.set_visible_child_name("main");
+                        set_accels(&app);
                     }
-                    JdMessage::Error(text) => {
-                        if !started {
-                            pulsing.set(false);
-                            splash_window.close();
-                            main_window.present();
-                        }
-                        banner.set_title(&text);
-                        banner.set_revealed(true);
-                    }
+                    JdMessage::Error(text) => start_page.show_error(&text),
                     JdMessage::Status(text, fraction) => {
                         log::info!("{text}");
-                        if fraction < 0.0 {
-                            pulsing.set(true);
-                        } else {
-                            pulsing.set(false);
-                            progress.set_fraction(fraction);
-                        }
+                        start_page.show_progress(&text, fraction);
                     }
                 }
             }
@@ -589,28 +603,55 @@ pub fn build_ui(app: &adw::Application) {
     // Close handler.
     window::setup_close_handler(&window, Arc::clone(&api), Arc::clone(&process));
 
-    // Launch JD.
-    if let Some(path) = jar_path {
+    launch();
+    window.present();
+}
+
+/// Starts JDownloader, downloading it first if it's not there.
+fn launch_jd(process: Arc<Mutex<JdProcess>>, tx: async_channel::Sender<JdMessage>) {
+    let _ = tx.try_send(JdMessage::Status(tr!("Starting JDownloader…").to_string(), -1.0));
+    if let Some(path) = find_jar() {
         start_jd(path, process, tx);
-    } else {
-        std::thread::spawn(move || {
-            let _ = tx.try_send(JdMessage::Status(tr!("Downloading JDownloader...").to_string(), -1.0));
-            let progress_tx = tx.clone();
-            let mut last_percent = -1;
-            let result = download_jar(|fraction| {
-                let percent = (fraction * 100.0) as i32;
-                if percent != last_percent {
-                    last_percent = percent;
-                    let _ = progress_tx.try_send(JdMessage::Status(tr!("Downloading JDownloader...").to_string(), fraction));
-                }
-            });
-            match result {
-                Ok(path) => start_jd(path, process, tx),
-                Err(e) => {
-                    let _ = tx.try_send(JdMessage::Error(tr!("Unable to download JDownloader.jar: {}", e).to_string()));
-                }
+        return;
+    }
+    std::thread::spawn(move || {
+        let show = |fraction| {
+            let _ = tx.try_send(JdMessage::Status(
+                tr!("Downloading JDownloader...").to_string(),
+                fraction,
+            ));
+        };
+        show(-1.0);
+        let mut last_percent = -1;
+        let result = download_jar(|fraction| {
+            let percent = (fraction * 100.0) as i32;
+            if percent != last_percent {
+                last_percent = percent;
+                show(fraction);
             }
         });
+        match result {
+            Ok(path) => start_jd(path, process, tx),
+            Err(e) => {
+                let text = tr!("Unable to download JDownloader.jar: {}", e).to_string();
+                let _ = tx.try_send(JdMessage::Error(text));
+            }
+        }
+    });
+}
+
+/// The shortcuts for what needs JDownloader.
+fn set_accels(app: &adw::Application) {
+    for (action, accel) in [
+        // Matches JDownloader's own `AddLinksAction` accelerator.
+        ("win.add-links", "<Primary>L"),
+        ("win.settings", "<Primary>comma"),
+        ("win.show-help-overlay", "<Primary>question"),
+        ("win.move-top", "<Alt>Home"),
+        ("win.move-up", "<Alt>Up"),
+        ("win.move-down", "<Alt>Down"),
+        ("win.move-bottom", "<Alt>End"),
+    ] {
+        app.set_accels_for_action(action, &[accel]);
     }
-    splash.window.present();
 }

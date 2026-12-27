@@ -107,19 +107,19 @@ impl GDownloaderTray {
 
 impl ksni::Tray for GDownloaderTray {
     fn id(&self) -> String {
-        "io.github.xfuentes.gdownloader".into()
+        "io.github.jsunyermias.gjdownloader".into()
     }
 
     fn icon_name(&self) -> String {
         if self.alert {
             "emblem-important".into()
         } else {
-            "io.github.xfuentes.gdownloader".into()
+            "io.github.jsunyermias.gjdownloader".into()
         }
     }
 
     fn title(&self) -> String {
-        "gDownloader".into()
+        "gJDownloader".into()
     }
 
     fn activate(&mut self, _x: i32, _y: i32) {

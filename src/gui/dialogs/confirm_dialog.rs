@@ -8,19 +8,18 @@ use adw::prelude::*;
 ///
 /// Each dialog has its own `skip_key`: ticking "Don't show this again" there
 /// makes later calls go straight ahead with the first choice, so that one
-/// must be the least destructive.
+/// must be the least destructive. Those without one always ask.
 pub fn confirm(
     parent: &impl IsA<gtk4::Widget>,
-    skip_key: &'static str,
+    skip_key: impl Into<Option<&'static str>>,
     heading: &str,
     body: &str,
     choices: &[String],
     on_confirm: impl FnOnce(usize) + 'static,
 ) {
-    let skip = crate::config::get_bool_map("dialog_prefs")
-        .get(skip_key)
-        .copied()
-        .unwrap_or(false);
+    let skip_key = skip_key.into();
+    let skip = skip_key
+        .is_some_and(|key| crate::config::get_bool_map("dialog_prefs").get(key).copied().unwrap_or(false));
     if skip {
         on_confirm(0);
         return;
@@ -49,25 +48,29 @@ pub fn confirm(
         extra.append(&radio);
         group.get_or_insert(radio);
     }
-    if !choices.is_empty() {
-        extra.append(&gtk4::Separator::new(gtk4::Orientation::Horizontal));
-    }
+    // Apart from the choices.
     let dont_show_again = gtk4::CheckButton::with_label(tr!("Don't show this again").as_ref());
-    extra.append(&dont_show_again);
+    dont_show_again.set_margin_top(if choices.is_empty() { 0 } else { 12 });
+    if skip_key.is_some() {
+        extra.append(&dont_show_again);
+    }
 
     let dialog = adw::AlertDialog::new(Some(heading), Some(body));
-    dialog.set_extra_child(Some(&extra));
+    if extra.first_child().is_some() {
+        dialog.set_extra_child(Some(&extra));
+    }
     dialog.add_response("cancel", tr!("Cancel").as_ref());
     dialog.add_response("delete", tr!("Delete").as_ref());
     dialog.set_response_appearance("delete", adw::ResponseAppearance::Destructive);
-    dialog.set_default_response(Some("delete"));
+    // Not the destructive one, for Enter not to do it by accident.
+    dialog.set_default_response(Some("cancel"));
     dialog.set_close_response("cancel");
     dialog.choose(Some(parent), None::<&gtk4::gio::Cancellable>, move |response| {
         if response != "delete" {
             return;
         }
-        if dont_show_again.is_active() {
-            crate::config::set_bool_entry("dialog_prefs", skip_key, true);
+        if let Some(key) = skip_key.filter(|_| dont_show_again.is_active()) {
+            crate::config::set_bool_entry("dialog_prefs", key, true);
         }
         on_confirm(chosen.get());
     });

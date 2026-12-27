@@ -22,53 +22,7 @@ fn ellipsized_label() -> gtk4::Label {
     label
 }
 
-pub fn ellipsize_dropdown(model: gtk4::StringList) -> gtk4::DropDown {
-    // Button face: compact, ellipsizes (see `ellipsized_label`).
-    let button_factory = gtk4::SignalListItemFactory::new();
-    button_factory.connect_setup(|_, list_item| {
-        if let Some(list_item) = list_item.downcast_ref::<gtk4::ListItem>() {
-            list_item.set_child(Some(&ellipsized_label()));
-        }
-    });
-    button_factory.connect_bind(|_, list_item| {
-        if let Some(list_item) = list_item.downcast_ref::<gtk4::ListItem>() {
-            if let Some(label) = list_item.child().and_downcast_ref::<gtk4::Label>() {
-                if let Some(obj) = list_item.item().and_downcast_ref::<gtk4::StringObject>() {
-                    label.set_label(&obj.string());
-                }
-            }
-        }
-    });
-
-    // Popup list: no ellipsize/hexpand, so each row — and the popover
-    // itself — sizes to its own full text instead of being clipped to
-    // match the closed button's (possibly much narrower) width.
-    let list_factory = gtk4::SignalListItemFactory::new();
-    list_factory.connect_setup(|_, list_item| {
-        if let Some(list_item) = list_item.downcast_ref::<gtk4::ListItem>() {
-            let label = gtk4::Label::new(None);
-            label.set_xalign(0.0);
-            list_item.set_child(Some(&label));
-        }
-    });
-    list_factory.connect_bind(|_, list_item| {
-        if let Some(list_item) = list_item.downcast_ref::<gtk4::ListItem>() {
-            if let Some(label) = list_item.child().and_downcast_ref::<gtk4::Label>() {
-                if let Some(obj) = list_item.item().and_downcast_ref::<gtk4::StringObject>() {
-                    label.set_label(&obj.string());
-                }
-            }
-        }
-    });
-
-    let dropdown = gtk4::DropDown::new(Some(model), None::<&gtk4::Expression>);
-    dropdown.set_factory(Some(&button_factory));
-    dropdown.set_list_factory(Some(&list_factory));
-    dropdown
-}
-
-/// Like [`ellipsize_dropdown`], but with a fixed icon in front of each
-/// row's label — both in the popup list and in the closed button — for
+/// A dropdown with a fixed icon in front of each row's label — both in the popup list and in the closed button — for
 /// comboboxes that always show an icon per entry, mirroring JDownloader's
 /// own Priority combobox (`Priority#getIcon()`). `icons[i]` (an
 /// [`crate::gui::icon_key`] constant) is shown for `model`'s i-th entry.
@@ -135,10 +89,4 @@ pub fn icon_dropdown(model: gtk4::StringList, icons: Vec<&'static str>) -> gtk4:
     dropdown.set_factory(Some(&button_factory));
     dropdown.set_list_factory(Some(&list_factory));
     dropdown
-}
-
-pub fn select_from_api(dropdown: &gtk4::DropDown, api_values: &[&str], current: &str) {
-    if let Some(idx) = api_values.iter().position(|&v| v == current) {
-        dropdown.set_selected(idx as u32);
-    }
 }

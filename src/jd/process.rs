@@ -78,7 +78,13 @@ impl JdProcess {
             .arg("-n")
             .stdout(Stdio::null())
             .stderr(Stdio::null())
-            .spawn()?;
+            .spawn()
+            .map_err(|e| match e.kind() {
+                std::io::ErrorKind::NotFound => {
+                    anyhow::anyhow!("{}", tr!("Java is needed to run JDownloader, and it isn't installed."))
+                }
+                _ => e.into(),
+            })?;
 
         self.child = Some(child);
         Ok(())

@@ -78,6 +78,7 @@ struct RowDrag {
     /// Holds a picture of the row that's being dragged.
     card: gtk4::Picture,
     id_of: fn(&gtk4::TreeListRow) -> Option<i64>,
+    can_move: Box<dyn Fn() -> bool>,
     on_move: Box<dyn Fn(Move)>,
     bound: RefCell<HashSet<gtk4::ListItem>>,
     dragged: RefCell<Option<Dragged>>,
@@ -88,12 +89,13 @@ struct RowDrag {
 /// Lets the user drag the rows of `view`, inside of `scroll`, and calls
 /// `on_move` when they drop one somewhere else. `name_column` must have been
 /// built by `package_tree::build_name_column`, and `id_of` gives the id of a
-/// package or link. Returns the widget to show in place of `scroll`.
+/// package or link. Nothing is dragged unless `can_move`. Returns the widget to show in place of `scroll`.
 pub fn enable(
     view: &gtk4::ColumnView,
     scroll: &gtk4::ScrolledWindow,
     name_column: &gtk4::ColumnViewColumn,
     id_of: fn(&gtk4::TreeListRow) -> Option<i64>,
+    can_move: impl Fn() -> bool + 'static,
     on_move: impl Fn(Move) + 'static,
 ) -> gtk4::Overlay {
     let line = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
@@ -118,6 +120,7 @@ pub fn enable(
         line,
         card,
         id_of,
+        can_move: Box::new(can_move),
         on_move: Box::new(on_move),
         bound: RefCell::default(),
         dragged: RefCell::default(),
@@ -212,7 +215,7 @@ impl RowDrag {
 
     /// Starts dragging the row at a point of the view, if there's one.
     fn start(self: &Rc<Self>, gesture: &gtk4::GestureDrag, x: f64, y: f64) -> Option<()> {
-        let view = self.view.upgrade()?;
+        let view = self.view.upgrade().filter(|_| (self.can_move)())?;
         // Selecting text isn't dragging the row.
         let widget = view.pick(x, y, gtk4::PickFlags::DEFAULT)?;
         if widget.is::<gtk4::Text>() || widget.ancestor(gtk4::Text::static_type()).is_some() {

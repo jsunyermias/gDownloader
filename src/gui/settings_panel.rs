@@ -38,6 +38,7 @@ impl SettingsPanel {
         listbox.set_selection_mode(gtk4::SelectionMode::Single);
         listbox.add_css_class("navigation-sidebar");
 
+        let scripts_page = ScriptsPage::build();
         let general_page = GeneralSettingsPage::build(download_limits);
         let pages: Vec<adw::NavigationPage> = vec![
             Self::section(&general_page.widget, tr!("General").as_ref()),
@@ -47,21 +48,9 @@ impl SettingsPanel {
                 &ExtensionManagerPage::build(process, jar_path),
                 tr!("Extension Manager").as_ref(),
             ),
-            Self::section(&ScriptsPage::build(), tr!("Scripts").as_ref()),
+            Self::section(&scripts_page.widget, tr!("Scripts").as_ref()),
         ];
         let pages = Rc::new(pages);
-
-        // The Scripts section is backed by a JDownloader extension: a switch
-        // in its row turns it on or off without opening the page, mirroring
-        // JDownloader's own settings tree.
-        let scripts_switch = gtk4::Switch::new();
-        scripts_switch.set_valign(gtk4::Align::Center);
-        scripts_switch.set_sensitive(false);
-        let scripts_row =
-            Self::sidebar_row(crate::gui::icon_key::ICON_EVENT, tr!("Scripts").as_ref());
-        if let Some(row_box) = scripts_row.child().and_downcast::<gtk4::Box>() {
-            row_box.append(&scripts_switch);
-        }
 
         let rows = [
             Self::sidebar_row(crate::gui::icon_key::ICON_SETTINGS, tr!("General").as_ref()),
@@ -77,7 +66,7 @@ impl SettingsPanel {
                 crate::gui::icon_key::ICON_EXTENSIONMANAGER,
                 tr!("Extension Manager").as_ref(),
             ),
-            scripts_row,
+            Self::sidebar_row(crate::gui::icon_key::ICON_EVENT, tr!("Scripts").as_ref()),
         ];
         for row in &rows {
             listbox.append(row);
@@ -86,16 +75,15 @@ impl SettingsPanel {
             listbox.select_row(Some(first));
         }
 
-        // Wire the Scripts row's switch to the EventScripter extension's
-        // enabled state, the same way JDownloader's own settings tree does:
-        // off/locked and the page grayed out while not installed, and
-        // toggling it live-enables/disables the extension (no restart
-        // needed for enable/disable, unlike install/remove).
+        // Scripts are run by the EventScripter extension, so the switch of
+        // their page is whether it's enabled, which needs no restart (unlike
+        // installing it). Off and locked while it's not installed.
         {
-            let scripts_page = pages[4].clone();
+            let ScriptsPage { enable, scripts, .. } = scripts_page;
+            enable.set_sensitive(false);
+            scripts.set_sensitive(false);
             let api = Arc::new(JdApi::new(format!("http://localhost:{}", INTERNAL_JD_PORT)));
             let extensions = JdExtensions::new(Arc::clone(&api));
-            scripts_page.set_sensitive(false);
 
             let (tx, rx) = async_channel::bounded::<(bool, bool)>(1);
             let extensions_for_load = extensions.clone();
@@ -146,13 +134,13 @@ impl SettingsPanel {
                 let Ok((installed, enabled)) = rx.recv().await else {
                     return;
                 };
-                scripts_switch.set_sensitive(installed);
-                scripts_switch.set_active(installed && enabled);
-                scripts_page.set_sensitive(installed && enabled);
+                enable.set_sensitive(installed);
+                enable.set_active(installed && enabled);
+                scripts.set_sensitive(installed && enabled);
 
-                scripts_switch.connect_active_notify(move |t| {
-                    let active = t.is_active();
-                    scripts_page.set_sensitive(active);
+                enable.connect_active_notify(move |row| {
+                    let active = row.is_active();
+                    scripts.set_sensitive(active);
                     let e = extensions.clone();
                     crate::gui::spawn::api_fire(move || {
                         let _ = e.set_enabled(EVENTSCRIPTER_CLASSNAME, active);

@@ -36,8 +36,8 @@ pub fn send(
     } else {
         let notif = gio::Notification::new(title);
         notif.set_body(Some(body));
-        notif.set_icon(&gio::ThemedIcon::new("io.github.xfuentes.gdownloader"));
-        app.send_notification(Some("gdownloader"), &notif);
+        notif.set_icon(&gio::ThemedIcon::new("io.github.jsunyermias.gjdownloader"));
+        app.send_notification(Some("gjdownloader"), &notif);
     }
 }
 
@@ -60,7 +60,7 @@ pub fn send_with_action(
     } else {
         let notif = gio::Notification::new(title);
         notif.set_body(Some(body));
-        notif.set_icon(&gio::ThemedIcon::new("io.github.xfuentes.gdownloader"));
+        notif.set_icon(&gio::ThemedIcon::new("io.github.jsunyermias.gjdownloader"));
         app.send_notification(Some(notification_id), &notif);
     }
 }

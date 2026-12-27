@@ -10,7 +10,7 @@ mod jd;
 use adw::prelude::*;
 use gtk4::glib;
 
-const APP_ID: &str = "io.github.xfuentes.gdownloader";
+const APP_ID: &str = "io.github.jsunyermias.gjdownloader";
 
 fn main() -> glib::ExitCode {
     env_logger::init();

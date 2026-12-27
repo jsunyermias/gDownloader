@@ -22,6 +22,9 @@
 //! sections take the whole width, and they are neither rows nor selectable. So
 //! the links of each package make up a section, and its header is the strip.
 //!
+//! Each link can be expanded too, one per package at a time. Its section ends
+//! with it then, and its own strip is in the header of the next one.
+//!
 //! There are no section footers, but the header of the next section is in the
 //! same place. For the last package to have a next section too, the model ends
 //! with an item of its own, whose row can't be seen nor used.
@@ -34,7 +37,8 @@ use adw::prelude::*;
 use gtk4::subclass::prelude::*;
 use gtk4::{gio, glib};
 
-use crate::gui::properties_panel::{priority_icons, priority_label, PRIORITIES};
+use crate::gui::file_hash;
+use crate::gui::priority::{priority_icons, priority_name, PRIORITIES};
 
 /// Marks the strip, for the style sheet and [`is_editing`].
 const CSS_CLASS: &str = "package-info";
@@ -49,12 +53,18 @@ mod imp {
     use super::*;
 
     /// Splits a `GtkTreeListModel` of packages and links in sections: one per
-    /// package, and one for all the links of each expanded package. Unless it's
-    /// empty, there's one more at the end, with `tail`.
+    /// package, and one for all the links of each expanded package, or two if
+    /// one of them is expanded, which ends the first. Unless it's empty, there's
+    /// one more at the end, with `tail`.
     #[derive(Default)]
     pub struct PackageSections {
         pub tree: std::cell::OnceCell<gtk4::TreeListModel>,
         pub tail: std::cell::OnceCell<glib::Object>,
+        /// Reads the id of a package or link.
+        pub id_of: std::cell::OnceCell<super::IdOf>,
+        /// The expanded link of each package, by id. They may be gone.
+        pub open: RefCell<HashMap<i64, i64>>,
+        pub on_open_changed: RefCell<Vec<Rc<dyn Fn()>>>,
     }
 
     impl PackageSections {
@@ -108,7 +118,12 @@ mod imp {
             // Links can't be expanded, so they directly follow their package.
             let start = package.position() + 1;
             let links = package.children().map_or(0, |links| links.n_items());
-            (start.min(position), (start + links).clamp(position + 1, n_rows))
+            let (start, end) = (start.min(position), (start + links).clamp(position + 1, n_rows));
+            match self.obj().open_position(&package).map(|open| open + 1) {
+                Some(split) if split > position => (start, split.min(end)),
+                Some(split) => (split.max(start), end),
+                None => (start, end),
+            }
         }
     }
 }
@@ -118,9 +133,13 @@ glib::wrapper! {
         @implements gio::ListModel, gtk4::SectionModel;
 }
 
+/// Reads the id of a package or link.
+type IdOf = Box<dyn Fn(&glib::BoxedAnyObject) -> Option<i64>>;
+
 impl PackageSections {
-    fn new(tree: gtk4::TreeListModel) -> Self {
+    fn new(tree: gtk4::TreeListModel, id_of: IdOf) -> Self {
         let sections: Self = glib::Object::new();
+        assert!(sections.imp().id_of.set(id_of).is_ok(), "just created");
         tree.connect_items_changed({
             let sections = sections.downgrade();
             move |tree, position, removed, added| {
@@ -136,12 +155,86 @@ impl PackageSections {
                     _ => (removed, added),
                 };
                 sections.items_changed(position, removed, added);
+                // The section of the links may be split elsewhere now.
+                if removed != added && !sections.imp().open.borrow().is_empty() {
+                    let row = |position| tree.item(position).and_downcast::<gtk4::TreeListRow>();
+                    let package = row(position)
+                        .and_then(|row| row.parent())
+                        .or_else(|| row(position.checked_sub(1)?).map(|row| row.parent().unwrap_or(row)));
+                    if let Some(package) = package {
+                        sections.links_changed(&package);
+                    }
+                }
             }
         });
         sections.imp().tree.set(tree).expect("just created");
         let tail = glib::BoxedAnyObject::new(()).upcast();
         sections.imp().tail.set(tail).expect("just created");
         sections
+    }
+
+    fn id_of(&self, row: &gtk4::TreeListRow) -> Option<i64> {
+        self.imp().id_of.get()?(&row.item().and_downcast()?)
+    }
+
+    /// Where the expanded link of `package` is, if there's one.
+    fn open_position(&self, package: &gtk4::TreeListRow) -> Option<u32> {
+        let open = self.imp().open.borrow();
+        if open.is_empty() || !package.is_expanded() {
+            return None;
+        }
+        let link = open.get(&self.id_of(package)?)?;
+        let id_of = self.imp().id_of.get()?;
+        let links = package.children()?;
+        // Once filtered or sorted, a list doesn't tell the type of what's in it.
+        let index = links.iter::<glib::Object>().position(|row| {
+            let row = row.ok().and_downcast::<glib::BoxedAnyObject>();
+            row.and_then(|row| id_of(&row)).as_ref() == Some(link)
+        })?;
+        Some(package.position() + 1 + index as u32)
+    }
+
+    /// Whether `row` is a link that's expanded.
+    pub fn is_open(&self, row: &gtk4::TreeListRow) -> bool {
+        let ids = row.parent().and_then(|package| self.id_of(&package)).zip(self.id_of(row));
+        ids.is_some_and(|(package, link)| self.imp().open.borrow().get(&package) == Some(&link))
+    }
+
+    /// Expands or collapses `row`. A link takes the place of the one of its
+    /// package that was expanded.
+    pub fn toggle(&self, row: &gtk4::TreeListRow) {
+        let Some(package) = row.parent() else {
+            row.set_expanded(!row.is_expanded());
+            return;
+        };
+        let Some((package_id, link)) = self.id_of(&package).zip(self.id_of(row)) else {
+            return;
+        };
+        if self.is_open(row) {
+            self.imp().open.borrow_mut().remove(&package_id);
+        } else {
+            self.imp().open.borrow_mut().insert(package_id, link);
+        }
+        self.links_changed(&package);
+        let callbacks = self.imp().on_open_changed.borrow().clone();
+        for callback in callbacks {
+            callback();
+        }
+    }
+
+    /// Calls `callback` when the user expands or collapses a link.
+    pub fn connect_open_changed(&self, callback: impl Fn() + 'static) {
+        self.imp().on_open_changed.borrow_mut().push(Rc::new(callback));
+    }
+
+    /// Tells that the links of `package` may be in other sections.
+    fn links_changed(&self, package: &gtk4::TreeListRow) {
+        let links = package.children().filter(|_| package.is_expanded()).map_or(0, |l| l.n_items());
+        let start = package.position() + 1;
+        let links = links.min(self.imp().n_items().saturating_sub(start));
+        if links > 0 {
+            self.sections_changed(start, links);
+        }
     }
 }
 
@@ -172,13 +265,23 @@ impl Detail {
     }
 }
 
-/// What the strip and the footer show of a package.
+/// What the strip and the footer show of a package, or the strip of a link.
 #[derive(Default)]
 pub struct PackageInfo {
     pub uuid: i64,
     pub name: String,
+    /// Only of a package.
     pub save_to: String,
-    /// One of [`PRIORITIES`].
+    /// Only of a link.
+    pub url: String,
+    /// Only of a download: the one its file should have, and how its check went.
+    pub hash: String,
+    pub hash_status: file_hash::Status,
+    /// Only of a download too, separated by commas.
+    pub tags: String,
+    /// The one its hoster asks for. Only of a download too.
+    pub download_password: String,
+    /// One of [`PRIORITIES`], or empty if it can't be edited.
     pub priority: String,
     pub comment: String,
     pub enabled: bool,
@@ -216,25 +319,101 @@ pub struct ArchiveOptions {
 /// How often the extras and the footers are loaded again while in sight.
 const EXTRAS_INTERVAL: std::time::Duration = std::time::Duration::from_secs(5);
 
-/// Called with a package's uuid and the new value when the user edits it.
+/// Called with the uuid of a package, or of a link, and the new value when the
+/// user edits it.
 pub struct PackageActions {
     pub set_name: Box<dyn Fn(i64, String)>,
     pub set_directory: Box<dyn Fn(i64, String)>,
     pub set_priority: Box<dyn Fn(i64, String)>,
     pub set_comment: Box<dyn Fn(i64, String)>,
+    /// The one its file should have. Only of a download.
+    pub set_hash: Box<dyn Fn(i64, String)>,
+    /// These are also only of a download.
+    pub set_tags: Box<dyn Fn(i64, String)>,
+    pub set_download_password: Box<dyn Fn(i64, String)>,
     /// Sets the extraction password and whether to extract automatically, those
     /// that aren't `None`.
     pub set_archive: Box<dyn Fn(i64, Option<String>, Option<bool>)>,
     /// Extracts the archives, and calls the function with whether it could start.
     pub extract: Box<dyn Fn(i64, Box<dyn FnOnce(bool)>)>,
-    /// Of the package and all its links.
-    pub set_enabled: Box<dyn Fn(i64, bool)>,
-    /// Asks before.
-    pub remove: Box<dyn Fn(i64)>,
+    /// Of the package and all its links. There's no button without it.
+    pub set_enabled: Option<Box<dyn Fn(i64, bool)>>,
+    /// Asks before. There's no button without it.
+    pub remove: Option<Box<dyn Fn(i64)>>,
     /// Reads the extras in the background and passes them to the function.
     pub load_extras: Box<dyn Fn(i64, Box<dyn FnOnce(PackageExtras)>)>,
     /// The same with those of the footer.
     pub load_saved: Box<dyn Fn(i64, Box<dyn FnOnce(SavedDetails)>)>,
+}
+
+impl PackageActions {
+    /// For what has no more than a name, a priority and a comment, and a folder
+    /// if it's a package.
+    pub fn new(
+        set_name: Box<dyn Fn(i64, String)>,
+        set_directory: Box<dyn Fn(i64, String)>,
+        set_priority: Box<dyn Fn(i64, String)>,
+        set_comment: Box<dyn Fn(i64, String)>,
+    ) -> Self {
+        Self {
+            set_name,
+            set_directory,
+            set_priority,
+            set_comment,
+            set_hash: Box::new(|_, _| {}),
+            set_tags: Box::new(|_, _| {}),
+            set_download_password: Box::new(|_, _| {}),
+            set_archive: Box::new(|_, _, _| {}),
+            extract: Box::new(|_, on_started| on_started(false)),
+            set_enabled: None,
+            remove: None,
+            load_extras: Box::new(|_, on_loaded| on_loaded(PackageExtras::default())),
+            load_saved: Box::new(|_, on_loaded| on_loaded(SavedDetails::default())),
+        }
+    }
+}
+
+/// Reads a package or link.
+type ReadInfo = Box<dyn Fn(&glib::BoxedAnyObject) -> Option<PackageInfo>>;
+
+/// What the details of a list are, see [`show_package_info`].
+pub struct Source {
+    pub id_of: IdOf,
+    pub package: ReadInfo,
+    pub package_actions: PackageActions,
+    pub link: ReadInfo,
+    pub link_actions: PackageActions,
+    /// Whether they are downloads, which have a progress bar, archives to extract
+    /// and dates.
+    pub are_downloads: bool,
+}
+
+/// Returned by [`show_package_info`].
+#[derive(Clone)]
+pub struct Details {
+    /// To call when a package or link changes without the model telling about it.
+    pub update: Rc<dyn Fn()>,
+    pub sections: PackageSections,
+    packages: Rc<PackageEditor>,
+    links: Rc<PackageEditor>,
+}
+
+impl Details {
+    /// Shows `name`, or the user's while it's being edited, in `list_item`, the
+    /// row of the package or link `uuid`. `list_item` must belong to a column
+    /// built by `package_tree::build_name_column`.
+    pub fn show_name(&self, list_item: &gtk4::ListItem, is_link: bool, uuid: i64, name: &str) {
+        let editor = if is_link { &self.links } else { &self.packages };
+        if let Some(widgets) = crate::gui::package_tree::row_name(list_item) {
+            editor.show_name(list_item, widgets, uuid, name);
+        }
+    }
+
+    /// To call when `list_item` stops showing a package or link.
+    pub fn forget_name(&self, list_item: &gtk4::ListItem) {
+        self.packages.forget_name(list_item);
+        self.links.forget_name(list_item);
+    }
 }
 
 /// Whether `focus`, the widget with the keyboard focus, is in a strip or in the
@@ -244,12 +423,23 @@ pub fn is_editing(focus: &gtk4::Widget) -> bool {
         .any(|widget| widget.has_css_class(CSS_CLASS) || widget.has_css_class(NAME_CSS_CLASS))
 }
 
-/// The widgets of a section's header, of which one is visible at most.
+/// The widgets of a section's header.
 struct Header {
-    /// For the links of a package.
+    /// For the links of a package, if they are next.
     strip: Rc<Strip>,
+    /// For the link before, if it's expanded.
+    link: Rc<Strip>,
     /// For what follows the links of a package.
     footer: Rc<Footer>,
+}
+
+/// Where the section of `header` starts. Not `header.start()`: it isn't updated
+/// when what changes is before it.
+fn section_start(header: &gtk4::ListHeader, model: Option<&gtk4::SelectionModel>) -> u32 {
+    match header.item().and_downcast::<gtk4::TreeListRow>() {
+        Some(row) => row.position(),
+        None => model.map_or(0, |model| model.n_items().saturating_sub(1)),
+    }
 }
 
 impl Header {
@@ -257,45 +447,55 @@ impl Header {
         &self,
         header: &gtk4::ListHeader,
         model: Option<&gtk4::SelectionModel>,
-        info: &dyn Fn(&glib::BoxedAnyObject) -> Option<PackageInfo>,
+        sections: &PackageSections,
+        source: &(ReadInfo, ReadInfo, bool),
     ) {
-        // `link` is a row of the package or not.
-        let package_info = |link: Option<glib::Object>| {
-            let package = link.and_downcast::<gtk4::TreeListRow>()?.parent()?;
-            info(&package.item().and_downcast()?)
-        };
-        let strip = package_info(header.item());
-        self.strip.widget.set_visible(strip.is_some());
-        self.strip.set_info(&strip.as_ref().unwrap_or(&PackageInfo::default()));
+        let (package_info, link_info, has_footers) = source;
+        let previous = section_start(header, model)
+            .checked_sub(1)
+            .and_then(|previous| model?.item(previous))
+            .and_downcast::<gtk4::TreeListRow>();
+        let package_of = |row: Option<&gtk4::TreeListRow>| row.and_then(|row| row.parent());
+        let next = package_of(header.item().and_downcast().as_ref());
+        let read = |row: &gtk4::TreeListRow, info: &ReadInfo| info(&row.item().and_downcast()?);
 
-        // Not `header.start()`: it isn't updated when what changes is before it.
-        let position = match header.item().and_downcast::<gtk4::TreeListRow>() {
-            Some(row) => row.position(),
-            None => model.map_or(0, |model| model.n_items().saturating_sub(1)),
-        };
-        let footer = match (&strip, position.checked_sub(1)) {
-            (None, Some(previous)) => package_info(model.and_then(|model| model.item(previous))),
-            _ => None,
-        };
+        let strip = next
+            .as_ref()
+            .filter(|_| previous.as_ref().is_some_and(|previous| previous.depth() == 0))
+            .and_then(|package| read(package, package_info));
+        let link = previous
+            .as_ref()
+            .filter(|previous| sections.is_open(previous))
+            .and_then(|link| read(link, link_info));
+        let footer = package_of(previous.as_ref())
+            .filter(|_| *has_footers && next.is_none())
+            .and_then(|package| read(&package, package_info));
+        for (strip, info) in [(&self.strip, strip), (&self.link, link)] {
+            strip.widget.set_visible(info.is_some());
+            strip.set_info(&info.unwrap_or_default());
+        }
         self.footer.widget.set_visible(footer.is_some());
         self.footer.set_info(&footer.unwrap_or_default());
     }
+
+    fn strips(&self) -> [&Rc<Strip>; 2] {
+        [&self.strip, &self.link]
+    }
 }
 
-/// Shows the strip and the footer of the expanded packages of `view`, whose
-/// `selection` must be over a `GtkTreeListModel`. `info` reads a package.
-///
-/// Returns a function to call when a package changes without the model telling
-/// about it, and what makes the names editable.
+/// Shows the strip and the footer of the expanded packages of `view`, and the
+/// strip of the expanded links. The `selection` of `view` must be over a
+/// `GtkTreeListModel`.
 pub fn show_package_info(
     view: &gtk4::ColumnView,
     selection: &gtk4::MultiSelection,
-    info: impl Fn(&glib::BoxedAnyObject) -> Option<PackageInfo> + 'static,
-    actions: PackageActions,
-) -> (Rc<dyn Fn()>, Rc<PackageEditor>) {
-    if let Some(tree) = selection.model().and_downcast::<gtk4::TreeListModel>() {
-        selection.set_model(Some(&PackageSections::new(tree)));
-    }
+    source: Source,
+) -> Details {
+    let Source { id_of, package, package_actions, link, link_actions, are_downloads } = source;
+    view.add_css_class("detail-rows");
+    let tree = selection.model().and_downcast::<gtk4::TreeListModel>().expect("a list of packages");
+    let sections = PackageSections::new(tree, id_of);
+    selection.set_model(Some(&sections));
     let rows = gtk4::SignalListItemFactory::new();
     rows.connect_bind(|_, row| {
         let row = row.downcast_ref::<gtk4::ColumnViewRow>().unwrap();
@@ -306,36 +506,34 @@ pub fn show_package_info(
     });
     view.set_row_factory(Some(&rows));
     keep_off_the_tail(view);
+    activate_with_enter(view);
 
     let update = Rc::new({
-        let view = view.downgrade();
+        let (view, sections) = (view.downgrade(), sections.clone());
+        let source = (package, link, are_downloads);
         move |list_header: &gtk4::ListHeader, header: &Header| {
             let model = view.upgrade().and_then(|view| view.model());
-            header.update(list_header, model.as_ref(), &info);
+            header.update(list_header, model.as_ref(), &sections, &source);
         }
     });
 
-    let actions = Rc::new(actions);
-    let editor = Rc::new(PackageEditor {
-        actions: actions.clone(),
-        drafts: RefCell::default(),
-        names: RefCell::default(),
-        known_extras: RefCell::default(),
-        edits: Cell::new(0),
-        update: RefCell::default(),
-    });
+    let actions = Rc::new(package_actions);
+    let editor = PackageEditor::new(actions.clone());
+    let link_editor = PackageEditor::new(Rc::new(link_actions));
     let known_saved: Rc<RefCell<HashMap<i64, SavedDetails>>> = Rc::default();
     let headers: Rc<RefCell<HashMap<gtk4::ListHeader, Rc<Header>>>> = Rc::default();
     let factory = gtk4::SignalListItemFactory::new();
     factory.connect_setup({
-        let (headers, editor) = (headers.clone(), editor.clone());
+        let (headers, editor, link_editor) = (headers.clone(), editor.clone(), link_editor.clone());
         move |_, list_header| {
             let list_header = list_header.downcast_ref::<gtk4::ListHeader>().unwrap();
             let header = Header {
-                strip: Strip::build(list_header, editor.clone()),
+                strip: Strip::build(list_header, editor.clone(), false, are_downloads),
+                link: Strip::build(list_header, link_editor.clone(), true, are_downloads),
                 footer: Footer::build(actions.clone(), known_saved.clone()),
             };
             let child = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+            child.append(&header.link.widget);
             child.append(&header.strip.widget);
             child.append(&header.footer.widget);
             list_header.set_child(Some(&child));
@@ -373,9 +571,11 @@ pub fn show_package_info(
     view.connect_root_notify(release_hidden_focus);
 
     let update_all: Rc<dyn Fn()> = Rc::new({
-        let (headers, editor) = (headers.clone(), editor.clone());
+        let (headers, editors) = (headers.clone(), [editor.clone(), link_editor.clone()]);
         move || {
-            editor.show_names();
+            for editor in &editors {
+                editor.show_names();
+            }
             let headers: Vec<_> = headers
                 .borrow()
                 .iter()
@@ -387,7 +587,9 @@ pub fn show_package_info(
             }
         }
     });
-    editor.update.replace(Some(update_all.clone()));
+    for editor in [&editor, &link_editor] {
+        editor.update.replace(Some(update_all.clone()));
+    }
 
     glib::timeout_add_local(EXTRAS_INTERVAL, {
         let (view, headers) = (view.downgrade(), headers.clone());
@@ -399,8 +601,10 @@ pub fn show_package_info(
             // The icons of the hosters may have arrived.
             update_all();
             for header in headers.borrow().values().filter(|header| header.strip.bound.get()) {
-                if header.strip.widget.is_mapped() {
-                    header.strip.load_extras();
+                for strip in header.strips() {
+                    if strip.widget.is_mapped() {
+                        strip.load_extras();
+                    }
                 }
                 if header.footer.widget.is_mapped() {
                     header.footer.load_saved();
@@ -414,9 +618,9 @@ pub fn show_package_info(
     // Once the list is done updating, and with a priority that beats the next
     // redraw.
     let scheduled = Rc::new(Cell::new(false));
-    selection.connect_items_changed({
+    let schedule = {
         let update_all = update_all.clone();
-        move |_, _, _, _| {
+        move || {
             if scheduled.replace(true) {
                 return;
             }
@@ -427,8 +631,13 @@ pub fn show_package_info(
                 glib::ControlFlow::Break
             });
         }
+    };
+    selection.connect_items_changed({
+        let schedule = schedule.clone();
+        move |_, _, _, _| schedule()
     });
-    (update_all, editor)
+    sections.connect_open_changed(schedule);
+    Details { update: update_all, sections, packages: editor, links: link_editor }
 }
 
 /// When the field with the focus is scrolled out of the screen, GTK gives the
@@ -450,6 +659,28 @@ fn release_hidden_focus(view: &gtk4::ColumnView) {
             root.set_focus(gtk4::Widget::NONE);
         }
     });
+}
+
+/// With the keyboard, the focus goes to what's in the first cell of a row, where
+/// GTK doesn't activate the row with Enter.
+fn activate_with_enter(view: &gtk4::ColumnView) {
+    use gtk4::gdk::{Key, ModifierType};
+
+    let keys = gtk4::EventControllerKey::new();
+    keys.set_propagation_phase(gtk4::PropagationPhase::Capture);
+    keys.connect_key_pressed(|keys, key, _, modifiers| {
+        let is_enter = matches!(key, Key::Return | Key::KP_Enter | Key::ISO_Enter)
+            && !modifiers.intersects(ModifierType::SHIFT_MASK | ModifierType::CONTROL_MASK | ModifierType::ALT_MASK);
+        let view = keys.widget().and_downcast::<gtk4::ColumnView>().filter(|_| is_enter);
+        let focus = view.as_ref().and_then(|view| view.root()?.focus());
+        let row = focus.and_downcast::<gtk4::TreeExpander>().and_then(|expander| expander.list_row());
+        let Some((view, row)) = view.zip(row) else {
+            return glib::Propagation::Proceed;
+        };
+        view.emit_by_name::<()>("activate", &[&row.position()]);
+        glib::Propagation::Stop
+    });
+    view.add_controller(keys);
 }
 
 /// The keys that go to the end of the list wouldn't select anything there, as
@@ -550,7 +781,9 @@ impl Footer {
             let footer = Rc::downgrade(&footer);
             move |_| {
                 if let Some(footer) = footer.upgrade() {
-                    (footer.actions.remove)(footer.uuid.get());
+                    if let Some(remove) = &footer.actions.remove {
+                        remove(footer.uuid.get());
+                    }
                 }
             }
         });
@@ -609,17 +842,21 @@ struct Values {
     name: String,
     save_to: String,
     comment: String,
+    hash: String,
+    tags: String,
+    download_password: String,
     /// Position in [`PRIORITIES`].
     priority: u32,
     password: String,
     auto_extract: bool,
+    enabled: bool,
 }
 
 /// How long what was saved is shown instead of what JDownloader says, which may
 /// not know about it yet.
 const SAVED_FOR: std::time::Duration = std::time::Duration::from_secs(5);
 
-/// A package being edited.
+/// A package or link being edited.
 struct Draft {
     /// What it had before.
     original: Values,
@@ -641,16 +878,21 @@ impl Draft {
         update(&mut original.name, &mut edited.name, &values.name);
         update(&mut original.save_to, &mut edited.save_to, &values.save_to);
         update(&mut original.comment, &mut edited.comment, &values.comment);
+        update(&mut original.hash, &mut edited.hash, &values.hash);
+        update(&mut original.tags, &mut edited.tags, &values.tags);
+        let password = &values.download_password;
+        update(&mut original.download_password, &mut edited.download_password, password);
         update(&mut original.priority, &mut edited.priority, &values.priority);
         update(&mut original.password, &mut edited.password, &values.password);
         update(&mut original.auto_extract, &mut edited.auto_extract, &values.auto_extract);
+        update(&mut original.enabled, &mut edited.enabled, &values.enabled);
     }
 }
 
-/// Shared by all the strips and the rows with the names. The list may show a
-/// package in others at any time, or in none, and what the user is typing has to
-/// survive.
-pub struct PackageEditor {
+/// Shared by all the strips and the rows with the names, either of the packages
+/// or of the links, which are called packages here too. The list may show one in
+/// others at any time, or in none, and what the user is typing has to survive.
+struct PackageEditor {
     actions: Rc<PackageActions>,
     /// By package.
     drafts: RefCell<HashMap<i64, Draft>>,
@@ -678,9 +920,19 @@ struct NameCell {
 }
 
 impl PackageEditor {
-    /// Shows `name`, or the user's while it's being edited, in `list_item`, the
-    /// row of the package `uuid`. `widgets` are to show it and to edit it.
-    pub fn show_name(
+    fn new(actions: Rc<PackageActions>) -> Rc<Self> {
+        Rc::new(Self {
+            actions,
+            drafts: RefCell::default(),
+            names: RefCell::default(),
+            known_extras: RefCell::default(),
+            edits: Cell::new(0),
+            update: RefCell::default(),
+        })
+    }
+
+    /// See [`Details::show_name`]. `widgets` are to show it and to edit it.
+    fn show_name(
         self: &Rc<Self>,
         list_item: &gtk4::ListItem,
         widgets: (gtk4::Label, gtk4::Entry),
@@ -699,7 +951,7 @@ impl PackageEditor {
     }
 
     /// To call when `list_item` stops showing a package.
-    pub fn forget_name(&self, list_item: &gtk4::ListItem) {
+    fn forget_name(&self, list_item: &gtk4::ListItem) {
         let Some(cell) = self.names.borrow_mut().remove(list_item) else {
             return;
         };
@@ -873,9 +1125,28 @@ impl PackageEditor {
         if edited.comment != original.comment {
             (actions.set_comment)(package, edited.comment.clone());
         }
+        if !edited.hash.trim().is_empty() {
+            let hash = file_hash::parse(&edited.hash).map(|(_, hash)| hash);
+            edited.hash = hash.unwrap_or_else(|| original.hash.clone());
+        }
+        if edited.hash.trim() != original.hash {
+            (actions.set_hash)(package, edited.hash.trim().to_string());
+        }
+        edited.tags = crate::gui::link_tags::tidy(&edited.tags);
+        if edited.tags != original.tags {
+            (actions.set_tags)(package, edited.tags.clone());
+        }
+        if edited.download_password != original.download_password {
+            (actions.set_download_password)(package, edited.download_password.clone());
+        }
         if edited.priority != original.priority {
             if let Some(key) = PRIORITIES.get(edited.priority as usize) {
                 (actions.set_priority)(package, key.to_string());
+            }
+        }
+        if edited.enabled != original.enabled {
+            if let Some(set_enabled) = &actions.set_enabled {
+                set_enabled(package, edited.enabled);
             }
         }
         if edited.password != original.password || edited.auto_extract != original.auto_extract {
@@ -911,8 +1182,10 @@ fn entry() -> gtk4::Entry {
     entry
 }
 
+/// The details of a package, or of a link.
 struct Strip {
-    widget: gtk4::Grid,
+    widget: gtk4::Box,
+    is_link: bool,
     /// What it's in.
     list_header: glib::WeakRef<gtk4::ListHeader>,
     uuid: Rc<Cell<i64>>,
@@ -920,25 +1193,35 @@ struct Strip {
     bound: Cell<bool>,
     save_to: gtk4::Entry,
     browse: gtk4::Button,
-    comment: gtk4::TextView,
-    /// In place of an empty comment.
-    no_comment: gtk4::Label,
+    /// Of a link, in place of the folder.
+    url: gtk4::Label,
+    url_field: gtk4::Box,
+    /// The one that the file of a link should have, below what kind it is, and
+    /// before how its check went.
+    hash: gtk4::Entry,
+    hash_caption: gtk4::Label,
+    hash_icon: gtk4::Image,
+    hash_status: RefCell<file_hash::Status>,
+    tags: gtk4::Entry,
+    download_password: gtk4::Entry,
+    comment: gtk4::Entry,
     priority: gtk4::DropDown,
+    priority_field: gtk4::Box,
     /// Shown when the package has something to extract.
-    archive: [gtk4::Box; 2],
+    archive: gtk4::Box,
     password: gtk4::Entry,
     auto_extract: gtk4::Switch,
-    /// In place of the switch while not editing.
-    auto_extract_text: gtk4::Label,
-    extract: gtk4::Button,
+    extract: gtk4::Widget,
     /// Starts and finishes editing.
     edit: gtk4::Button,
-    /// Pressed while the package is enabled.
-    enabled: gtk4::ToggleButton,
+    /// On while the package is enabled, which the caption tells too.
+    enabled: gtk4::Switch,
     /// In the menu of the button with the dots.
     max_chunks: gtk4::Label,
     hosters: adw::WrapBox,
     details: adw::WrapBox,
+    /// Only of a link: those of a package are in the footer.
+    dates: [adw::WrapBox; 2],
     /// What JDownloader says.
     values: RefCell<Values>,
     /// Set while the fields are changed from here rather than by the user.
@@ -950,25 +1233,11 @@ impl Strip {
     fn build(
         list_header: &gtk4::ListHeader,
         editor: Rc<PackageEditor>,
+        is_link: bool,
+        is_download: bool,
     ) -> Rc<Self> {
         let uuid = Rc::new(Cell::new(0));
-        let (save_to_entry, password_entry) = (entry(), entry());
-        let comment_view = gtk4::TextView::new();
-        comment_view.set_wrap_mode(gtk4::WrapMode::WordChar);
-        comment_view.set_accepts_tab(false);
-        let comment_scroll = gtk4::ScrolledWindow::new();
-        comment_scroll.set_policy(gtk4::PolicyType::Never, gtk4::PolicyType::Automatic);
-        comment_scroll.set_vexpand(true);
-        comment_scroll.add_css_class("text-box");
-        comment_scroll.set_child(Some(&comment_view));
-        let no_comment = gtk4::Label::new(Some(NOTHING));
-        no_comment.set_halign(gtk4::Align::Start);
-        no_comment.set_valign(gtk4::Align::Start);
-        no_comment.set_margin_top(6);
-        no_comment.set_can_target(false);
-        let comment_box = gtk4::Overlay::new();
-        comment_box.set_child(Some(&comment_scroll));
-        comment_box.add_overlay(&no_comment);
+        let (save_to_entry, password_entry, comment_entry) = (entry(), entry(), entry());
 
         let browse = gtk4::Button::from_icon_name("folder-symbolic");
         browse.set_tooltip_text(Some(tr!("Browse…").as_ref()));
@@ -981,100 +1250,222 @@ impl Strip {
         save_to_box.append(&save_to_entry);
         save_to_box.append(&browse);
 
+        let url = gtk4::Label::new(None);
+        url.set_xalign(0.0);
+        url.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+        let copy = gtk4::Button::from_icon_name("edit-copy-symbolic");
+        copy.set_tooltip_text(Some(tr!("Copy").as_ref()));
+        copy.add_css_class("flat");
+        // The list would take it for the row's.
+        copy.set_focus_on_click(false);
+        copy.connect_clicked({
+            let url = url.clone();
+            move |button| button.clipboard().set_text(&url.text())
+        });
+        let url_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
+        url_box.add_css_class("field-line");
+        url_box.append(&url);
+        url_box.append(&copy);
+
         let labels = gtk4::StringList::new(&[]);
         for key in PRIORITIES {
-            labels.append(&priority_label(key));
+            labels.append(&priority_name(key));
         }
         let priority = crate::gui::fields::icon_dropdown(labels, priority_icons());
 
         let auto_extract = gtk4::Switch::new();
         auto_extract.set_halign(gtk4::Align::Start);
         auto_extract.set_valign(gtk4::Align::Center);
-        let auto_extract_text = gtk4::Label::new(None);
-        let extract = gtk4::Button::new();
-        let extract_content = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
         let extract_icon = crate::gui::jd_icon::resolve(crate::gui::icon_key::ICON_EXTRACT);
+        let extract_content = gtk4::Box::new(gtk4::Orientation::Horizontal, 4);
         extract_content.append(&gtk4::Image::from_gicon(&extract_icon));
         extract_content.append(&gtk4::Label::new(Some(tr!("Extract Now").as_ref())));
-        extract.set_child(Some(&extract_content));
-        extract.set_hexpand(true);
-        extract.set_halign(gtk4::Align::End);
-        extract.connect_clicked({
-            let editor = editor.clone();
-            let uuid = uuid.clone();
-            move |button| {
-                let package = uuid.get();
-                let button = button.downgrade();
-                let on_started = move |started: bool| {
-                    let overlay = button
-                        .upgrade()
-                        .and_then(|button| button.ancestor(adw::ToastOverlay::static_type()))
-                        .and_downcast::<adw::ToastOverlay>();
-                    if let Some(overlay) = overlay.filter(|_| !started) {
-                        let message = tr!("There is no complete archive to extract");
-                        overlay.add_toast(adw::Toast::new(message.as_ref()));
-                    }
-                };
-                (editor.actions.extract)(package, Box::new(on_started));
-            }
-        });
-        let auto_extract_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 18);
-        auto_extract_box.set_vexpand(true);
+        let extract_buttons =
+            [extract_content.upcast::<gtk4::Widget>(), gtk4::Image::from_gicon(&extract_icon).upcast()].map(|content| {
+                let button = gtk4::Button::new();
+                button.set_child(Some(&content));
+                button.set_halign(gtk4::Align::Start);
+                button.set_tooltip_text(Some(tr!("Extract Now").as_ref()));
+                button.update_property(&[gtk4::accessible::Property::Label(tr!("Extract Now").as_ref())]);
+                button
+            });
+        for button in &extract_buttons {
+            button.connect_clicked({
+                let editor = editor.clone();
+                let uuid = uuid.clone();
+                move |button| {
+                    let package = uuid.get();
+                    let button = button.downgrade();
+                    let on_started = move |started: bool| {
+                        let overlay = button
+                            .upgrade()
+                            .and_then(|button| button.ancestor(adw::ToastOverlay::static_type()))
+                            .and_downcast::<adw::ToastOverlay>();
+                        if let Some(overlay) = overlay.filter(|_| !started) {
+                            let message = tr!("There is no complete archive to extract");
+                            overlay.add_toast(adw::Toast::new(message.as_ref()));
+                        }
+                    };
+                    (editor.actions.extract)(package, Box::new(on_started));
+                }
+            });
+        }
+        let extract = unless_narrow(&extract_buttons[0], &extract_buttons[1]);
+        // Their whole names are only here, as the block has a title.
+        for (field, name) in [
+            (auto_extract.upcast_ref::<gtk4::Widget>(), tr!("Auto Extract")),
+            (password_entry.upcast_ref(), tr!("Extraction Password")),
+        ] {
+            field.set_tooltip_text(Some(name.as_ref()));
+            field.update_property(&[gtk4::accessible::Property::Label(name.as_ref())]);
+        }
+        password_entry.set_placeholder_text(Some(tr!("Extraction Password").as_ref()));
+        let archive = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
+        archive.add_css_class("archive-block");
+        // For its parts to have its round corners.
+        archive.set_overflow(gtk4::Overflow::Hidden);
+        archive.set_visible(false);
+        let title = gtk4::Label::new(Some(tr!("Extraction").as_ref()));
+        title.add_css_class("archive-title");
+        archive.append(&title);
+        let auto_extract_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
+        auto_extract_box.append(&gtk4::Label::new(Some(tr!("Automatic").as_ref())));
         auto_extract_box.append(&auto_extract);
-        auto_extract_box.append(&auto_extract_text);
-        auto_extract_box.append(&extract);
-        let archive = [
-            captioned(tr!("Auto Extract").as_ref(), &auto_extract_box),
-            captioned(tr!("Extraction Password").as_ref(), &password_entry),
-        ];
+        let block = gtk4::Box::new(gtk4::Orientation::Horizontal, 5);
+        block.add_css_class("archive-fields");
+        block.append(&auto_extract_box);
+        // Takes the space left up to the password, which is below the comment.
+        extract.set_hexpand(true);
+        block.append(&extract);
+        let password_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
+        password_box.add_css_class("archive-password");
+        password_box.set_hexpand(false);
+        password_box.append(&password_entry);
+        block.append(&password_box);
+        archive.append(&block);
 
         let (hosters, details) = (details_box(), details_box());
 
-        let widget = gtk4::Grid::new();
-        widget.add_css_class(CSS_CLASS);
-        widget.set_row_spacing(10);
-        // The first column is as wide as the name of the rows, whatever the
-        // second, which is below the progress bar, leaves.
+        let enabled = gtk4::Switch::new();
+        enabled.set_active(true);
+        enabled.set_halign(gtk4::Align::Start);
+        enabled.set_valign(gtk4::Align::Center);
+        // The list would take it for the row's.
+        enabled.set_focus_on_click(false);
+        let enabled_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
+        enabled_box.add_css_class("field-line");
+        enabled_box.append(&enabled);
+        let enabled_field = captioned(tr!("Active").as_ref(), &enabled_box);
+        enabled_field.add_css_class("enabled-field");
+        let enabled_caption = enabled_field.first_child().and_downcast::<gtk4::Label>();
+
         let save_to_field = captioned(tr!("Save To").as_ref(), &save_to_box);
+        let url_field = captioned(tr!("Source").as_ref(), &url_box);
         let priority_field = captioned(tr!("Priority").as_ref(), &priority);
-        for field in [&save_to_field, &priority_field, &archive[0]] {
-            field.set_hexpand(true);
-            field.set_margin_end(6);
-            // Not to widen the column in narrow windows.
-            if let Some(caption) = field.first_child().and_downcast::<gtk4::Label>() {
-                caption.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+        let comment_field = captioned(tr!("Comment").as_ref(), &comment_entry);
+        let (hash, hash_icon) = (entry(), gtk4::Image::new());
+        let hash_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
+        hash_box.append(&hash);
+        hash_box.append(&hash_icon);
+        let hash_field = captioned("Hash", &hash_box);
+        let hash_caption = hash_field.first_child().and_downcast::<gtk4::Label>().unwrap_or_default();
+        hash_caption.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+        let hash_field = hash_field.upcast::<gtk4::Widget>();
+        let (tags, download_password) = (entry(), entry());
+        let tags_field = captioned(tr!("Tags").as_ref(), &tags);
+        let download_password_field = captioned(tr!("Download Password").as_ref(), &download_password);
+        let dates = [details_box(), details_box()];
+        let place = if is_link { &url_field } else { &save_to_field }.upcast_ref::<gtk4::Widget>();
+        // Together, as what's next to the switch needs all the space it leaves.
+        let place_row = gtk4::Box::new(gtk4::Orientation::Horizontal, 18);
+        place_row.add_css_class("place-row");
+        if is_download {
+            if let Some(caption) = &enabled_caption {
+                // Not to move the rest when it changes.
+                let texts = [tr!("Active"), tr!("Inactive")];
+                let longest = texts.iter().map(|text| text.chars().count()).max();
+                caption.set_width_chars(longest.unwrap_or(0) as i32);
+            }
+            enabled_field.set_hexpand(false);
+            place_row.append(&enabled_field);
+            let next = if is_link { &hash_field } else { place };
+            next.set_hexpand(true);
+            place_row.append(next);
+        }
+        let rows: Vec<[Option<&gtk4::Widget>; 3]> = if is_download {
+            let last: Vec<[Option<&gtk4::Widget>; 3]> = if is_link {
+                vec![
+                    [Some(tags_field.upcast_ref()), None, Some(download_password_field.upcast_ref())],
+                    [Some(dates[0].upcast_ref()), Some(dates[1].upcast_ref()), None],
+                ]
+            } else {
+                vec![[Some(archive.upcast_ref()), None, None]]
+            };
+            // The address of a link already tells its hoster.
+            let origin = if is_link { place } else { hosters.upcast_ref() };
+            let mut rows = vec![
+                [Some(priority_field.upcast_ref()), Some(details.upcast_ref()), Some(origin)],
+                [Some(place_row.upcast_ref()), None, Some(comment_field.upcast_ref())],
+            ];
+            rows.extend(last);
+            rows
+        } else {
+            // The rest is in the table.
+            vec![[Some(priority_field.upcast_ref()), Some(place), Some(comment_field.upcast_ref())]]
+        };
+        let fields = gtk4::Grid::new();
+        fields.add_css_class("fields");
+        fields.set_hexpand(true);
+        fields.set_row_spacing(10);
+        fields.set_column_spacing(8);
+        // In Downloads the last column is as wide as the progress bar, and the
+        // second one takes what the first leaves of the rest.
+        fields.set_column_homogeneous(!is_download);
+        for (row, cells) in rows.into_iter().enumerate() {
+            for (column, cell) in cells.into_iter().enumerate() {
+                let Some(cell) = cell else {
+                    continue;
+                };
+                cell.set_valign(gtk4::Align::Start);
+                // Not to widen the column in narrow windows.
+                let caption = cell.first_child().and_downcast::<gtk4::Label>();
+                // That of the archives gives up the text of its button instead.
+                if let Some(caption) = caption.filter(|_| cell != archive.upcast_ref::<gtk4::Widget>()) {
+                    caption.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+                }
+                if is_download {
+                    let is_archive = cell == archive.upcast_ref::<gtk4::Widget>();
+                    let is_wide = is_archive || [&place_row, &tags_field].iter().any(|wide| cell == wide.upcast_ref::<gtk4::Widget>());
+                    cell.set_hexpand(column == 1 || is_wide);
+                    match column {
+                        0 if is_wide => {}
+                        0 => cell.add_css_class("first-field"),
+                        2 => cell.add_css_class("bar-field"),
+                        _ => {}
+                    }
+                    let width = match (is_archive, is_wide) {
+                        (true, _) => 3,
+                        (_, true) => 2,
+                        _ => 1,
+                    };
+                    fields.attach(cell, column as i32, row as i32, width, 1);
+                } else {
+                    // What's in the first one is short.
+                    let (start, width) = [(0, 5), (5, 9), (14, 9)][column];
+                    fields.attach(cell, start, row as i32, width, 1);
+                }
             }
         }
-        let comment_field = captioned(tr!("Comment").as_ref(), &comment_box);
-        for field in [&comment_field, &archive[1]] {
-            field.set_hexpand(false);
-            field.set_margin_start(6);
-            field.add_css_class("below-bar");
-        }
-        widget.attach(&save_to_field, 0, 0, 1, 1);
-        widget.attach(&priority_field, 0, 1, 1, 1);
-        widget.attach(&comment_field, 1, 0, 1, 2);
-        widget.attach(&archive[0], 0, 2, 1, 1);
-        widget.attach(&archive[1], 1, 2, 1, 1);
-        // Below the comment, and no wider. The rest, below the other fields.
-        hosters.set_margin_start(6);
-        hosters.add_css_class("below-bar");
-        details.set_margin_end(6);
-        for (column, details) in [&details, &hosters].into_iter().enumerate() {
+        for details in [&details, &hosters] {
             details.set_natural_line_length(1);
-            details.set_valign(gtk4::Align::Start);
-            widget.attach(details, column as i32, 3, 1, 1);
         }
 
-        // Below the button that expands the row, each next to a field.
+        // Below the button that expands the row, each next to a row of fields.
         let edit = side_button(gtk4::Button::new(), crate::gui::icon_key::ICON_EDIT);
-        let enabled = side_button(gtk4::ToggleButton::new(), crate::gui::icon_key::ICON_ENABLED);
-        enabled.set_active(true);
-        enabled.set_tooltip_text(Some(tr!("Disable").as_ref()));
-        let buttons = [edit.upcast_ref::<gtk4::Widget>(), enabled.upcast_ref()];
-        for (row, button) in buttons.into_iter().enumerate() {
-            widget.attach(&field_side_slot(button), 2, row as i32, 1, 1);
-        }
+        let buttons = gtk4::Box::new(gtk4::Orientation::Vertical, 10);
+        buttons.add_css_class("side-slot");
+        buttons.set_valign(gtk4::Align::Start);
+        buttons.append(&field_side_slot(&edit));
         let more = gtk4::MenuButton::new();
         more.set_icon_name("view-more-symbolic");
         more.set_tooltip_text(Some(tr!("More").as_ref()));
@@ -1090,28 +1481,61 @@ impl Strip {
         let popover = gtk4::Popover::new();
         popover.set_child(Some(&options));
         more.set_popover(Some(&popover));
-        widget.attach(&field_side_slot(&more), 2, 3, 1, 1);
+        if !is_link && is_download {
+            buttons.append(&field_side_slot(&more));
+        } else if editor.actions.remove.is_some() {
+            // That of a package is in the footer.
+            let remove = side_button(gtk4::Button::new(), crate::gui::icon_key::ICON_REMOVE);
+            remove.set_tooltip_text(Some(tr!("Delete").as_ref()));
+            remove.add_css_class("delete");
+            remove.connect_clicked({
+                let (editor, uuid) = (editor.clone(), uuid.clone());
+                move |_| {
+                    if let Some(remove) = &editor.actions.remove {
+                        remove(uuid.get());
+                    }
+                }
+            });
+            buttons.append(&field_side_slot(&remove));
+        }
+
+        let widget = gtk4::Box::new(gtk4::Orientation::Horizontal, if is_download { 0 } else { 6 });
+        widget.add_css_class(CSS_CLASS);
+        if is_link {
+            widget.add_css_class("link-info");
+        }
+        widget.append(&fields);
+        widget.append(&buttons);
 
         let strip = Rc::new(Self {
             widget,
+            is_link,
             list_header: list_header.downgrade(),
             uuid,
             bound: Cell::new(false),
             save_to: save_to_entry,
             browse,
-            comment: comment_view,
-            no_comment,
+            url,
+            url_field,
+            hash,
+            hash_caption,
+            hash_icon,
+            hash_status: RefCell::default(),
+            tags,
+            download_password,
+            comment: comment_entry,
             priority,
+            priority_field,
             archive,
             password: password_entry,
             auto_extract,
-            auto_extract_text,
             extract,
             edit,
             enabled,
             max_chunks,
             hosters,
             details,
+            dates,
             values: RefCell::default(),
             loading: Cell::new(false),
             editor,
@@ -1125,7 +1549,9 @@ impl Strip {
                 }
             }
         };
-        for entry in [&strip.save_to, &strip.password] {
+        let entries =
+            [&strip.save_to, &strip.password, &strip.comment, &strip.hash, &strip.tags, &strip.download_password];
+        for entry in entries {
             let on_change = on_change.clone();
             entry.connect_changed(move |_| on_change());
             let strip = Rc::downgrade(&strip);
@@ -1135,15 +1561,23 @@ impl Strip {
                 }
             });
         }
-        strip.comment.buffer().connect_changed({
-            let on_change = on_change.clone();
-            move |_| on_change()
-        });
         strip.priority.connect_selected_notify({
             let on_change = on_change.clone();
             move |_| on_change()
         });
-        strip.auto_extract.connect_active_notify(move |_| on_change());
+        for switch in [&strip.auto_extract, &strip.enabled] {
+            let on_change = on_change.clone();
+            switch.connect_active_notify(move |_| on_change());
+        }
+        strip.enabled.connect_active_notify({
+            let caption = enabled_caption.clone();
+            move |switch| {
+                if let Some(caption) = &caption {
+                    let text = if switch.is_active() { tr!("Active") } else { tr!("Inactive") };
+                    caption.set_text(text.as_ref());
+                }
+            }
+        });
         strip.edit.connect_clicked({
             let strip = Rc::downgrade(&strip);
             move |_| {
@@ -1179,18 +1613,6 @@ impl Strip {
         });
         strip.widget.add_controller(keys);
 
-        strip.enabled.connect_active_notify({
-            let strip = Rc::downgrade(&strip);
-            move |button| {
-                let is_enabled = button.is_active();
-                let tooltip = if is_enabled { tr!("Disable") } else { tr!("Enable") };
-                button.set_tooltip_text(Some(tooltip.as_ref()));
-                let Some(strip) = strip.upgrade().filter(|strip| !strip.loading.get()) else {
-                    return;
-                };
-                (strip.editor.actions.set_enabled)(strip.uuid.get(), is_enabled);
-            }
-        });
         strip
     }
 
@@ -1203,16 +1625,30 @@ impl Strip {
             values.name.clone_from(&info.name);
             values.save_to.clone_from(&info.save_to);
             values.comment.clone_from(&info.comment);
+            values.hash.clone_from(&info.hash);
+            values.tags.clone_from(&info.tags);
+            values.download_password.clone_from(&info.download_password);
             values.priority = priority.or(default).unwrap_or(0) as u32;
+            values.enabled = info.enabled;
         }
-        self.loading.set(true);
-        self.enabled.set_active(info.enabled);
-        self.loading.set(false);
         set_dimmed(&self.widget, !info.enabled);
+        self.url.set_text(&info.url);
+        self.url.set_tooltip_text(Some(&info.url));
+        self.url_field.set_visible(!info.url.is_empty());
+        self.hash_status.replace(info.hash_status.clone());
+        self.priority_field.set_visible(!info.priority.is_empty());
 
         let hosters = Detail { label: tr!("Hoster").to_string(), values: info.hosters.clone() };
         show_details(&self.hosters, [&hosters].into_iter());
         show_details(&self.details, info.details.iter());
+        if self.is_link {
+            let dates = [(tr!("Added"), &info.added), (tr!("Finished"), &info.finished)];
+            for (widget, (label, date)) in self.dates.iter().zip(dates) {
+                show_details(widget, [Detail::new(label, date.as_str())].iter());
+                // Otherwise the empty row would take its spacing.
+                widget.set_visible(!date.is_empty());
+            }
+        }
         if !same_package {
             let known = self.editor.known_extras.borrow().get(&info.uuid).cloned();
             self.set_extras(known.unwrap_or_default());
@@ -1237,16 +1673,22 @@ impl Strip {
             .unwrap_or_else(|| (self.values.borrow().clone(), false));
         self.loading.set(true);
         // Not to move the cursor.
-        for (entry, text) in [(&self.save_to, &values.save_to), (&self.password, &values.password)] {
+        let entries = [
+            (&self.save_to, &values.save_to),
+            (&self.password, &values.password),
+            (&self.comment, &values.comment),
+            (&self.hash, &values.hash),
+            (&self.tags, &values.tags),
+            (&self.download_password, &values.download_password),
+        ];
+        for (entry, text) in entries {
             if entry.text() != *text {
                 entry.set_text(text);
             }
         }
-        if self.comment_text() != values.comment {
-            self.comment.buffer().set_text(&values.comment);
-        }
         self.priority.set_selected(values.priority);
         self.auto_extract.set_active(values.auto_extract);
+        self.enabled.set_active(values.enabled);
         self.loading.set(false);
 
         if editing {
@@ -1254,29 +1696,42 @@ impl Strip {
         } else {
             self.widget.remove_css_class("editing");
         }
-        for entry in [&self.save_to, &self.password] {
+        let entries =
+            [&self.save_to, &self.password, &self.comment, &self.hash, &self.tags, &self.download_password];
+        for entry in entries {
             entry.set_editable(editing);
             entry.set_can_focus(editing);
             entry.set_can_target(editing);
         }
-        self.password.set_placeholder_text(Some(NOTHING).filter(|_| !editing));
+        for entry in [&self.comment, &self.hash, &self.tags, &self.download_password] {
+            entry.set_placeholder_text(Some(NOTHING).filter(|_| !editing));
+        }
+        self.show_hash(&values.hash, editing);
+        if !editing {
+            // It would stay where the user left it, usually at the end.
+            for entry in [&self.hash, &self.tags, &self.download_password] {
+                entry.set_position(0);
+            }
+        }
         self.browse.set_visible(editing);
-        self.comment.set_editable(editing);
-        self.comment.set_can_focus(editing);
-        self.comment.set_cursor_visible(editing);
-        self.no_comment.set_visible(!editing && values.comment.is_empty());
         self.priority.set_can_focus(editing);
         self.priority.set_can_target(editing);
-        self.auto_extract.set_visible(editing);
-        self.auto_extract_text.set_visible(!editing);
+        for switch in [&self.auto_extract, &self.enabled] {
+            switch.set_sensitive(editing);
+        }
         // It would use the password from before.
         self.extract.set_sensitive(!editing);
-        let auto_extract = if values.auto_extract { tr!("Yes") } else { tr!("No") };
-        self.auto_extract_text.set_text(auto_extract.as_ref());
-        // It may not fit.
-        let field = self.save_to.parent().and_then(|parent| parent.parent());
-        if let Some(field) = field {
-            field.set_tooltip_text(Some(values.save_to.as_str()).filter(|_| !editing));
+        // They may not fit.
+        let fields = [
+            (self.save_to.parent().and_then(|parent| parent.parent()), &values.save_to),
+            (self.comment.parent(), &values.comment),
+            (self.tags.parent(), &values.tags),
+            (self.download_password.parent(), &values.download_password),
+        ];
+        for (field, text) in fields {
+            if let Some(field) = field {
+                field.set_tooltip_text(Some(text.as_str()).filter(|text| !editing && !text.is_empty()));
+            }
         }
 
         let (icon, tooltip) = if editing {
@@ -1295,20 +1750,62 @@ impl Strip {
         }
     }
 
-    fn comment_text(&self) -> glib::GString {
-        let buffer = self.comment.buffer();
-        buffer.text(&buffer.start_iter(), &buffer.end_iter(), false)
-    }
-
     /// To call when the user changes a field.
     fn keep_changes(&self) {
         self.editor.edit(self.uuid.get(), |values| {
             values.save_to = self.save_to.text().into();
-            values.comment = self.comment_text().into();
+            values.comment = self.comment.text().into();
+            values.hash = self.hash.text().into();
+            values.tags = self.tags.text().into();
+            values.download_password = self.download_password.text().into();
             values.priority = self.priority.selected();
             values.password = self.password.text().into();
             values.auto_extract = self.auto_extract.is_active();
+            values.enabled = self.enabled.is_active();
         });
+        self.show_hash(&self.hash.text(), true);
+    }
+
+    /// Whether what's in the field can be saved.
+    fn has_valid_hash(&self) -> bool {
+        let hash = self.hash.text();
+        hash.trim().is_empty() || file_hash::parse(&hash).is_some()
+    }
+
+    /// Shows what kind of hash it is, and how its check went.
+    fn show_hash(&self, hash: &str, editing: bool) {
+        use crate::gui::icon_key::{ICON_ERROR, ICON_OK, ICON_WAIT};
+        use file_hash::Status;
+
+        let kind = file_hash::parse(hash).map(|(kind, _)| kind.name());
+        self.hash_caption.set_text(&kind.map_or("Hash".to_string(), |kind| format!("Hash ({kind})")));
+        let is_valid = self.has_valid_hash();
+        if is_valid {
+            self.hash.remove_css_class("error");
+        } else {
+            self.hash.add_css_class("error");
+        }
+        self.edit.set_sensitive(!editing || is_valid);
+
+        let (text, icon, class) = match &*self.hash_status.borrow() {
+            Status::None => (String::new(), "", ""),
+            Status::Waiting => (tr!("Will be checked once downloaded").to_string(), ICON_WAIT, "dimmed"),
+            Status::Checking => (tr!("Checking the file").to_string(), ICON_WAIT, "accent"),
+            Status::Matches => (tr!("The file is correct").to_string(), ICON_OK, "success"),
+            Status::Differs => (tr!("The file is not the expected one").to_string(), ICON_ERROR, "error"),
+            Status::Unreadable(e) => (e.clone(), ICON_ERROR, "warning"),
+        };
+        self.hash_icon.set_visible(!editing && !text.is_empty());
+        self.hash_icon.set_from_gicon(&crate::gui::jd_icon::resolve(icon));
+        self.hash_icon.set_css_classes(&[class]);
+        let tooltip = if editing {
+            "CRC32, MD5, SHA-1, SHA-256, SHA-512".to_string()
+        } else {
+            [text.as_str(), hash].into_iter().filter(|text| !text.is_empty()).collect::<Vec<_>>().join("\n")
+        };
+        if let Some(field) = self.hash.parent() {
+            field.set_tooltip_text(Some(tooltip.as_str()).filter(|tooltip| !tooltip.is_empty()));
+        }
     }
 
     fn start_editing(&self) {
@@ -1322,24 +1819,27 @@ impl Strip {
 
     /// Applies what the user has changed, or forgets it.
     fn finish_editing(&self, save: bool) {
+        if save && !self.has_valid_hash() {
+            return;
+        }
         let focus = self.widget.root().and_then(|root| root.focus());
         let had_focus = focus.is_some_and(|focus| is_editing(&focus));
         self.editor.finish(self.uuid.get(), save);
         if had_focus {
-            self.focus_first_link();
+            self.focus_link();
         }
     }
 
-    /// Gives the focus back to the list, for its shortcuts to work.
-    fn focus_first_link(&self) {
-        let header = self.widget.ancestor(gtk4::ColumnView::static_type()).zip(self.list_header.upgrade());
-        let Some((view, header)) = header else {
+    /// Gives the focus back to the list, for its shortcuts to work: to the link,
+    /// or to the first one of the package.
+    fn focus_link(&self) {
+        let view = self.widget.ancestor(gtk4::ColumnView::static_type()).and_downcast::<gtk4::ColumnView>();
+        let Some((view, header)) = view.zip(self.list_header.upgrade()) else {
             return;
         };
-        let link = header.item().and_downcast::<gtk4::TreeListRow>();
-        if let Some((view, link)) = view.downcast::<gtk4::ColumnView>().ok().zip(link) {
-            view.scroll_to(link.position(), None, gtk4::ListScrollFlags::FOCUS, None);
-        }
+        let start = section_start(&header, view.model().as_ref());
+        let link = if self.is_link { start.saturating_sub(1) } else { start };
+        view.scroll_to(link, None, gtk4::ListScrollFlags::FOCUS, None);
     }
 
     fn load_extras(self: &Rc<Self>) {
@@ -1361,9 +1861,7 @@ impl Strip {
     }
 
     fn set_extras(&self, extras: PackageExtras) {
-        for widget in &self.archive {
-            widget.set_visible(extras.archive.is_some());
-        }
+        self.archive.set_visible(extras.archive.is_some());
         let archive = extras.archive.clone().unwrap_or_default();
         {
             let mut values = self.values.borrow_mut();
@@ -1381,6 +1879,17 @@ fn details_box() -> adw::WrapBox {
     details.set_child_spacing(24);
     details.set_line_spacing(6);
     details
+}
+
+/// Shows `wide` if it fits, and `narrow` otherwise.
+// There's nothing else for it that doesn't need to know their sizes.
+#[allow(deprecated)]
+fn unless_narrow(wide: &impl IsA<gtk4::Widget>, narrow: &impl IsA<gtk4::Widget>) -> gtk4::Widget {
+    let squeezer = adw::Squeezer::new();
+    squeezer.set_homogeneous(false);
+    squeezer.add(wide);
+    squeezer.add(narrow);
+    squeezer.upcast()
 }
 
 /// Fills `widget` with `details`, reusing what's already there.
@@ -1408,6 +1917,7 @@ fn show_details<'a>(widget: &adw::WrapBox, details: impl Iterator<Item = &'a Det
         next = child.next_sibling();
         widget.remove(&child);
     }
+    widget.set_visible(widget.first_child().is_some() || widget.hexpands());
 }
 
 fn show_values(widget: &gtk4::Box, values: &[DetailValue]) {
@@ -1490,7 +2000,7 @@ fn captioned(text: &str, widget: &impl IsA<gtk4::Widget>) -> gtk4::Box {
     let label = gtk4::Label::new(Some(text));
     label.set_xalign(0.0);
     label.add_css_class("caption");
-    label.add_css_class("dim-label");
+    label.add_css_class("dimmed");
     let captioned = gtk4::Box::new(gtk4::Orientation::Vertical, 2);
     captioned.append(&label);
     captioned.append(widget);

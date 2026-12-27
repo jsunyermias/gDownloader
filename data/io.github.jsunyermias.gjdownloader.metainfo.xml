@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.jsunyermias.gjdownloader</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>gJDownloader</name>
+  <summary>Download files with JDownloader</summary>
+  <description>
+    <p>gJDownloader is a GNOME interface for JDownloader: it collects links, downloads them with your premium accounts and extracts the archives.</p>
+  </description>
+  <developer id="io.github.xfuentes">
+    <name>Xavier Fuentes</name>
+  </developer>
+  <launchable type="desktop-id">io.github.jsunyermias.gjdownloader.desktop</launchable>
+  <url type="homepage">https://github.com/jsunyermias/gJDownloader</url>
+  <url type="bugtracker">https://github.com/jsunyermias/gJDownloader/issues</url>
+  <content_rating type="oars-1.1"/>
+</component>

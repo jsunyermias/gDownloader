@@ -83,60 +83,91 @@ fn icon_button(icon: &str, tooltip: &str) -> gtk4::Button {
     btn
 }
 
-/// The main menu. `view_options` holds each view's own options, shown in a
-/// submenu.
-fn main_menu(view_options: &gtk4::Box) -> gtk4::PopoverMenu {
+/// The main menu. `view_options` is for the options of the current view.
+fn main_menu(view_options: &gio::Menu) -> gio::Menu {
     let menu = gio::Menu::new();
+    menu.append_section(None, view_options);
 
-    let options = gio::Menu::new();
-    options.append_item(&menus::custom_item("", None, "view-options"));
-    let view = gio::Menu::new();
-    view.append_submenu(Some(tr!("View Options").as_ref()), &options);
-    view.append(Some(tr!("Settings").as_ref()), Some("win.settings"));
-    menu.append_section(None, &view);
+    let updates = gio::Menu::new();
+    updates.append(Some(tr!("Check for updates").as_ref()), Some("win.check-updates"));
+    updates.append(Some(tr!("Donate").as_ref()), Some("win.donate"));
+    menu.append_section(None, &updates);
 
     let app = gio::Menu::new();
-    app.append(Some(tr!("Check for updates").as_ref()), Some("win.check-updates"));
-    app.append(Some(tr!("Donate").as_ref()), Some("win.donate"));
-    app.append(Some(tr!("About gDownloader").as_ref()), Some("win.about"));
-    app.append(Some(tr!("Exit").as_ref()), Some("win.exit"));
+    app.append(Some(tr!("Settings").as_ref()), Some("win.settings"));
+    app.append(Some(tr!("Keyboard Shortcuts").as_ref()), Some("win.show-help-overlay"));
+    app.append(Some(tr!("About gJDownloader").as_ref()), Some("win.about"));
     menu.append_section(None, &app);
-
-    let popover = gtk4::PopoverMenu::from_model(Some(&menu));
-    popover.add_child(view_options, "view-options");
-    popover
+    menu
 }
 
-/// A tools menu row for an on/off action: its icon switches between
-/// `toggle/<icon>` and `toggle/<icon>-off`. The menu stays open on click so
-/// the change is visible.
-fn toggle_row(action: &gio::SimpleAction, icon: &str, label: &str) -> gtk4::ToggleButton {
-    let content = menus::icon_label(icon, label);
-    let row = gtk4::ToggleButton::builder().child(&content).has_frame(false).build();
-    row.add_css_class("menu-toggle");
-    row.set_action_name(Some(&format!("win.{}", action.name())));
+fn tools_menu() -> gio::Menu {
+    let toggles = gio::Menu::new();
+    for (label, action) in [
+        (tr!("Clipboard monitoring"), "win.clipboard-monitoring"),
+        (tr!("Use premium accounts"), "win.use-premium"),
+        (tr!("Silent mode"), "win.silent-mode"),
+        (tr!("Auto reconnect"), "win.auto-reconnect"),
+    ] {
+        toggles.append(Some(label.as_ref()), Some(action));
+    }
+    let reconnect = gio::Menu::new();
+    reconnect.append(Some(tr!("Reconnect").as_ref()), Some("win.reconnect"));
+    let menu = gio::Menu::new();
+    menu.append_section(None, &toggles);
+    menu.append_section(None, &reconnect);
+    menu
+}
 
-    let image = content.first_child().and_downcast::<gtk4::Image>();
-    let on = jd_icon::resolve(&format!("toggle/{icon}"));
-    let off = jd_icon::resolve(&format!("toggle/{icon}-off"));
-    let update = move |action: &gio::SimpleAction| {
-        if let Some(image) = &image {
-            image.set_from_gicon(if is_on(action) { &on } else { &off });
+/// The window with the keyboard shortcuts.
+#[allow(deprecated)] // What replaces it needs libadwaita 1.8.
+pub fn shortcuts_window() -> gtk4::ShortcutsWindow {
+    let section = gtk4::ShortcutsSection::builder().visible(true).build();
+    for (title, shortcuts) in [
+        (
+            tr!("Links"),
+            &[
+                (tr!("Analyse Text with Links"), "<Primary>L"),
+                (tr!("Paste Links"), "<Primary>V"),
+                (tr!("Paste Links (Deep Analyse)"), "<Primary><Shift>V"),
+            ][..],
+        ),
+        (
+            tr!("List"),
+            &[
+                (tr!("Search"), "<Primary>F"),
+                (tr!("Open"), "Return"),
+                (tr!("Delete"), "Delete"),
+                (tr!("Move to top"), "<Alt>Home"),
+                (tr!("Move up"), "<Alt>Up"),
+                (tr!("Move down"), "<Alt>Down"),
+                (tr!("Move bottom"), "<Alt>End"),
+            ],
+        ),
+        (
+            tr!("General"),
+            &[
+                (tr!("Settings"), "<Primary>comma"),
+                (tr!("Keyboard Shortcuts"), "<Primary>question"),
+                (tr!("Main Menu"), "F10"),
+                (tr!("Exit"), "<Primary>Q"),
+            ],
+        ),
+    ] {
+        let group = gtk4::ShortcutsGroup::builder().title(title.to_string()).build();
+        for (title, accelerator) in shortcuts {
+            group.add_shortcut(
+                &gtk4::ShortcutsShortcut::builder()
+                    .title(title.to_string())
+                    .accelerator(*accelerator)
+                    .build(),
+            );
         }
-    };
-    update(action);
-    action.connect_state_notify(update);
-    row
-}
-
-fn action_row(action: &gio::SimpleAction, icon: &str, label: &str) -> gtk4::Button {
-    let row = gtk4::Button::builder()
-        .child(&menus::icon_label(icon, label))
-        .has_frame(false)
-        .build();
-    row.set_action_name(Some(&format!("win.{}", action.name())));
-    row.connect_clicked(|row| menus::popdown_ancestor(row));
-    row
+        section.add_group(&group);
+    }
+    let window = gtk4::ShortcutsWindow::builder().modal(true).build();
+    window.add_section(&section);
+    window
 }
 
 fn add_menu() -> gio::Menu {
@@ -188,8 +219,9 @@ impl HeaderBar {
     pub fn build(
         window: &adw::ApplicationWindow,
         stack: &adw::ViewStack,
-        downloads_options: &gtk4::Box,
-        collector_options: &gtk4::Box,
+        downloads_search: &gtk4::SearchBar,
+        downloads_options: &menus::Toggles,
+        collector_options: &menus::Toggles,
     ) -> Self {
         let widget = adw::HeaderBar::new();
 
@@ -237,20 +269,36 @@ impl HeaderBar {
         tools_btn.set_tooltip_text(Some(tr!("Tools").as_ref()));
         widget.pack_start(&tools_btn);
 
+        tools_btn.set_menu_model(Some(&tools_menu()));
+
+        let search_btn = gtk4::ToggleButton::new();
+        search_btn.set_icon_name("system-search-symbolic");
+        search_btn.set_tooltip_text(Some(tr!("Search").as_ref()));
+        downloads_search
+            .bind_property("search-mode-enabled", &search_btn, "active")
+            .bidirectional()
+            .sync_create()
+            .build();
+
         // Only the current view's options show in the main menu, and only its
         // buttons at the start of the header.
-        let view_options = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
-        view_options.append(downloads_options);
-        view_options.append(collector_options);
+        window.insert_action_group("downloads-view", Some(&downloads_options.actions));
+        window.insert_action_group("collector-view", Some(&collector_options.actions));
+        let view_options = gio::Menu::new();
         let show_current = {
-            let downloads_options = downloads_options.clone();
-            let collector_options = collector_options.clone();
+            let view_options = view_options.clone();
+            let downloads_options = downloads_options.menu.clone();
+            let collector_options = collector_options.menu.clone();
+            let search_btn = search_btn.clone();
             move |stack: &adw::ViewStack| {
                 let collector = stack.visible_child_name().as_deref() == Some(PAGE_COLLECTOR);
-                downloads_options.set_visible(!collector);
-                collector_options.set_visible(collector);
+                let current = if collector { &collector_options } else { &downloads_options };
+                view_options.remove_all();
+                view_options.append_section(None, current);
                 playback.set_visible(!collector);
                 add_btn.set_visible(collector);
+                // Only the downloads can be searched for now.
+                search_btn.set_visible(!collector);
             }
         };
         show_current(stack);
@@ -260,8 +308,9 @@ impl HeaderBar {
         menu_btn.set_icon_name("open-menu-symbolic");
         menu_btn.set_tooltip_text(Some(tr!("Main Menu").as_ref()));
         menu_btn.set_primary(true);
-        menu_btn.set_popover(Some(&main_menu(&view_options)));
+        menu_btn.set_menu_model(Some(&main_menu(&view_options)));
         widget.pack_end(&menu_btn);
+        widget.pack_end(&search_btn);
 
         let update_btn = icon_button(icon_key::ICON_UPDATE_B, tr!("Check for updates").as_ref());
         update_btn.set_action_name(Some("win.check-updates"));
@@ -306,27 +355,6 @@ impl HeaderBar {
             window.add_action(action);
         }
 
-        let tools = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
-        for (action, icon, label) in [
-            (&header.clipboard, "clipboard", tr!("Clipboard monitoring")),
-            (&header.premium, "premium", tr!("Use premium accounts")),
-            (&header.silent_mode, "silent", tr!("Silent mode")),
-            (&header.auto_reconnect, "auto-reconnect", tr!("Auto reconnect")),
-        ] {
-            tools.append(&toggle_row(action, icon, label.as_ref()));
-        }
-        tools.append(&gtk4::Separator::new(gtk4::Orientation::Horizontal));
-        tools.append(&action_row(
-            &header.reconnect,
-            icon_key::ICON_RECONNECT,
-            tr!("Reconnect").as_ref(),
-        ));
-        let tools_popover = gtk4::Popover::new();
-        tools_popover.add_css_class("menu");
-        // Not to go past the edge of the window.
-        tools_popover.set_halign(gtk4::Align::Start);
-        tools_popover.set_child(Some(&tools));
-        tools_btn.set_popover(Some(&tools_popover));
         header
     }
 
@@ -457,7 +485,10 @@ impl HeaderBar {
             let active_panel = active_panel.clone();
             Rc::new(move || {
                 let has_selection = match active_panel() {
-                    ActivePanel::Downloads => !downloads.selected_package_uuids().is_empty(),
+                    // Where they go wouldn't show if the list is sorted.
+                    ActivePanel::Downloads => {
+                        !downloads.sort.is_sorted() && !downloads.selected_package_uuids().is_empty()
+                    }
                     ActivePanel::Collector => !collector.selected_package_uuids().is_empty(),
                 };
                 for action in &actions {
@@ -469,6 +500,10 @@ impl HeaderBar {
         downloads.selection.connect_selection_changed({
             let f = update_move_actions.clone();
             move |_, _, _| f()
+        });
+        downloads.sort.connect_changed({
+            let f = update_move_actions.clone();
+            move || f()
         });
         collector.selection.connect_selection_changed({
             let f = update_move_actions.clone();

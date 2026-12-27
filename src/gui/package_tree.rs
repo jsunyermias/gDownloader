@@ -14,6 +14,8 @@ use adw::prelude::*;
 use gtk4::gio;
 use gtk4::glib;
 
+use crate::gui::package_info::PackageSections;
+
 /// Returns the item at `list_item`'s position unwrapped from its
 /// `TreeListRow`, along with the row itself (for depth/expander access).
 pub(crate) fn tree_item(list_item: &gtk4::ListItem) -> Option<(gtk4::TreeListRow, glib::BoxedAnyObject)> {
@@ -218,6 +220,8 @@ impl LiveCells {
 /// built by [`build_name_column`].
 pub(crate) struct PackageTree {
     pub store: gio::ListStore,
+    /// The packages of `store` that pass the filter, sorted.
+    pub shown: gio::ListModel,
     pub child_stores: Rc<RefCell<HashMap<i64, gio::ListStore>>>,
     pub expanded_state: Rc<RefCell<HashMap<i64, bool>>>,
     pub selection: gtk4::MultiSelection,
@@ -229,8 +233,26 @@ impl PackageTree {
     /// uuid from its `BoxedAnyObject` — the `TreeListModel`'s child-model
     /// lookup needs it to key `child_stores`, but GTK's create-fn type-erases
     /// the item to `glib::Object`, so the concrete package row type `P` has
-    /// to be threaded through as a generic parameter here.
-    pub(crate) fn build<P: 'static>(config_key: &'static str, uuid_of: impl Fn(&P) -> i64 + 'static) -> Self {
+    /// to be threaded through as a generic parameter here. `filters` and
+    /// `sorters` are for the packages and for the links.
+    pub(crate) fn build<P: 'static>(
+        config_key: &'static str,
+        uuid_of: impl Fn(&P) -> i64 + 'static,
+        filters: Option<(gtk4::Filter, gtk4::Filter)>,
+        sorters: Option<(gtk4::Sorter, gtk4::Sorter)>,
+    ) -> Self {
+        let arranged = |model: gio::ListModel, filter: Option<gtk4::Filter>, sorter: Option<gtk4::Sorter>| {
+            let model = match filter {
+                Some(filter) => gtk4::FilterListModel::new(Some(model), Some(filter)).upcast(),
+                None => model,
+            };
+            match sorter {
+                Some(sorter) => gtk4::SortListModel::new(Some(model), Some(sorter)).upcast(),
+                None => model,
+            }
+        };
+        let (package_filter, link_filter) = filters.unzip();
+        let (package_sorter, link_sorter) = sorters.unzip();
         let store = gio::ListStore::builder()
             .item_type(glib::BoxedAnyObject::static_type())
             .build();
@@ -243,9 +265,10 @@ impl PackageTree {
         let expanded_state: Rc<RefCell<HashMap<i64, bool>>> =
             Rc::new(RefCell::new(crate::config::get_expanded_map(config_key)));
 
+        let shown = arranged(store.clone().upcast(), package_filter, package_sorter);
         let tree_model = {
             let child_stores = child_stores.clone();
-            gtk4::TreeListModel::new(store.clone(), false, false, move |item| {
+            gtk4::TreeListModel::new(shown.clone(), false, false, move |item| {
                 let obj = item.downcast_ref::<glib::BoxedAnyObject>()?;
                 let borrowed = obj.try_borrow::<P>().ok()?;
                 let uuid = uuid_of(&borrowed);
@@ -258,7 +281,7 @@ impl PackageTree {
                             .build()
                     })
                     .clone();
-                Some(child.upcast::<gio::ListModel>())
+                Some(arranged(child.upcast(), link_filter.clone(), link_sorter.clone()))
             })
         };
 
@@ -266,6 +289,7 @@ impl PackageTree {
 
         Self {
             store,
+            shown,
             child_stores,
             expanded_state,
             selection,
@@ -314,12 +338,20 @@ pub(crate) fn align_header(
 /// package icon.
 pub(crate) const NAME_OFFSET: i32 = 22;
 
-/// Appends the column with the button that expands and collapses each package,
-/// at the end of its row. It also keeps the last title clear of the "choose
-/// visible columns" button.
-pub(crate) fn append_expander_column(view: &gtk4::ColumnView) -> gtk4::ColumnViewColumn {
+fn expander_icon(expanded: bool) -> &'static str {
+    if expanded { "pan-up-symbolic" } else { "pan-down-symbolic" }
+}
+
+/// Appends the column with the button that expands and collapses each package
+/// and link, at the end of its row. It also keeps the last title clear of the
+/// "choose visible columns" button.
+pub(crate) fn append_expander_column(
+    view: &gtk4::ColumnView,
+    sections: &PackageSections,
+) -> gtk4::ColumnViewColumn {
     let factory = gtk4::SignalListItemFactory::new();
-    factory.connect_setup(|_, list_item| {
+    let toggled = sections.clone();
+    factory.connect_setup(move |_, list_item| {
         let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
         let button = gtk4::Button::new();
         button.add_css_class("flat");
@@ -329,32 +361,51 @@ pub(crate) fn append_expander_column(view: &gtk4::ColumnView) -> gtk4::ColumnVie
         button.set_valign(gtk4::Align::Center);
         // The keyboard expands rows through the name column's `TreeExpander`.
         button.set_can_focus(false);
-        let item = list_item.downgrade();
+        let (item, sections) = (list_item.downgrade(), toggled.clone());
         button.connect_clicked(move |_| {
             let row = item.upgrade().and_then(|item| item.item()).and_downcast::<gtk4::TreeListRow>();
             if let Some(row) = row {
-                row.set_expanded(!row.is_expanded());
+                sections.toggle(&row);
             }
         });
         list_item.set_child(Some(&button));
     });
     // Keeps each bound button's icon in step with its row.
     let bindings: Rc<RefCell<HashMap<gtk4::ListItem, glib::Binding>>> = Rc::default();
+    // The same for the links.
+    let links: Rc<RefCell<HashMap<gtk4::ListItem, gtk4::Button>>> = Rc::default();
+    sections.connect_open_changed({
+        let (links, sections) = (links.clone(), sections.downgrade());
+        move || {
+            let Some(sections) = sections.upgrade() else {
+                return;
+            };
+            for (list_item, button) in links.borrow().iter() {
+                if let Some(row) = list_item.item().and_downcast::<gtk4::TreeListRow>() {
+                    button.set_icon_name(expander_icon(sections.is_open(&row)));
+                }
+            }
+        }
+    });
     factory.connect_bind({
-        let bindings = bindings.clone();
+        let (bindings, links, sections) = (bindings.clone(), links.clone(), sections.clone());
         move |_, list_item| {
             let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
-            let Some(button) = list_item.child() else {
+            let Some(button) = list_item.child().and_downcast::<gtk4::Button>() else {
                 return;
             };
             let Some(row) = list_item.item().and_downcast::<gtk4::TreeListRow>() else {
                 return;
             };
-            button.set_visible(row.depth() == 0);
+            if row.depth() > 0 {
+                button.set_icon_name(expander_icon(sections.is_open(&row)));
+                links.borrow_mut().insert(list_item.clone(), button);
+                return;
+            }
             let binding = row
                 .bind_property("expanded", &button, "icon-name")
                 .transform_to(|_, expanded: bool| {
-                    Some(if expanded { "pan-up-symbolic" } else { "pan-down-symbolic" })
+                    Some(expander_icon(expanded))
                 })
                 .sync_create()
                 .build();
@@ -368,6 +419,7 @@ pub(crate) fn append_expander_column(view: &gtk4::ColumnView) -> gtk4::ColumnVie
         if let Some(binding) = bindings.borrow_mut().remove(list_item) {
             binding.unbind();
         }
+        links.borrow_mut().remove(list_item);
     });
     let col = gtk4::ColumnViewColumn::new(None, Some(factory));
     col.set_fixed_width(44);

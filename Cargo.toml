@@ -1,5 +1,5 @@
 [package]
-name = "gdownloader"
+name = "gjdownloader"
 version = "0.5.0"
 edition = "2021"
 description = "A JDownloader-like GTK4 download manager"
@@ -34,8 +34,9 @@ extended-description = """\
 A GTK4/libadwaita download manager that integrates with JDownloader.\
 """
 assets = [
-    ["target/release/gdownloader", "usr/bin/", "755"],
-    ["data/resources/**/*", "usr/share/gdownloader/data/resources/", "644"],
-    ["data/io.github.xfuentes.gdownloader.desktop", "usr/share/applications/io.github.xfuentes.gdownloader.desktop", "644"],
-    ["data/jdownloader.svg", "usr/share/icons/hicolor/scalable/apps/io.github.xfuentes.gdownloader.svg", "644"],
+    ["target/release/gjdownloader", "usr/bin/", "755"],
+    ["data/resources/**/*", "usr/share/gjdownloader/data/resources/", "644"],
+    ["data/io.github.jsunyermias.gjdownloader.desktop", "usr/share/applications/io.github.jsunyermias.gjdownloader.desktop", "644"],
+    ["data/io.github.jsunyermias.gjdownloader.metainfo.xml", "usr/share/metainfo/io.github.jsunyermias.gjdownloader.metainfo.xml", "644"],
+    ["data/jdownloader.svg", "usr/share/icons/hicolor/scalable/apps/io.github.jsunyermias.gjdownloader.svg", "644"],
 ]

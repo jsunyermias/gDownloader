@@ -1,10 +1,28 @@
 # Changelog
 
-All notable changes to gDownloader are documented in this file.
+All notable changes to gJDownloader are documented in this file.
 
 ## [Unreleased]
 
 ### Changed
+- This fork of gDownloader is now called gJDownloader, and so is its executable.
+  It still uses the same folders, with the settings and JDownloader.
+- Settings: every page is made of lists of preferences. Accounts, package rules
+  and scripts are lists too: click one to edit it (or to see its details), and
+  the rest is in the menu at its end. Scripts are enabled from their own page.
+- Dialogs open inside the window, with their buttons in the header bar. The ones
+  to delete no longer do it when pressing Enter by accident.
+- Each link can be expanded in the list to see and edit its name, source,
+  comment and priority, one per package at a time. This replaces the properties
+  panel. In the Link Collector, so can the name, folder, priority and comment
+  of packages. Links also have the hash that their file
+  should have (CRC32, MD5 or SHA), which is checked once it's downloaded, tags,
+  and the password to download it.
+- The main menu has the options of the current view, and a window with the
+  keyboard shortcuts (Ctrl+?). All menus are native ones.
+- Instead of a splash screen, the window itself shows how the start goes. If
+  JDownloader can't start, it tells why, and lets you try again.
+- Opening gDownloader again shows its window, instead of a second one.
 - The interface now follows the GNOME design guidelines. The menu bar, tool
   bar, tabs and status bar are replaced by a single header bar with a view
   switcher, a tools menu (clipboard monitoring, premium accounts, silent
@@ -15,9 +33,20 @@ All notable changes to gDownloader are documented in this file.
   errors. Each package is a card of its own, together with its links when
   expanded.
 - Downloads list: only the name, the size (downloaded / total), the status with
-  the progress, or the speed while downloading, and the time left are shown,
+  the progress, or the speed and how many links of the package are running while
+  downloading, and the time left are shown,
   without column titles or a menu to choose columns. The status icon is now an
   emblem on the row's icon.
+- Downloads list: a search button in the header bar (or Ctrl+F). It highlights
+  the names that match, and the arrows go from one to the next. Their rows have a border of the same color.
+- Downloads list: a menu with filters by status, availability and hoster, at the
+  end of the heading, and another one to sort the list by name, size, progress or
+  date, without changing the order they are downloaded in. Before them,
+  another one to clean up the list: the links that are finished, failed, disabled
+  or offline, or all of them.
+- Downloads list: a heading above it tells how many packages and links there
+  are, with a circle to select or unselect them all. Those of the packages are now
+  before their cards, instead of inside.
 - Downloads list: the size column is as narrow as its values allow, and the
   name is always 1.6 times as wide as the status.
 - Downloads list: expanding a package also shows its details (hosters,
@@ -26,6 +55,10 @@ All notable changes to gDownloader are documented in this file.
   priority, extraction password and automatic extraction, or extract it right
   away. After the name is how many of its files are finished, not counting
   mirrors.
+- Downloads: clicking a row no longer selects it. It expands or collapses a
+  package or link. The circles select, and
+  so does clicking with Ctrl or Shift. The context menu acts on the row it's
+  opened on, unless it's one of those selected.
 - Downloads: a circle before the icon of each package and link selects several
   of them without the keyboard.
 - Header bar: the button to add links only shows in the Link Collector, and

@@ -9,7 +9,7 @@ pub fn resolve_path(name: &str) -> Option<PathBuf> {
     if let Ok(exe) = std::env::current_exe() {
         if let Some(exe_dir) = exe.parent() {
             candidates.push(exe_dir.join("data/resources/jd/images"));
-            candidates.push(exe_dir.join("../share/gdownloader/data/resources/jd/images"));
+            candidates.push(exe_dir.join("../share/gjdownloader/data/resources/jd/images"));
         }
     }
     if let Some(jar) = crate::jd::find_jar() {
@@ -146,6 +146,7 @@ pub fn symbolic_name(key: &str) -> Option<&'static str> {
         "batch" => "gdl-layers-symbolic",
         "speed" => "gdl-speed-symbolic",
         "filter" => "gdl-filter-symbolic",
+        "funnel" => "gdl-funnel-symbolic",
         "premium" => "starred-symbolic",
         "logins" | "profile" => "system-users-symbolic",
         "password" | "downloadpassword" | "basicauth" | "dialog/login" => {

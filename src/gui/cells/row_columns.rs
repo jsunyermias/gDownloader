@@ -9,6 +9,8 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use gtk4::prelude::*;
+
+use super::row_progress::GUTTER;
 use gtk4::{glib, pango};
 
 /// Horizontal padding of a cell (both sides) in the Adwaita style sheet.
@@ -127,9 +129,19 @@ fn steady_size(size: &str) -> String {
     }
 }
 
+/// Those of the parts of a row.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Widths {
+    /// Of the name, from the edge of the card.
+    pub name: i32,
+    /// Of the progress bar, from the size to the time left.
+    pub bar: i32,
+    /// Of what follows the progress bar.
+    pub bar_end: i32,
+}
+
 /// Keeps the widths of `columns` fitted to `view` and its rows, and calls
-/// `on_change` with the width of the progress bar (from the size to the time
-/// left) and of what follows it. `scroll` is the widget `view` scrolls in, and
+/// `on_change` with those of the parts of a row. `scroll` is the widget `view` scrolls in, and
 /// `row_size` reads a row.
 ///
 /// Returns a function to call when a row changes without `view`'s model telling
@@ -139,13 +151,13 @@ pub fn fit_columns(
     scroll: &gtk4::ScrolledWindow,
     columns: Columns,
     row_size: impl Fn(&gtk4::TreeListRow) -> Option<RowSize> + 'static,
-    on_change: impl Fn(i32, i32) + 'static,
+    on_change: impl Fn(Widths) + 'static,
 ) -> Rc<dyn Fn()> {
     // Gets whatever the others leave.
     columns.name.set_expand(true);
 
     let measurer = RefCell::new(Measurer::new(view));
-    let last = Cell::new((0, 0));
+    let last = Cell::new(Widths::default());
     let adjustment = scroll.hadjustment();
     let fit = {
         let (view, adjustment) = (view.clone(), adjustment.clone());
@@ -179,8 +191,8 @@ pub fn fit_columns(
             // The percentage always fits, even if the table has to scroll.
             let status_min = percent + PERCENT_FRAME + STATUS_PADDING;
             let expander = columns.expander.fixed_width();
-            let status = status_width(available - size - eta - expander).max(status_min);
-            let name_min = (f64::from(status_min) * NAME_TO_STATUS).round() as i32;
+            let status = status_width(available - GUTTER - size - eta - expander).max(status_min);
+            let name_min = GUTTER + (f64::from(status_min) * NAME_TO_STATUS).round() as i32;
 
             for (column, width) in [
                 (&columns.name, name_min),
@@ -192,9 +204,11 @@ pub fn fit_columns(
                     column.set_fixed_width(width);
                 }
             }
-            let bar = (size + status + eta, expander);
-            if last.replace(bar) != bar {
-                on_change(bar.0, bar.1);
+            let bar = size + status + eta;
+            let name = (available - bar - expander).max(name_min) - GUTTER;
+            let widths = Widths { name, bar, bar_end: expander };
+            if last.replace(widths) != widths {
+                on_change(widths);
             }
         }
     };

@@ -1,5 +1,5 @@
-//! The circles before the icons of the packages and links, to select several
-//! without the keyboard.
+//! The circles before the packages and links, to select several without the
+//! keyboard, and the one that selects them all.
 //!
 //! They show and change the selection of the list, which is what the actions
 //! are applied to. What's done to a package is done to all its links, so these
@@ -24,12 +24,10 @@ enum State {
 type Circles = Rc<RefCell<HashMap<gtk4::ListItem, gtk4::CheckButton>>>;
 
 /// Adds a circle to the rows of `name_column`, which must have been built by
-/// `package_tree::build_name_column`. `in_use` is set while the selection changes
-/// because of a circle.
+/// `package_tree::build_name_column`.
 pub fn add_to(
     selection: &gtk4::MultiSelection,
     name_column: &gtk4::ColumnViewColumn,
-    in_use: &Rc<Cell<bool>>,
 ) {
     let Some(factory) = name_column.factory().and_downcast::<gtk4::SignalListItemFactory>() else {
         return;
@@ -49,17 +47,18 @@ pub fn add_to(
     };
 
     factory.connect_setup({
-        let (selection, in_use) = (selection.downgrade(), in_use.clone());
+        let selection = selection.downgrade();
         move |_, list_item| {
             let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
-            let name_box = list_item
-                .child()
-                .and_downcast::<gtk4::TreeExpander>()
-                .and_then(|expander| expander.child())
-                .and_downcast::<gtk4::Box>();
-            let Some(name_box) = name_box else {
+            let Some(expander) = list_item.child().and_downcast::<gtk4::TreeExpander>() else {
                 return;
             };
+            let Some(name_box) = expander.child().and_downcast::<gtk4::Box>() else {
+                return;
+            };
+            // The style sheet does it, as the circles of the packages are before
+            // their cards.
+            expander.set_indent_for_depth(false);
             let circle = gtk4::CheckButton::new();
             circle.add_css_class("selection-mode");
             circle.set_valign(gtk4::Align::Center);
@@ -77,7 +76,7 @@ pub fn add_to(
                 click.set_state(gtk4::EventSequenceState::Claimed);
             });
             click.connect_released({
-                let (selection, in_use) = (selection.clone(), in_use.clone());
+                let selection = selection.clone();
                 let list_item = list_item.downgrade();
                 move |click, _, x, y| {
                     if !click.widget().is_some_and(|slot| slot.contains(x, y)) {
@@ -89,9 +88,7 @@ pub fn add_to(
                     let row = list_item.item().and_downcast::<gtk4::TreeListRow>();
                     if let Some((selection, row)) = selection.upgrade().zip(row) {
                         let select = row_state(&selection, &row) != State::Selected;
-                        in_use.set(true);
                         select_row(&selection, &row, select);
-                        in_use.set(false);
                         // For the shortcuts of the list, such as Delete.
                         if let Some(widget) = super::row_progress::row_widget(&list_item) {
                             widget.grab_focus();
@@ -148,6 +145,96 @@ pub fn add_to(
         }
     });
     selection.connect_selection_changed(move |_, _, _| update_all());
+}
+
+/// The circle that selects or unselects all the packages of `view`, to go above
+/// those of its rows.
+pub fn select_all(view: &gtk4::ColumnView, selection: &gtk4::MultiSelection) -> gtk4::CheckButton {
+    let circle = gtk4::CheckButton::new();
+    circle.add_css_class("selection-mode");
+    circle.set_valign(gtk4::Align::Center);
+    circle.set_tooltip_text(Some(tr!("Select All").as_ref()));
+    circle.update_property(&[gtk4::accessible::Property::Label(tr!("Select All").as_ref())]);
+    circle.set_focus_on_click(false);
+    // Set while it's changed from here rather than by the user.
+    let updating = Rc::new(Cell::new(false));
+    let update = {
+        let (circle, selection) = (circle.downgrade(), selection.downgrade());
+        let updating = updating.clone();
+        move || {
+            if let Some((circle, selection)) = circle.upgrade().zip(selection.upgrade()) {
+                let state = packages_state(&selection);
+                updating.set(true);
+                circle.set_active(state == State::Selected);
+                circle.set_inconsistent(state == State::Partial);
+                updating.set(false);
+            }
+        }
+    };
+    circle.connect_toggled({
+        let (view, selection) = (view.downgrade(), selection.downgrade());
+        let update = update.clone();
+        move |_| {
+            if updating.get() {
+                return;
+            }
+            let Some((view, selection)) = view.upgrade().zip(selection.upgrade()) else {
+                return;
+            };
+            let selected = gtk4::Bitset::new_empty();
+            if packages_state(&selection) != State::Selected {
+                for package in packages(&selection) {
+                    selected.add(package.position());
+                }
+            }
+            let all = gtk4::Bitset::new_range(0, selection.n_items());
+            selection.set_selection(&selected, &all);
+            // In case nothing changed.
+            update();
+            // For the shortcuts of the list, such as Delete.
+            view.grab_focus();
+        }
+    });
+    // Once the list is done updating.
+    let scheduled = Rc::new(Cell::new(false));
+    selection.connect_items_changed({
+        let update = update.clone();
+        move |_, _, _, _| {
+            if scheduled.replace(true) {
+                return;
+            }
+            let (update, scheduled) = (update.clone(), scheduled.clone());
+            glib::idle_add_local_full(glib::Priority::HIGH, move || {
+                scheduled.set(false);
+                update();
+                glib::ControlFlow::Break
+            });
+        }
+    });
+    selection.connect_selection_changed(move |_, _, _| update());
+    circle
+}
+
+fn packages(selection: &gtk4::MultiSelection) -> Vec<gtk4::TreeListRow> {
+    selection
+        .iter::<glib::Object>()
+        .flatten()
+        .filter_map(|item| item.downcast::<gtk4::TreeListRow>().ok())
+        .filter(|row| row.depth() == 0)
+        .collect()
+}
+
+/// That of all the packages together.
+fn packages_state(selection: &gtk4::MultiSelection) -> State {
+    let states: Vec<State> =
+        packages(selection).iter().map(|package| row_state(selection, package)).collect();
+    if states.iter().all(|state| *state == State::Unselected) {
+        State::Unselected
+    } else if states.iter().all(|state| *state == State::Selected) {
+        State::Selected
+    } else {
+        State::Partial
+    }
 }
 
 /// The positions of the links of `package` that are in the list, which are none

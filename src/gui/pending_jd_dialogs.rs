@@ -8,19 +8,19 @@ use std::time::Duration;
 
 use crate::jd::{FileExistsAction, JdApi, JdDialogs, PendingDialogInfo};
 
-/// A dialog window currently shown by [`start`], along with its own
+/// A dialog currently shown by [`start`], along with its own
 /// answered-guard — see [`show_generic`]/[`show_file_exists`] — so a later
 /// poll tick can dismiss it (see the `current`/staleness handling in
 /// [`start`]) without racing whichever button the user might click at the
 /// same time.
 struct ShownDialog {
-    window: gtk4::Window,
+    dialog: adw::AlertDialog,
     answered: Rc<Cell<bool>>,
 }
 
 /// Polls JDownloader's `dialogs` RemoteAPI for dialogs it can't show
 /// locally — it runs headless (no Swing/AWT display), since gDownloader
-/// provides the GTK UI instead — and shows them as native GTK windows,
+/// provides the GTK UI instead — and shows them as native dialogs,
 /// answering back through the same API. Currently the only known source is
 /// EventScripter's "allow this script to run a program?" prompt, but the
 /// mechanism is generic to any headless-blocked JDownloader dialog.
@@ -74,7 +74,7 @@ pub fn start(api: Arc<JdApi>, window: adw::ApplicationWindow) {
                         // show_file_exists doesn't also try to answer an id
                         // JDownloader has already forgotten about.
                         shown.answered.set(true);
-                        shown.window.close();
+                        shown.dialog.force_close();
                     }
                     showing_c.set(false);
                 }
@@ -240,53 +240,53 @@ fn suggest_new_name(path: &str) -> String {
     }
 }
 
-/// Adds a bottom-left "Ns" countdown badge to `button_row`, mirroring
-/// JDownloader's own countdown display on dialogs that have one (see the
-/// download-conflict `IfFileExistsDialog`'s `STYLE_SHOW_DO_NOT_DISPLAY_AGAIN
-/// | LOGIC_COUNTDOWN`). Shown unconditionally here, not just for that one
-/// dialog: JDownloader silently abandons *any* headless-blocked dialog
-/// without its own countdown after a short SilentMode background timeout
-/// (`RemoteAPIIOHandlerWrapper.showModeless`'s fallback, ~10-30s depending
-/// on the instance's `SilentModeSettings` — confirmed against the SVN and
-/// against a real "Invalid ID" failure this caused), so warning the user
-/// before that happens matters even where JDownloader itself doesn't.
+/// Shows how long there's left to answer, which JDownloader does for some of its
+/// dialogs. Shown for all here: JDownloader silently abandons *any*
+/// headless-blocked dialog without its own countdown after a short SilentMode
+/// background timeout (`RemoteAPIIOHandlerWrapper.showModeless`'s fallback,
+/// ~10-30s depending on the instance's `SilentModeSettings` — confirmed against
+/// the SVN and against a real "Invalid ID" failure this caused).
 ///
 /// Purely visual — reaching zero doesn't do anything on its own; the
 /// polling loop in [`start`] is what actually detects and dismisses a
 /// dialog JDownloader has expired server-side (see [`ShownDialog`]).
-/// Ticking stops via `answered` as soon as the dialog is genuinely
-/// answered or dismissed, however that happens.
-fn add_countdown_badge(button_row: &gtk4::Box, answered: &Rc<Cell<bool>>) {
+/// It stops via `answered` as soon as the dialog is genuinely answered or
+/// dismissed, however that happens.
+fn countdown_bar(answered: &Rc<Cell<bool>>) -> gtk4::ProgressBar {
     const SECONDS: i32 = 60;
 
-    let badge = gtk4::Box::new(gtk4::Orientation::Horizontal, 4);
-    badge.set_valign(gtk4::Align::Center);
-    let icon = gtk4::Image::from_gicon(&crate::gui::jd_icon::resolve(
-        crate::gui::icon_key::ICON_CANCEL,
-    ));
-    icon.set_pixel_size(14);
-    badge.append(&icon);
-    let label = gtk4::Label::new(Some(&format!("{SECONDS}s")));
-    badge.append(&label);
-    button_row.prepend(&badge);
-
-    let remaining = Rc::new(Cell::new(SECONDS));
+    let bar = gtk4::ProgressBar::new();
+    bar.set_show_text(true);
+    let remaining = Cell::new(SECONDS);
+    let show = move |bar: &gtk4::ProgressBar, seconds: i32| {
+        bar.set_fraction(f64::from(seconds) / f64::from(SECONDS));
+        bar.set_text(Some(&format!("{seconds} s")));
+    };
+    show(&bar, SECONDS);
     glib::source::timeout_add_local(Duration::from_secs(1), {
-        let answered = answered.clone();
+        let (answered, bar) = (answered.clone(), bar.downgrade());
         move || {
-            if answered.get() {
+            let Some(bar) = bar.upgrade().filter(|_| !answered.get()) else {
                 return glib::ControlFlow::Break;
-            }
-            let next = remaining.get() - 1;
-            if next <= 0 {
-                label.set_text("0s");
-                return glib::ControlFlow::Break;
-            }
-            remaining.set(next);
-            label.set_text(&format!("{next}s"));
-            glib::ControlFlow::Continue
+            };
+            remaining.set(remaining.get() - 1);
+            show(&bar, remaining.get());
+            if remaining.get() > 0 { glib::ControlFlow::Continue } else { glib::ControlFlow::Break }
         }
     });
+    bar
+}
+
+/// A question with two responses, "cancel" and "accept". Dismissing it is the
+/// former, as JDownloader's protocol has no answer of its own for that.
+fn question(title: &str, message: &str, cancel: &str, accept: &str) -> adw::AlertDialog {
+    let dialog = adw::AlertDialog::new(Some(title), Some(message));
+    dialog.add_response("cancel", cancel);
+    dialog.add_response("accept", accept);
+    dialog.set_response_appearance("accept", adw::ResponseAppearance::Suggested);
+    dialog.set_default_response(Some("accept"));
+    dialog.set_close_response("cancel");
+    dialog
 }
 
 /// Shows the generic Allow/Deny prompt used for every dialog type except
@@ -303,96 +303,22 @@ fn show_generic(
     } else {
         info.title().to_string()
     };
-
-    let dialog = gtk4::Window::new();
-    dialog.set_transient_for(Some(parent));
-    dialog.set_modal(true);
-    dialog.set_resizable(false);
-    dialog.set_title(Some(&title));
-
-    let outer = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
-
-    let content = gtk4::Box::new(gtk4::Orientation::Horizontal, 12);
-    content.set_margin_top(18);
-    content.set_margin_bottom(12);
-    content.set_margin_start(18);
-    content.set_margin_end(18);
-
-    let icon = gtk4::Image::from_gicon(&crate::gui::jd_icon::resolve(
-        crate::gui::icon_key::ICON_QUESTION,
-    ));
-    icon.set_pixel_size(48);
-    icon.set_valign(gtk4::Align::Start);
-    content.append(&icon);
-
-    let text_box = gtk4::Box::new(gtk4::Orientation::Vertical, 10);
-    text_box.set_hexpand(true);
-
-    let heading_label = gtk4::Label::new(Some(&title));
-    heading_label.set_halign(gtk4::Align::Start);
-    heading_label.set_xalign(0.0);
-    heading_label.add_css_class("heading");
-    heading_label.set_wrap(true);
-    heading_label.set_natural_wrap_mode(gtk4::NaturalWrapMode::Word);
-    text_box.append(&heading_label);
-
-    let message_label = gtk4::Label::new(Some(info.message()));
-    message_label.set_halign(gtk4::Align::Start);
-    message_label.set_xalign(0.0);
-    message_label.set_wrap(true);
-    message_label.set_natural_wrap_mode(gtk4::NaturalWrapMode::Word);
-    text_box.append(&message_label);
-
-    content.append(&text_box);
-    outer.append(&content);
-
-    let button_row = gtk4::Box::new(gtk4::Orientation::Horizontal, 12);
-    button_row.set_margin_top(6);
-    button_row.set_margin_bottom(12);
-    button_row.set_margin_start(18);
-    button_row.set_margin_end(18);
+    let dialog = question(&title, info.message(), tr!("Deny").as_ref(), tr!("Allow").as_ref());
 
     let dont_show_again = gtk4::CheckButton::with_label(tr!("Don't ask again for this").as_ref());
-    dont_show_again.set_valign(gtk4::Align::Center);
-    dont_show_again.set_hexpand(true);
-    dont_show_again.set_halign(gtk4::Align::Start);
-    button_row.append(&dont_show_again);
-
-    let deny_btn = gtk4::Button::with_label(tr!("Deny").as_ref());
-    let allow_btn = gtk4::Button::with_label(tr!("Allow").as_ref());
-    allow_btn.add_css_class("suggested-action");
-    deny_btn.add_css_class("destructive-action");
-
-    let button_size_group = gtk4::SizeGroup::new(gtk4::SizeGroupMode::Horizontal);
-    button_size_group.add_widget(&deny_btn);
-    button_size_group.add_widget(&allow_btn);
-
-    let buttons_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 12);
-    buttons_box.set_halign(gtk4::Align::End);
-    buttons_box.append(&allow_btn);
-    buttons_box.append(&deny_btn);
-    button_row.append(&buttons_box);
-    outer.append(&button_row);
-
-    dialog.set_child(Some(&outer));
-    dialog.set_default_widget(Some(&allow_btn));
-
-    // Guards against answering twice: closing the window (any way — a
-    // button, Escape, or the titlebar's own close button) always routes
-    // through `respond`, and `dialog.close()` itself re-emits
-    // `close-request`, which would otherwise send a second, contradictory
-    // answer for the same dialog.
     let answered = Rc::new(Cell::new(false));
-    add_countdown_badge(&button_row, &answered);
-    let respond = {
-        let dont_show_again = dont_show_again.clone();
-        let showing = showing.clone();
+    let extra = gtk4::Box::new(gtk4::Orientation::Vertical, 18);
+    extra.append(&dont_show_again);
+    extra.append(&countdown_bar(&answered));
+    dialog.set_extra_child(Some(&extra));
+
+    dialog.connect_response(None, {
         let answered = answered.clone();
-        move |allow: bool| {
+        move |_, response| {
             if answered.replace(true) {
                 return;
             }
-            let dialogs = dialogs.clone();
+            let (dialogs, allow) = (dialogs.clone(), response == "accept");
             let dont_show = dont_show_again.is_active();
             std::thread::spawn(move || {
                 if let Err(e) = dialogs.answer(id, allow, dont_show) {
@@ -401,56 +327,9 @@ fn show_generic(
             });
             showing.set(false);
         }
-    };
-
-    // The titlebar's close button (or any other window-manager close) has
-    // no dedicated answer of its own in JDownloader's protocol, so it's
-    // treated the same as clicking Deny.
-    dialog.connect_close_request({
-        let respond = respond.clone();
-        move |_| {
-            respond(false);
-            glib::Propagation::Proceed
-        }
     });
-
-    let escape_controller = gtk4::EventControllerKey::new();
-    escape_controller.connect_key_pressed({
-        let deny_btn = deny_btn.clone();
-        move |_, key, _, _| {
-            if key == gtk4::gdk::Key::Escape {
-                deny_btn.activate();
-                glib::Propagation::Stop
-            } else {
-                glib::Propagation::Proceed
-            }
-        }
-    });
-    dialog.add_controller(escape_controller);
-
-    deny_btn.connect_clicked({
-        let respond = respond.clone();
-        let dialog = dialog.clone();
-        move |_| {
-            respond(false);
-            dialog.close();
-        }
-    });
-    allow_btn.connect_clicked({
-        let dialog = dialog.clone();
-        move |_| {
-            respond(true);
-            dialog.close();
-        }
-    });
-
-    dialog.present();
-    allow_btn.grab_focus();
-
-    ShownDialog {
-        window: dialog,
-        answered,
-    }
+    dialog.present(Some(parent));
+    ShownDialog { dialog, answered }
 }
 
 /// Shows JDownloader's "file already exists" dialog, mirroring the real
@@ -488,31 +367,6 @@ fn show_file_exists(
     } else {
         info.title().to_string()
     };
-
-    let dialog = gtk4::Window::new();
-    dialog.set_transient_for(Some(parent));
-    dialog.set_modal(true);
-    dialog.set_resizable(false);
-    dialog.set_title(Some(&title));
-
-    let outer = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
-
-    let content = gtk4::Box::new(gtk4::Orientation::Horizontal, 12);
-    content.set_margin_top(18);
-    content.set_margin_bottom(12);
-    content.set_margin_start(18);
-    content.set_margin_end(18);
-
-    let icon = gtk4::Image::from_gicon(&crate::gui::jd_icon::resolve(
-        crate::gui::icon_key::ICON_QUESTION,
-    ));
-    icon.set_pixel_size(48);
-    icon.set_valign(gtk4::Align::Start);
-    content.append(&icon);
-
-    let text_box = gtk4::Box::new(gtk4::Orientation::Vertical, 10);
-    text_box.set_hexpand(true);
-
     // Matches `_JDT.T.jd_controlling_SingleDownloadController_askexists3()`
     // (download) / `T.T.file_exists_message()` (extraction) verbatim —
     // neither dialog sends its body text over the RemoteAPI (only the
@@ -525,123 +379,59 @@ fn show_file_exists(
         tr!("There is a problem extracting an archive.\nThe file to extract already exists on your harddisk. Please choose what to do:")
             .to_string()
     };
-    let message_label = gtk4::Label::new(Some(&message));
-    message_label.set_halign(gtk4::Align::Start);
-    message_label.set_xalign(0.0);
-    message_label.set_wrap(true);
-    message_label.set_natural_wrap_mode(gtk4::NaturalWrapMode::Word);
-    text_box.append(&message_label);
+    let dialog = question(&title, &message, tr!("Cancel").as_ref(), tr!("Continue").as_ref());
 
     let file_name = std::path::Path::new(info.file_path())
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_else(|| info.file_path().to_string());
 
-    // Field order/labels match `IfFileExistsDialog.layoutDialogContent()`
-    // exactly for whichever variant this is — both share the same
-    // Filename/size/Package fields, then diverge on their last one (Hoster
-    // for a download conflict, Archive for an extraction conflict).
-    let mut fields = vec![
-        (tr!("Filename:").to_string(), file_name),
-        (
-            tr!("New File's size:").to_string(),
-            details
-                .incoming
-                .map(crate::gui::downloads_panel::format_size_jd)
-                .unwrap_or_default(),
-        ),
-        (
-            tr!("Existing File's size:").to_string(),
-            details
-                .existing
-                .map(|n| crate::gui::downloads_panel::format_size_jd(n as i64))
-                .unwrap_or_default(),
-        ),
-        (tr!("Package:").to_string(), info.package_name().to_string()),
-    ];
-    if is_download {
-        fields.push((tr!("Hoster:").to_string(), info.host().to_string()));
+    // The same as `IfFileExistsDialog.layoutDialogContent()` shows for whichever
+    // variant this is: they only differ in the last one.
+    let size = |bytes: Option<i64>| {
+        bytes.map(crate::gui::downloads_panel::format_size_jd).unwrap_or_default()
+    };
+    let last = if is_download {
+        (tr!("Hoster"), info.host().to_string())
     } else {
-        fields.push((
-            tr!("Archive:").to_string(),
-            details.archive_name.clone().unwrap_or_default(),
-        ));
-    }
+        (tr!("Archive"), details.archive_name.clone().unwrap_or_default())
+    };
+    let fields: Vec<String> = [
+        (tr!("New File's size"), size(details.incoming)),
+        (tr!("Existing File's size"), size(details.existing.map(|bytes| bytes as i64))),
+        (tr!("Package"), info.package_name().to_string()),
+        last,
+    ]
+    .into_iter()
+    .filter(|(_, value)| !value.is_empty())
+    .map(|(field, value)| format!("{field}: {value}"))
+    .collect();
+    let details_list = boxed_list();
+    details_list.append(
+        &adw::ActionRow::builder()
+            .use_markup(false)
+            .title(file_name)
+            .subtitle(fields.join("\n"))
+            .build(),
+    );
 
-    let details_grid = gtk4::Grid::new();
-    details_grid.set_row_spacing(4);
-    details_grid.set_column_spacing(8);
-    for (row, (field, value)) in fields.into_iter().enumerate() {
-        if value.is_empty() {
-            continue;
-        }
-        let field_label = gtk4::Label::new(Some(&field));
-        field_label.set_halign(gtk4::Align::Start);
-        field_label.add_css_class("heading");
-        details_grid.attach(&field_label, 0, row as i32, 1, 1);
-        let value_label = gtk4::Label::new(Some(&value));
-        value_label.set_halign(gtk4::Align::Start);
-        value_label.set_xalign(0.0);
-        value_label.set_ellipsize(gtk4::pango::EllipsizeMode::Middle);
-        value_label.set_hexpand(true);
-        details_grid.attach(&value_label, 1, row as i32, 1, 1);
-    }
-    text_box.append(&details_grid);
-
-    content.append(&text_box);
-    outer.append(&content);
-
-    let radios_box = gtk4::Box::new(gtk4::Orientation::Vertical, 4);
-    radios_box.set_margin_top(6);
-    radios_box.set_margin_bottom(6);
-    radios_box.set_margin_start(18);
-    radios_box.set_margin_end(18);
-
-    let skip_radio = gtk4::CheckButton::with_label(tr!("Skip file").as_ref());
-    let overwrite_radio = gtk4::CheckButton::with_label(tr!("Overwrite existing file").as_ref());
-    overwrite_radio.set_group(Some(&skip_radio));
-    let rename_radio = gtk4::CheckButton::with_label(tr!("Rename file").as_ref());
-    rename_radio.set_group(Some(&skip_radio));
-    // Matches JDownloader's own default when no prior choice is remembered
-    // (`IfFileExistsDialog`'s fallback when `CFG_GUI.getLastIfFileExists()`
-    // is unset).
-    skip_radio.set_active(true);
-    radios_box.append(&skip_radio);
-    radios_box.append(&overwrite_radio);
-    radios_box.append(&rename_radio);
-    outer.append(&radios_box);
-
-    // Only the extraction-conflict variant shows a (read-only) rename
-    // preview — the download-conflict dialog has no such field at all: its
-    // "Rename file" choice happens silently, with no name shown anywhere.
-    if !is_download {
-        // Read-only: JDownloader's RemoteAPI has no way to receive a custom
-        // name back (see `FileExistsDetails`'s doc comment), so this is
-        // purely informational — shown greyed out rather than as an
-        // editable field the user could be misled into thinking they
-        // control. It's still exactly the name JDownloader itself will pick
-        // once `Rename file` is answered, since `suggest_new_name` mirrors
-        // its own algorithm.
-        let new_name_row = gtk4::Box::new(gtk4::Orientation::Horizontal, 8);
-        new_name_row.set_margin_bottom(6);
-        new_name_row.set_margin_start(18);
-        new_name_row.set_margin_end(18);
-        let new_name_label = gtk4::Label::new(Some(tr!("New Name:").as_ref()));
-        new_name_label.add_css_class("heading");
-        new_name_row.append(&new_name_label);
-        let new_name_entry = gtk4::Entry::new();
-        new_name_entry.set_text(&details.suggested_name);
-        new_name_entry.set_hexpand(true);
-        new_name_entry.set_sensitive(false);
-        new_name_row.append(&new_name_entry);
-        outer.append(&new_name_row);
-    }
-
-    let button_row = gtk4::Box::new(gtk4::Orientation::Horizontal, 12);
-    button_row.set_margin_top(6);
-    button_row.set_margin_bottom(12);
-    button_row.set_margin_start(18);
-    button_row.set_margin_end(18);
+    let choices_list = boxed_list();
+    // The first is JDownloader's own default when no prior choice is
+    // remembered (`IfFileExistsDialog`'s fallback when
+    // `CFG_GUI.getLastIfFileExists()` is unset).
+    let skip = choice_row(&choices_list, tr!("Skip file").as_ref(), "", None);
+    let overwrite =
+        choice_row(&choices_list, tr!("Overwrite existing file").as_ref(), "", Some(&skip));
+    // Only the extraction-conflict variant says the new name — the
+    // download-conflict dialog has no such field at all. It can't be edited:
+    // JDownloader's RemoteAPI has no way to receive a custom name back (see
+    // `FileExistsDetails`'s doc comment). It's still exactly the name
+    // JDownloader itself will pick, since `suggest_new_name` mirrors its own
+    // algorithm.
+    let new_name = if is_download { "" } else { details.suggested_name.as_str() };
+    let rename = choice_row(&choices_list, tr!("Rename file").as_ref(), new_name, Some(&skip));
+    skip.set_active(true);
+    dialog.set_prefer_wide_layout(true);
 
     // `IfFileExistsDialog.getDontShowAgainLabelText()`: the download
     // conflict remembers the choice per-package, the extraction one per
@@ -653,40 +443,18 @@ fn show_file_exists(
         tr!("Don't show again for this archive")
     };
     let dont_show_again = gtk4::CheckButton::with_label(dont_show_again_label.as_ref());
-    dont_show_again.set_valign(gtk4::Align::Center);
-    dont_show_again.set_hexpand(true);
-    dont_show_again.set_halign(gtk4::Align::Start);
-    button_row.append(&dont_show_again);
 
-    let ok_btn = gtk4::Button::with_label(tr!("OK").as_ref());
-    ok_btn.add_css_class("suggested-action");
-    let cancel_btn = gtk4::Button::with_label(tr!("Cancel").as_ref());
-
-    let button_size_group = gtk4::SizeGroup::new(gtk4::SizeGroupMode::Horizontal);
-    button_size_group.add_widget(&ok_btn);
-    button_size_group.add_widget(&cancel_btn);
-
-    button_row.append(&ok_btn);
-    button_row.append(&cancel_btn);
-    outer.append(&button_row);
-
-    dialog.set_child(Some(&outer));
-    dialog.set_default_widget(Some(&ok_btn));
-
-    // Guards against answering twice: closing the window (any way — a
-    // button, Escape, or the titlebar's own close button) always routes
-    // through `respond`, and `dialog.close()` itself re-emits
-    // `close-request`, which would otherwise send a second, contradictory
-    // answer for the same dialog.
     let answered = Rc::new(Cell::new(false));
-    add_countdown_badge(&button_row, &answered);
-    let respond = {
-        let dont_show_again = dont_show_again.clone();
-        let showing = showing.clone();
-        let overwrite_radio = overwrite_radio.clone();
-        let rename_radio = rename_radio.clone();
+    let extra = gtk4::Box::new(gtk4::Orientation::Vertical, 18);
+    extra.append(&details_list);
+    extra.append(&choices_list);
+    extra.append(&dont_show_again);
+    extra.append(&countdown_bar(&answered));
+    dialog.set_extra_child(Some(&extra));
+
+    dialog.connect_response(None, {
         let answered = answered.clone();
-        move |allow: bool| {
+        move |_, response| {
             if answered.replace(true) {
                 return;
             }
@@ -694,14 +462,11 @@ fn show_file_exists(
             // cancelled — `throwCloseExceptions()` throws before its own
             // watchdog ever calls `getAction()`, so this only matters when
             // `allow` is true (see `JdDialogs::answer_file_exists`).
-            let action = if allow {
-                if overwrite_radio.is_active() {
-                    FileExistsAction::Overwrite
-                } else if rename_radio.is_active() {
-                    FileExistsAction::Rename
-                } else {
-                    FileExistsAction::Skip
-                }
+            let allow = response == "accept";
+            let action = if allow && overwrite.is_active() {
+                FileExistsAction::Overwrite
+            } else if allow && rename.is_active() {
+                FileExistsAction::Rename
             } else {
                 FileExistsAction::Skip
             };
@@ -714,56 +479,31 @@ fn show_file_exists(
             });
             showing.set(false);
         }
-    };
-
-    // The titlebar's close button (or any other window-manager close) has
-    // no dedicated answer of its own in JDownloader's protocol, so it's
-    // treated the same as clicking Cancel.
-    dialog.connect_close_request({
-        let respond = respond.clone();
-        move |_| {
-            respond(false);
-            glib::Propagation::Proceed
-        }
     });
+    dialog.present(Some(parent));
+    ShownDialog { dialog, answered }
+}
 
-    let escape_controller = gtk4::EventControllerKey::new();
-    escape_controller.connect_key_pressed({
-        let respond = respond.clone();
-        let dialog = dialog.clone();
-        move |_, key, _, _| {
-            if key == gtk4::gdk::Key::Escape {
-                respond(false);
-                dialog.close();
-                glib::Propagation::Stop
-            } else {
-                glib::Propagation::Proceed
-            }
-        }
-    });
-    dialog.add_controller(escape_controller);
+fn boxed_list() -> gtk4::ListBox {
+    let list = gtk4::ListBox::new();
+    list.set_selection_mode(gtk4::SelectionMode::None);
+    list.add_css_class("boxed-list");
+    list
+}
 
-    ok_btn.connect_clicked({
-        let respond = respond.clone();
-        let dialog = dialog.clone();
-        move |_| {
-            respond(true);
-            dialog.close();
-        }
-    });
-    cancel_btn.connect_clicked({
-        let dialog = dialog.clone();
-        move |_| {
-            respond(false);
-            dialog.close();
-        }
-    });
-
-    dialog.present();
-    ok_btn.grab_focus();
-
-    ShownDialog {
-        window: dialog,
-        answered,
-    }
+/// Adds a row with a radio button, of the same group as `group`'s.
+fn choice_row(
+    list: &gtk4::ListBox,
+    title: &str,
+    subtitle: &str,
+    group: Option<&gtk4::CheckButton>,
+) -> gtk4::CheckButton {
+    let radio = gtk4::CheckButton::new();
+    radio.set_valign(gtk4::Align::Center);
+    radio.set_group(group);
+    let row = adw::ActionRow::builder().use_markup(false).title(title).subtitle(subtitle).build();
+    row.add_prefix(&radio);
+    row.set_activatable_widget(Some(&radio));
+    list.append(&row);
+    radio
 }

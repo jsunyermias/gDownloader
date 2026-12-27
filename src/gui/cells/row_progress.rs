@@ -11,6 +11,10 @@ use gtk4::prelude::*;
 /// Steps of progress that can be told apart: 0.1%.
 const STEPS: u32 = 1000;
 const CLASS_PREFIX: &str = "progress-";
+const VIEW_CSS_CLASS: &str = "progress-rows";
+
+/// The space for the circle that selects a row, before its card.
+pub const GUTTER: i32 = 34;
 
 /// What a row is doing, which decides its color.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -39,6 +43,7 @@ impl RowState {
 
 pub fn install_css() {
     let mut css = String::from(include_str!("../../../data/resources/css/row_progress.css"));
+    css.push_str(&format!(".progress-rows {{ --gutter: {GUTTER}px; }}\n"));
     for step in 1..=STEPS {
         css.push_str(&format!(
             ".progress-rows > listview > row.{} {{ --progress: {:.3}; }}\n",
@@ -65,7 +70,7 @@ fn add_provider(provider: &gtk4::CssProvider) {
 /// Returns a function to place the bar, given its width and its distance to
 /// the end of the row.
 pub fn setup_view(view: &gtk4::ColumnView) -> impl Fn(i32, i32) + 'static {
-    view.add_css_class("progress-rows");
+    view.add_css_class(VIEW_CSS_CLASS);
     // `GtkColumnView` has no property for this.
     if let Some(header) = view.first_child() {
         header.set_visible(false);

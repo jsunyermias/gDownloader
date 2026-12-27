@@ -1,20 +1,16 @@
 <p align="center">
-  <img src="docs/Splashscreen.png" width="280" alt="gDownloader">
+  <img src="docs/Splashscreen.png" width="280" alt="gJDownloader">
 </p>
 
-<h1 align="center">gDownloader</h1>
+<h1 align="center">gJDownloader</h1>
 <p align="center"><em>The power of JDownloader, the elegance of GNOME.</em></p>
 
-<p align="center">
-  <a href="https://github.com/xfuentes/gDownloader/actions/workflows/build-linux.yml"><img alt="Linux Build" src="https://img.shields.io/github/actions/workflow/status/xfuentes/gDownloader/build-linux.yml?logo=linux&label=build&logoColor=white"></a>
-  <a href="https://github.com/xfuentes/gDownloader/releases"><img alt="Latest Release" src="https://img.shields.io/github/v/release/xfuentes/gDownloader?logo=rust&sort=semver"></a>
-  <img alt="GitHub License" src="https://img.shields.io/github/license/xfuentes/gDownloader">
-</p>
-
-gDownloader is a native GTK4/[libadwaita](https://gnome.pages.gitlab.gnome.org/libadwaita/) front-end
+gJDownloader is a native GTK4/[libadwaita](https://gnome.pages.gitlab.gnome.org/libadwaita/) front-end
 for [JDownloader](https://jdownloader.org/), built in Rust. It drives a bundled JDownloader engine in
 the background and exposes it through a clean, modern GNOME interface, instead of JDownloader's own
 Swing-based UI.
+
+It's a fork of [gDownloader](https://github.com/xfuentes/gDownloader), by Xavier Fuentes.
 
 #### Core Features
 
@@ -57,38 +53,17 @@ Swing-based UI.
 
 ## Installation
 
-### APT (Debian / Ubuntu)
-
-A personal APT repository is updated automatically whenever a new version
-is released:
-
-```shell
-curl -fsSL https://ppa.serviam.cc/serviam-apt-repo.gpg.key | sudo gpg --dearmor -o /usr/share/keyrings/serviam-apt-repo.gpg
-echo "deb [signed-by=/usr/share/keyrings/serviam-apt-repo.gpg] https://ppa.serviam.cc stable main" | sudo tee /etc/apt/sources.list.d/serviam-apt-repo.list
-sudo apt update
-sudo apt install gdownloader
-```
-
-### From a release
-
-Alternatively, download the `.deb` package for your architecture (amd64/arm64) directly from the
-[Releases page](https://github.com/xfuentes/gDownloader/releases) and install it:
-
-```shell
-sudo apt install ./gdownloader_<version>_<arch>.deb
-```
-
 ### Build from source
 
 ```shell
-git clone https://github.com/xfuentes/gDownloader.git
-cd gDownloader
+git clone https://github.com/jsunyermias/gJDownloader.git
+cd gJDownloader
 cargo build --release
 ```
 
 System dependencies (Debian/Ubuntu): `build-essential pkg-config libgtk-4-dev libadwaita-1-dev`.
 
-The resulting binary is at `target/release/gdownloader`. To package it as a `.deb` yourself:
+The resulting binary is at `target/release/gjdownloader`. To package it as a `.deb` yourself:
 
 ```shell
 cargo install cargo-deb
@@ -97,4 +72,4 @@ cargo deb
 
 ## License
 
-gDownloader is licensed under the [GPL-3.0-or-later](LICENSE).
+gJDownloader is licensed under the [GPL-3.0-or-later](LICENSE).

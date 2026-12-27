@@ -30,6 +30,7 @@ use std::path::PathBuf;
 
 use serde_json::Value;
 
+/// Still named after the program this is a fork of, for what's there to be found.
 fn config_path() -> Option<PathBuf> {
     dirs::config_dir().map(|d| d.join("gdownloader").join("config.json"))
 }
@@ -58,6 +59,31 @@ fn save(value: &Value) {
     }
     if let Ok(text) = serde_json::to_string_pretty(value) {
         let _ = std::fs::write(&path, text);
+    }
+}
+
+/// Reads a file of ours other than the settings, empty if there's none.
+pub fn read_file<T: serde::de::DeserializeOwned + Default>(name: &str) -> T {
+    let text = config_path().and_then(|path| std::fs::read_to_string(path.with_file_name(name)).ok());
+    text.and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default()
+}
+
+/// Writes a file of ours other than the settings.
+pub fn write_file(name: &str, content: &impl serde::Serialize) {
+    let Some(path) = config_path().map(|path| path.with_file_name(name)) else {
+        return;
+    };
+    let write = || -> std::io::Result<()> {
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir)?;
+        }
+        // Not to lose what it had if it can't be written whole.
+        let new = path.with_extension("json.new");
+        std::fs::write(&new, serde_json::to_string(content)?)?;
+        std::fs::rename(new, &path)
+    };
+    if let Err(e) = write() {
+        log::warn!("{name} couldn't be saved: {e}");
     }
 }
 

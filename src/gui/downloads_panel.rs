@@ -13,14 +13,17 @@ use crate::gui::cells::row_columns::{
     fit_columns, Columns, RowSize, PERCENT_CHARS, STATUS_SPACING,
 };
 use crate::gui::cells::row_progress::{set_row_progress, setup_view, RowState};
+use crate::gui::file_hash;
 use crate::gui::notifications::{CompletionWatch, LinkProgress};
 use crate::gui::package_info::{
-    is_editing, show_package_info, ArchiveOptions, Detail, DetailValue, PackageActions, PackageExtras, PackageInfo,
+    is_editing, show_package_info, ArchiveOptions, Detail, DetailValue, PackageActions, PackageExtras, PackageInfo, Source,
     SavedDetails,
 };
+use crate::gui::downloads_search::{DownloadsSearch, Filters};
+use crate::gui::downloads_sort::{DownloadsSort, Sorters};
 use crate::gui::row_drag::Move;
 use crate::gui::package_tree::{
-    append_expander_column, build_name_column, mark_blocks, row_emblem, row_name, set_row_name, sync_store_keep_expanded, LiveCells,
+    append_expander_column, build_name_column, mark_blocks, row_emblem, set_row_name, sync_store_keep_expanded, LiveCells,
     tree_item, PackageTree,
 };
 use crate::jd::{GeneralSettings, GraphicalUserInterfaceSettings, JdApi, LinkgrabberSettings};
@@ -34,6 +37,15 @@ pub struct DownloadRow {
     pub url: String,
     pub priority: String,
     pub file_type_icon: gio::Icon,
+    /// Where it comes from.
+    pub host: String,
+    /// `None` if it hasn't been checked.
+    pub online: Option<bool>,
+    /// Ready to show, empty when unknown.
+    pub added_text: String,
+    /// The same, in milliseconds, 0 when unknown.
+    pub added: i64,
+    pub finished_text: String,
     pub bytes_total: i64,
     pub bytes_loaded: i64,
     pub size_text: String,
@@ -71,6 +83,12 @@ pub struct DownloadRow {
     /// downloaded ones. `None` outside that phase, in which case the
     /// Progress column falls back to `bytes_loaded`/`bytes_total` as usual.
     pub extraction_progress: Option<(i64, i64)>,
+    /// See [`show_hash`].
+    pub hash: String,
+    pub hash_status: file_hash::Status,
+    /// Separated by commas.
+    pub tags: String,
+    pub download_password: String,
 }
 
 impl DownloadRow {
@@ -87,6 +105,10 @@ impl PartialEq for DownloadRow {
             && self.package_name == other.package_name
             && self.name == other.name
             && self.url == other.url
+            && self.host == other.host
+            && self.online == other.online
+            && self.added_text == other.added_text
+            && self.finished_text == other.finished_text
             && self.priority == other.priority
             && self.bytes_total == other.bytes_total
             && self.bytes_loaded == other.bytes_loaded
@@ -105,6 +127,10 @@ impl PartialEq for DownloadRow {
             && self.enabled == other.enabled
             && self.show_progress == other.show_progress
             && self.extraction_progress == other.extraction_progress
+            && self.hash == other.hash
+            && self.hash_status == other.hash_status
+            && self.tags == other.tags
+            && self.download_password == other.download_password
     }
 }
 
@@ -151,6 +177,8 @@ pub struct PackageRow {
     /// When the first link was added and, once all are finished, when the last
     /// one was. Ready to show, empty when unknown.
     pub added_text: String,
+    /// The same, in milliseconds, 0 when unknown.
+    pub added: i64,
     pub finished_text: String,
     /// Sum of `(current, total)` across the package's children currently
     /// mid-extraction (see [`DownloadRow::extraction_progress`]) — JD has no
@@ -202,7 +230,7 @@ impl PartialEq for PackageRow {
 
 pub struct DownloadsPanel {
     /// Header-bar button opening this view's options popover.
-    pub view_options: gtk4::Box,
+    pub view_options: crate::gui::menus::Toggles,
     pub widget: gtk4::Box,
     /// Top-level store of packages. Each package's children live in their
     /// own store, held in `child_stores`, lazily attached by the
@@ -210,6 +238,9 @@ pub struct DownloadsPanel {
     pub store: gio::ListStore,
     pub child_stores: Rc<RefCell<HashMap<i64, gio::ListStore>>>,
     pub selection: gtk4::MultiSelection,
+    pub search: Rc<DownloadsSearch>,
+    pub sort: Rc<DownloadsSort>,
+    rows: crate::gui::row_click::RowFinder,
     pub view: gtk4::ColumnView,
     pub overview: Rc<crate::gui::overview_panel::OverviewPanel>,
     /// Those of each column, for `start_refresh` to repaint the rows that
@@ -223,6 +254,9 @@ pub struct DownloadsPanel {
     speed_limited: Rc<Cell<bool>>,
     refresh: Refresh,
 }
+
+/// The links of each package.
+pub(crate) type ChildStores = Rc<RefCell<HashMap<i64, gio::ListStore>>>;
 
 /// Updates the table without waiting for the next periodic refresh. Does
 /// nothing until `start_refresh`.
@@ -348,90 +382,6 @@ fn overview_actions(gui_settings: GraphicalUserInterfaceSettings) -> crate::gui:
     }
 }
 
-/// `GraphicalUserInterfaceSettings` config keys backing this panel's "visible
-/// fields" checkboxes (the priority dropdown has no key of its own: it's
-/// shown/hidden together with the comment field, as JDownloader itself does).
-const CFG_PACKAGE_NAME_VISIBLE: &str = "DownloadsPropertiesPanelPackagenameVisible";
-const CFG_FILE_NAME_VISIBLE: &str = "DownloadsPropertiesPanelFilenameVisible";
-const CFG_SAVE_TO_VISIBLE: &str = "DownloadsPropertiesPanelSaveToVisible";
-const CFG_SOURCE_VISIBLE: &str = "DownloadsPropertiesPanelDownloadFromVisible";
-const CFG_COMMENT_VISIBLE: &str = "DownloadsPropertiesPanelCommentVisible";
-
-/// Maps a properties-panel field key to its JDownloader config key.
-fn field_cfg_key(field: &str) -> Option<&'static str> {
-    use crate::gui::properties_panel::*;
-    match field {
-        FIELD_PACKAGE_NAME => Some(CFG_PACKAGE_NAME_VISIBLE),
-        FIELD_FILE_NAME => Some(CFG_FILE_NAME_VISIBLE),
-        FIELD_SAVE_TO => Some(CFG_SAVE_TO_VISIBLE),
-        FIELD_SOURCE => Some(CFG_SOURCE_VISIBLE),
-        FIELD_COMMENT => Some(CFG_COMMENT_VISIBLE),
-        _ => None,
-    }
-}
-
-fn properties_actions(
-    api: Arc<JdApi>,
-    gui_settings: GraphicalUserInterfaceSettings,
-) -> crate::gui::properties_panel::PropertiesActions {
-    crate::gui::properties_panel::PropertiesActions {
-        rename_link: Box::new({
-            let api = api.clone();
-            move |id, name| {
-                let api = api.clone();
-                crate::gui::spawn::api_fire(move || {
-                    let _ = api.rename_download_link(id, &name);
-                });
-            }
-        }),
-        rename_package: Box::new({
-            let api = api.clone();
-            move |id, name| {
-                let api = api.clone();
-                crate::gui::spawn::api_fire(move || {
-                    let _ = api.rename_download_package(id, &name);
-                });
-            }
-        }),
-        set_comment: Box::new({
-            let api = api.clone();
-            move |link_id, comment| {
-                let api = api.clone();
-                crate::gui::spawn::api_fire(move || {
-                    let _ = api.set_download_comment(&[link_id], &[], false, &comment);
-                });
-            }
-        }),
-        set_priority: Box::new({
-            let api = api.clone();
-            move |link_id, priority| {
-                let api = api.clone();
-                crate::gui::spawn::api_fire(move || {
-                    let _ = api.set_download_priority(&[link_id], &[], &priority);
-                });
-            }
-        }),
-        set_download_directory: Box::new({
-            let api = api.clone();
-            move |package_id, dir| {
-                let api = api.clone();
-                crate::gui::spawn::api_fire(move || {
-                    let _ = api.set_download_directory(&dir, &[package_id]);
-                });
-            }
-        }),
-        set_field_visible: Box::new(move |field, visible| {
-            let Some(cfg_key) = field_cfg_key(field) else {
-                return;
-            };
-            let gui_settings = gui_settings.clone();
-            crate::gui::spawn::api_fire(move || {
-                let _ = gui_settings.set_flag(cfg_key, visible);
-            });
-        }),
-    }
-}
-
 /// How far a row's download or extraction is: 0.0-1.0.
 fn progress_of(extraction: Option<(i64, i64)>, bytes_total: i64, bytes_loaded: i64) -> f64 {
     let (current, total) = extraction.unwrap_or((bytes_loaded, bytes_total));
@@ -474,6 +424,16 @@ fn link_state(link: &Value, paused: bool) -> RowState {
     }
 }
 
+/// Adds the hash the file should have to its row, which tells if it isn't the one.
+fn show_hash(link: &mut DownloadRow) {
+    (link.hash, link.hash_status) = file_hash::of(&link.uuid);
+    if link.hash_status == file_hash::Status::Differs && link.state == RowState::Finished {
+        link.state = RowState::Failed;
+        link.status = tr!("Wrong hash").to_string();
+        link.status_icon = crate::gui::jd_icon::resolve(crate::gui::icon_key::ICON_ERROR);
+    }
+}
+
 /// A package's state from its links': any failure shows, then any activity. The
 /// disabled ones only count if all are.
 fn package_state(links: impl Iterator<Item = RowState>) -> RowState {
@@ -512,7 +472,7 @@ fn availability(pkg: &PackageRow) -> DetailValue {
 
     let total = pkg.child_count;
     let (text, icon, class) = match (pkg.online_count, pkg.offline_count) {
-        (0, 0) => (tr!("Not checked").to_string(), ICON_QUESTION, "dim-label"),
+        (0, 0) => (tr!("Not checked").to_string(), ICON_QUESTION, "dimmed"),
         (online, _) if online == total => (tr!("Online").to_string(), ICON_OK, "success"),
         (_, offline) if offline == total => (tr!("Offline").to_string(), ICON_ERROR, "error"),
         (online, _) => (tr!("{}/{} online", online, total).to_string(), ICON_TRUE_ORANGE, "warning"),
@@ -520,13 +480,50 @@ fn availability(pkg: &PackageRow) -> DetailValue {
     DetailValue { text, icon: Some((crate::gui::jd_icon::resolve(icon), class)) }
 }
 
+fn hoster(api: &Arc<JdApi>, host: &str) -> DetailValue {
+    crate::gui::favicon::request(api, host);
+    let icon = crate::gui::jd_icon::resolve_or(host, crate::gui::icon_key::ICON_BROWSE);
+    DetailValue { text: host.to_string(), icon: Some((icon, "")) }
+}
+
+/// See [`show_package_info`].
+fn link_info(api: &Arc<JdApi>, link: &DownloadRow) -> PackageInfo {
+    use crate::gui::icon_key::{ICON_ERROR, ICON_OK, ICON_QUESTION};
+
+    let (text, icon, class) = match link.online {
+        None => (tr!("Not checked").to_string(), ICON_QUESTION, "dimmed"),
+        Some(true) => (tr!("Online").to_string(), ICON_OK, "success"),
+        Some(false) => (tr!("Offline").to_string(), ICON_ERROR, "error"),
+    };
+    let availability = DetailValue { text, icon: Some((crate::gui::jd_icon::resolve(icon), class)) };
+    PackageInfo {
+        uuid: link.uuid.parse().unwrap_or(0),
+        name: link.name.clone(),
+        url: link.url.clone(),
+        hash: link.hash.clone(),
+        hash_status: link.hash_status.clone(),
+        tags: link.tags.clone(),
+        download_password: link.download_password.clone(),
+        priority: link.priority.clone(),
+        comment: link.comment.clone(),
+        enabled: link.enabled,
+        hosters: Some(link.host.as_str())
+            .filter(|host| !host.is_empty())
+            .map(|host| hoster(api, host))
+            .into_iter()
+            .collect(),
+        details: vec![
+            Detail { label: tr!("Availability").to_string(), values: vec![availability] },
+        ],
+        added: link.added_text.clone(),
+        finished: link.finished_text.clone(),
+        ..Default::default()
+    }
+}
+
 /// See [`show_package_info`].
 fn package_info(api: &Arc<JdApi>, pkg: &PackageRow) -> PackageInfo {
-    let hosts = pkg.hosts.iter().map(|host| {
-        crate::gui::favicon::request(api, host);
-        let icon = crate::gui::jd_icon::resolve_or(host, crate::gui::icon_key::ICON_BROWSE);
-        DetailValue { text: host.clone(), icon: Some((icon, "")) }
-    });
+    let hosts = pkg.hosts.iter().map(|host| hoster(api, host));
     PackageInfo {
         uuid: pkg.uuid,
         name: pkg.name.clone(),
@@ -536,11 +533,11 @@ fn package_info(api: &Arc<JdApi>, pkg: &PackageRow) -> PackageInfo {
         enabled: pkg.state != RowState::Disabled,
         hosters: hosts.collect(),
         details: vec![
-            Detail::new(tr!("Running downloads"), pkg.running_count.to_string()),
             Detail { label: tr!("Availability").to_string(), values: vec![availability(pkg)] },
         ],
         added: pkg.added_text.clone(),
         finished: pkg.finished_text.clone(),
+        ..Default::default()
     }
 }
 
@@ -647,25 +644,78 @@ fn set_archive(
     Ok(())
 }
 
+/// Edits a package or link, given its id and the new value.
+pub(crate) fn action(
+    api: &Arc<JdApi>,
+    call: fn(&JdApi, i64, &str) -> anyhow::Result<()>,
+) -> Box<dyn Fn(i64, String)> {
+    let api = api.clone();
+    Box::new(move |id, value| {
+        let api = api.clone();
+        crate::gui::spawn::api_fire(move || {
+            if let Err(e) = call(&api, id, &value) {
+                log::warn!("editing {}: {}", id, e);
+            }
+        });
+    })
+}
+
+/// Enables or disables a package or link, given its id.
+fn enable_action(
+    api: &Arc<JdApi>,
+    refresh: &Refresh,
+    call: fn(&JdApi, bool, i64) -> anyhow::Result<()>,
+) -> Option<Box<dyn Fn(i64, bool)>> {
+    let (api, refresh) = (api.clone(), refresh.clone());
+    Some(Box::new(move |id, enabled| {
+        let (api, refresh) = (api.clone(), refresh.clone());
+        crate::gui::spawn::api_call(
+            move || {
+                if let Err(e) = call(&api, enabled, id) {
+                    log::warn!("enabling {}: {}", id, e);
+                }
+            },
+            move |_| refresh.now(),
+        );
+    }))
+}
+
+fn link_actions(api: &Arc<JdApi>, refresh: &Refresh, remove: impl Fn(i64) + 'static) -> PackageActions {
+    PackageActions {
+        set_enabled: enable_action(api, refresh, |api, enabled, link| {
+            api.set_downloads_enabled(enabled, &[link], &[])
+        }),
+        remove: Some(Box::new(remove)),
+        set_hash: {
+            let refresh = refresh.clone();
+            Box::new(move |link, hash| {
+                file_hash::set(&link.to_string(), &hash);
+                refresh.now();
+            })
+        },
+        set_tags: {
+            let refresh = refresh.clone();
+            Box::new(move |link, tags| {
+                crate::gui::link_tags::set(&link.to_string(), &tags);
+                refresh.now();
+            })
+        },
+        set_download_password: action(api, |api, link, password| api.set_download_password(&[link], password)),
+        ..PackageActions::new(
+            action(api, |api, link, name| api.rename_download_link(link, name)),
+            // It's the package's.
+            Box::new(|_, _| {}),
+            action(api, |api, link, priority| api.set_download_priority(&[link], &[], priority)),
+            action(api, |api, link, comment| api.set_download_comment(&[link], &[], false, comment)),
+        )
+    }
+}
+
 fn package_actions(
     api: &Arc<JdApi>,
     refresh: &Refresh,
     remove: impl Fn(i64) + 'static,
 ) -> PackageActions {
-    fn action(
-        api: &Arc<JdApi>,
-        call: fn(&JdApi, i64, &str) -> anyhow::Result<()>,
-    ) -> Box<dyn Fn(i64, String)> {
-        let api = api.clone();
-        Box::new(move |package, value| {
-            let api = api.clone();
-            crate::gui::spawn::api_fire(move || {
-                if let Err(e) = call(&api, package, &value) {
-                    log::warn!("editing package {}: {}", package, e);
-                }
-            });
-        })
-    }
     PackageActions {
         set_name: action(api, |api, package, name| api.rename_download_package(package, name)),
         set_directory: action(api, |api, package, dir| api.set_download_directory(dir, &[package])),
@@ -701,21 +751,10 @@ fn package_actions(
                 );
             })
         },
-        set_enabled: {
-            let (api, refresh) = (api.clone(), refresh.clone());
-            Box::new(move |package, enabled| {
-                let (api, refresh) = (api.clone(), refresh.clone());
-                crate::gui::spawn::api_call(
-                    move || {
-                        if let Err(e) = api.set_download_packages_enabled(enabled, &[package]) {
-                            log::warn!("enabling package {}: {}", package, e);
-                        }
-                    },
-                    move |_| refresh.now(),
-                );
-            })
-        },
-        remove: Box::new(remove),
+        set_enabled: enable_action(api, refresh, |api, enabled, package| {
+            api.set_downloads_enabled(enabled, &[], &[package])
+        }),
+        remove: Some(Box::new(remove)),
         load_saved: Box::new(|package, on_loaded| {
             crate::gui::spawn::api_call(move || saved_details(package), on_loaded);
         }),
@@ -729,7 +768,191 @@ fn package_actions(
         set_comment: action(api, |api, package, comment| {
             api.set_download_comment(&[], &[package], false, comment)
         }),
+        set_hash: Box::new(|_, _| {}),
+        set_tags: Box::new(|_, _| {}),
+        set_download_password: Box::new(|_, _| {}),
     }
+}
+
+/// The title of the list, with how many packages and links there are, including
+/// those that the filter hides, after what selects them all, and before the bar to
+/// search them, `cleanup` and the buttons to filter and sort them.
+fn packages_heading(
+    view: &gtk4::ColumnView,
+    selection: &gtk4::MultiSelection,
+    cleanup: &gtk4::MenuButton,
+    store: &gio::ListStore,
+    search: &Rc<DownloadsSearch>,
+    sort: &DownloadsSort,
+) -> gtk4::Box {
+    let title = gtk4::Label::new(None);
+    title.add_css_class("title-4");
+    title.set_xalign(0.0);
+    let heading = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
+    heading.add_css_class("list-heading");
+    heading.append(&crate::gui::cells::selection_circle::select_all(view, selection));
+    heading.append(&title);
+    heading.append(&search.bar);
+    // As apart as those of the header bar, which they are in line with.
+    let buttons = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
+    cleanup.set_valign(gtk4::Align::Center);
+    buttons.append(cleanup);
+    buttons.append(&search.filter_button);
+    buttons.append(&sort.button);
+    heading.append(&buttons);
+    let update = {
+        let (heading, store) = (heading.downgrade(), store.clone());
+        let search = Rc::downgrade(search);
+        move || {
+            let Some((heading, search)) = heading.upgrade().zip(search.upgrade()) else {
+                return;
+            };
+            let count = search.count_links();
+            let links = tr!("{} link" | "{} links" % count, count);
+            title.set_text(&format!("{} • {} ({})", tr!("Packages"), store.n_items(), links));
+            // There's a message instead of the list then.
+            heading.set_visible(store.n_items() > 0);
+        }
+    };
+    update();
+    search.connect_count_changed(update.clone());
+    // For the packages that are removed from here.
+    store.connect_items_changed(move |_, _, _, _| update());
+    heading
+}
+
+/// The links that are removed at once from the menu to clean up.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Cleanup {
+    Finished,
+    Failed,
+    Disabled,
+    Offline,
+    All,
+}
+
+impl Cleanup {
+    const EVERY: [Self; 5] = [Self::Finished, Self::Failed, Self::Disabled, Self::Offline, Self::All];
+
+    fn title(self) -> String {
+        match self {
+            Self::Finished => tr!("Delete finished"),
+            Self::Failed => tr!("Delete failed"),
+            Self::Disabled => tr!("Delete disabled"),
+            Self::Offline => tr!("Delete offline"),
+            Self::All => tr!("Delete All"),
+        }
+        .to_string()
+    }
+
+    /// `state` tells the disabled ones apart from the rest, so none of those is
+    /// also finished or failed.
+    fn includes(self, state: RowState, online: Option<bool>) -> bool {
+        match self {
+            Self::Finished => state == RowState::Finished,
+            Self::Failed => state == RowState::Failed,
+            Self::Disabled => state == RowState::Disabled,
+            Self::Offline => online == Some(false),
+            Self::All => true,
+        }
+    }
+}
+
+/// Those to clean up, as (uuid, bytes loaded), other than what the filter hides.
+fn cleanup_rows(
+    links: Cleanup,
+    child_stores: &ChildStores,
+    search: &DownloadsSearch,
+) -> Vec<(String, i64)> {
+    let mut rows = Vec::new();
+    for store in child_stores.borrow().values() {
+        for link in store.iter::<glib::BoxedAnyObject>().flatten().filter(|link| search.is_shown(link)) {
+            let link = link.borrow::<DownloadRow>();
+            if links.includes(link.state, link.online) {
+                rows.push((link.uuid.clone(), link.bytes_loaded));
+            }
+        }
+    }
+    rows
+}
+
+/// The button with the menu to clean up the list. `count` tells how many links
+/// there are of each kind, and `remove` removes them, once confirmed.
+fn cleanup_button(
+    count: impl Fn(Cleanup) -> usize + 'static,
+    remove: impl Fn(Cleanup) + 'static,
+) -> gtk4::MenuButton {
+    let button = gtk4::MenuButton::new();
+    button.set_icon_name("user-trash-full-symbolic");
+    button.set_tooltip_text(Some(tr!("Clean Up").as_ref()));
+    button.add_css_class("flat");
+    let remove = Rc::new(remove);
+    let group = gio::SimpleActionGroup::new();
+    let actions = Cleanup::EVERY.map(|links| {
+        let action = gio::SimpleAction::new(&format!("{links:?}").to_lowercase(), None);
+        let remove = remove.clone();
+        action.connect_activate(move |_, _| remove(links));
+        group.add_action(&action);
+        (links, action)
+    });
+    button.insert_action_group("cleanup", Some(&group));
+    // Each time it opens, for the numbers to be right.
+    button.set_create_popup_func(move |button| {
+        let (some, all) = (gio::Menu::new(), gio::Menu::new());
+        for (links, action) in &actions {
+            let count = count(*links);
+            action.set_enabled(count > 0);
+            let section = if *links == Cleanup::All { &all } else { &some };
+            let title = format!("{} ({})", links.title(), count);
+            section.append(Some(&title), Some(&format!("cleanup.{}", action.name())));
+        }
+        let menu = gio::Menu::new();
+        menu.append_section(None, &some);
+        menu.append_section(None, &all);
+        button.set_menu_model(Some(&menu));
+        if let Some(popover) = button.popover() {
+            // Not to go past the edge of the window.
+            popover.set_halign(gtk4::Align::End);
+        }
+    });
+    button
+}
+
+/// Shows a message in place of `table` while the filter leaves nothing in it.
+fn with_no_results(
+    table: &impl IsA<gtk4::Widget>,
+    store: &gio::ListStore,
+    shown: &gio::ListModel,
+    search: &Rc<DownloadsSearch>,
+) -> gtk4::Stack {
+    let clear = gtk4::Button::with_label(tr!("Clear Filters").as_ref());
+    clear.set_halign(gtk4::Align::Center);
+    clear.add_css_class("pill");
+    clear.connect_clicked({
+        let search = Rc::downgrade(search);
+        move |_| {
+            if let Some(search) = search.upgrade() {
+                search.clear_filters();
+            }
+        }
+    });
+    let message = adw::StatusPage::new();
+    message.set_icon_name(Some("edit-find-symbolic"));
+    message.set_title(tr!("No Results Found").as_ref());
+    message.set_child(Some(&clear));
+    let stack = gtk4::Stack::new();
+    stack.add_named(table, Some("table"));
+    stack.add_named(&message, Some("message"));
+    shown.connect_items_changed({
+        let (stack, store) = (stack.downgrade(), store.clone());
+        move |shown, _, _, _| {
+            if let Some(stack) = stack.upgrade() {
+                let none = shown.n_items() == 0 && store.n_items() > 0;
+                stack.set_visible_child_name(if none { "message" } else { "table" });
+            }
+        }
+    });
+    stack
 }
 
 impl DownloadsPanel {
@@ -741,33 +964,51 @@ impl DownloadsPanel {
         page.set_vexpand(true);
         page.set_hexpand(true);
 
-        let PackageTree {
-            store,
-            child_stores,
-            expanded_state,
-            selection,
-            ..
-        } = PackageTree::build::<PackageRow>("downloads", |p| p.uuid);
+        let (filters, sorters) = (Filters::default(), Sorters::default());
+        let tree = PackageTree::build::<PackageRow>(
+            "downloads",
+            |p| p.uuid,
+            Some((filters.packages.clone().upcast(), filters.links.clone().upcast())),
+            Some((sorters.packages.clone().upcast(), sorters.links.clone().upcast())),
+        );
+        let sort = DownloadsSort::build(&tree.selection, sorters);
+        let (store, child_stores) = (tree.store.clone(), tree.child_stores.clone());
+        let (expanded_state, selection) = (tree.expanded_state.clone(), tree.selection.clone());
 
         let view = gtk4::ColumnView::new(Some(selection.clone()));
         let refresh = Refresh::default();
-        let (update_package_info, editor) = show_package_info(
+        let remove = |remove: fn(&Arc<JdApi>, &gtk4::MultiSelection, &gio::ListStore, &ChildStores, &gtk4::ColumnView, i64)| {
+            let (api, selection) = (api.clone(), selection.clone());
+            let (store, child_stores) = (store.clone(), child_stores.clone());
+            let view = view.downgrade();
+            move |id| {
+                if let Some(view) = view.upgrade() {
+                    remove(&api, &selection, &store, &child_stores, &view, id);
+                }
+            }
+        };
+        let details = show_package_info(
             &view,
             &selection,
-            {
-                let api = api.clone();
-                move |package| Some(package_info(&api, &*package.try_borrow::<PackageRow>().ok()?))
-            },
-            package_actions(&api, &refresh, {
-                let (api, selection) = (api.clone(), selection.clone());
-                let (store, child_stores) = (store.clone(), child_stores.clone());
-                let view = view.downgrade();
-                move |package| {
-                    if let Some(view) = view.upgrade() {
-                        remove_package(&api, &selection, &store, &child_stores, &view, package);
+            Source {
+                id_of: Box::new(|row| {
+                    if let Ok(pkg) = row.try_borrow::<PackageRow>() {
+                        return Some(pkg.uuid);
                     }
-                }
-            }),
+                    row.try_borrow::<DownloadRow>().ok()?.uuid.parse().ok()
+                }),
+                package: {
+                    let api = api.clone();
+                    Box::new(move |row| Some(package_info(&api, &*row.try_borrow::<PackageRow>().ok()?)))
+                },
+                package_actions: package_actions(&api, &refresh, remove(remove_package)),
+                link: {
+                    let api = api.clone();
+                    Box::new(move |row| Some(link_info(&api, &*row.try_borrow::<DownloadRow>().ok()?)))
+                },
+                link_actions: link_actions(&api, &refresh, remove(remove_link)),
+                are_downloads: true,
+            },
         );
         view.set_vexpand(true);
         view.set_hexpand(true);
@@ -816,8 +1057,6 @@ impl DownloadsPanel {
             (col, live)
         };
         let mut live_cells: Vec<LiveCells> = Vec::new();
-        // Set while the selection changes because of the circles.
-        let using_circles: Rc<Cell<bool>> = Rc::default();
         // Set by `start_refresh`'s poll; only the speed figure reads it.
         let speed_limited: Rc<Cell<bool>> = Rc::new(Cell::new(false));
 
@@ -839,7 +1078,7 @@ impl DownloadsPanel {
             let row_live = LiveCells::default();
             if let Some(factory) = col.factory().and_downcast::<gtk4::SignalListItemFactory>() {
                 factory.connect_bind({
-                    let (row_live, editor) = (row_live.clone(), editor.clone());
+                    let (row_live, details) = (row_live.clone(), details.clone());
                     move |_, list_item| {
                         let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
                         let Some((_, row)) = tree_item(list_item) else {
@@ -849,17 +1088,16 @@ impl DownloadsPanel {
                             return;
                         };
                         let item = list_item.clone();
-                        let editor = editor.clone();
+                        let details = details.clone();
                         row_live.bind(list_item, row, move |row| {
                             if let Ok(pkg) = row.try_borrow::<PackageRow>() {
                                 set_row_name(&item, &pkg.name, Some((pkg.finished_file_count, pkg.file_count)));
-                                if let Some(widgets) = row_name(&item) {
-                                    editor.show_name(&item, widgets, pkg.uuid, &pkg.name);
-                                }
+                                details.show_name(&item, false, pkg.uuid, &pkg.name);
                                 set_row_progress(&item, pkg.progress, pkg.state);
                                 update_emblem(&emblem, pkg.state, &pkg.status, &pkg.status_icon, pkg.downloading);
                             } else if let Ok(link) = row.try_borrow::<DownloadRow>() {
                                 set_row_name(&item, &link.name, None);
+                                details.show_name(&item, true, link.uuid.parse().unwrap_or(0), &link.name);
                                 set_row_progress(&item, link.progress, link.state);
                                 update_emblem(&emblem, link.state, &link.status, &link.status_icon, link.downloading);
                             }
@@ -868,18 +1106,18 @@ impl DownloadsPanel {
                 });
                 factory.connect_unbind({
                     let row_live = row_live.clone();
-                    let editor = editor.clone();
+                    let details = details.clone();
                     move |_, list_item| {
                         let list_item = list_item.downcast_ref().unwrap();
                         row_live.unbind(list_item);
-                        editor.forget_name(list_item);
+                        details.forget_name(list_item);
                     }
                 });
             }
             live_cells.push(row_live);
             view.append_column(&col);
             mark_blocks(&view, &col);
-            crate::gui::cells::selection_circle::add_to(&selection, &col, &using_circles);
+            crate::gui::cells::selection_circle::add_to(&selection, &col);
             col
         };
 
@@ -902,8 +1140,9 @@ impl DownloadsPanel {
             // regardless of any row's actual speed, as in JDownloader's own
             // `SpeedColumn`.
             let speed_limited = speed_limited.clone();
-            let update = move |(percent, label): &(gtk4::Label, gtk4::Label),
+            let update = move |(percent, running, label): &(gtk4::Label, gtk4::Label, gtk4::Label),
                                progress: &str,
+                               running_count: i64,
                                status: &str,
                                speed: Option<&str>| {
                 fn set_class(widget: &impl IsA<gtk4::Widget>, class: &str, on: bool) {
@@ -914,6 +1153,8 @@ impl DownloadsPanel {
                     }
                 }
                 percent.set_text(progress);
+                running.set_text(&format!("({running_count})"));
+                running.set_visible(running_count > 0);
                 label.set_text(speed.unwrap_or(status));
                 label.set_tooltip_text(Some(status));
                 set_class(label, "numeric", speed.is_some());
@@ -934,7 +1175,14 @@ impl DownloadsPanel {
                 percent.set_valign(gtk4::Align::Center);
                 // As wide as "100%" in every row.
                 percent.set_width_chars(PERCENT_CHARS);
+                // How many links of a package are being downloaded.
+                let running = gtk4::Label::new(None);
+                running.add_css_class("running-count");
+                running.add_css_class("numeric");
+                running.set_tooltip_text(Some(tr!("Running downloads").as_ref()));
+                running.set_visible(false);
                 hbox.append(&percent);
+                hbox.append(&running);
                 hbox.append(&label);
                 list_item.set_child(Some(&hbox));
             });
@@ -951,16 +1199,19 @@ impl DownloadsPanel {
                     let Some(percent) = hbox.first_child().and_downcast::<gtk4::Label>() else {
                         return;
                     };
-                    let Some(label) = percent.next_sibling().and_downcast::<gtk4::Label>() else {
+                    let Some(running) = percent.next_sibling().and_downcast::<gtk4::Label>() else {
                         return;
                     };
-                    let widgets = (percent, label);
+                    let Some(label) = running.next_sibling().and_downcast::<gtk4::Label>() else {
+                        return;
+                    };
+                    let widgets = (percent, running, label);
                     let update = update.clone();
                     status_live.bind(list_item, row, move |row| {
                         if let Ok(pkg) = row.try_borrow::<PackageRow>() {
-                            update(&widgets, &pkg.progress_text, &pkg.status, pkg.shown_speed());
+                            update(&widgets, &pkg.progress_text, pkg.running_count, &pkg.status, pkg.shown_speed());
                         } else if let Ok(link) = row.try_borrow::<DownloadRow>() {
-                            update(&widgets, &link.progress_text, &link.status, link.shown_speed());
+                            update(&widgets, &link.progress_text, 0, &link.status, link.shown_speed());
                         }
                     });
                 }
@@ -984,13 +1235,14 @@ impl DownloadsPanel {
         );
         view.append_column(&eta_col);
         live_cells.push(eta_live);
-        let expander_col = append_expander_column(&view);
+        let expander_col = append_expander_column(&view, &details.sections);
 
         let table_scroll = gtk4::ScrolledWindow::builder()
             .child(&view)
             .vexpand(true)
             .hexpand(true)
             .build();
+        let search = DownloadsSearch::build(&view, &name_col, &tree, filters, &sort);
         let fit_columns = fit_columns(
             &view,
             &table_scroll,
@@ -1009,11 +1261,23 @@ impl DownloadsPanel {
                 let link = obj.try_borrow::<DownloadRow>().ok()?;
                 Some(RowSize { text: link.size_text.clone(), downloading: link.downloading })
             },
-            setup_view(&view),
+            {
+                let set_bar = setup_view(&view);
+                let search = Rc::downgrade(&search);
+                move |widths| {
+                    set_bar(widths.bar, widths.bar_end);
+                    if let Some(search) = search.upgrade() {
+                        search.set_width(widths.name);
+                    }
+                }
+            },
         );
-        let on_rows_changed: Rc<dyn Fn()> = Rc::new(move || {
-            fit_columns();
-            update_package_info();
+        let on_rows_changed: Rc<dyn Fn()> = Rc::new({
+            let update_details = details.update.clone();
+            move || {
+                fit_columns();
+                update_details();
+            }
         });
 
         let table = crate::gui::row_drag::enable(
@@ -1027,6 +1291,10 @@ impl DownloadsPanel {
                 }
                 let link = obj.try_borrow::<DownloadRow>().ok()?;
                 link.uuid.parse().ok()
+            },
+            {
+                let sort = sort.clone();
+                move || !sort.is_sorted()
             },
             {
                 let (api, refresh) = (api.clone(), refresh.clone());
@@ -1052,109 +1320,36 @@ impl DownloadsPanel {
                 }
             },
         );
-        page.append(&crate::gui::package_tree::with_empty_state(
-            &table,
+        let list = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+        let cleanup = cleanup_button(
+            {
+                let (child_stores, search) = (child_stores.clone(), search.clone());
+                move |links| cleanup_rows(links, &child_stores, &search).len()
+            },
+            {
+                let (api, selection) = (api.clone(), selection.clone());
+                let (store, child_stores) = (store.clone(), child_stores.clone());
+                let (view, search) = (view.downgrade(), search.clone());
+                move |links| {
+                    if let Some(view) = view.upgrade() {
+                        let rows = cleanup_rows(links, &child_stores, &search);
+                        let what = Removed::Cleanup(links);
+                        remove_links(&api, &selection, &store, &child_stores, &view, rows, 0, what);
+                    }
+                }
+            },
+        );
+        list.append(&packages_heading(&view, &tree.selection, &cleanup, &store, &search, &sort));
+        list.append(&crate::gui::package_tree::with_empty_state(
+            &with_no_results(&table, &store, &tree.shown, &search),
             &store,
             crate::gui::icon_key::ICON_DOWNLOAD,
             tr!("No Downloads").as_ref(),
         ));
+        page.append(&list);
 
-        // Properties panel: shown for the selected download, hidden otherwise.
-        let properties = Rc::new(crate::gui::properties_panel::PropertiesPanel::build(
-            properties_actions(api.clone(), gui_settings.clone()),
-        ));
-        page.append(&properties.widget);
-        crate::gui::properties_panel::restore_field_visibility(properties.clone(), {
-            let gui_settings = gui_settings.clone();
-            move || gui_settings.is_ready()
-        }, {
-            let gui_settings = gui_settings.clone();
-            move || {
-            vec![
-                (
-                    crate::gui::properties_panel::FIELD_PACKAGE_NAME,
-                    gui_settings.get_flag(CFG_PACKAGE_NAME_VISIBLE, true).unwrap_or(true),
-                ),
-                (
-                    crate::gui::properties_panel::FIELD_FILE_NAME,
-                    gui_settings.get_flag(CFG_FILE_NAME_VISIBLE, true).unwrap_or(true),
-                ),
-                (
-                    crate::gui::properties_panel::FIELD_SAVE_TO,
-                    gui_settings.get_flag(CFG_SAVE_TO_VISIBLE, true).unwrap_or(true),
-                ),
-                (
-                    crate::gui::properties_panel::FIELD_SOURCE,
-                    gui_settings.get_flag(CFG_SOURCE_VISIBLE, false).unwrap_or(false),
-                ),
-                (
-                    crate::gui::properties_panel::FIELD_COMMENT,
-                    gui_settings.get_flag(CFG_COMMENT_VISIBLE, true).unwrap_or(true),
-                ),
-            ]
-            }
-        });
-        // Removing the selected rows doesn't emit `selection-changed`. Checked
-        // from idle so a refresh gets to restore the selection first.
-        selection.connect_items_changed({
-            let properties = properties.clone();
-            move |selection, _, removed, _| {
-                if removed == 0 {
-                    return;
-                }
-                let selection = selection.clone();
-                let properties = properties.clone();
-                glib::idle_add_local_once(move || {
-                    if selection.selection().is_empty() {
-                        properties.update(None);
-                    }
-                });
-            }
-        });
-        // Properties panel only supports link-level detail for now: package
-        // selections hide it, matching "no data to show" rather than guessing.
-        // So do the circles: they are to select several, and the list would
-        // move when it shows up.
-        selection.connect_selection_changed({
-            let selection = selection.clone();
-            let properties = properties.clone();
-            move |_, _, _| {
-                let bitset = selection.selection();
-                if bitset.size() == 0 || using_circles.get() {
-                    properties.update(None);
-                    return;
-                }
-                let pos = bitset.nth(0);
-                let Some(tree_row) = selection.item(pos).and_downcast::<gtk4::TreeListRow>()
-                else {
-                    properties.update(None);
-                    return;
-                };
-                if tree_row.depth() == 0 {
-                    properties.update(None);
-                    return;
-                }
-                let Some(obj) = tree_row
-                    .item()
-                    .and_then(|i| i.downcast::<glib::BoxedAnyObject>().ok())
-                else {
-                    properties.update(None);
-                    return;
-                };
-                let row = obj.borrow::<DownloadRow>();
-                properties.update(Some(crate::gui::properties_panel::PropertiesData {
-                    link_id: row.uuid.parse().unwrap_or(0),
-                    package_id: row.package_uuid,
-                    file_name: row.name.clone(),
-                    file_icon: row.file_type_icon.clone(),
-                    package_name: row.package_name.clone(),
-                    save_to: row.save_to.clone(),
-                    url: row.url.clone(),
-                    comment: row.comment.clone(),
-                    priority: row.priority.clone(),
-                }));
-            }
-        });
+        let rows = crate::gui::row_click::RowFinder::new(&view, &name_col);
+        crate::gui::row_click::enable(&view, &rows, move |row| details.sections.toggle(row));
 
         // Overview
         let overview = Rc::new(crate::gui::overview_panel::OverviewPanel::build(
@@ -1203,58 +1398,31 @@ impl DownloadsPanel {
         view.add_controller(paste_shortcut_controller);
 
         // View options, shown in the main menu while this view is current.
-        let settings_popover_box = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
-        let (properties_row, properties_check) =
-            crate::gui::menus::check_row(tr!("Package or Link Properties").as_ref());
-        settings_popover_box.append(&properties_row);
-        let (overview_row, overview_check) =
-            crate::gui::menus::check_row(tr!("Overview Panel visible").as_ref());
-        settings_popover_box.append(&overview_row);
+        let view_options = crate::gui::menus::Toggles::new("downloads-view");
+        let overview_check =
+            view_options.add(&view_options.menu, "overview", tr!("Overview").as_ref());
 
-        // Properties/Overview panel visibility: not shown anywhere else, so
+        // Overview panel visibility: not shown anywhere else, so
         // a plain one-time load is enough.
         let loading_settings = Rc::new(Cell::new(true));
         crate::gui::spawn::api_call(
             {
                 let gui_settings = gui_settings.clone();
                 move || {
-                    (
-                        gui_settings.get_flag("DownloadsTabPropertiesPanelVisible", true).unwrap_or(true),
-                        gui_settings.get_flag("DownloadTabOverviewVisible", true).unwrap_or(true),
-                    )
+                    gui_settings.get_flag("DownloadTabOverviewVisible", true).unwrap_or(true)
                 }
             },
             {
                 let loading_settings = loading_settings.clone();
-                let properties_check = properties_check.clone();
                 let overview_check = overview_check.clone();
-                let properties = properties.clone();
                 let overview = overview.clone();
-                move |(props_visible, overview_visible)| {
-                    properties_check.set_active(props_visible);
+                move |overview_visible| {
                     overview_check.set_active(overview_visible);
-                    properties.widget.set_visible(props_visible);
                     overview.widget.set_visible(overview_visible);
                     loading_settings.set(false);
                 }
             },
         );
-        properties_check.connect_toggled({
-            let gui_settings = gui_settings.clone();
-            let loading_settings = loading_settings.clone();
-            let properties = properties.clone();
-            move |btn| {
-                let value = btn.is_active();
-                properties.widget.set_visible(value);
-                if loading_settings.get() {
-                    return;
-                }
-                let gui_settings = gui_settings.clone();
-                crate::gui::spawn::api_fire(move || {
-                    let _ = gui_settings.set_flag("DownloadsTabPropertiesPanelVisible", value);
-                });
-            }
-        });
         overview_check.connect_toggled({
             let gui_settings = gui_settings.clone();
             let loading_settings = loading_settings.clone();
@@ -1274,10 +1442,13 @@ impl DownloadsPanel {
 
         Self {
             widget: page,
-            view_options: settings_popover_box,
+            view_options,
             store,
             child_stores,
             selection,
+            search,
+            sort,
+            rows,
             view,
             overview,
             live_cells,
@@ -1306,12 +1477,14 @@ impl DownloadsPanel {
         let live_cells = self.live_cells.clone();
         let on_rows_changed = self.on_rows_changed.clone();
         let speed_limited = self.speed_limited.clone();
+        let (search, sort) = (self.search.clone(), self.sort.clone());
         let completion = Rc::new(RefCell::new(CompletionWatch::default()));
         let icon_fetching: Arc<Mutex<std::collections::HashSet<String>>> =
             Arc::new(Mutex::new(std::collections::HashSet::new()));
 
         // How many were started, and which one the table shows.
         let (started_count, shown) = (Cell::new(0u64), Rc::new(Cell::new(0u64)));
+        let after_check = self.refresh.clone();
         let refresh: Rc<dyn Fn()> = Rc::new(move || {
             let number = started_count.get() + 1;
             started_count.set(number);
@@ -1325,11 +1498,13 @@ impl DownloadsPanel {
             let live_cells = live_cells.clone();
             let on_rows_changed = on_rows_changed.clone();
             let speed_limited = speed_limited.clone();
+            let (search, sort) = (search.clone(), sort.clone());
             let completion = completion.clone();
             let icon_fetching = icon_fetching.clone();
             let window = window.clone();
             let app = app.clone();
             let toast_overlay = toast_overlay.clone();
+            let refresh = after_check.clone();
 
             let (tx, rx) = async_channel::bounded::<(Vec<Value>, Vec<Value>, bool, bool, bool)>(1);
             let api_fetch = api.clone();
@@ -1356,6 +1531,25 @@ impl DownloadsPanel {
                     let new_links: Vec<DownloadRow> = links_json
                         .iter()
                         .map(|link| row_from_json(link, link_state(link, paused)))
+                        .map(|mut link| {
+                            let on_checked = {
+                                let (window, app) = (window.clone(), app.clone());
+                                let (toast_overlay, refresh) = (toast_overlay.clone(), refresh.clone());
+                                let name = link.name.clone();
+                                move |status| {
+                                    if status == file_hash::Status::Differs {
+                                        let title = tr!("The file is not the expected one");
+                                        super::notifications::send(&window, &app, &toast_overlay, title.as_ref(), &name);
+                                    }
+                                    refresh.now();
+                                }
+                            };
+                            let file = std::path::Path::new(&link.save_to).join(&link.name);
+                            file_hash::check(&link.uuid, file, link.finished, on_checked);
+                            show_hash(&mut link);
+                            link.tags = crate::gui::link_tags::of(&link.uuid);
+                            link
+                        })
                         .collect();
                     let mut states: HashMap<i64, Vec<RowState>> = HashMap::new();
                     for row in &new_links {
@@ -1488,6 +1682,11 @@ impl DownloadsPanel {
                         on_rows_changed();
                     }
 
+                    // Moving a row that's being edited would lose what was written.
+                    if !view.root().and_then(|root| root.focus()).is_some_and(|focus| is_editing(&focus)) {
+                        sort.rows_changed();
+                    }
+                    search.rows_changed();
                     selected.restore(&selection);
 
                     if had_focus {
@@ -1541,10 +1740,11 @@ impl DownloadsPanel {
 /// row that should be removed for the current selection: individually
 /// selected link rows, plus (mirroring JDownloader) every link belonging to
 /// a selected package row, since deleting a package deletes all files
-/// inside it.
+/// inside it, other than those the filter hides.
 fn selected_rows(
     selection: &gtk4::MultiSelection,
     child_stores: &Rc<RefCell<HashMap<i64, gio::ListStore>>>,
+    search: &DownloadsSearch,
 ) -> Vec<(String, i64)> {
     let bitset = selection.selection();
     let stores = child_stores.borrow();
@@ -1566,8 +1766,8 @@ fn selected_rows(
             };
             let package_uuid = obj.borrow::<PackageRow>().uuid;
             if let Some(store) = stores.get(&package_uuid) {
-                for cpos in 0..store.n_items() {
-                    if let Some(child) = store.item(cpos).and_downcast::<glib::BoxedAnyObject>() {
+                for child in store.iter::<glib::BoxedAnyObject>().flatten() {
+                    if search.is_shown(&child) {
                         let row = child.borrow::<DownloadRow>();
                         push(row.uuid.clone(), row.bytes_loaded);
                     }
@@ -1706,13 +1906,13 @@ pub fn select_and_focus_row(view: &gtk4::ColumnView, selection: &gtk4::MultiSele
 }
 
 /// What's selected, to select it again once its rows have been replaced.
-struct SelectedIds {
+pub(crate) struct SelectedIds {
     packages: HashSet<i64>,
     links: HashSet<String>,
 }
 
 impl SelectedIds {
-    fn of(selection: &gtk4::MultiSelection) -> Self {
+    pub(crate) fn of(selection: &gtk4::MultiSelection) -> Self {
         let mut ids = Self { packages: HashSet::new(), links: HashSet::new() };
         let bitset = selection.selection();
         for i in 0..bitset.size() {
@@ -1729,7 +1929,7 @@ impl SelectedIds {
         ids
     }
 
-    fn restore(&self, selection: &gtk4::MultiSelection) {
+    pub(crate) fn restore(&self, selection: &gtk4::MultiSelection) {
         if self.packages.is_empty() && self.links.is_empty() {
             return;
         }
@@ -1750,6 +1950,24 @@ impl SelectedIds {
             }
         }
     }
+}
+
+/// Selects only the row at a point of the view, unless it's already selected, for
+/// a menu to act on it. Returns what selects what was selected before, to call
+/// once the menu is closed.
+pub fn select_for_menu(panel: &DownloadsPanel, x: f64, y: f64) -> Option<impl Fn()> {
+    let row = panel.rows.row_at(x, y)?;
+    let is_selected = |row: &gtk4::TreeListRow| panel.selection.is_selected(row.position());
+    if is_selected(&row) || row.parent().is_some_and(|package| is_selected(&package)) {
+        return None;
+    }
+    let before = SelectedIds::of(&panel.selection);
+    panel.selection.select_item(row.position(), true);
+    let selection = panel.selection.clone();
+    Some(move || {
+        selection.unselect_all();
+        before.restore(&selection);
+    })
 }
 
 /// Moves the row of a package or link, without waiting for JDownloader to.
@@ -1827,28 +2045,44 @@ const SKIP_CONFIRM_KEY: &str = "skip_confirm_downloads_remove";
 /// The same for the button of a package.
 const SKIP_CONFIRM_PACKAGE_KEY: &str = "skip_confirm_package_remove";
 
+/// What's being removed, to tell it when asking.
+enum Removed<'a> {
+    Selected,
+    /// The name of a whole package.
+    Package(&'a str),
+    Cleanup(Cleanup),
+}
+
 /// Asks before removing downloads: a summary of what will be removed, plus
 /// (only when some data was already downloaded) whether to also recycle or
 /// permanently delete the files on disk. Calls `on_confirm` with the chosen
-/// delete mode. `package_name` is for removing just that whole package, instead
-/// of what's selected.
+/// delete mode.
 fn confirm_remove(
     parent: &impl IsA<gtk4::Widget>,
     link_count: usize,
     bytes_loaded: i64,
     local_file_count: usize,
     links_left: usize,
-    package_name: Option<&str>,
+    what: Removed,
     on_confirm: impl FnOnce(&'static str) + 'static,
 ) {
-    let (skip_key, heading) = match package_name {
-        Some(name) => (SKIP_CONFIRM_PACKAGE_KEY, tr!("Delete the Package “{}”?", name)),
-        None => (SKIP_CONFIRM_KEY, tr!("Delete Selected Downloads?")),
+    let (skip_key, heading) = match &what {
+        Removed::Package(name) => (Some(SKIP_CONFIRM_PACKAGE_KEY), tr!("Delete the Package “{}”?", name)),
+        Removed::Selected => (Some(SKIP_CONFIRM_KEY), tr!("Delete Selected Downloads?")),
+        // It would take a single click to empty the list.
+        Removed::Cleanup(_) => (None, tr!("Clean Up Downloads?")),
     };
     let mut body = tr!("{n} link remaining" | "{n} links remaining" % links_left).to_string();
-    if package_name.is_none() {
-        let what = tr!("Delete selected link" | "Delete selected links" % link_count);
-        body = format!("{what} — {body}");
+    match what {
+        Removed::Package(_) => {}
+        Removed::Selected => {
+            let what = tr!("Delete selected link" | "Delete selected links" % link_count);
+            body = format!("{what} — {body}");
+        }
+        Removed::Cleanup(links) => {
+            let count = tr!("{} link" | "{} links" % link_count, link_count);
+            body = format!("{}: {} — {}", links.title(), count, body);
+        }
     }
     if local_file_count > 0 {
         body.push('\n');
@@ -1893,13 +2127,14 @@ pub fn remove_selected(
     store: &gio::ListStore,
     child_stores: &Rc<RefCell<HashMap<i64, gio::ListStore>>>,
     view: &gtk4::ColumnView,
+    search: &DownloadsSearch,
 ) {
-    let rows = selected_rows(selection, child_stores);
+    let rows = selected_rows(selection, child_stores, search);
     // Lowest flattened-tree position among the rows about to be removed:
     // once they're gone, the row that slides up into this position is the
     // one immediately below the deleted selection.
     let focus_pos = selection.selection().minimum();
-    remove_links(api, selection, store, child_stores, view, rows, focus_pos, None);
+    remove_links(api, selection, store, child_stores, view, rows, focus_pos, Removed::Selected);
 }
 
 /// Like [`remove_selected`], but for a whole package, whether it's selected or
@@ -1930,11 +2165,32 @@ fn remove_package(
             (link.uuid.clone(), link.bytes_loaded)
         })
         .collect();
-    remove_links(api, selection, store, child_stores, view, rows, position, Some(&name));
+    remove_links(api, selection, store, child_stores, view, rows, position, Removed::Package(&name));
+}
+
+/// The same for a link.
+fn remove_link(
+    api: &Arc<JdApi>,
+    selection: &gtk4::MultiSelection,
+    store: &gio::ListStore,
+    child_stores: &ChildStores,
+    view: &gtk4::ColumnView,
+    link: i64,
+) {
+    let link = link.to_string();
+    let found = (0..selection.n_items()).find_map(|pos| {
+        let row = selection.item(pos).and_downcast::<gtk4::TreeListRow>()?;
+        let item = row.item().and_downcast::<glib::BoxedAnyObject>()?;
+        let row = item.try_borrow::<DownloadRow>().ok().filter(|row| row.uuid == link)?;
+        Some((pos, row.bytes_loaded))
+    });
+    if let Some((position, bytes_loaded)) = found {
+        remove_links(api, selection, store, child_stores, view, vec![(link, bytes_loaded)], position, Removed::Selected);
+    }
 }
 
 /// Asks before removing `rows`, as (uuid, bytes loaded), and then moves the focus
-/// to what's at `focus_pos`, leaving nothing selected. See [`confirm_remove`] for `package_name`.
+/// to what's at `focus_pos`, leaving nothing selected.
 #[allow(clippy::too_many_arguments)]
 fn remove_links(
     api: &Arc<JdApi>,
@@ -1944,7 +2200,7 @@ fn remove_links(
     view: &gtk4::ColumnView,
     rows: Vec<(String, i64)>,
     focus_pos: u32,
-    package_name: Option<&str>,
+    what: Removed,
 ) {
     if rows.is_empty() {
         return;
@@ -1972,7 +2228,7 @@ fn remove_links(
         bytes_loaded,
         local_file_count,
         links_left,
-        package_name,
+        what,
         move |mode| {
             let ids: Vec<i64> = uuids.iter().filter_map(|u| u.parse().ok()).collect();
             crate::gui::spawn::api_call(
@@ -2172,6 +2428,7 @@ fn package_row_from_json(pkg: &Value, state: RowState) -> PackageRow {
         online_count: get_num_at(pkg, "onlineCount").unwrap_or(0),
         offline_count: get_num_at(pkg, "offlineCount").unwrap_or(0),
         added_text: get_num_at(pkg, "addedDate").map(format_date).unwrap_or_default(),
+        added: get_num_at(pkg, "addedDate").unwrap_or(0),
         finished_text: get_num_at(pkg, "finishedDate").map(format_date).unwrap_or_default(),
         extraction_progress,
     }
@@ -2251,7 +2508,19 @@ fn row_from_json(link: &Value, state: RowState) -> DownloadRow {
 
     let progress = progress_of(extraction_progress, bytes_total, bytes_loaded);
 
+    let available = link.pointer("/advancedStatus/AvailableStatus/id").and_then(Value::as_str);
+    let date = |key: &str| get_num(key).filter(|date| *date > 0).map(format_date).unwrap_or_default();
+
     DownloadRow {
+        host: get_str("host"),
+        online: match available {
+            Some("TRUE") => Some(true),
+            Some("FALSE") => Some(false),
+            _ => None,
+        },
+        added_text: date("addedDate"),
+        added: get_num("addedDate").unwrap_or(0),
+        finished_text: date("finishedDate"),
         uuid,
         package_uuid,
         package_name,
@@ -2282,6 +2551,10 @@ fn row_from_json(link: &Value, state: RowState) -> DownloadRow {
         enabled,
         show_progress,
         extraction_progress,
+        hash: String::new(),
+        hash_status: Default::default(),
+        tags: String::new(),
+        download_password: get_str("downloadPassword"),
     }
 }
 

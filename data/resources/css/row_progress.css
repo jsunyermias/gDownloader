@@ -29,7 +29,10 @@
     --card-border: color-mix(in srgb, currentColor var(--border-opacity), transparent);
     /* The sides of the parts of a card. */
     --card-sides: inset 1px 0 0 0 var(--card-border), inset -1px 0 0 0 var(--card-border);
-    margin: 0 12px;
+    /* The circles are centered below the first button of the header bar, and the
+     * cards start where the second one does: 48px, with the gutter. The buttons that
+     * expand them are below that of the main menu. */
+    margin: 0 41px 0 14px;
     background: none;
     color: var(--card-fg-color);
 }
@@ -38,13 +41,15 @@
  * the size and the percentage, as between the percentage and its text. */
 .progress-rows > listview > row > cell:nth-child(3) { padding-left: 2px; }
 /* Each package is a card of its own, which its links join when expanded. */
-.progress-rows > listview { padding: 6px 0; }
+/* The space above the first one is all in the heading, for it not to change when
+ * scrolling. So it makes up for the margin of the row. */
+.progress-rows > listview { margin-top: -3px; padding: 0 0 6px; }
 .progress-rows > listview > row {
     --progress: 0;
     --row-fill: transparent;
     --row-trough: color-mix(in srgb, currentColor 3%, transparent);
     min-height: 46px;
-    margin: 3px 0;
+    margin: 3px 0 3px var(--gutter);
     border: none;
     border-radius: 12px;
     box-shadow: inset 0 0 0 1px var(--card-border);
@@ -59,6 +64,9 @@
         calc(100% - var(--bar-end)) 0;
     transition: none;
 }
+/* The card starts after the circle that selects it, though that's in the first
+ * cell. So the cells are moved back. */
+.progress-rows > listview > row > cell { transform: translateX(calc(-1 * var(--gutter))); }
 .progress-rows > listview > row.block-start {
     margin-bottom: 0;
     box-shadow: var(--card-sides), inset 0 1px 0 0 var(--card-border);
@@ -66,12 +74,12 @@
     border-bottom-right-radius: 0;
 }
 .progress-rows > listview > row.block-middle {
-    margin: 0;
-    box-shadow: var(--card-sides), inset 0 1px 0 0 var(--card-shade-color);
+    margin: 0 0 0 var(--gutter);
+    box-shadow: var(--card-sides), inset 0 1px 0 0 var(--card-border);
     border-radius: 0;
 }
 /* Not a row, but the place for the footer of the last package. */
-.progress-rows > listview > row.tail { min-height: 0; margin: 0; padding: 0; background: none; box-shadow: none; }
+.detail-rows > listview > row.tail { min-height: 0; margin: 0; padding: 0; border: none; background: none; box-shadow: none; }
 .progress-rows > listview > row:hover {
     background-color: color-mix(in srgb, currentColor 4%, var(--card-bg-color));
 }
@@ -89,18 +97,25 @@
     --row-fill: color-mix(in srgb, var(--error-bg-color) 15%, transparent);
     --row-trough: color-mix(in srgb, var(--error-bg-color) 10%, transparent);
 }
-/* Disabled ones are all gray, and paler than the rest. */
+/* Disabled ones are all gray, and paler than the rest, other than the names that
+ * are found by a search. */
 .progress-rows > listview > row.progress-disabled {
     --row-fill: color-mix(in srgb, currentColor 7%, transparent);
     --row-trough: color-mix(in srgb, currentColor 2%, transparent);
 }
 .progress-rows > listview > row.progress-disabled > cell:not(:first-child):not(:last-child),
-.progress-rows > listview > row.progress-disabled treeexpander > box > :not(.selection-circle):not(entry),
-.progress-rows .disabled-package:not(.editing) > :not(.side-slot) { opacity: var(--disabled-opacity); }
+.progress-rows > listview > row.progress-disabled treeexpander > box > :not(.selection-circle):not(entry):not(.search-result),
+.detail-rows .disabled-package:not(.editing) > .fields > :not(.place-row),
+.detail-rows .disabled-package:not(.editing) .place-row > :not(.enabled-field),
+.detail-rows .disabled-package.package-footer > :not(.side-slot) { opacity: var(--disabled-opacity); }
 .progress-rows > listview > row:selected {
     background-color: color-mix(in srgb, currentColor 8%, var(--card-bg-color));
     box-shadow: inset 0 0 0 2px var(--accent-bg-color);
 }
+/* What's found by a search, and which one of it is the current one. The yellow is
+ * darker than that of the text, to be seen on white. */
+.progress-rows > listview > row.search-match { box-shadow: inset 0 0 0 2px var(--yellow-4); }
+.progress-rows > listview > row.search-match.current-match { box-shadow: inset 0 0 0 2px var(--orange-3); }
 .progress-rows .progress-percent {
     padding: 3px 7px;
     border-radius: 6px;
@@ -108,115 +123,179 @@
     font-weight: bold;
 }
 
+/* What belongs to an expanded package, rather than to its links, is a bit
+ * darker: its row, its details and its footer. */
+.detail-rows { --package-shade: rgb(from var(--shade-color) r g b / calc(alpha * 0.7)); }
+.progress-rows > listview > row.block-start {
+    background-image: image(var(--row-fill)), image(var(--row-trough)), image(var(--package-shade));
+    background-size:
+        calc(var(--bar-width) * var(--progress)) 100%,
+        var(--bar-width) 100%,
+        100% 100%;
+    background-position:
+        calc(100% - var(--bar-end) - var(--bar-width) * (1 - var(--progress))) 0,
+        calc(100% - var(--bar-end)) 0,
+        0 0;
+}
+.link-rows > listview > row.block-start { background-image: image(var(--package-shade)); }
+
+/* How many links of a package are being downloaded. Closer to the speed. */
+.progress-rows .running-count { margin-right: -4px; font-weight: bold; }
+
 /* The details of an expanded package, before and after its links. Each section
  * of the list has a header, but not all have anything in it. */
-.progress-rows > listview > header { padding: 0; margin: 0; min-height: 0; border: none; background: none; }
-.progress-rows .package-info {
-    /* Starts where the package's icon does. */
-    padding: 10px 0 8px 15px;
+.detail-rows > listview > header { padding: 0; margin: 0; min-height: 0; border: none; background: none; }
+.detail-rows .package-info {
+    /* Starts below the second bar of the button to pause, in the header bar. */
+    padding: 10px 0 8px 19px;
     background-color: var(--card-bg-color);
-    /* Below the progress bar, darker than its empty part, also in the dark
-     * style: --shade-color is black in both, but stronger in that one. */
-    background-image: image(rgb(from var(--shade-color) r g b / calc(alpha * 1.25)));
-    background-repeat: no-repeat;
-    background-size: var(--bar-width) 100%;
-    background-position: calc(100% - var(--bar-end)) 0;
+    background-image: image(var(--package-shade));
     box-shadow: var(--card-sides), inset 0 1px 0 0 var(--card-shade-color);
     font-weight: normal;
 }
 
+/* Those of a link start where its own icon does. They aren't shaded,
+ * as that's to tell the package apart. */
+.detail-rows .package-info.link-info { padding-left: 36px; background-image: none; }
+
+/* In line with the cards. */
+.progress-rows .package-info,
+.progress-rows .package-footer { margin-left: var(--gutter); }
+
 /* The end of the package's card. */
-.progress-rows .package-footer {
+.detail-rows .package-footer {
     margin-bottom: 3px;
-    padding: 8px 0 10px 15px;
+    padding: 8px 0 10px 19px;
     border-radius: 0 0 12px 12px;
     background-color: var(--card-bg-color);
+    background-image: image(var(--package-shade));
     box-shadow: var(--card-sides), inset 0 1px 0 0 var(--card-shade-color), inset 0 -1px 0 0 var(--card-border);
     font-weight: normal;
 }
 
-/* The field below the progress bar, with a margin of 6px at both ends. The one
- * at the start is a property of the widget. */
-.progress-rows .package-info > .below-bar {
-    min-width: calc(var(--bar-width) - 2 * 6px);
-    margin-right: 6px;
+/* What's below the progress bar, with about a character of padding. */
+.progress-rows .package-info .bar-field,
+.detail-rows .package-footer > .bar-footer {
+    min-width: calc(var(--bar-width) - 2 * 8px);
+    padding: 0 8px;
 }
+/* The same in all packages and links, whatever their priority. */
+.progress-rows .package-info .first-field { min-width: 150px; }
 
-/* The part of the footer below the progress bar, in line with the comment. */
-.progress-rows .package-footer > .bar-footer {
-    min-width: calc(var(--bar-width) - 2 * 6px);
-    padding: 0 6px;
-}
-
-.progress-rows .package-info entry,
-.progress-rows .package-info button,
-.progress-rows .package-info .field-line { min-height: 32px; }
+.detail-rows .package-info entry,
+.detail-rows .package-info button,
+.detail-rows .package-info .field-line { min-height: 32px; }
 
 /* Below the buttons that expand the rows, and like them. */
-.progress-rows .side-slot { min-width: var(--bar-end); }
-.progress-rows button.side-button,
-.progress-rows menubutton.side-button > button { min-width: 28px; min-height: 28px; padding: 0; }
+.detail-rows .side-slot { min-width: var(--bar-end); }
+.detail-rows button.side-button,
+.detail-rows menubutton.side-button > button { min-width: 28px; min-height: 28px; padding: 0; }
 
-/* Also when pressed: the package's colors already tell whether it's enabled. */
-.progress-rows button.side-button,
-.progress-rows menubutton.side-button > button { background-color: color-mix(in srgb, currentColor 10%, transparent); }
-.progress-rows button.side-button:hover,
-.progress-rows menubutton.side-button > button:hover,
-.progress-rows menubutton.side-button > button:checked { background-color: color-mix(in srgb, currentColor 18%, transparent); }
+.detail-rows button.side-button,
+.detail-rows menubutton.side-button > button { background-color: color-mix(in srgb, currentColor 10%, transparent); }
+.detail-rows button.side-button:hover,
+.detail-rows menubutton.side-button > button:hover,
+.detail-rows menubutton.side-button > button:checked { background-color: color-mix(in srgb, currentColor 18%, transparent); }
 
 /* Saves what was edited. */
-.progress-rows button.side-button.confirm { background-color: var(--success-bg-color); color: var(--success-fg-color); }
-.progress-rows button.side-button.confirm:hover { background-color: color-mix(in srgb, var(--success-bg-color) 85%, black); }
+.detail-rows button.side-button.confirm { background-color: var(--success-bg-color); color: var(--success-fg-color); }
+.detail-rows button.side-button.confirm:hover { background-color: color-mix(in srgb, var(--success-bg-color) 85%, black); }
 
-.progress-rows button.side-button.delete {
+.detail-rows button.side-button.delete {
     background-color: color-mix(in srgb, var(--destructive-color) 15%, transparent);
     color: var(--destructive-color);
 }
-.progress-rows button.side-button.delete:hover { background-color: color-mix(in srgb, var(--destructive-color) 25%, transparent); }
+.detail-rows button.side-button.delete:hover { background-color: color-mix(in srgb, var(--destructive-color) 25%, transparent); }
 
-.progress-rows .package-options { padding: 6px; font-weight: normal; }
+.detail-rows .package-options { padding: 6px; font-weight: normal; }
 
-/* Of several lines, like the entries. */
-.progress-rows .package-info .text-box {
-    padding: 6px 9px;
+/* Only of packages with something to extract. Ends where the comment does. */
+.detail-rows .archive-block {
+    --archive-color: var(--brown-3);
+    margin-right: 8px;
+    border: 1px solid color-mix(in srgb, var(--archive-color) 45%, transparent);
     border-radius: 9px;
-    background-color: color-mix(in srgb, currentColor 10%, transparent);
-    outline: 0 solid transparent;
-    outline-offset: -2px;
 }
-.progress-rows .package-info .text-box:focus-within {
-    outline: 2px solid color-mix(in srgb, var(--accent-color) 50%, transparent);
+.detail-rows .archive-title {
+    padding: 0 7px;
+    /* As strong as the progress bars. */
+    background-color: color-mix(in srgb, var(--archive-color) 25%, transparent);
 }
-.progress-rows .package-info .text-box textview,
-.progress-rows .package-info .text-box text { background: none; }
+.detail-rows .archive-fields { padding: 4px 5px 4px 9px; }
+
+/* Lower than the rest of the fields. */
+.detail-rows .package-info .archive-fields entry,
+.detail-rows .package-info .archive-fields button { min-height: 26px; padding-top: 0; padding-bottom: 0; }
+
+.detail-rows .package-info .archive-fields button { padding-left: 6px; padding-right: 6px; }
+
+/* In line with the comment, whose end is that of the block. */
+.detail-rows .archive-password { min-width: calc(var(--bar-width) - 2 * 8px - 5px - 1px); }
+
+/* Gray until the package is edited, also when on. */
+.detail-rows .package-info switch:disabled { filter: grayscale(1) opacity(0.5); }
+/* That of the block for the archives has its color, and is smaller. */
+.detail-rows .package-info .archive-fields switch { padding: 2px; }
+.detail-rows .package-info .archive-fields switch > slider { min-width: 14px; min-height: 14px; }
+.detail-rows .package-info .archive-fields switch:checked { background-color: var(--archive-color); }
+.detail-rows .package-info .archive-fields switch:disabled { filter: opacity(0.6); }
 
 /* Until the user edits them, the fields look like the rest of the details, but
  * keep their size. */
-.progress-rows .package-info:not(.editing) entry,
-.progress-rows .package-info:not(.editing) dropdown > button,
-.progress-rows .package-info:not(.editing) .text-box {
+.detail-rows .package-info:not(.editing) entry,
+.detail-rows .package-info:not(.editing) dropdown > button {
     padding-left: 0;
     background: none;
     outline: none;
     box-shadow: none;
 }
-.progress-rows .package-info:not(.editing) dropdown > button arrow { opacity: 0; }
-.progress-rows .package-info:not(.editing) dropdown > button { font-weight: normal; }
+.detail-rows .package-info:not(.editing) dropdown > button arrow { opacity: 0; }
+.detail-rows .package-info:not(.editing) dropdown > button { font-weight: normal; }
 
 /* Not to make the row taller. */
-.progress-rows entry.package-name { min-height: 30px; }
+.detail-rows entry.package-name { min-height: 30px; }
+
+/* The Link Collector is a plain table, without cards nor progress bars. */
+.link-rows { --bar-end: 44px; }
+.link-rows .package-info {
+    padding-left: 28px;
+    background-color: transparent;
+    box-shadow: none;
+}
+.link-rows .package-info.link-info { padding-left: 48px; }
+
+/* In line with the packages: what selects them all with their circles, the title
+ * with their icons, and the last button with those that expand them.
+ * Also with those to search and of the main menu, in the header bar. */
+.list-heading { margin: 6px 46px 8px 14px; }
+.list-heading > checkbutton.selection-mode { padding: 0; min-height: 0; }
+.list-heading > checkbutton.selection-mode check { padding: 3px; margin: 0; }
+.list-heading > label { margin-left: 25px; }
 
 /* How many files of a package are finished, after its name. */
 .progress-rows .row-count { opacity: var(--dim-opacity); }
 
-/* To select the row. As tall as its icon, but takes the clicks from the edge of
- * the row on, as missing it would unselect the others. */
-.progress-rows .selection-circle { padding: 0 6px 0 14px; }
+/* To select the row, before its card. As tall as the row, as missing it would
+ * expand it. */
+.progress-rows .selection-circle { padding: 0 14px 0 0; }
+/* The icon, below the first bar of the button to pause. */
+.progress-rows treeexpander > box > overlay { margin-left: 5px; }
+/* Those of the links are in the card, below the icon of the package. */
+.progress-rows > listview > row.block-middle .selection-circle { margin-left: var(--gutter); padding: 0 2px 0 12px; }
+.progress-rows > listview > row.block-middle treeexpander > box > overlay { margin-left: 0; }
 .progress-rows checkbutton.selection-mode { padding: 0; min-height: 0; }
 .progress-rows checkbutton.selection-mode check { padding: 3px; margin: 0; }
+/* Smaller for the links, like their icons. */
+.progress-rows > listview > row.block-middle checkbutton.selection-mode check { -gtk-icon-size: 12px; min-width: 12px; min-height: 12px; padding: 2px; }
 
 /* The status, as an emblem on the corner of the row's icon. */
 .progress-rows .row-icon { -gtk-icon-size: 24px; margin: 0 4px 2px 0; }
+/* Links are smaller than packages, also in the Link Collector. */
+.progress-rows > listview > row.block-middle { min-height: 38px; }
+.detail-rows > listview > row.block-middle > cell { padding-top: 4px; padding-bottom: 4px; }
+.progress-rows > listview > row.block-middle .row-icon { -gtk-icon-size: 20px; }
+.progress-rows > listview > row.block-middle .row-emblem { -gtk-icon-size: 8px; }
+.progress-rows > listview > row.block-middle entry.package-name { min-height: 28px; }
 .progress-rows .row-emblem {
     -gtk-icon-size: 10px;
     padding: 2px;
@@ -233,10 +312,19 @@
 
 /* The row that is being dragged, over the list, and where it would go. */
 .progress-rows > listview > row.dragged { opacity: 0.35; }
-.drop-line { margin: 0 12px; border-radius: 1px; background-color: var(--accent-bg-color); }
+.drop-line { margin: 0 41px 0 48px; border-radius: 1px; background-color: var(--accent-bg-color); }
 .dragged-card {
     border-radius: 12px;
     background-color: var(--card-bg-color);
     background-image: image(var(--popover-bg-color));
     box-shadow: 0 2px 8px 2px rgb(0 0 0 / 25%), 0 0 0 1px color-mix(in srgb, currentColor var(--border-opacity), transparent);
 }
+
+/* The options to filter the downloads. */
+popover.filters > contents { padding: 12px; }
+popover.filters label.heading { margin: 12px 0 3px; }
+popover.filters label.heading:first-child { margin-top: 0; }
+
+/* The bar to search the downloads, which is in the heading of the list and doesn't
+ * make it taller. */
+searchbar.downloads-search > revealer > box { padding: 0; background: none; border: none; box-shadow: none; }

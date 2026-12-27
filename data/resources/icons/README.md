@@ -8,7 +8,9 @@ theme), reduced to their default state, and the three `gdl-status-*` icons are
 tagged with the `success`, `warning` and `error` symbolic colours so GTK paints
 them with the matching accent. `gdl-clipboard-off` and `gdl-premium-off` are the
 kit's clipboard and star crossed out for this app, in the style of the kit's own
-"off" icons. `gdl-exclamation` was drawn for this app.
+"off" icons. `gdl-exclamation` was drawn for this app. `gdl-funnel` is the
+`funnel-outline` of an older version of the kit, taken from
+[Icon Library](https://gitlab.gnome.org/World/design/icon-library) 0.0.22.
 
 Every other icon used by the app comes from the standard Adwaita symbolic set.
 The mapping from JDownloader's icon keys lives in `src/gui/jd_icon.rs`.

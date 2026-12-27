@@ -1,4 +1,4 @@
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -7,8 +7,7 @@ use gtk4::gio;
 use gtk4::glib;
 use serde_json::Value;
 
-use crate::gui::menus::{self, popdown_ancestor};
-use crate::gui::{dialogs, icon_key};
+use crate::gui::dialogs;
 use crate::jd::JdApi;
 
 /// One archive found in the current selection, enough of
@@ -44,23 +43,6 @@ impl ArchiveMenuState {
     }
 }
 
-/// A toggle row's widgets, bundled so its current state (needed to compute
-/// the *next* state on click) travels with the checkmark that displays it,
-/// rather than being re-derived by inspecting the icon.
-#[derive(Clone)]
-struct ToggleRow {
-    button: gtk4::Button,
-    checkmark: gtk4::Image,
-    active: Rc<Cell<bool>>,
-}
-
-impl ToggleRow {
-    fn set_active(&self, active: bool) {
-        self.active.set(active);
-        self.checkmark.set_visible(active);
-    }
-}
-
 /// The "Archive(s)" context-menu submenu shown for downloads-table
 /// selections, mirroring JDownloader's `ArchivesSubMenu`
 /// (`org.jdownloader.extensions.extraction.contextmenu`): Extract Now,
@@ -75,47 +57,19 @@ impl ToggleRow {
 /// once `extraction/getArchiveInfo` confirms the selection actually
 /// contains archives.
 pub struct ArchiveMenu {
-    /// Embed this in the parent context popover via `add_child`.
-    pub button: gtk4::MenuButton,
-    abort_btn: gtk4::Button,
-    auto_extract: ToggleRow,
-    cleanup_delete_files: ToggleRow,
-    cleanup_delete_links: ToggleRow,
+    /// The submenu for the context menu.
+    pub menu: gio::Menu,
+    /// Has to be inserted as "archive" in the menu's parent.
+    pub actions: gio::SimpleActionGroup,
     state: Rc<RefCell<ArchiveMenuState>>,
 }
 
-/// A clickable row: `icon` + `label`, styled like `menus::action_button`
-/// but driven by a plain closure instead of a `gio` action — this submenu's
-/// items need live selection-dependent state that a static action name
-/// can't carry.
-fn row_button(icon: &str, label: &str) -> gtk4::Button {
-    gtk4::Button::builder()
-        .child(&menus::icon_label(icon, label))
-        .has_frame(false)
-        .halign(gtk4::Align::Fill)
-        .build()
-}
-
-/// Like [`row_button`], but with a trailing checkmark while active (see
-/// `menus::check_row`).
-fn toggle_row_button(icon: &str, label: &str) -> ToggleRow {
-    let bx = menus::icon_label(icon, label);
-    let checkmark = gtk4::Image::from_icon_name("object-select-symbolic");
-    checkmark.set_hexpand(true);
-    checkmark.set_halign(gtk4::Align::End);
-    checkmark.set_visible(false);
-    bx.append(&checkmark);
-    let button = gtk4::Button::builder()
-        .child(&bx)
-        .has_frame(false)
-        .halign(gtk4::Align::Fill)
-        .build();
-    ToggleRow {
-        button,
-        checkmark,
-        active: Rc::new(Cell::new(false)),
-    }
-}
+/// The settings of the archives that are on or off, with their actions' names.
+const SETTINGS: [(&str, &str); 3] = [
+    ("auto-extract", "autoExtract"),
+    ("delete-files", "removeFilesAfterExtraction"),
+    ("delete-links", "removeDownloadLinksAfterExtraction"),
+];
 
 impl ArchiveMenu {
     pub fn build(
@@ -123,73 +77,48 @@ impl ArchiveMenu {
         parent_window: gtk4::Window,
         toast_overlay: adw::ToastOverlay,
     ) -> Self {
-        let state: Rc<RefCell<ArchiveMenuState>> = Rc::new(RefCell::new(ArchiveMenuState::default()));
+        let state: Rc<RefCell<ArchiveMenuState>> = Rc::default();
 
+        let extraction = gio::Menu::new();
+        extraction.append(Some(tr!("Extract Now").as_ref()), Some("archive.extract"));
+        extraction.append(Some(tr!("Abort extraction").as_ref()), Some("archive.abort"));
+        extraction.append(Some(tr!("Validate Archive(s)").as_ref()), Some("archive.validate"));
+        let cleanup = gio::Menu::new();
+        cleanup.append(Some(tr!("Delete Archive Files").as_ref()), Some("archive.delete-files"));
+        cleanup.append(
+            Some(tr!("Remove Links from Downloadlist").as_ref()),
+            Some("archive.delete-links"),
+        );
+        let settings = gio::Menu::new();
+        settings.append(Some(tr!("Auto Extract").as_ref()), Some("archive.auto-extract"));
+        settings.append(Some(tr!("Set Extraction Path…").as_ref()), Some("archive.set-path"));
+        settings.append(Some(tr!("Set Archive Password…").as_ref()), Some("archive.set-password"));
+        settings.append_submenu(Some(tr!("Cleanup after Extraction").as_ref()), &cleanup);
         let menu = gio::Menu::new();
-        menu.append_item(&menus::custom_item(
-            tr!("Extract Now").as_ref(),
-            None,
-            "archive-extract-now",
-        ));
-        menu.append_item(&menus::custom_item(
-            tr!("Abort extraction").as_ref(),
-            None,
-            "archive-abort",
-        ));
-        menu.append_item(&menus::custom_item(
-            tr!("Validate Archive(s)").as_ref(),
-            None,
-            "archive-validate",
-        ));
-        let toggles_section = gio::Menu::new();
-        toggles_section.append_item(&menus::custom_item(
-            tr!("Auto Extract Enabled").as_ref(),
-            None,
-            "archive-auto-extract",
-        ));
-        toggles_section.append_item(&menus::custom_item(
-            tr!("Set Extraction Path").as_ref(),
-            None,
-            "archive-set-path",
-        ));
-        toggles_section.append_item(&menus::custom_item(
-            tr!("Set Archive Password").as_ref(),
-            None,
-            "archive-set-password",
-        ));
-        toggles_section.append_item(&menus::custom_item(
-            tr!("Cleanup after Extraction").as_ref(),
-            None,
-            "archive-cleanup",
-        ));
-        menu.append_section(None, &toggles_section);
+        menu.append_section(None, &extraction);
+        menu.append_section(None, &settings);
 
-        let popover = gtk4::PopoverMenu::from_model(Some(&menu));
+        let actions = gio::SimpleActionGroup::new();
+        let add_action = |name: &str, activate: Box<dyn Fn()>| {
+            let action = gio::SimpleAction::new(name, None);
+            action.connect_activate(move |_, _| activate());
+            actions.add_action(&action);
+        };
 
-        // ── Extract Now ─────────────────────────────────────────────────
-        let extract_now_btn = row_button(icon_key::ICON_RUN, tr!("Extract Now").as_ref());
-        extract_now_btn.connect_clicked({
-            let api = api.clone();
-            let state = state.clone();
-            move |btn| {
+        add_action("extract", {
+            let (api, state) = (api.clone(), state.clone());
+            Box::new(move || {
                 let s = state.borrow();
                 let (link_ids, package_ids) = (s.link_ids.clone(), s.package_ids.clone());
-                drop(s);
                 let api = api.clone();
                 crate::gui::spawn::api_fire(move || {
                     let _ = api.start_extraction_now(&link_ids, &package_ids);
                 });
-                popdown_ancestor(btn);
-            }
+            })
         });
-        popover.add_child(&extract_now_btn, "archive-extract-now");
-
-        // ── Abort extraction ────────────────────────────────────────────
-        let abort_btn = row_button(icon_key::ICON_CANCEL, tr!("Abort extraction").as_ref());
-        abort_btn.connect_clicked({
-            let api = api.clone();
-            let state = state.clone();
-            move |btn| {
+        add_action("abort", {
+            let (api, state) = (api.clone(), state.clone());
+            Box::new(move || {
                 let controller_ids = state.borrow().abortable_controller_ids();
                 let api = api.clone();
                 crate::gui::spawn::api_fire(move || {
@@ -197,252 +126,95 @@ impl ArchiveMenu {
                         let _ = api.cancel_extraction(id);
                     }
                 });
-                popdown_ancestor(btn);
-            }
+            })
         });
-        popover.add_child(&abort_btn, "archive-abort");
-
-        // ── Validate Archive(s) ─────────────────────────────────────────
         // JDownloader opens a dedicated `DummyArchiveDialog` here, showing
         // each part's checksum/presence check interactively — not exposed
         // over the RemoteAPI at all. This instead summarizes
         // `getArchiveInfo`'s own per-file `states` as a toast, which is the
         // same completeness information (`COMPLETE`/`INCOMPLETE`/`MISSING`)
         // without needing a from-scratch validation UI.
-        let validate_btn = row_button(icon_key::ICON_HASHSUM, tr!("Validate Archive(s)").as_ref());
-        validate_btn.connect_clicked({
-            let api = api.clone();
-            let state = state.clone();
-            let toast_overlay = toast_overlay.clone();
-            move |btn| {
+        add_action("validate", {
+            let (api, state) = (api.clone(), state.clone());
+            Box::new(move || {
                 let s = state.borrow();
                 let (link_ids, package_ids) = (s.link_ids.clone(), s.package_ids.clone());
-                drop(s);
                 let api = api.clone();
                 let toast_overlay = toast_overlay.clone();
                 crate::gui::spawn::api_call(
                     move || api.get_archive_info(&link_ids, &package_ids).unwrap_or_default(),
-                    move |archives: Vec<Value>| {
-                        let mut complete = 0i64;
-                        let mut incomplete = 0i64;
-                        let mut missing = 0i64;
-                        for archive in &archives {
-                            let Some(states) = archive.get("states").and_then(Value::as_object) else {
-                                continue;
-                            };
-                            for state in states.values() {
-                                match state.as_str() {
-                                    Some("COMPLETE") => complete += 1,
-                                    Some("INCOMPLETE") => incomplete += 1,
-                                    Some("MISSING") => missing += 1,
-                                    _ => {}
-                                }
-                            }
-                        }
-                        let message = if incomplete == 0 && missing == 0 {
-                            tr!("Archive validated: {} file(s) present", complete).to_string()
-                        } else {
-                            tr!(
-                                "Archive incomplete: {} present, {} incomplete, {} missing",
-                                complete,
-                                incomplete,
-                                missing
-                            )
-                            .to_string()
-                        };
-                        toast_overlay.add_toast(adw::Toast::new(&message));
+                    move |archives| {
+                        toast_overlay.add_toast(adw::Toast::new(&validation_message(&archives)));
                     },
                 );
-                popdown_ancestor(btn);
-            }
+            })
         });
-        popover.add_child(&validate_btn, "archive-validate");
-
-        // ── Auto Extract Enabled ────────────────────────────────────────
-        let auto_extract = toggle_row_button(icon_key::ICON_REFRESH, tr!("Auto Extract Enabled").as_ref());
-        auto_extract.button.connect_clicked({
-            let api = api.clone();
-            let state = state.clone();
-            let toggle = auto_extract.clone();
-            move |btn| {
+        add_action("set-path", {
+            let (api, state, parent_window) = (api.clone(), state.clone(), parent_window.clone());
+            Box::new(move || {
                 let archive_ids = state.borrow().archive_ids();
-                let next_active = !toggle.active.get();
-                toggle.set_active(next_active);
-                let api = api.clone();
-                crate::gui::spawn::api_fire(move || {
-                    for id in archive_ids {
-                        let _ = api.set_archive_settings(
-                            &id,
-                            serde_json::json!({ "autoExtract": next_active }),
-                        );
-                    }
-                });
-                popdown_ancestor(btn);
-            }
-        });
-        popover.add_child(&auto_extract.button, "archive-auto-extract");
-
-        // ── Set Extraction Path ─────────────────────────────────────────
-        let set_path_btn = row_button(icon_key::ICON_FOLDER, tr!("Set Extraction Path").as_ref());
-        set_path_btn.connect_clicked({
-            let api = api.clone();
-            let state = state.clone();
-            let parent_window = parent_window.clone();
-            move |btn| {
-                popdown_ancestor(btn);
-                let archive_ids = state.borrow().archive_ids();
-                let api = api.clone();
+                let (api, parent_window) = (api.clone(), parent_window.clone());
                 let file_dialog = gtk4::FileDialog::new();
                 file_dialog.set_title(tr!("Set Extraction Path").as_ref());
-                let parent_window = parent_window.clone();
                 glib::MainContext::default().spawn_local(async move {
-                    if let Ok(folder) = file_dialog.select_folder_future(Some(&parent_window)).await {
-                        let Some(path) = folder.path() else {
-                            return;
-                        };
-                        let path = path.to_string_lossy().to_string();
-                        crate::gui::spawn::api_fire(move || {
-                            for id in archive_ids {
-                                let _ = api.set_archive_settings(
-                                    &id,
-                                    serde_json::json!({ "extractPath": path }),
-                                );
-                            }
-                        });
-                    }
+                    let folder = file_dialog.select_folder_future(Some(&parent_window)).await;
+                    let Some(path) = folder.ok().and_then(|folder| folder.path()) else {
+                        return;
+                    };
+                    let path = path.to_string_lossy().to_string();
+                    set_all(&api, archive_ids, serde_json::json!({ "extractPath": path }));
                 });
-            }
+            })
         });
-        popover.add_child(&set_path_btn, "archive-set-path");
-
-        // ── Set Archive Password ────────────────────────────────────────
-        let set_password_btn =
-            row_button(icon_key::ICON_PASSWORD, tr!("Set Archive Password").as_ref());
-        set_password_btn.connect_clicked({
-            let api = api.clone();
-            let state = state.clone();
-            let parent_window = parent_window.clone();
-            move |btn| {
-                popdown_ancestor(btn);
+        add_action("set-password", {
+            let (api, state) = (api.clone(), state.clone());
+            Box::new(move || {
                 let archive_ids = state.borrow().archive_ids();
                 let api = api.clone();
                 dialogs::ArchivePasswordDialog::show(&parent_window, move |password| {
+                    set_all(
+                        &api,
+                        archive_ids.clone(),
+                        serde_json::json!({ "finalPassword": password }),
+                    );
                     let api = api.clone();
-                    let archive_ids = archive_ids.clone();
                     crate::gui::spawn::api_fire(move || {
                         let _ = api.add_archive_password(&password);
-                        for id in archive_ids {
-                            let _ = api.set_archive_settings(
-                                &id,
-                                serde_json::json!({ "finalPassword": password }),
-                            );
-                        }
                     });
                 });
-            }
+            })
         });
-        popover.add_child(&set_password_btn, "archive-set-password");
-
-        // ── Cleanup after Extraction (nested submenu) ───────────────────
-        let cleanup_menu = gio::Menu::new();
-        cleanup_menu.append_item(&menus::custom_item(
-            tr!("'Delete Archive Files' enabled").as_ref(),
-            None,
-            "archive-cleanup-delete-files",
-        ));
-        cleanup_menu.append_item(&menus::custom_item(
-            tr!("'Remove Links from Downloadlist' enabled").as_ref(),
-            None,
-            "archive-cleanup-delete-links",
-        ));
-        let cleanup_popover = gtk4::PopoverMenu::from_model(Some(&cleanup_menu));
-
-        let cleanup_delete_files = toggle_row_button(
-            icon_key::ICON_DELETE,
-            tr!("'Delete Archive Files' enabled").as_ref(),
-        );
-        cleanup_delete_files.button.connect_clicked({
-            let api = api.clone();
-            let state = state.clone();
-            let toggle = cleanup_delete_files.clone();
-            move |btn| {
-                let archive_ids = state.borrow().archive_ids();
-                let next_active = !toggle.active.get();
-                toggle.set_active(next_active);
-                let api = api.clone();
-                crate::gui::spawn::api_fire(move || {
-                    for id in archive_ids {
-                        let _ = api.set_archive_settings(
-                            &id,
-                            serde_json::json!({ "removeFilesAfterExtraction": next_active }),
-                        );
-                    }
-                });
-                popdown_ancestor(btn);
-            }
-        });
-        cleanup_popover.add_child(
-            &cleanup_delete_files.button,
-            "archive-cleanup-delete-files",
-        );
-
-        let cleanup_delete_links = toggle_row_button(
-            icon_key::ICON_LINK,
-            tr!("'Remove Links from Downloadlist' enabled").as_ref(),
-        );
-        cleanup_delete_links.button.connect_clicked({
-            let api = api.clone();
-            let state = state.clone();
-            let toggle = cleanup_delete_links.clone();
-            move |btn| {
-                let archive_ids = state.borrow().archive_ids();
-                let next_active = !toggle.active.get();
-                toggle.set_active(next_active);
-                let api = api.clone();
-                crate::gui::spawn::api_fire(move || {
-                    for id in archive_ids {
-                        let _ = api.set_archive_settings(
-                            &id,
-                            serde_json::json!({ "removeDownloadLinksAfterExtraction": next_active }),
-                        );
-                    }
-                });
-                popdown_ancestor(btn);
-            }
-        });
-        cleanup_popover.add_child(
-            &cleanup_delete_links.button,
-            "archive-cleanup-delete-links",
-        );
-
-        let cleanup_submenu_btn = menus::submenu_button(
-            icon_key::ICON_DELETE,
-            tr!("Cleanup after Extraction").as_ref(),
-            &cleanup_popover,
-        );
-        popover.add_child(&cleanup_submenu_btn, "archive-cleanup");
-
-        let button = menus::submenu_button(icon_key::ICON_EXTRACT, tr!("Archive(s)").as_ref(), &popover);
-        button.set_sensitive(false);
-
-        Self {
-            button,
-            abort_btn,
-            auto_extract,
-            cleanup_delete_files,
-            cleanup_delete_links,
-            state,
+        for (name, setting) in SETTINGS {
+            let action = gio::SimpleAction::new_stateful(name, None, &false.to_variant());
+            // Only when the user changes it, unlike `set_state`.
+            action.connect_change_state({
+                let (api, state) = (api.clone(), state.clone());
+                move |action, value| {
+                    let Some(value) = value else { return };
+                    action.set_state(value);
+                    let on = value.get::<bool>().unwrap_or(false);
+                    set_all(&api, state.borrow().archive_ids(), serde_json::json!({ setting: on }));
+                }
+            });
+            actions.add_action(&action);
         }
+
+        let archive_menu = Self { menu, actions, state };
+        archive_menu.set_enabled(false, false);
+        archive_menu
+    }
+
+    fn set_enabled(&self, any: bool, abortable: bool) {
+        set_enabled(&self.actions, any, abortable);
     }
 
     /// Recomputes whether `link_ids`/`package_ids` contain any archives —
-    /// call right before showing the parent context menu. Disables the
-    /// whole submenu until the async `getArchiveInfo`/`getArchiveSettings`
+    /// call right before showing the parent context menu. Disables
+    /// everything in the submenu until the async `getArchiveInfo`/`getArchiveSettings`
     /// round-trip comes back, mirroring JDownloader's own
     /// `ArchiveValidator` callback timing.
     pub fn refresh(&self, api: &Arc<JdApi>, link_ids: Vec<i64>, package_ids: Vec<i64>) {
-        self.button.set_sensitive(false);
-        self.abort_btn.set_sensitive(false);
+        self.set_enabled(false, false);
         *self.state.borrow_mut() = ArchiveMenuState {
             link_ids: link_ids.clone(),
             package_ids: package_ids.clone(),
@@ -453,11 +225,7 @@ impl ArchiveMenu {
         }
 
         let api = api.clone();
-        let button = self.button.clone();
-        let abort_btn = self.abort_btn.clone();
-        let auto_extract = self.auto_extract.clone();
-        let cleanup_delete_files = self.cleanup_delete_files.clone();
-        let cleanup_delete_links = self.cleanup_delete_links.clone();
+        let actions = self.actions.clone();
         let state = self.state.clone();
 
         crate::gui::spawn::api_call(
@@ -483,11 +251,10 @@ impl ArchiveMenu {
                 if archives.is_empty() {
                     return;
                 }
-                button.set_sensitive(true);
                 let has_abortable = archives.iter().any(|a| {
                     a.controller_id >= 0 && matches!(a.controller_status.as_str(), "RUNNING" | "QUEUED")
                 });
-                abort_btn.set_sensitive(has_abortable);
+                set_enabled(&actions, true, has_abortable);
                 let first_archive_id = archives[0].archive_id.clone();
                 state.borrow_mut().archives = archives;
 
@@ -501,13 +268,59 @@ impl ArchiveMenu {
                         let Some(settings) = settings else {
                             return;
                         };
-                        let get = |key: &str| settings.get(key).and_then(Value::as_bool).unwrap_or(false);
-                        auto_extract.set_active(get("autoExtract"));
-                        cleanup_delete_files.set_active(get("removeFilesAfterExtraction"));
-                        cleanup_delete_links.set_active(get("removeDownloadLinksAfterExtraction"));
+                        for (name, setting) in SETTINGS {
+                            let on = settings.get(setting).and_then(Value::as_bool).unwrap_or(false);
+                            if let Some(action) =
+                                actions.lookup_action(name).and_downcast::<gio::SimpleAction>()
+                            {
+                                action.set_state(&on.to_variant());
+                            }
+                        }
                     },
                 );
             },
         );
+    }
+}
+
+fn set_enabled(actions: &gio::SimpleActionGroup, any: bool, abortable: bool) {
+    for name in actions.list_actions() {
+        if let Some(action) = actions.lookup_action(&name).and_downcast::<gio::SimpleAction>() {
+            action.set_enabled(if name == "abort" { abortable } else { any });
+        }
+    }
+}
+
+/// Changes a setting of all the archives.
+fn set_all(api: &Arc<JdApi>, archive_ids: Vec<String>, settings: Value) {
+    let api = api.clone();
+    crate::gui::spawn::api_fire(move || {
+        for id in archive_ids {
+            let _ = api.set_archive_settings(&id, settings.clone());
+        }
+    });
+}
+
+fn validation_message(archives: &[Value]) -> String {
+    let (mut complete, mut incomplete, mut missing) = (0i64, 0i64, 0i64);
+    let states = archives.iter().filter_map(|archive| archive.get("states")?.as_object());
+    for state in states.flat_map(|states| states.values()) {
+        match state.as_str() {
+            Some("COMPLETE") => complete += 1,
+            Some("INCOMPLETE") => incomplete += 1,
+            Some("MISSING") => missing += 1,
+            _ => {}
+        }
+    }
+    if incomplete == 0 && missing == 0 {
+        tr!("Archive validated: {} file(s) present", complete).to_string()
+    } else {
+        tr!(
+            "Archive incomplete: {} present, {} incomplete, {} missing",
+            complete,
+            incomplete,
+            missing
+        )
+        .to_string()
     }
 }

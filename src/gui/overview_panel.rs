@@ -85,7 +85,7 @@ impl OverviewPanel {
             let label_widget = gtk4::Label::new(Some(&def.label));
             label_widget.set_xalign(0.0);
             label_widget.add_css_class("caption");
-            label_widget.add_css_class("dim-label");
+            label_widget.add_css_class("dimmed");
             let value_widget = gtk4::Label::new(Some("-"));
             value_widget.set_xalign(0.0);
             value_widget.add_css_class("numeric");
@@ -97,15 +97,15 @@ impl OverviewPanel {
             fields.push(Rc::new(FieldRow { def, widget, value_widget }));
         }
 
-        // "Visible fields" popover, listing a checkbutton per field. Toggling
+        // "Visible fields" menu, with an item per field. Toggling
         // one shows/hides its figure and persists it via
         // `actions.set_field_visible`, unless the change is being applied
         // programmatically (see `set_field_visible` below).
         let visibility_loading = Rc::new(Cell::new(false));
-        let fields_box = gtk4::Box::new(gtk4::Orientation::Vertical, 4);
+        let toggles = crate::gui::menus::Toggles::new("overview");
         let mut field_checks: Vec<(Rc<FieldRow>, gtk4::CheckButton)> = Vec::new();
         for field in &fields {
-            let check = gtk4::CheckButton::with_label(&field.def.label);
+            let check = toggles.add(&toggles.menu, field.def.key, &field.def.label);
             check.set_active(field.def.default_visible);
             check.connect_toggled({
                 let field = field.clone();
@@ -118,12 +118,10 @@ impl OverviewPanel {
                     }
                 }
             });
-            fields_box.append(&check);
             field_checks.push((field.clone(), check));
         }
-        let fields_popover = gtk4::Popover::new();
-        fields_popover.set_child(Some(&fields_box));
-        fields_btn.set_popover(Some(&fields_popover));
+        fields_btn.set_menu_model(Some(&toggles.menu));
+        fields_btn.insert_action_group("overview", Some(&toggles.actions));
 
         let widget = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
         widget.add_css_class("info-panel");
@@ -155,8 +153,7 @@ impl OverviewPanel {
 
 /// Waits (up to 30s) for `is_ready`, then applies the field-visibility
 /// values returned by `fetch` to `overview`. `fetch` runs on a background
-/// thread since it blocks on JDownloader's config API. Mirrors
-/// `properties_panel::restore_field_visibility`.
+/// thread since it blocks on JDownloader's config API.
 pub fn restore_field_visibility(
     overview: Rc<OverviewPanel>,
     is_ready: impl Fn() -> bool + Send + 'static,

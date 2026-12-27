@@ -9,9 +9,11 @@ use gtk4::gio;
 use gtk4::glib;
 use serde_json::Value;
 
+use crate::gui::downloads_panel::action;
+use crate::gui::package_info::{is_editing, show_package_info, PackageActions, PackageInfo, Source};
 use crate::gui::package_tree::{
-    align_header, append_expander_column, build_name_column, sync_store, sync_store_keep_expanded,
-    tree_item, HeaderAlign, NAME_OFFSET, PackageTree,
+    align_header, append_expander_column, build_name_column, mark_blocks, sync_store,
+    sync_store_keep_expanded, tree_item, HeaderAlign, LiveCells, NAME_OFFSET, PackageTree,
 };
 use crate::jd::{
     AddLinksOptions, GraphicalUserInterfaceSettings, JdApi, LinkFilterSettings, LinkgrabberSettings,
@@ -88,6 +90,8 @@ pub struct LinkGrabberPackageRow {
     pub enabled: bool,
     pub finished: bool,
     pub comment: String,
+    /// Empty if unknown.
+    pub priority: String,
 }
 
 impl PartialEq for LinkGrabberPackageRow {
@@ -101,12 +105,15 @@ impl PartialEq for LinkGrabberPackageRow {
             && self.enabled == other.enabled
             && self.finished == other.finished
             && self.comment == other.comment
+            && self.priority == other.priority
     }
 }
 
 pub struct LinkGrabberPanel {
     /// Header-bar button opening this view's options popover.
-    pub view_options: gtk4::Box,
+    pub view_options: crate::gui::menus::Toggles,
+    /// To repaint the rows that change in place.
+    live_cells: Vec<LiveCells>,
     pub widget: gtk4::Box,
     /// Top-level store of packages. Each package's children live in their
     /// own store, held in `child_stores`, lazily attached by the
@@ -206,88 +213,51 @@ fn overview_actions(gui_settings: GraphicalUserInterfaceSettings) -> crate::gui:
     }
 }
 
-/// `GraphicalUserInterfaceSettings` config keys backing this panel's "visible
-/// fields" checkboxes (the priority dropdown has no key of its own: it's
-/// shown/hidden together with the comment field, as JDownloader itself does).
-const CFG_PACKAGE_NAME_VISIBLE: &str = "LinkPropertiesPanelPackagenameVisible";
-const CFG_FILE_NAME_VISIBLE: &str = "LinkPropertiesPanelFilenameVisible";
-const CFG_SAVE_TO_VISIBLE: &str = "LinkPropertiesPanelSaveToVisible";
-const CFG_SOURCE_VISIBLE: &str = "LinkPropertiesPanelDownloadFromVisible";
-const CFG_COMMENT_VISIBLE: &str = "LinkPropertiesPanelCommentVisible";
-
-/// Maps a properties-panel field key to its JDownloader config key.
-fn field_cfg_key(field: &str) -> Option<&'static str> {
-    use crate::gui::properties_panel::*;
-    match field {
-        FIELD_PACKAGE_NAME => Some(CFG_PACKAGE_NAME_VISIBLE),
-        FIELD_FILE_NAME => Some(CFG_FILE_NAME_VISIBLE),
-        FIELD_SAVE_TO => Some(CFG_SAVE_TO_VISIBLE),
-        FIELD_SOURCE => Some(CFG_SOURCE_VISIBLE),
-        FIELD_COMMENT => Some(CFG_COMMENT_VISIBLE),
-        _ => None,
+/// See [`show_package_info`]. Its size is in the table.
+fn package_info(pkg: &LinkGrabberPackageRow) -> PackageInfo {
+    PackageInfo {
+        uuid: pkg.uuid,
+        name: pkg.name.clone(),
+        save_to: pkg.save_to.clone(),
+        priority: pkg.priority.clone(),
+        comment: pkg.comment.clone(),
+        enabled: true,
+        ..Default::default()
     }
 }
 
-fn properties_actions(
-    api: Arc<JdApi>,
-    gui_settings: GraphicalUserInterfaceSettings,
-) -> crate::gui::properties_panel::PropertiesActions {
-    crate::gui::properties_panel::PropertiesActions {
-        rename_link: Box::new({
-            let api = api.clone();
-            move |id, name| {
-                let api = api.clone();
-                crate::gui::spawn::api_fire(move || {
-                    let _ = api.rename_linkgrabber_link(id, &name);
-                });
-            }
-        }),
-        rename_package: Box::new({
-            let api = api.clone();
-            move |id, name| {
-                let api = api.clone();
-                crate::gui::spawn::api_fire(move || {
-                    let _ = api.rename_linkgrabber_package(id, &name);
-                });
-            }
-        }),
-        set_comment: Box::new({
-            let api = api.clone();
-            move |link_id, comment| {
-                let api = api.clone();
-                crate::gui::spawn::api_fire(move || {
-                    let _ = api.set_linkgrabber_comment(&[link_id], &[], false, &comment);
-                });
-            }
-        }),
-        set_priority: Box::new({
-            let api = api.clone();
-            move |link_id, priority| {
-                let api = api.clone();
-                crate::gui::spawn::api_fire(move || {
-                    let _ = api.set_linkgrabber_priority(&[link_id], &[], &priority);
-                });
-            }
-        }),
-        set_download_directory: Box::new({
-            let api = api.clone();
-            move |package_id, dir| {
-                let api = api.clone();
-                crate::gui::spawn::api_fire(move || {
-                    let _ = api.set_linkgrabber_directory(&dir, &[package_id]);
-                });
-            }
-        }),
-        set_field_visible: Box::new(move |field, visible| {
-            let Some(cfg_key) = field_cfg_key(field) else {
-                return;
-            };
-            let gui_settings = gui_settings.clone();
-            crate::gui::spawn::api_fire(move || {
-                let _ = gui_settings.set_flag(cfg_key, visible);
-            });
-        }),
+/// See [`show_package_info`]. The rest is in the table.
+fn link_info(link: &LinkGrabberRow) -> PackageInfo {
+    PackageInfo {
+        uuid: link.uuid.parse().unwrap_or(0),
+        name: link.file.clone(),
+        url: link.url.clone(),
+        priority: link.priority.clone(),
+        comment: link.comment.clone(),
+        enabled: true,
+        ..Default::default()
     }
+}
+
+fn package_actions(api: &Arc<JdApi>) -> PackageActions {
+    PackageActions::new(
+        action(api, |api, package, name| api.rename_linkgrabber_package(package, name)),
+        action(api, |api, package, dir| api.set_linkgrabber_directory(dir, &[package])),
+        action(api, |api, package, priority| api.set_linkgrabber_priority(&[], &[package], priority)),
+        action(api, |api, package, comment| {
+            api.set_linkgrabber_comment(&[], &[package], false, comment)
+        }),
+    )
+}
+
+fn link_actions(api: &Arc<JdApi>) -> PackageActions {
+    PackageActions::new(
+        action(api, |api, link, name| api.rename_linkgrabber_link(link, name)),
+        // It's the package's.
+        Box::new(|_, _| {}),
+        action(api, |api, link, priority| api.set_linkgrabber_priority(&[link], &[], priority)),
+        action(api, |api, link, comment| api.set_linkgrabber_comment(&[link], &[], false, comment)),
+    )
 }
 
 impl LinkGrabberPanel {
@@ -304,9 +274,30 @@ impl LinkGrabberPanel {
             expanded_state,
             selection,
             ..
-        } = PackageTree::build::<LinkGrabberPackageRow>("linkgrabber", |p| p.uuid);
+        } = PackageTree::build::<LinkGrabberPackageRow>("linkgrabber", |p| p.uuid, None, None);
 
         let view = gtk4::ColumnView::new(Some(selection.clone()));
+        view.add_css_class("link-rows");
+        let details = show_package_info(
+            &view,
+            &selection,
+            Source {
+                id_of: Box::new(|row| {
+                    if let Ok(pkg) = row.try_borrow::<LinkGrabberPackageRow>() {
+                        return Some(pkg.uuid);
+                    }
+                    row.try_borrow::<LinkGrabberRow>().ok()?.uuid.parse().ok()
+                }),
+                package: Box::new(|row| {
+                    Some(package_info(&*row.try_borrow::<LinkGrabberPackageRow>().ok()?))
+                }),
+                package_actions: package_actions(&api),
+                link: Box::new(|row| Some(link_info(&*row.try_borrow::<LinkGrabberRow>().ok()?))),
+                link_actions: link_actions(&api),
+                are_downloads: false,
+            },
+        );
+        let mut live_cells: Vec<LiveCells> = Vec::new();
         view.set_vexpand(true);
         view.set_hexpand(true);
         view.set_show_row_separators(true);
@@ -323,7 +314,8 @@ impl LinkGrabberPanel {
                              resizable: bool,
                              expand: bool,
                              ellipsize: bool|
-         -> gtk4::ColumnViewColumn {
+         -> (gtk4::ColumnViewColumn, LiveCells) {
+            let live = LiveCells::default();
             let factory = gtk4::SignalListItemFactory::new();
             factory.connect_setup(move |_, list_item| {
                 let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
@@ -340,29 +332,39 @@ impl LinkGrabberPanel {
                 }
                 list_item.set_child(Some(&label));
             });
-            factory.connect_bind(move |_, list_item| {
-                let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
-                let Some((tree_row, obj)) = tree_item(list_item) else {
-                    return;
-                };
-                let Some(label) = list_item.child().and_downcast::<gtk4::Label>() else {
-                    return;
-                };
-                let text = if tree_row.depth() == 0 {
-                    pkg_accessor(&obj.borrow::<LinkGrabberPackageRow>()).to_string()
-                } else {
-                    link_accessor(&obj.borrow::<LinkGrabberRow>()).to_string()
-                };
-                label.set_text(&text);
-                if ellipsize {
-                    label.set_tooltip_text(Some(&text));
+            factory.connect_bind({
+                let live = live.clone();
+                move |_, list_item| {
+                    let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
+                    let Some((tree_row, obj)) = tree_item(list_item) else {
+                        return;
+                    };
+                    let Some(label) = list_item.child().and_downcast::<gtk4::Label>() else {
+                        return;
+                    };
+                    let is_package = tree_row.depth() == 0;
+                    live.bind(list_item, obj, move |obj| {
+                        let text = if is_package {
+                            pkg_accessor(&obj.borrow::<LinkGrabberPackageRow>()).to_string()
+                        } else {
+                            link_accessor(&obj.borrow::<LinkGrabberRow>()).to_string()
+                        };
+                        label.set_text(&text);
+                        if ellipsize {
+                            label.set_tooltip_text(Some(&text));
+                        }
+                    });
                 }
+            });
+            factory.connect_unbind({
+                let live = live.clone();
+                move |_, list_item| live.unbind(list_item.downcast_ref().unwrap())
             });
             let col = gtk4::ColumnViewColumn::new(Some(title), Some(factory));
             col.set_fixed_width(min_width);
             col.set_resizable(resizable);
             col.set_expand(expand);
-            col
+            (col, live)
         };
 
         // Columns the "choose visible columns" header menu can toggle (the
@@ -380,7 +382,37 @@ impl LinkGrabberPanel {
                 |p| &p.name,
                 (|r| &r.file_icon, |r| &r.file),
             );
+            let live = LiveCells::default();
+            if let Some(factory) = col.factory().and_downcast::<gtk4::SignalListItemFactory>() {
+                factory.connect_bind({
+                    let (live, details) = (live.clone(), details.clone());
+                    move |_, list_item| {
+                        let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
+                        let Some((_, row)) = tree_item(list_item) else {
+                            return;
+                        };
+                        let (item, details) = (list_item.clone(), details.clone());
+                        live.bind(list_item, row, move |row| {
+                            if let Ok(pkg) = row.try_borrow::<LinkGrabberPackageRow>() {
+                                details.show_name(&item, false, pkg.uuid, &pkg.name);
+                            } else if let Ok(link) = row.try_borrow::<LinkGrabberRow>() {
+                                details.show_name(&item, true, link.uuid.parse().unwrap_or(0), &link.file);
+                            }
+                        });
+                    }
+                });
+                factory.connect_unbind({
+                    let (live, details) = (live.clone(), details.clone());
+                    move |_, list_item| {
+                        let list_item = list_item.downcast_ref().unwrap();
+                        live.unbind(list_item);
+                        details.forget_name(list_item);
+                    }
+                });
+            }
+            live_cells.push(live);
             view.append_column(&col);
+            mark_blocks(&view, &col);
             align_header(&view, &col, HeaderAlign::Start(NAME_OFFSET));
         }
         // Variant: mirrors JDownloader's in-cell variant chooser (e.g. video
@@ -593,7 +625,7 @@ impl LinkGrabberPanel {
             // The button's own padding.
             align_header(&view, &col, HeaderAlign::Start(6));
         }
-        let save_to_col = dual_text_col(
+        let (save_to_col, save_to_live) = dual_text_col(
             |p| &p.save_to,
             |r| &r.save_to,
             0.0,
@@ -605,8 +637,9 @@ impl LinkGrabberPanel {
         );
         togglable_columns.push(("save_to", tr!("Save To").to_string(), save_to_col.clone()));
         view.append_column(&save_to_col);
+        live_cells.push(save_to_live);
 
-        let size_col = dual_text_col(
+        let (size_col, size_live) = dual_text_col(
             |p| &p.size_text,
             |r| &r.size,
             1.0,
@@ -618,6 +651,7 @@ impl LinkGrabberPanel {
         );
         togglable_columns.push(("size", tr!("Size").to_string(), size_col.clone()));
         view.append_column(&size_col);
+        live_cells.push(size_live);
         align_header(&view, &size_col, HeaderAlign::End);
 
         // Icon columns: link-only (Hoster/Availability are blank on package rows).
@@ -700,7 +734,7 @@ impl LinkGrabberPanel {
             availability_col.clone(),
         ));
         view.append_column(&availability_col);
-        append_expander_column(&view);
+        append_expander_column(&view, &details.sections);
 
         let table_scroll = gtk4::ScrolledWindow::builder()
             .child(&view)
@@ -708,148 +742,44 @@ impl LinkGrabberPanel {
             .hexpand(true)
             .build();
 
-        // "Choose visible columns" button, overlaid at the top-right corner
-        // of the table (GTK's `ColumnViewColumn::header-menu` turned out to
-        // show no visible affordance in this GTK version, so a real button
-        // is used instead, styled like the properties panel's own "visible
-        // fields" button). Visibility is persisted in gDownloader's own
-        // config: JDownloader keeps this as internal Swing table-model
-        // state with no RemoteAPI exposure.
-        let columns_btn = gtk4::MenuButton::new();
-        columns_btn.set_icon_name("view-more-symbolic");
-        columns_btn.set_has_frame(false);
-        columns_btn.set_tooltip_text(Some(tr!("Choose visible columns").as_ref()));
-        columns_btn.set_halign(gtk4::Align::End);
-        columns_btn.set_valign(gtk4::Align::Start);
-        columns_btn.add_css_class("columns-button");
-        {
-            let saved = crate::config::get_bool_map("linkgrabber_columns");
-            let columns_box = gtk4::Box::new(gtk4::Orientation::Vertical, 4);
-            for (key, title, col) in &togglable_columns {
-                let visible = saved.get(*key).copied().unwrap_or(true);
-                col.set_visible(visible);
-                let check = gtk4::CheckButton::with_label(title);
-                check.set_active(visible);
-                check.connect_toggled({
-                    let col = col.clone();
-                    let key = key.to_string();
-                    move |c| {
-                        col.set_visible(c.is_active());
-                        crate::config::set_bool_entry("linkgrabber_columns", &key, c.is_active());
-                    }
-                });
-                columns_box.append(&check);
-            }
-            let popover = gtk4::Popover::new();
-            popover.set_child(Some(&columns_box));
-            columns_btn.set_popover(Some(&popover));
+        // View options, shown in the main menu while this view is current.
+        let view_options = crate::gui::menus::Toggles::new("collector-view");
+        // Which columns are visible is persisted in gDownloader's own config:
+        // JDownloader keeps this as internal Swing table-model state with no
+        // RemoteAPI exposure. Also in the menu of the columns' own titles.
+        let columns_menu = gio::Menu::new();
+        let saved = crate::config::get_bool_map("linkgrabber_columns");
+        for (key, title, col) in &togglable_columns {
+            let check = view_options.add(&columns_menu, &format!("column-{key}"), title);
+            check.set_active(saved.get(*key).copied().unwrap_or(true));
+            col.set_visible(check.is_active());
+            check.connect_toggled({
+                let (col, key) = (col.clone(), key.to_string());
+                move |check| {
+                    col.set_visible(check.is_active());
+                    crate::config::set_bool_entry("linkgrabber_columns", &key, check.is_active());
+                }
+            });
         }
-
-        let table_overlay = gtk4::Overlay::new();
-        table_overlay.set_child(Some(&table_scroll));
-        table_overlay.add_overlay(&columns_btn);
-        table_overlay.set_vexpand(true);
-        table_overlay.set_hexpand(true);
+        for column in view.columns().iter::<gtk4::ColumnViewColumn>().flatten() {
+            column.set_header_menu(Some(&columns_menu));
+        }
+        view.insert_action_group("collector-view", Some(&view_options.actions));
 
         page.append(&crate::gui::package_tree::with_empty_state(
-            &table_overlay,
+            &table_scroll,
             &store,
             crate::gui::icon_key::ICON_LINKGRABBER,
             tr!("No Links").as_ref(),
         ));
 
-        // Properties panel: shown for the selected link, hidden otherwise.
-        let properties = Rc::new(crate::gui::properties_panel::PropertiesPanel::build(
-            properties_actions(api.clone(), gui_settings.clone()),
-        ));
-        page.append(&properties.widget);
-        crate::gui::properties_panel::restore_field_visibility(properties.clone(), {
-            let gui_settings = gui_settings.clone();
-            move || gui_settings.is_ready()
-        }, {
-            let gui_settings = gui_settings.clone();
-            move || {
-            vec![
-                (
-                    crate::gui::properties_panel::FIELD_PACKAGE_NAME,
-                    gui_settings.get_flag(CFG_PACKAGE_NAME_VISIBLE, true).unwrap_or(true),
-                ),
-                (
-                    crate::gui::properties_panel::FIELD_FILE_NAME,
-                    gui_settings.get_flag(CFG_FILE_NAME_VISIBLE, true).unwrap_or(true),
-                ),
-                (
-                    crate::gui::properties_panel::FIELD_SAVE_TO,
-                    gui_settings.get_flag(CFG_SAVE_TO_VISIBLE, true).unwrap_or(true),
-                ),
-                (
-                    crate::gui::properties_panel::FIELD_SOURCE,
-                    gui_settings.get_flag(CFG_SOURCE_VISIBLE, false).unwrap_or(false),
-                ),
-                (
-                    crate::gui::properties_panel::FIELD_COMMENT,
-                    gui_settings.get_flag(CFG_COMMENT_VISIBLE, true).unwrap_or(true),
-                ),
-            ]
-            }
-        });
-        // Removing the selected rows doesn't emit `selection-changed`. Checked
-        // from idle so a refresh gets to restore the selection first.
-        selection.connect_items_changed({
-            let properties = properties.clone();
-            move |selection, _, removed, _| {
-                if removed == 0 {
-                    return;
+        view.connect_activate({
+            let sections = details.sections.clone();
+            move |view, position| {
+                let row = view.model().and_then(|model| model.item(position));
+                if let Some(row) = row.and_downcast::<gtk4::TreeListRow>() {
+                    sections.toggle(&row);
                 }
-                let selection = selection.clone();
-                let properties = properties.clone();
-                glib::idle_add_local_once(move || {
-                    if selection.selection().is_empty() {
-                        properties.update(None);
-                    }
-                });
-            }
-        });
-        // Properties panel only supports link-level detail for now: package
-        // selections hide it, matching "no data to show" rather than guessing.
-        selection.connect_selection_changed({
-            let selection = selection.clone();
-            let properties = properties.clone();
-            move |_, _, _| {
-                let bitset = selection.selection();
-                if bitset.size() == 0 {
-                    properties.update(None);
-                    return;
-                }
-                let pos = bitset.nth(0);
-                let Some(tree_row) = selection.item(pos).and_downcast::<gtk4::TreeListRow>()
-                else {
-                    properties.update(None);
-                    return;
-                };
-                if tree_row.depth() == 0 {
-                    properties.update(None);
-                    return;
-                }
-                let Some(obj) = tree_row
-                    .item()
-                    .and_then(|i| i.downcast::<glib::BoxedAnyObject>().ok())
-                else {
-                    properties.update(None);
-                    return;
-                };
-                let row = obj.borrow::<LinkGrabberRow>();
-                properties.update(Some(crate::gui::properties_panel::PropertiesData {
-                    link_id: row.uuid.parse().unwrap_or(0),
-                    package_id: row.package_uuid,
-                    file_name: row.file.clone(),
-                    file_icon: row.file_icon.clone(),
-                    package_name: row.package_name.clone(),
-                    save_to: row.save_to.clone(),
-                    url: row.url.clone(),
-                    comment: row.comment.clone(),
-                    priority: row.priority.clone(),
-                }));
             }
         });
 
@@ -902,9 +832,7 @@ impl LinkGrabberPanel {
         // Clear: wipes the whole link collector regardless of selection,
         // like JDownloader's own `ClearLinkgrabberAction`.
         let clear_btn = gtk4::Button::builder()
-            .child(&gtk4::Image::from_gicon(&crate::gui::jd_icon::resolve(
-                crate::gui::icon_key::ICON_RESET,
-            )))
+            .label(tr!("Clear").to_string())
             .tooltip_text(tr!("Clear linkgrabber").to_string())
             .build();
         clear_btn.connect_clicked({
@@ -1019,29 +947,22 @@ impl LinkGrabberPanel {
             move |store, _, _, _| action_bar.set_revealed(store.n_items() > 0)
         });
 
-        let settings_popover_box = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
-        // View options, shown in the main menu while this view is current.
-        let (add_at_top_row, add_at_top_check) =
-            crate::gui::menus::check_row(tr!("Add at top").as_ref());
-        settings_popover_box.append(&add_at_top_row);
-        let (auto_confirm_row, auto_confirm_check) =
-            crate::gui::menus::check_row(tr!("Auto confirm").as_ref());
-        settings_popover_box.append(&auto_confirm_row);
-        let (auto_start_row, auto_start_check) =
-            crate::gui::menus::check_row(tr!("Auto start").as_ref());
-        settings_popover_box.append(&auto_start_row);
-        let (link_filter_row, link_filter_check) =
-            crate::gui::menus::check_row(tr!("Link filter").as_ref());
-        settings_popover_box.append(&link_filter_row);
-        settings_popover_box.append(&gtk4::Separator::new(gtk4::Orientation::Horizontal));
-        let (properties_row, properties_check) =
-            crate::gui::menus::check_row(tr!("Properties").as_ref());
-        settings_popover_box.append(&properties_row);
-        let (overview_row, overview_check) =
-            crate::gui::menus::check_row(tr!("Overview").as_ref());
-        settings_popover_box.append(&overview_row);
-        // Loads the 6 toggles' current state once, then applies both the
-        // checkbox state and (for the 2 panel toggles) the actual panel
+        let behavior = &view_options.menu;
+        let add_at_top_check =
+            view_options.add(behavior, "add-at-top", tr!("Add at top").as_ref());
+        let auto_confirm_check =
+            view_options.add(behavior, "auto-confirm", tr!("Auto confirm").as_ref());
+        let auto_start_check =
+            view_options.add(behavior, "auto-start", tr!("Auto start").as_ref());
+        let link_filter_check =
+            view_options.add(behavior, "link-filter", tr!("Link filter").as_ref());
+        let shown = gio::Menu::new();
+        shown.append_submenu(Some(tr!("Columns").as_ref()), &columns_menu);
+        let overview_check = view_options.add(&shown, "overview", tr!("Overview").as_ref());
+        view_options.menu.append_section(None, &shown);
+
+        // Loads the 5 toggles' current state once, then applies both the
+        // checkbox state and (for the overview) the actual panel
         // visibility. `loading_settings` suppresses each checkbox's
         // `connect_toggled` persistence handler while this initial
         // `set_active` call is still in flight.
@@ -1059,7 +980,6 @@ impl LinkGrabberPanel {
                         linkgrabber_settings.get_linkgrabber_auto_confirm_enabled().unwrap_or(false),
                         linkgrabber_settings.get_linkgrabber_auto_start_enabled().unwrap_or(true),
                         link_filter_settings.get_link_filter_enabled().unwrap_or(true),
-                        gui_settings.get_flag("LinkgrabberTabPropertiesPanelVisible", true).unwrap_or(true),
                         gui_settings.get_flag("LinkgrabberTabOverviewVisible", true).unwrap_or(true),
                     )
                 }
@@ -1070,18 +990,14 @@ impl LinkGrabberPanel {
                 let auto_confirm_check = auto_confirm_check.clone();
                 let auto_start_check = auto_start_check.clone();
                 let link_filter_check = link_filter_check.clone();
-                let properties_check = properties_check.clone();
                 let overview_check = overview_check.clone();
-                let properties = properties.clone();
                 let overview = overview.clone();
-                move |(add_top, auto_confirm, auto_start, link_filter, props_visible, overview_visible)| {
+                move |(add_top, auto_confirm, auto_start, link_filter, overview_visible)| {
                     add_at_top_check.set_active(add_top);
                     auto_confirm_check.set_active(auto_confirm);
                     auto_start_check.set_active(auto_start);
                     link_filter_check.set_active(link_filter);
-                    properties_check.set_active(props_visible);
                     overview_check.set_active(overview_visible);
-                    properties.widget.set_visible(props_visible);
                     overview.widget.set_visible(overview_visible);
                     loading_settings.set(false);
                 }
@@ -1144,22 +1060,6 @@ impl LinkGrabberPanel {
                 });
             }
         });
-        properties_check.connect_toggled({
-            let gui_settings = gui_settings.clone();
-            let loading_settings = loading_settings.clone();
-            let properties = properties.clone();
-            move |btn| {
-                let value = btn.is_active();
-                properties.widget.set_visible(value);
-                if loading_settings.get() {
-                    return;
-                }
-                let gui_settings = gui_settings.clone();
-                crate::gui::spawn::api_fire(move || {
-                    let _ = gui_settings.set_flag("LinkgrabberTabPropertiesPanelVisible", value);
-                });
-            }
-        });
         overview_check.connect_toggled({
             let gui_settings = gui_settings.clone();
             let loading_settings = loading_settings.clone();
@@ -1180,7 +1080,8 @@ impl LinkGrabberPanel {
 
         Self {
             widget: page,
-            view_options: settings_popover_box,
+            view_options,
+            live_cells,
             store,
             child_stores,
             selection,
@@ -1202,6 +1103,7 @@ impl LinkGrabberPanel {
         let selection = self.selection.clone();
         let overview = self.overview.clone();
         let expanded_state = self.expanded_state.clone();
+        let live_cells = self.live_cells.clone();
         let fetching: Arc<Mutex<std::collections::HashSet<String>>> =
             Arc::new(Mutex::new(std::collections::HashSet::new()));
         let variant_fetching: Arc<Mutex<std::collections::HashSet<String>>> =
@@ -1217,6 +1119,7 @@ impl LinkGrabberPanel {
             let variant_fetching = variant_fetching.clone();
             let overview = overview.clone();
             let expanded_state = expanded_state.clone();
+            let live_cells = live_cells.clone();
 
             let (tx, rx) = async_channel::bounded::<(Vec<Value>, Vec<Value>)>(1);
             let api_fetch = api.clone();
@@ -1329,7 +1232,10 @@ impl LinkGrabberPanel {
                     let had_focus = view
                         .root()
                         .and_then(|r| r.focus())
-                        .is_some_and(|f| f == view.clone().upcast::<gtk4::Widget>() || f.is_ancestor(&view));
+                        .is_some_and(|f| {
+                            // Not while the user is editing a package or link.
+                            (f == *view.upcast_ref::<gtk4::Widget>() || f.is_ancestor(&view)) && !is_editing(&f)
+                        });
 
                     sync_store_keep_expanded(
                         &store,
@@ -1339,7 +1245,11 @@ impl LinkGrabberPanel {
                             expanded_state.borrow().get(&new.uuid).copied().unwrap_or(false)
                                 && old.finished == new.finished
                         },
-                        |_| {},
+                        |row| {
+                            for live in &live_cells {
+                                live.update(row);
+                            }
+                        },
                     );
 
                     // Drop child stores for packages that no longer exist.
@@ -1687,6 +1597,7 @@ fn package_row_from_json(pkg: &Value) -> LinkGrabberPackageRow {
         enabled: get_bool("enabled"),
         finished: get_bool("finished"),
         comment: get_str("comment"),
+        priority: get_str("priority"),
     }
 }
 

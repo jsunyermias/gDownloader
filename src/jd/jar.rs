@@ -22,7 +22,7 @@ fn source_jar() -> Option<PathBuf> {
         if let Some(exe_dir) = exe.parent() {
             candidates.push(exe_dir.join("data/resources/jd/JDownloader.jar"));
             candidates.push(exe_dir.join("data/JDownloader.jar"));
-            candidates.push(exe_dir.join("../share/gdownloader/data/JDownloader.jar"));
+            candidates.push(exe_dir.join("../share/gjdownloader/data/JDownloader.jar"));
         }
     }
 

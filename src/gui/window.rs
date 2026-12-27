@@ -27,13 +27,6 @@ use crate::jd::{JdApi, JdProcess};
 
 use super::dialogs::WaitDialog;
 
-const SPLASH_IMAGE_NAME: &str = "gDownloader_splash.png";
-
-pub struct SplashWindow {
-    pub window: gtk4::Window,
-    pub progress: gtk4::ProgressBar,
-}
-
 /// Registers the bundled symbolic icons and the JDownloader image directories
 /// into the GTK icon theme.
 pub fn setup_icon_theme() {
@@ -45,11 +38,11 @@ pub fn setup_icon_theme() {
     if let Ok(exe) = std::env::current_exe() {
         if let Some(exe_dir) = exe.parent() {
             candidates.push(exe_dir.join("data/resources/icons"));
-            candidates.push(exe_dir.join("../share/gdownloader/data/resources/icons"));
+            candidates.push(exe_dir.join("../share/gjdownloader/data/resources/icons"));
             candidates.push(exe_dir.join("data/resources/jd/images"));
             candidates.push(exe_dir.join("data/resources/jd/images/logo"));
-            candidates.push(exe_dir.join("../share/gdownloader/data/resources/jd/images"));
-            candidates.push(exe_dir.join("../share/gdownloader/data/resources/jd/images/logo"));
+            candidates.push(exe_dir.join("../share/gjdownloader/data/resources/jd/images"));
+            candidates.push(exe_dir.join("../share/gjdownloader/data/resources/jd/images/logo"));
         }
     }
     if let Some(display) = gtk4::gdk::Display::default() {
@@ -80,13 +73,12 @@ pub fn setup_css() {
 /// Creates the main application window.
 pub fn create_main_window(
     app: &adw::Application,
-    title: &str,
     is_dev: bool,
 ) -> adw::ApplicationWindow {
-    gtk4::Window::set_default_icon_name("io.github.xfuentes.gdownloader");
+    gtk4::Window::set_default_icon_name("io.github.jsunyermias.gjdownloader");
     let window = adw::ApplicationWindow::builder()
         .application(app)
-        .title(title)
+        .title("gJDownloader")
         .default_width(1000)
         .default_height(700)
         // The details of a package and the speed of its links just fit.
@@ -102,55 +94,96 @@ pub fn create_main_window(
 /// Shows the "About" dialog.
 pub fn show_about(parent: &adw::ApplicationWindow) {
     let about = adw::AboutDialog::builder()
-        .application_name("gDownloader")
-        .application_icon("io.github.xfuentes.gdownloader")
+        .application_name("gJDownloader")
+        .application_icon("io.github.jsunyermias.gjdownloader")
         .version(env!("CARGO_PKG_VERSION"))
         .developer_name("Xavier Fuentes")
         .comments(tr!("The power of JDownloader, the elegance of GNOME").to_string())
+        .copyright("© 2026 Xavier Fuentes")
+        .website("https://github.com/jsunyermias/gJDownloader")
+        .issue_url("https://github.com/jsunyermias/gJDownloader/issues")
         .license_type(gtk4::License::Gpl30)
         .build();
+    // The program that this one is a fork of.
+    about.add_link("gDownloader", "https://github.com/xfuentes/gDownloader");
     about.present(Some(parent));
 }
 
-/// Creates the splash screen window with its progress bar.
-pub fn create_splash(app: &adw::Application) -> SplashWindow {
-    let splash_image_path = find_splash_image();
-    let picture = if let Some(path) = splash_image_path {
-        let p = gtk4::Picture::for_filename(&path);
-        p.set_can_shrink(true);
-        p.set_content_fit(gtk4::ContentFit::Cover);
-        p.set_halign(gtk4::Align::Fill);
-        p.set_valign(gtk4::Align::Fill);
-        p.set_vexpand(true);
-        p
-    } else {
-        gtk4::Picture::new()
-    };
+/// What the window shows until JDownloader is ready, or if it can't start.
+pub struct StartPage {
+    pub widget: adw::ToolbarView,
+    status: adw::StatusPage,
+    progress: gtk4::ProgressBar,
+    retry: gtk4::Button,
+    pulsing: Rc<Cell<bool>>,
+}
 
-    let progress = gtk4::ProgressBar::new();
-    progress.set_show_text(false);
-    progress.set_pulse_step(0.1);
-    progress.set_halign(gtk4::Align::Fill);
-    progress.set_valign(gtk4::Align::End);
-    progress.set_margin_start(40);
-    progress.set_margin_end(40);
-    progress.set_margin_bottom(40);
+impl StartPage {
+    pub fn build(on_retry: impl Fn() + 'static) -> Self {
+        let progress = gtk4::ProgressBar::new();
+        progress.set_pulse_step(0.1);
+        progress.set_size_request(260, -1);
+        progress.set_halign(gtk4::Align::Center);
+        let retry = gtk4::Button::with_label(tr!("Try Again").as_ref());
+        retry.set_halign(gtk4::Align::Center);
+        retry.add_css_class("pill");
+        retry.add_css_class("suggested-action");
+        retry.connect_clicked(move |_| on_retry());
+        let actions = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+        actions.append(&progress);
+        actions.append(&retry);
 
-    let overlay = gtk4::Overlay::new();
-    overlay.set_child(Some(&picture));
-    overlay.add_overlay(&progress);
+        let status = adw::StatusPage::new();
+        status.set_child(Some(&actions));
+        let widget = adw::ToolbarView::new();
+        let header = adw::HeaderBar::new();
+        header.set_show_title(false);
+        widget.add_top_bar(&header);
+        widget.set_content(Some(&status));
 
-    let window = gtk4::Window::builder()
-        .application(app)
-        .title("gDownloader")
-        .default_width(480)
-        .default_height(350)
-        .resizable(false)
-        .decorated(false)
-        .build();
-    window.set_child(Some(&overlay));
+        let page =
+            Self { widget, status, progress, retry, pulsing: Rc::new(Cell::new(false)) };
+        page.show_progress(tr!("Starting JDownloader…").as_ref(), -1.0);
+        page
+    }
 
-    SplashWindow { window, progress }
+    /// How far the start is, from 0 to 1, or less than 0 if it's not known.
+    pub fn show_progress(&self, message: &str, fraction: f64) {
+        self.status.set_icon_name(Some("io.github.jsunyermias.gjdownloader"));
+        self.status.set_title("gJDownloader");
+        self.status.set_description(Some(&glib::markup_escape_text(message)));
+        self.progress.set_visible(true);
+        self.retry.set_visible(false);
+        if fraction >= 0.0 {
+            self.pulsing.set(false);
+            self.progress.set_fraction(fraction);
+        } else if !self.pulsing.replace(true) {
+            let (pulsing, progress) = (self.pulsing.clone(), self.progress.downgrade());
+            glib::source::timeout_add_local(Duration::from_millis(250), move || {
+                match progress.upgrade().filter(|_| pulsing.get()) {
+                    Some(progress) => {
+                        progress.pulse();
+                        glib::ControlFlow::Continue
+                    }
+                    None => glib::ControlFlow::Break,
+                }
+            });
+        }
+    }
+
+    pub fn show_error(&self, message: &str) {
+        self.pulsing.set(false);
+        self.status.set_icon_name(Some("dialog-warning-symbolic"));
+        self.status.set_title(tr!("JDownloader Could Not Start").as_ref());
+        self.status.set_description(Some(&glib::markup_escape_text(message)));
+        self.progress.set_visible(false);
+        self.retry.set_visible(true);
+    }
+
+    /// Once it's not shown anymore.
+    pub fn finish(&self) {
+        self.pulsing.set(false);
+    }
 }
 
 /// Wires up the main window's close button to gracefully shut down JDownloader.
@@ -176,9 +209,10 @@ pub fn setup_close_handler(
             let process_thread = process.clone();
             std::thread::spawn(move || {
                 crate::gui::spawn::wait_for_pending(Duration::from_secs(3));
-                let _ = api_thread.system_exit();
+                // It may be closed before JDownloader is up.
+                let exiting = api_thread.system_exit().is_ok();
                 if let Ok(mut p) = process_thread.lock() {
-                    let _ = p.stop(true);
+                    let _ = p.stop(exiting);
                 }
                 let _ = tx.try_send(());
             });
@@ -193,21 +227,4 @@ pub fn setup_close_handler(
             glib::Propagation::Stop
         }
     });
-}
-
-fn find_splash_image() -> Option<PathBuf> {
-    let mut candidates = vec![PathBuf::from("data/resources").join(SPLASH_IMAGE_NAME)];
-    if let Ok(exe) = std::env::current_exe() {
-        if let Some(exe_dir) = exe.parent() {
-            candidates.push(exe_dir.join("data/resources").join(SPLASH_IMAGE_NAME));
-            candidates
-                .push(exe_dir.join("../share/gdownloader/data/resources").join(SPLASH_IMAGE_NAME));
-        }
-    }
-    for c in candidates {
-        if c.exists() {
-            return Some(c);
-        }
-    }
-    None
 }

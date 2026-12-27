@@ -263,3 +263,5 @@ pub const ICON_LOGO_ANTICAPTCHA: &str = "logo/anticaptchaCom";
 
 /// For the button that enables and disables a package.
 pub const ICON_ENABLED: &str = "toggle/enabled";
+/// For the button to filter the downloads.
+pub const ICON_FUNNEL: &str = "funnel";

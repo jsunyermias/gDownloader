@@ -490,7 +490,6 @@ struct Footer {
     dates: adw::WrapBox,
     finished_date: gtk4::Box,
     finished_value: gtk4::Label,
-    duration: gtk4::Box,
     duration_value: gtk4::Label,
     uuid: Cell<i64>,
     added: RefCell<String>,
@@ -539,7 +538,6 @@ impl Footer {
             dates,
             finished_date,
             finished_value,
-            duration,
             duration_value,
             uuid: Cell::new(0),
             added: RefCell::default(),
@@ -600,8 +598,8 @@ impl Footer {
         let finished = self.finished.borrow();
         self.finished_date.set_visible(!finished.is_empty());
         self.finished_value.set_text(&finished);
-        self.duration.set_visible(!saved.duration.is_empty());
-        self.duration_value.set_text(&saved.duration);
+        let duration = Some(saved.duration.as_str()).filter(|duration| !duration.is_empty());
+        self.duration_value.set_text(duration.unwrap_or(NOTHING));
     }
 }
 

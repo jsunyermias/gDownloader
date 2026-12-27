@@ -98,22 +98,27 @@ pub(crate) fn sync_store_keep_expanded<T, K>(
     }
     rows.retain(Option::is_some);
 
-    // If some were moved, all those from the first to the last are put back in
-    // order.
-    let mut sorted = rows.clone();
-    sorted.sort_unstable();
-    let is_moved = |pos: &usize| rows[*pos] != sorted[*pos];
-    let first_moved = (0..rows.len()).find(is_moved);
-    if let (Some(first), Some(last)) = (first_moved, (0..rows.len()).rfind(is_moved)) {
-        let mut moved: Vec<_> = (first..=last)
-            .filter_map(|pos| Some((rows[pos], store.item(pos as u32)?)))
-            .collect();
-        moved.sort_unstable_by_key(|(new_position, _)| *new_position);
-        let moved: Vec<_> = moved.into_iter().map(|(_, row)| row).collect();
-        store.splice(first as u32, moved.len() as u32, &moved);
+    // Only as many as needed are moved, as the others keep their place then.
+    let mut rows: Vec<usize> = rows.into_iter().flatten().collect();
+    let in_order = longest_increasing(&rows);
+    if in_order.len() < rows.len() {
+        let mut moved = Vec::new();
+        for pos in (0..rows.len()).rev() {
+            if in_order.binary_search(&rows[pos]).is_err() {
+                if let Some(row) = store.item(pos as u32) {
+                    moved.push((rows.remove(pos), row));
+                    store.remove(pos as u32);
+                }
+            }
+        }
+        for (new_position, row) in moved {
+            let pos = rows.partition_point(|other| *other < new_position);
+            rows.insert(pos, new_position);
+            store.insert(pos as u32, &row);
+        }
     }
 
-    let mut kept = sorted.into_iter().flatten().peekable();
+    let mut kept = rows.into_iter().peekable();
     let mut added: Vec<glib::BoxedAnyObject> = Vec::new();
     let insert = |added: &mut Vec<glib::BoxedAnyObject>, end: usize| {
         if !added.is_empty() {
@@ -143,6 +148,27 @@ pub(crate) fn sync_store_keep_expanded<T, K>(
         }
     }
     insert(&mut added, count);
+}
+
+/// The longest part of `values`, which are all different, that is in order
+/// already, not necessarily contiguous.
+fn longest_increasing(values: &[usize]) -> Vec<usize> {
+    // The indices of the smallest value that ends a part of each length, and of
+    // the value before each one in its part.
+    let mut ends: Vec<usize> = Vec::new();
+    let mut previous: Vec<Option<usize>> = Vec::with_capacity(values.len());
+    for (index, value) in values.iter().enumerate() {
+        let length = ends.partition_point(|end| values[*end] < *value);
+        previous.push(length.checked_sub(1).map(|shorter| ends[shorter]));
+        match ends.get_mut(length) {
+            Some(end) => *end = index,
+            None => ends.push(index),
+        }
+    }
+    let mut longest: Vec<usize> =
+        std::iter::successors(ends.last().copied(), |index| previous[*index]).map(|index| values[index]).collect();
+    longest.reverse();
+    longest
 }
 
 /// The rows on screen of a column and how to repaint each when its item changes
@@ -705,7 +731,10 @@ mod tests {
         assert_eq!(sync(&rows[..2], &rows), [(2, 0, 3)]);
         assert_eq!(sync(&[(1, 0), (5, 0)], &rows), [(1, 0, 3)]);
         assert_eq!(sync(&rows, &[(1, 0), (2, 9), (3, 0), (4, 0), (5, 0)]), [(1, 1, 1)]);
-        assert_eq!(sync(&rows, &[(1, 0), (3, 0), (2, 0), (4, 0), (5, 0)]), [(1, 2, 2)]);
+        // Moved.
+        assert_eq!(sync(&rows, &[(2, 0), (3, 0), (4, 0), (5, 0), (1, 0)]), [(0, 1, 0), (4, 0, 1)]);
+        assert_eq!(sync(&rows, &[(5, 0), (1, 0), (2, 0), (3, 0), (4, 0)]), [(4, 1, 0), (0, 0, 1)]);
+        sync(&rows, &[(5, 0), (4, 0), (3, 0), (2, 0), (1, 0)]);
         sync(&rows, &[(5, 1), (7, 0), (1, 0), (8, 0), (9, 0), (3, 2), (6, 0)]);
     }
 }

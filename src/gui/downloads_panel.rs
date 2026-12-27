@@ -1,5 +1,5 @@
 use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -10,7 +10,7 @@ use gtk4::glib;
 use serde_json::Value;
 
 use crate::gui::cells::row_columns::{
-    fit_columns, Columns, RowSize, PERCENT_CHARS, STATUS_SPACING,
+    fit_columns, Columns, RowSize, PERCENT_SIZE, STATUS_SPACING,
 };
 use crate::gui::cells::row_progress::{set_row_progress, setup_view, RowState};
 use crate::gui::notifications::{CompletionWatch, LinkProgress};
@@ -18,6 +18,7 @@ use crate::gui::package_info::{
     is_editing, show_package_info, ArchiveOptions, Detail, DetailValue, PackageActions, PackageExtras, PackageInfo,
     SavedDetails,
 };
+use crate::gui::row_drag::Move;
 use crate::gui::package_tree::{
     append_expander_column, build_name_column, mark_blocks, row_emblem, row_name, set_row_name, sync_store_keep_expanded, LiveCells,
     tree_item, PackageTree,
@@ -449,7 +450,8 @@ fn loaded_of_total(bytes_loaded: i64, bytes_total: i64) -> String {
 }
 
 fn percent_text(fraction: f64) -> String {
-    format!("{:.1}%", fraction * 100.0)
+    // Rounded down, as 100% means finished.
+    format!("{}%", (fraction * 100.0 + 1e-9).floor())
 }
 
 /// `paused` is whether JDownloader as a whole is paused, which keeps its
@@ -930,8 +932,8 @@ impl DownloadsPanel {
                 percent.add_css_class("progress-percent");
                 percent.add_css_class("numeric");
                 percent.set_valign(gtk4::Align::Center);
-                // As wide as "100.0%" in every row.
-                percent.set_width_chars(PERCENT_CHARS);
+                // A circle.
+                percent.set_size_request(PERCENT_SIZE, PERCENT_SIZE);
                 hbox.append(&percent);
                 hbox.append(&label);
                 list_item.set_child(Some(&hbox));
@@ -993,7 +995,7 @@ impl DownloadsPanel {
             &view,
             &table_scroll,
             Columns {
-                name: name_col,
+                name: name_col.clone(),
                 size: size_col,
                 status: status_col,
                 eta: eta_col,
@@ -1014,8 +1016,44 @@ impl DownloadsPanel {
             update_package_info();
         });
 
-        page.append(&crate::gui::package_tree::with_empty_state(
+        let table = crate::gui::row_drag::enable(
+            &view,
             &table_scroll,
+            &name_col,
+            |row| {
+                let obj = row.item().and_downcast::<glib::BoxedAnyObject>()?;
+                if let Ok(pkg) = obj.try_borrow::<PackageRow>() {
+                    return Some(pkg.uuid);
+                }
+                let link = obj.try_borrow::<DownloadRow>().ok()?;
+                link.uuid.parse().ok()
+            },
+            {
+                let (api, refresh) = (api.clone(), refresh.clone());
+                let (store, child_stores) = (store.clone(), child_stores.clone());
+                let (view, selection) = (view.downgrade(), selection.clone());
+                move |place| {
+                    if let Some(view) = view.upgrade() {
+                        move_row(&view, &selection, &store, &child_stores, place);
+                    }
+                    let (api, refresh) = (api.clone(), refresh.clone());
+                    crate::gui::spawn::api_call(
+                        move || match place.package {
+                            Some(package) => api.move_download_links(&[place.id], place.after, package),
+                            None => api.move_download_packages(&[place.id], place.after),
+                        },
+                        move |result| {
+                            if let Err(e) = result {
+                                log::warn!("move by dragging failed: {}", e);
+                            }
+                            refresh.now();
+                        },
+                    );
+                }
+            },
+        );
+        page.append(&crate::gui::package_tree::with_empty_state(
+            &table,
             &store,
             crate::gui::icon_key::ICON_DOWNLOAD,
             tr!("No Downloads").as_ref(),
@@ -1391,34 +1429,7 @@ impl DownloadsPanel {
                     // touching any store, since positions inside a child
                     // store aren't the same coordinate space as the
                     // flattened tree the selection model exposes.
-                    let (selected_packages, selected_links): (
-                        std::collections::HashSet<i64>,
-                        std::collections::HashSet<String>,
-                    ) = {
-                        let mut packages = std::collections::HashSet::new();
-                        let mut links = std::collections::HashSet::new();
-                        let bitset = selection.selection();
-                        for i in 0..bitset.size() {
-                            let pos = bitset.nth(i as u32);
-                            let Some(tree_row) =
-                                selection.item(pos).and_downcast::<gtk4::TreeListRow>()
-                            else {
-                                continue;
-                            };
-                            let Some(obj) = tree_row
-                                .item()
-                                .and_then(|i| i.downcast::<glib::BoxedAnyObject>().ok())
-                            else {
-                                continue;
-                            };
-                            if tree_row.depth() == 0 {
-                                packages.insert(obj.borrow::<PackageRow>().uuid);
-                            } else {
-                                links.insert(obj.borrow::<DownloadRow>().uuid.clone());
-                            }
-                        }
-                        (packages, links)
-                    };
+                    let selected = SelectedIds::of(&selection);
 
                     let mut links_by_package: HashMap<i64, Vec<DownloadRow>> = HashMap::new();
                     for row in new_links {
@@ -1477,30 +1488,7 @@ impl DownloadsPanel {
                         on_rows_changed();
                     }
 
-                    // Restore the previous selection by identity.
-                    if !selected_packages.is_empty() || !selected_links.is_empty() {
-                        for pos in 0..selection.n_items() {
-                            let Some(tree_row) =
-                                selection.item(pos).and_downcast::<gtk4::TreeListRow>()
-                            else {
-                                continue;
-                            };
-                            let Some(obj) = tree_row
-                                .item()
-                                .and_then(|i| i.downcast::<glib::BoxedAnyObject>().ok())
-                            else {
-                                continue;
-                            };
-                            let matches = if tree_row.depth() == 0 {
-                                selected_packages.contains(&obj.borrow::<PackageRow>().uuid)
-                            } else {
-                                selected_links.contains(&obj.borrow::<DownloadRow>().uuid)
-                            };
-                            if matches {
-                                selection.select_item(pos, false);
-                            }
-                        }
-                    }
+                    selected.restore(&selection);
 
                     if had_focus {
                         focus_list(&view);
@@ -1717,6 +1705,117 @@ pub fn select_and_focus_row(view: &gtk4::ColumnView, selection: &gtk4::MultiSele
     focus_list(view);
 }
 
+/// What's selected, to select it again once its rows have been replaced.
+struct SelectedIds {
+    packages: HashSet<i64>,
+    links: HashSet<String>,
+}
+
+impl SelectedIds {
+    fn of(selection: &gtk4::MultiSelection) -> Self {
+        let mut ids = Self { packages: HashSet::new(), links: HashSet::new() };
+        let bitset = selection.selection();
+        for i in 0..bitset.size() {
+            let row = selection.item(bitset.nth(i as u32)).and_downcast::<gtk4::TreeListRow>();
+            let Some(item) = row.and_then(|row| row.item()).and_downcast::<glib::BoxedAnyObject>() else {
+                continue;
+            };
+            if let Ok(package) = item.try_borrow::<PackageRow>() {
+                ids.packages.insert(package.uuid);
+            } else if let Ok(link) = item.try_borrow::<DownloadRow>() {
+                ids.links.insert(link.uuid.clone());
+            };
+        }
+        ids
+    }
+
+    fn restore(&self, selection: &gtk4::MultiSelection) {
+        if self.packages.is_empty() && self.links.is_empty() {
+            return;
+        }
+        for pos in 0..selection.n_items() {
+            let row = selection.item(pos).and_downcast::<gtk4::TreeListRow>();
+            let Some(item) = row.and_then(|row| row.item()).and_downcast::<glib::BoxedAnyObject>() else {
+                continue;
+            };
+            let matches = if let Ok(package) = item.try_borrow::<PackageRow>() {
+                self.packages.contains(&package.uuid)
+            } else if let Ok(link) = item.try_borrow::<DownloadRow>() {
+                self.links.contains(&link.uuid)
+            } else {
+                false
+            };
+            if matches {
+                selection.select_item(pos, false);
+            }
+        }
+    }
+}
+
+/// Moves the row of a package or link, without waiting for JDownloader to.
+fn move_row(
+    view: &gtk4::ColumnView,
+    selection: &gtk4::MultiSelection,
+    store: &gio::ListStore,
+    child_stores: &Rc<RefCell<HashMap<i64, gio::ListStore>>>,
+    place: Move,
+) {
+    let store = match place.package {
+        Some(package) => child_stores.borrow().get(&package).cloned(),
+        None => Some(store.clone()),
+    };
+    let Some(store) = store else {
+        return;
+    };
+    let id_of = |item: &glib::BoxedAnyObject| {
+        if let Ok(package) = item.try_borrow::<PackageRow>() {
+            return Some(package.uuid);
+        }
+        item.try_borrow::<DownloadRow>().ok()?.uuid.parse().ok()
+    };
+    let position_of =
+        |id: i64| store.iter::<glib::BoxedAnyObject>().flatten().position(|item| id_of(&item) == Some(id));
+    let Some(item) = position_of(place.id).and_then(|pos| store.item(pos as u32)) else {
+        return;
+    };
+    let row_of_item = || {
+        (0..selection.n_items())
+            .filter_map(|pos| selection.item(pos).and_downcast::<gtk4::TreeListRow>())
+            .find(|row| row.item().as_ref() == Some(&item))
+    };
+    let was_expanded = row_of_item().is_some_and(|row| row.is_expanded());
+    let selected = SelectedIds::of(selection);
+    // Otherwise it would go from the row that is taken out to some other, and
+    // the list would scroll to it.
+    if let Some(root) = view.root() {
+        if root.focus().is_some_and(|focus| focus.is_ancestor(view)) {
+            root.set_focus(None::<&gtk4::Widget>);
+        }
+    }
+    if let Some(pos) = position_of(place.id) {
+        store.remove(pos as u32);
+    }
+    let pos = position_of(place.after).map_or(0, |pos| pos + 1);
+    store.insert(pos as u32, &item);
+    if let Some(row) = row_of_item() {
+        row.set_expanded(was_expanded);
+        selected.restore(selection);
+        // Once the list knows where it is.
+        let view = view.clone();
+        glib::idle_add_local_once(move || focus_row(&view, row.position()));
+    }
+}
+
+/// Like [`select_and_focus_row`], but without selecting it.
+fn focus_row(view: &gtk4::ColumnView, pos: u32) {
+    // The last item isn't a row.
+    let rows = view.model().map_or(0, |model| model.n_items().saturating_sub(1));
+    if rows > 0 {
+        view.scroll_to(pos.min(rows - 1), None, gtk4::ListScrollFlags::FOCUS, None);
+        focus_list(view);
+    }
+}
+
 /// `DeleteFileOptions` enum names, as used by JDownloader's `/downloadsV2/cleanup`.
 const MODE_REMOVE_LINKS_ONLY: &str = "REMOVE_LINKS_ONLY";
 const MODE_RECYCLE_FILES: &str = "REMOVE_LINKS_AND_RECYCLE_FILES";
@@ -1834,8 +1933,8 @@ fn remove_package(
     remove_links(api, selection, store, child_stores, view, rows, position, Some(&name));
 }
 
-/// Asks before removing `rows`, as (uuid, bytes loaded), and then selects what's
-/// at `focus_pos`. See [`confirm_remove`] for `package_name`.
+/// Asks before removing `rows`, as (uuid, bytes loaded), and then moves the focus
+/// to what's at `focus_pos`, leaving nothing selected. See [`confirm_remove`] for `package_name`.
 #[allow(clippy::too_many_arguments)]
 fn remove_links(
     api: &Arc<JdApi>,
@@ -1883,7 +1982,8 @@ fn remove_links(
                 move |_| {
                     remove_rows_by_uuid(&child_stores, &uuids);
                     prune_empty_packages(&store, &child_stores);
-                    select_and_focus_row(&view, &selection, focus_pos);
+                    selection.unselect_all();
+                    focus_row(&view, focus_pos);
                 },
             );
         },

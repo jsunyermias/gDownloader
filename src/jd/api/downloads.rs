@@ -78,6 +78,17 @@ impl JdApi {
         Ok(())
     }
 
+    /// Moves links via `/downloadsV2/moveLinks` to just after `after_link_id` in
+    /// `package_id`, or to its start when `after_link_id <= 0`.
+    pub fn move_download_links(&self, link_ids: &[i64], after_link_id: i64, package_id: i64) -> Result<()> {
+        let link_ids_json = serde_json::to_string(link_ids)?;
+        self.call(
+            "downloadsV2/moveLinks",
+            &[&link_ids_json, &after_link_id.to_string(), &package_id.to_string()],
+        )?;
+        Ok(())
+    }
+
     /// Queries downloads via `/downloadsV2/queryLinks` and `/downloadsV2/queryPackages`.
     ///
     /// Returns `(packages, links)`: `packages` are returned as-is (each with

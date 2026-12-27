@@ -20,6 +20,7 @@ pub mod package_info;
 pub mod package_tree;
 pub mod pending_jd_dialogs;
 pub mod properties_panel;
+pub mod row_drag;
 pub mod settings_panel;
 pub mod tray;
 pub mod remote_icon;

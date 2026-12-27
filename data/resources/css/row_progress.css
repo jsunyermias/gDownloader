@@ -35,8 +35,9 @@
 }
 .progress-rows > listview > row > cell:first-child { padding: 0 6px 0 0; }
 /* The status: with the padding of the size's cell before it, leaves 8px between
- * the size and the percentage, as between the percentage and its text. */
-.progress-rows > listview > row > cell:nth-child(3) { padding-left: 2px; }
+ * the size and the percentage, as between the percentage and its text.
+ * The circle isn't to make the row taller. */
+.progress-rows > listview > row > cell:nth-child(3) { padding-top: 0; padding-bottom: 0; padding-left: 2px; }
 /* Each package is a card of its own, which its links join when expanded. */
 .progress-rows > listview { padding: 6px 0; }
 .progress-rows > listview > row {
@@ -102,9 +103,9 @@
     box-shadow: inset 0 0 0 2px var(--accent-bg-color);
 }
 .progress-rows .progress-percent {
-    padding: 3px 7px;
-    border-radius: 6px;
+    border-radius: 9999px;
     background-color: color-mix(in srgb, currentColor 10%, transparent);
+    font-size: 0.75em;
     font-weight: bold;
 }
 
@@ -230,3 +231,13 @@
 .progress-rows .progress-finished .row-emblem { background-color: var(--success-bg-color); }
 .progress-rows .progress-failed .row-emblem { background-color: var(--error-bg-color); }
 .progress-rows .progress-disabled .row-emblem { background-color: var(--dark-1); }
+
+/* The row that is being dragged, over the list, and where it would go. */
+.progress-rows > listview > row.dragged { opacity: 0.35; }
+.drop-line { margin: 0 12px; border-radius: 1px; background-color: var(--accent-bg-color); }
+.dragged-card {
+    border-radius: 12px;
+    background-color: var(--card-bg-color);
+    background-image: image(var(--popover-bg-color));
+    box-shadow: 0 2px 8px 2px rgb(0 0 0 / 25%), 0 0 0 1px color-mix(in srgb, currentColor var(--border-opacity), transparent);
+}

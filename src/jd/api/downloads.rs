@@ -33,23 +33,6 @@ pub struct ToolbarStatus {
     pub use_premium_accounts: bool,
 }
 
-/// The address of a package: that of its link or, if it has several, the folder
-/// they share, if any.
-fn common_url(urls: &[&str]) -> Option<String> {
-    let (first, rest) = urls.split_first()?;
-    if rest.iter().all(|url| url == first) {
-        return Some(first.to_string());
-    }
-    let host = first.find("://")? + 3;
-    let folder = first
-        .match_indices('/')
-        .map(|(i, _)| &first[..=i])
-        .filter(|folder| folder.len() > host)
-        .take_while(|folder| rest.iter().all(|url| url.starts_with(folder)))
-        .last()?;
-    Some(folder.to_string())
-}
-
 impl JdApi {
     /// Starts the global download queue via `/toolbar/startDownloads`.
     pub fn start_all_downloads(&self) -> Result<bool> {
@@ -177,9 +160,6 @@ impl JdApi {
                 Value::from(count("/advancedStatus/AvailableStatus/id", Value::from("TRUE")));
             pkg["offlineCount"] =
                 Value::from(count("/advancedStatus/AvailableStatus/id", Value::from("FALSE")));
-            let urls: Vec<_> =
-                links.iter().filter_map(|link| link.get("url").and_then(Value::as_str)).collect();
-            pkg["downloadFrom"] = Value::from(common_url(&urls));
         }
 
         let mut result = Vec::new();
@@ -362,21 +342,5 @@ impl JdApi {
             Value::Array(arr) => Ok(arr),
             _ => Ok(vec![]),
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::common_url;
-
-    #[test]
-    fn common_url_is_the_shared_folder() {
-        let url = |urls: &[&str]| common_url(urls);
-        assert_eq!(url(&["http://a.b/c/d"]).as_deref(), Some("http://a.b/c/d"));
-        assert_eq!(url(&["http://a.b/c/d1", "http://a.b/c/d2"]).as_deref(), Some("http://a.b/c/"));
-        assert_eq!(url(&["http://a.b/c", "http://a.b/d"]).as_deref(), Some("http://a.b/"));
-        assert_eq!(url(&["http://a.b/c", "http://x.y/c"]), None);
-        assert_eq!(url(&["http://a.b/c", "https://a.b/c"]), None);
-        assert_eq!(url(&[]), None);
     }
 }

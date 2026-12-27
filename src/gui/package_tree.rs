@@ -329,24 +329,19 @@ pub(crate) fn append_expander_column(view: &gtk4::ColumnView) -> gtk4::ColumnVie
 }
 
 /// CSS classes for the place of a row in its block: a package and, while it's
-/// expanded, its links.
+/// expanded, its links, which are followed by a footer (see `package_info`).
 const BLOCK_START: &str = "block-start";
 const BLOCK_MIDDLE: &str = "block-middle";
-const BLOCK_END: &str = "block-end";
+/// For the row that isn't one, at the end of the table (see `package_info`).
+const TAIL: &str = "tail";
 
 /// The `BLOCK_*` class of `row`, or `None` for a package on its own.
 fn block_class(row: &gtk4::TreeListRow) -> Option<&'static str> {
-    let Some(package) = row.parent() else {
-        let has_links = row.children().is_some_and(|links| links.n_items() > 0);
-        return (row.is_expanded() && has_links).then_some(BLOCK_START);
-    };
-    let links = package.children().map_or(0, |links| links.n_items());
-    // Links can't be expanded, so they directly follow their package.
-    if row.position() == package.position() + links {
-        Some(BLOCK_END)
-    } else {
-        Some(BLOCK_MIDDLE)
+    if row.depth() > 0 {
+        return Some(BLOCK_MIDDLE);
     }
+    let has_links = row.children().is_some_and(|links| links.n_items() > 0);
+    (row.is_expanded() && has_links).then_some(BLOCK_START)
 }
 
 /// Keeps the rows of `view` marked with their `BLOCK_*` class, so that the
@@ -398,11 +393,22 @@ fn mark_block(list_item: &gtk4::ListItem) {
     let Some(widget) = crate::gui::cells::row_progress::row_widget(list_item) else {
         return;
     };
-    let class = list_item
-        .item()
-        .and_downcast::<gtk4::TreeListRow>()
-        .and_then(|row| block_class(&row));
-    for candidate in [BLOCK_START, BLOCK_MIDDLE, BLOCK_END] {
+    let item = list_item.item();
+    let class = match item.and_downcast::<gtk4::TreeListRow>() {
+        Some(row) => block_class(&row),
+        None => Some(TAIL),
+    };
+    // Otherwise they would give the row its height. The table itself only
+    // changes them along with the columns.
+    let is_tail = class == Some(TAIL);
+    if is_tail != widget.has_css_class(TAIL) {
+        let mut cell = widget.first_child();
+        while let Some(widget) = cell {
+            widget.set_visible(!is_tail);
+            cell = widget.next_sibling();
+        }
+    }
+    for candidate in [BLOCK_START, BLOCK_MIDDLE, TAIL] {
         if class == Some(candidate) {
             widget.add_css_class(candidate);
         } else {

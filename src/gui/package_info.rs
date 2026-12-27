@@ -14,12 +14,17 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-//! The strip between an expanded package and its links in the downloads table,
-//! with the package's properties, some of them editable, and other details.
+//! What the downloads table shows of an expanded package around its links: the
+//! strip before them, with the package's properties, some of them editable, and
+//! the footer after them, with its dates.
 //!
 //! The cells of a `GtkColumnView` can't span columns, but the headers of its
 //! sections take the whole width, and they are neither rows nor selectable. So
 //! the links of each package make up a section, and its header is the strip.
+//!
+//! There are no section footers, but the header of the next section is in the
+//! same place. For the last package to have a next section too, the model ends
+//! with an item of its own, whose row can't be seen nor used.
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -33,15 +38,24 @@ use crate::gui::properties_panel::{priority_icons, priority_label, PRIORITIES};
 
 /// Marks the strip, for the style sheet and [`is_editing`].
 const CSS_CLASS: &str = "package-info";
+const FOOTER_CSS_CLASS: &str = "package-footer";
 
 mod imp {
     use super::*;
 
     /// Splits a `GtkTreeListModel` of packages and links in sections: one per
-    /// package, and one for all the links of each expanded package.
+    /// package, and one for all the links of each expanded package. Unless it's
+    /// empty, there's one more at the end, with `tail`.
     #[derive(Default)]
     pub struct PackageSections {
         pub tree: std::cell::OnceCell<gtk4::TreeListModel>,
+        pub tail: std::cell::OnceCell<glib::Object>,
+    }
+
+    impl PackageSections {
+        fn n_rows(&self) -> u32 {
+            self.tree.get().map_or(0, |tree| tree.n_items())
+        }
     }
 
     #[glib::object_subclass]
@@ -55,21 +69,30 @@ mod imp {
 
     impl ListModelImpl for PackageSections {
         fn item_type(&self) -> glib::Type {
-            gtk4::TreeListRow::static_type()
+            glib::Object::static_type()
         }
 
         fn n_items(&self) -> u32 {
-            self.tree.get().map_or(0, |tree| tree.n_items())
+            match self.n_rows() {
+                0 => 0,
+                rows => rows + 1,
+            }
         }
 
         fn item(&self, position: u32) -> Option<glib::Object> {
+            if position > 0 && position == self.n_rows() {
+                return self.tail.get().cloned();
+            }
             self.tree.get()?.item(position)
         }
     }
 
     impl SectionModelImpl for PackageSections {
         fn section(&self, position: u32) -> (u32, u32) {
-            let n_items = self.n_items();
+            let (n_items, n_rows) = (self.n_items(), self.n_rows());
+            if position == n_rows && position < n_items {
+                return (position, position + 1);
+            }
             let Some(row) = self.item(position).and_downcast::<gtk4::TreeListRow>() else {
                 // What the interface asks for past the end.
                 return (n_items, u32::MAX);
@@ -80,7 +103,7 @@ mod imp {
             // Links can't be expanded, so they directly follow their package.
             let start = package.position() + 1;
             let links = package.children().map_or(0, |links| links.n_items());
-            (start.min(position), (start + links).clamp(position + 1, n_items))
+            (start.min(position), (start + links).clamp(position + 1, n_rows))
         }
     }
 }
@@ -95,18 +118,29 @@ impl PackageSections {
         let sections: Self = glib::Object::new();
         tree.connect_items_changed({
             let sections = sections.downgrade();
-            move |_, position, removed, added| {
-                if let Some(sections) = sections.upgrade() {
-                    sections.items_changed(position, removed, added);
-                }
+            move |tree, position, removed, added| {
+                let Some(sections) = sections.upgrade() else {
+                    return;
+                };
+                let rows = tree.n_items();
+                let had_tail = rows + removed > added;
+                // The tail comes and goes with the rows.
+                let (removed, added) = match (had_tail, rows > 0) {
+                    (true, false) => (removed + 1, added),
+                    (false, true) => (removed, added + 1),
+                    _ => (removed, added),
+                };
+                sections.items_changed(position, removed, added);
             }
         });
         sections.imp().tree.set(tree).expect("just created");
+        let tail = glib::BoxedAnyObject::new(()).upcast();
+        sections.imp().tail.set(tail).expect("just created");
         sections
     }
 }
 
-/// What the strip shows of a package.
+/// What the strip and the footer show of a package.
 #[derive(Default)]
 pub struct PackageInfo {
     pub uuid: i64,
@@ -115,11 +149,19 @@ pub struct PackageInfo {
     /// One of [`PRIORITIES`].
     pub priority: String,
     pub comment: String,
-    /// Where it's downloaded from, hidden if empty.
-    pub url: String,
     /// The rest, which can't be edited, as label and value. Those without a
     /// value are left out.
     pub details: Vec<(String, String)>,
+    /// These are for the footer. Empty if unknown.
+    pub added: String,
+    pub finished: String,
+}
+
+/// More for the footer, empty if unknown.
+#[derive(Clone, Default)]
+pub struct SavedDetails {
+    pub modified: String,
+    pub duration: String,
 }
 
 /// What takes longer to find out, see [`PackageActions::load_extras`].
@@ -137,7 +179,7 @@ pub struct ArchiveOptions {
     pub auto_extract: bool,
 }
 
-/// How often the extras are loaded again while in sight.
+/// How often the extras and the footers are loaded again while in sight.
 const EXTRAS_INTERVAL: std::time::Duration = std::time::Duration::from_secs(5);
 
 /// Called with a package's uuid and the new value when the user edits it.
@@ -151,6 +193,8 @@ pub struct PackageActions {
     pub set_auto_extract: Box<dyn Fn(i64, String)>,
     /// Reads the extras in the background and passes them to the function.
     pub load_extras: Box<dyn Fn(i64, Box<dyn FnOnce(PackageExtras)>)>,
+    /// The same with those of the footer.
+    pub load_saved: Box<dyn Fn(i64, Box<dyn FnOnce(SavedDetails)>)>,
 }
 
 /// Whether `focus`, the widget with the keyboard focus, is in a strip.
@@ -159,8 +203,46 @@ pub fn is_editing(focus: &gtk4::Widget) -> bool {
         .any(|widget| widget.has_css_class(CSS_CLASS))
 }
 
-/// Shows the strip under the expanded packages of `view`, whose `selection`
-/// must be over a `GtkTreeListModel`. `info` reads a package.
+/// The widgets of a section's header, of which one is visible at most.
+struct Header {
+    /// For the links of a package.
+    strip: Rc<Strip>,
+    /// For what follows the links of a package.
+    footer: Rc<Footer>,
+}
+
+impl Header {
+    fn update(
+        &self,
+        header: &gtk4::ListHeader,
+        model: Option<&gtk4::SelectionModel>,
+        info: &dyn Fn(&glib::BoxedAnyObject) -> Option<PackageInfo>,
+    ) {
+        // `link` is a row of the package or not.
+        let package_info = |link: Option<glib::Object>| {
+            let package = link.and_downcast::<gtk4::TreeListRow>()?.parent()?;
+            info(&package.item().and_downcast()?)
+        };
+        let strip = package_info(header.item());
+        self.strip.widget.set_visible(strip.is_some());
+        self.strip.set_info(&strip.as_ref().unwrap_or(&PackageInfo::default()));
+
+        // Not `header.start()`: it isn't updated when what changes is before it.
+        let position = match header.item().and_downcast::<gtk4::TreeListRow>() {
+            Some(row) => row.position(),
+            None => model.map_or(0, |model| model.n_items().saturating_sub(1)),
+        };
+        let footer = match (&strip, position.checked_sub(1)) {
+            (None, Some(previous)) => package_info(model.and_then(|model| model.item(previous))),
+            _ => None,
+        };
+        self.footer.widget.set_visible(footer.is_some());
+        self.footer.set_info(&footer.unwrap_or_default());
+    }
+}
+
+/// Shows the strip and the footer of the expanded packages of `view`, whose
+/// `selection` must be over a `GtkTreeListModel`. `info` reads a package.
 ///
 /// Returns a function to call when a package changes without the model telling
 /// about it.
@@ -173,84 +255,226 @@ pub fn show_package_info(
     if let Some(tree) = selection.model().and_downcast::<gtk4::TreeListModel>() {
         selection.set_model(Some(&PackageSections::new(tree)));
     }
+    let rows = gtk4::SignalListItemFactory::new();
+    rows.connect_bind(|_, row| {
+        let row = row.downcast_ref::<gtk4::ColumnViewRow>().unwrap();
+        let is_real = row.item().is_some_and(|item| item.is::<gtk4::TreeListRow>());
+        row.set_selectable(is_real);
+        row.set_activatable(is_real);
+        row.set_focusable(is_real);
+    });
+    view.set_row_factory(Some(&rows));
+    keep_off_the_tail(view);
 
-    let update = Rc::new(move |header: &gtk4::ListHeader, strip: &Rc<Strip>| {
-        let info = header
-            .item()
-            .and_downcast::<gtk4::TreeListRow>()
-            .and_then(|row| row.parent())
-            .and_then(|package| package.item())
-            .and_downcast::<glib::BoxedAnyObject>()
-            .and_then(|package| info(&package));
-        // The section of a package itself has no strip.
-        strip.widget.set_visible(info.is_some());
-        strip.set_info(&info.unwrap_or_default());
+    let update = Rc::new({
+        let view = view.downgrade();
+        move |list_header: &gtk4::ListHeader, header: &Header| {
+            let model = view.upgrade().and_then(|view| view.model());
+            header.update(list_header, model.as_ref(), &info);
+        }
     });
 
     let actions = Rc::new(actions);
     let known_extras: Rc<RefCell<HashMap<i64, PackageExtras>>> = Rc::default();
-    let strips: Rc<RefCell<HashMap<gtk4::ListHeader, Rc<Strip>>>> = Rc::default();
+    let known_saved: Rc<RefCell<HashMap<i64, SavedDetails>>> = Rc::default();
+    let headers: Rc<RefCell<HashMap<gtk4::ListHeader, Rc<Header>>>> = Rc::default();
     let factory = gtk4::SignalListItemFactory::new();
     factory.connect_setup({
-        let strips = strips.clone();
-        move |_, header| {
-            let header = header.downcast_ref::<gtk4::ListHeader>().unwrap();
-            let strip = Strip::build(actions.clone(), known_extras.clone());
-            header.set_child(Some(&strip.widget));
-            strips.borrow_mut().insert(header.clone(), strip);
+        let headers = headers.clone();
+        move |_, list_header| {
+            let list_header = list_header.downcast_ref::<gtk4::ListHeader>().unwrap();
+            let header = Header {
+                strip: Strip::build(actions.clone(), known_extras.clone()),
+                footer: Footer::build(actions.clone(), known_saved.clone()),
+            };
+            let child = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+            child.append(&header.strip.widget);
+            child.append(&header.footer.widget);
+            list_header.set_child(Some(&child));
+            headers.borrow_mut().insert(list_header.clone(), Rc::new(header));
         }
     });
-    let strip_of = {
-        let strips = strips.clone();
+    let header_of = {
+        let headers = headers.clone();
         move |header: &glib::Object| {
-            let header = header.downcast_ref::<gtk4::ListHeader>().unwrap();
-            strips.borrow().get(header).cloned().map(|strip| (header.clone(), strip))
+            let list_header = header.downcast_ref::<gtk4::ListHeader>().unwrap();
+            headers.borrow().get(list_header).cloned().map(|header| (list_header.clone(), header))
         }
     };
     factory.connect_bind({
-        let (strip_of, update) = (strip_of.clone(), update.clone());
+        let (header_of, update) = (header_of.clone(), update.clone());
         move |_, header| {
-            if let Some((header, strip)) = strip_of(header) {
-                strip.bound.set(true);
-                update(&header, &strip);
+            if let Some((list_header, header)) = header_of(header) {
+                header.strip.bound.set(true);
+                update(&list_header, &header);
             }
         }
     });
     factory.connect_unbind(move |_, header| {
-        if let Some((_, strip)) = strip_of(header) {
-            strip.bound.set(false);
+        if let Some((_, header)) = header_of(header) {
+            header.strip.bound.set(false);
         }
     });
     factory.connect_teardown({
-        let strips = strips.clone();
+        let headers = headers.clone();
         move |_, header| {
-            strips.borrow_mut().remove(header.downcast_ref::<gtk4::ListHeader>().unwrap());
+            headers.borrow_mut().remove(header.downcast_ref::<gtk4::ListHeader>().unwrap());
         }
     });
     view.set_header_factory(Some(&factory));
 
     glib::timeout_add_local(EXTRAS_INTERVAL, {
-        let (view, strips) = (view.downgrade(), strips.clone());
+        let (view, headers) = (view.downgrade(), headers.clone());
         move || {
             if view.upgrade().is_none() {
                 return glib::ControlFlow::Break;
             }
-            for strip in strips.borrow().values() {
-                if strip.bound.get() && strip.widget.is_mapped() {
-                    strip.load_extras();
+            for header in headers.borrow().values().filter(|header| header.strip.bound.get()) {
+                if header.strip.widget.is_mapped() {
+                    header.strip.load_extras();
+                }
+                if header.footer.widget.is_mapped() {
+                    header.footer.load_saved();
                 }
             }
             glib::ControlFlow::Continue
         }
     });
 
-    Rc::new(move || {
-        let strips: Vec<_> =
-            strips.borrow().iter().map(|(header, strip)| (header.clone(), strip.clone())).collect();
-        for (header, strip) in strips.into_iter().filter(|(_, strip)| strip.bound.get()) {
-            update(&header, &strip);
+    let update_all: Rc<dyn Fn()> = Rc::new(move || {
+        let headers: Vec<_> = headers
+            .borrow()
+            .iter()
+            .filter(|(_, header)| header.strip.bound.get())
+            .map(|(list_header, header)| (list_header.clone(), header.clone()))
+            .collect();
+        for (list_header, header) in headers {
+            update(&list_header, &header);
         }
-    })
+    });
+    // What precedes a section may change without the section itself changing.
+    // Once the list is done updating, and with a priority that beats the next
+    // redraw.
+    let scheduled = Rc::new(Cell::new(false));
+    selection.connect_items_changed({
+        let update_all = update_all.clone();
+        move |_, _, _, _| {
+            if scheduled.replace(true) {
+                return;
+            }
+            let (update_all, scheduled) = (update_all.clone(), scheduled.clone());
+            glib::idle_add_local_full(glib::Priority::HIGH, move || {
+                scheduled.set(false);
+                update_all();
+                glib::ControlFlow::Break
+            });
+        }
+    });
+    update_all
+}
+
+/// The keys that go to the end of the list wouldn't select anything there, as
+/// the last item isn't a row: selects the last row instead.
+fn keep_off_the_tail(view: &gtk4::ColumnView) {
+    use gtk4::gdk::{Key, ModifierType};
+
+    let keys = gtk4::EventControllerKey::new();
+    keys.set_propagation_phase(gtk4::PropagationPhase::Capture);
+    keys.connect_key_pressed(|keys, key, _, modifiers| {
+        let Some(view) = keys.widget().and_downcast::<gtk4::ColumnView>() else {
+            return glib::Propagation::Proceed;
+        };
+        let goes_down = matches!(key, Key::End | Key::KP_End | Key::Page_Down | Key::KP_Page_Down)
+            && !modifiers.intersects(ModifierType::SHIFT_MASK | ModifierType::CONTROL_MASK);
+        let editing = view.root().and_then(|root| root.focus()).is_some_and(|f| is_editing(&f));
+        if goes_down && !editing {
+            let selected = |view: &gtk4::ColumnView| view.model().map(|m| m.selection().minimum());
+            let before = selected(&view);
+            // Once the list has handled the key.
+            glib::idle_add_local_once(move || {
+                let rows = view.model().map_or(0, |model| model.n_items().saturating_sub(1));
+                if rows > 0 && selected(&view) == before {
+                    let flags = gtk4::ListScrollFlags::SELECT | gtk4::ListScrollFlags::FOCUS;
+                    view.scroll_to(rows - 1, None, flags, None);
+                }
+            });
+        }
+        glib::Propagation::Proceed
+    });
+    view.add_controller(keys);
+}
+
+/// The dates of a package.
+struct Footer {
+    widget: adw::WrapBox,
+    uuid: Cell<i64>,
+    added: RefCell<String>,
+    finished: RefCell<String>,
+    saved: RefCell<SavedDetails>,
+    /// Shared by all the footers: the last details of each package, to show
+    /// until they are loaded.
+    known_saved: Rc<RefCell<HashMap<i64, SavedDetails>>>,
+    actions: Rc<PackageActions>,
+}
+
+impl Footer {
+    fn build(
+        actions: Rc<PackageActions>,
+        known_saved: Rc<RefCell<HashMap<i64, SavedDetails>>>,
+    ) -> Rc<Self> {
+        let widget = details_box();
+        widget.add_css_class(FOOTER_CSS_CLASS);
+        Rc::new(Self {
+            widget,
+            uuid: Cell::new(0),
+            added: RefCell::default(),
+            finished: RefCell::default(),
+            saved: RefCell::default(),
+            known_saved,
+            actions,
+        })
+    }
+
+    fn set_info(self: &Rc<Self>, info: &PackageInfo) {
+        self.added.replace(info.added.clone());
+        self.finished.replace(info.finished.clone());
+        if self.uuid.replace(info.uuid) != info.uuid {
+            let known = self.known_saved.borrow().get(&info.uuid).cloned();
+            self.saved.replace(known.unwrap_or_default());
+            self.load_saved();
+        }
+        self.show();
+    }
+
+    fn load_saved(self: &Rc<Self>) {
+        let uuid = self.uuid.get();
+        if uuid == 0 {
+            return;
+        }
+        let footer = Rc::downgrade(self);
+        let on_loaded = move |saved: SavedDetails| {
+            let Some(footer) = footer.upgrade() else {
+                return;
+            };
+            footer.known_saved.borrow_mut().insert(uuid, saved.clone());
+            if footer.uuid.get() == uuid {
+                footer.saved.replace(saved);
+                footer.show();
+            }
+        };
+        (self.actions.load_saved)(uuid, Box::new(on_loaded));
+    }
+
+    fn show(&self) {
+        let saved = self.saved.borrow();
+        let details = [
+            (tr!("Added").to_string(), self.added.borrow().clone()),
+            (tr!("Modified").to_string(), saved.modified.clone()),
+            (tr!("Finished").to_string(), self.finished.borrow().clone()),
+            (tr!("Duration").to_string(), saved.duration.clone()),
+        ];
+        show_details(&self.widget, details.iter());
+    }
 }
 
 enum Applied {
@@ -329,9 +553,6 @@ struct Strip {
     archive: [gtk4::Box; 2],
     password: Rc<Field>,
     auto_extract: gtk4::Switch,
-    /// Shown when the package has an address.
-    url_box: gtk4::Box,
-    url: gtk4::Label,
     details: adw::WrapBox,
     /// The part of `details` in [`PackageInfo`].
     info_details: RefCell<Vec<(String, String)>>,
@@ -381,15 +602,7 @@ impl Strip {
             captioned(tr!("Auto Extract").as_ref(), &auto_extract),
         ];
 
-        let url = gtk4::Label::new(None);
-        url.set_xalign(0.0);
-        url.set_selectable(true);
-        url.set_ellipsize(gtk4::pango::EllipsizeMode::Middle);
-        let url_box = captioned(tr!("Download from").as_ref(), &url);
-
-        let details = adw::WrapBox::new();
-        details.set_child_spacing(24);
-        details.set_line_spacing(6);
+        let details = details_box();
 
         let widget = gtk4::Grid::new();
         widget.add_css_class(CSS_CLASS);
@@ -402,8 +615,7 @@ impl Strip {
         widget.attach(&captioned(tr!("Priority").as_ref(), &priority), 1, 1, 1, 1);
         widget.attach(&archive[0], 0, 2, 1, 1);
         widget.attach(&archive[1], 1, 2, 1, 1);
-        widget.attach(&url_box, 0, 3, 2, 1);
-        widget.attach(&details, 0, 4, 2, 1);
+        widget.attach(&details, 0, 3, 2, 1);
 
         // The table has shortcuts of its own, such as Delete to remove the
         // selected downloads, which mustn't work while typing here.
@@ -427,8 +639,6 @@ impl Strip {
             archive,
             password,
             auto_extract,
-            url_box,
-            url,
             details,
             info_details: RefCell::default(),
             extras: RefCell::default(),
@@ -497,13 +707,6 @@ impl Strip {
         self.priority.set_selected(priority.or(default).unwrap_or(0) as u32);
         self.loading.set(false);
 
-        self.url_box.set_visible(!info.url.is_empty());
-        // Setting it would drop the selection.
-        if self.url.text() != info.url {
-            self.url.set_text(&info.url);
-            self.url.set_tooltip_text(Some(&info.url));
-        }
-
         self.info_details.replace(info.details.clone());
         if !same_package {
             let known = self.known_extras.borrow().get(&info.uuid).cloned();
@@ -555,29 +758,40 @@ impl Strip {
     fn show_details(&self) {
         let info = self.info_details.borrow();
         let extras = self.extras.borrow();
-        let details = info.iter().chain(&extras.details);
+        show_details(&self.details, info.iter().chain(&extras.details));
+    }
+}
 
-        let mut detail = self.details.first_child();
-        for (label, value) in details.filter(|(_, value)| !value.is_empty()) {
-            let widget = detail.take().unwrap_or_else(|| {
-                let value = gtk4::Label::new(None);
-                value.set_xalign(0.0);
-                value.set_ellipsize(gtk4::pango::EllipsizeMode::End);
-                let widget = captioned("", &value).upcast();
-                self.details.append(&widget);
-                widget
-            });
-            for (child, text) in [(widget.first_child(), label), (widget.last_child(), value)] {
-                if let Some(child) = child.and_downcast::<gtk4::Label>() {
-                    child.set_text(text);
-                }
+fn details_box() -> adw::WrapBox {
+    let details = adw::WrapBox::new();
+    details.set_child_spacing(24);
+    details.set_line_spacing(6);
+    details
+}
+
+/// Fills `widget` with `details`, as label and value, leaving out those without
+/// a value.
+fn show_details<'a>(widget: &adw::WrapBox, details: impl Iterator<Item = &'a (String, String)>) {
+    let mut next = widget.first_child();
+    for (label, value) in details.filter(|(_, value)| !value.is_empty()) {
+        let detail = next.take().unwrap_or_else(|| {
+            let value = gtk4::Label::new(None);
+            value.set_xalign(0.0);
+            value.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+            let detail = captioned("", &value).upcast();
+            widget.append(&detail);
+            detail
+        });
+        for (child, text) in [(detail.first_child(), label), (detail.last_child(), value)] {
+            if let Some(child) = child.and_downcast::<gtk4::Label>() {
+                child.set_text(text);
             }
-            detail = widget.next_sibling();
         }
-        while let Some(widget) = detail {
-            detail = widget.next_sibling();
-            self.details.remove(&widget);
-        }
+        next = detail.next_sibling();
+    }
+    while let Some(detail) = next {
+        next = detail.next_sibling();
+        widget.remove(&detail);
     }
 }
 

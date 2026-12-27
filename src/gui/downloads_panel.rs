@@ -15,6 +15,7 @@ use crate::gui::cells::row_columns::{
 use crate::gui::cells::row_progress::{set_row_progress, setup_view, RowState};
 use crate::gui::package_info::{
     is_editing, show_package_info, ArchiveOptions, PackageActions, PackageExtras, PackageInfo,
+    SavedDetails,
 };
 use crate::gui::package_tree::{
     append_expander_column, build_name_column, mark_blocks, row_emblem, set_row_name, sync_store, sync_store_keep_expanded,
@@ -138,8 +139,6 @@ pub struct PackageRow {
     /// Where its links come from, as a readable list.
     pub hosts: String,
     pub priority: String,
-    /// Where it's downloaded from, empty if its links have nothing in common.
-    pub url: String,
     pub running_count: i64,
     /// How many of its links are known to be available, and how many not.
     pub online_count: i64,
@@ -185,7 +184,6 @@ impl PartialEq for PackageRow {
             && self.comment == other.comment
             && self.hosts == other.hosts
             && self.priority == other.priority
-            && self.url == other.url
             && self.running_count == other.running_count
             && self.online_count == other.online_count
             && self.offline_count == other.offline_count
@@ -510,15 +508,14 @@ fn package_info(pkg: &PackageRow) -> PackageInfo {
         save_to: pkg.save_to.clone(),
         priority: pkg.priority.clone(),
         comment: pkg.comment.clone(),
-        url: pkg.url.clone(),
         details: vec![
             (tr!("Hoster").to_string(), pkg.hosts.clone()),
             (tr!("Links").to_string(), pkg.child_count.to_string()),
             (tr!("Running downloads").to_string(), running),
             (tr!("Availability").to_string(), availability),
-            (tr!("Added").to_string(), pkg.added_text.clone()),
-            (tr!("Finished").to_string(), pkg.finished_text.clone()),
         ],
+        added: pkg.added_text.clone(),
+        finished: pkg.finished_text.clone(),
     }
 }
 
@@ -576,15 +573,17 @@ fn package_extras(api: &Arc<JdApi>, package: i64) -> PackageExtras {
     };
     PackageExtras {
         archive,
-        details: vec![
-            (tr!("Max. Chunks per Download").to_string(), max_chunks),
-            (tr!("Modified").to_string(), saved.modified.map(format_date).unwrap_or_default()),
-            (
-                tr!("Duration").to_string(),
-                // At least a second, for it isn't zero.
-                saved.duration.map(|ms| format_seconds((ms / 1000).max(1))).unwrap_or_default(),
-            ),
-        ],
+        details: vec![(tr!("Max. Chunks per Download").to_string(), max_chunks)],
+    }
+}
+
+/// Blocking.
+fn saved_details(package: i64) -> SavedDetails {
+    let saved = crate::jd::saved_downloads::saved_package(package).unwrap_or_default();
+    SavedDetails {
+        modified: saved.modified.map(format_date).unwrap_or_default(),
+        // At least a second, for it isn't zero.
+        duration: saved.duration.map(|ms| format_seconds((ms / 1000).max(1))).unwrap_or_default(),
     }
 }
 
@@ -627,6 +626,9 @@ fn package_actions(api: &Arc<JdApi>) -> PackageActions {
                 api.set_archive_settings(&id, serde_json::json!({ "autoExtract": value == "true" }))?;
             }
             Ok(())
+        }),
+        load_saved: Box::new(|package, on_loaded| {
+            crate::gui::spawn::api_call(move || saved_details(package), on_loaded);
         }),
         load_extras: {
             let api = api.clone();
@@ -1609,7 +1611,11 @@ pub fn select_and_focus_row(view: &gtk4::ColumnView, selection: &gtk4::MultiSele
     if n == 0 {
         return;
     }
-    let target = pos.min(n - 1);
+    let mut target = pos.min(n - 1);
+    // The downloads table ends with an item that isn't a row.
+    if !selection.item(target).is_some_and(|item| item.is::<gtk4::TreeListRow>()) {
+        target = target.saturating_sub(1);
+    }
     selection.select_item(target, true);
     // `ListScrollFlags::FOCUS` targets the row widget directly, but that
     // widget may not be realized/mapped yet right after the model changes,
@@ -1920,7 +1926,6 @@ fn package_row_from_json(pkg: &Value, state: RowState) -> PackageRow {
             .map(|hosts| hosts.iter().filter_map(Value::as_str).collect::<Vec<_>>().join(", "))
             .unwrap_or_default(),
         priority: get_str_at(pkg, "priority"),
-        url: get_str_at(pkg, "downloadFrom"),
         running_count: get_num_at(pkg, "runningCount").unwrap_or(0),
         online_count: get_num_at(pkg, "onlineCount").unwrap_or(0),
         offline_count: get_num_at(pkg, "offlineCount").unwrap_or(0),

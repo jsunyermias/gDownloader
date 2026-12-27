@@ -13,12 +13,11 @@ All notable changes to gDownloader are documented in this file.
 - Downloads list: a progress bar now fills each row's background, in blue while
   downloading, yellow when paused or stopped, green when finished and red on
   errors. Each row is a card of its own.
-- Downloads list: fewer columns. The status column shows the progress, and the
-  speed while downloading; the size column shows the downloaded and total
-  size; the speed, progress, loaded, remaining, hoster and connection columns
-  are gone; and "Save To" and "Comment" are hidden by default.
+- Downloads list: only the name, the size (downloaded / total), the status with
+  the progress, or the speed while downloading, and the time left are shown,
+  without column titles or a menu to choose columns.
 - The button that expands a package is now at the right end of its row.
-- Column titles line up with the data below them.
+- Link Collector: column titles line up with the data below them.
 - The speed limit moved to Settings > General, next to the other download
   limits, which are no longer repeated in the Downloads view.
 - Icons are now symbolic, in the Adwaita style, and follow the light, dark

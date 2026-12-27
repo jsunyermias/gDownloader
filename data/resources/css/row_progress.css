@@ -22,11 +22,9 @@
  * --bar-end (the bar's distance to the end of the row) for the whole table,
  * and --progress (0-1) through a `progress-step-N` class in each row. */
 .progress-rows { margin: 0 12px; }
-.progress-rows > header > button { min-height: 32px; }
-.progress-rows > header > button:first-child,
 .progress-rows > listview > row > cell:first-child { padding-left: 14px; }
 /* Each row is a card of its own. */
-.progress-rows > listview { padding-bottom: 6px; }
+.progress-rows > listview { padding: 6px 0; }
 .progress-rows > listview > row {
     --progress: 0;
     --row-fill: transparent;

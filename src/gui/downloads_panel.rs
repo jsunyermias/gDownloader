@@ -11,8 +11,8 @@ use serde_json::Value;
 
 use crate::gui::cells::row_progress::{set_row_progress, setup_view, RowState};
 use crate::gui::package_tree::{
-    align_header, append_expander_column, build_name_column, sync_store, sync_store_keep_expanded,
-    tree_item, HeaderAlign, NAME_OFFSET, PackageTree,
+    append_expander_column, build_name_column, sync_store, sync_store_keep_expanded,
+    tree_item, PackageTree,
 };
 use crate::jd::{GeneralSettings, GraphicalUserInterfaceSettings, JdApi};
 
@@ -469,28 +469,15 @@ impl DownloadsPanel {
         // (depth 0) and `link_accessor(&DownloadRow)` for link rows (depth 1).
         let dual_text_col = |pkg_accessor: fn(&PackageRow) -> &str,
                              link_accessor: fn(&DownloadRow) -> &str,
-                             xalign: f32,
                              min_width: i32,
-                             title: &str,
-                             resizable: bool,
-                             expand: bool,
-                             ellipsize: bool|
+                             title: &str|
          -> (gtk4::ColumnViewColumn, PackageLiveRefresh) {
             let live: PackageLiveRefresh = Rc::default();
             let factory = gtk4::SignalListItemFactory::new();
             factory.connect_setup(move |_, list_item| {
                 let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
                 let label = gtk4::Label::new(None);
-                label.set_halign(if xalign == 1.0 {
-                    gtk4::Align::End
-                } else {
-                    gtk4::Align::Start
-                });
-                label.set_xalign(xalign);
-                if ellipsize {
-                    label.set_ellipsize(gtk4::pango::EllipsizeMode::End);
-                    label.set_has_tooltip(true);
-                }
+                label.set_halign(gtk4::Align::End);
                 list_item.set_child(Some(&label));
             });
             factory.connect_bind({
@@ -506,9 +493,6 @@ impl DownloadsPanel {
                     if tree_row.depth() == 0 {
                         let pkg = obj.borrow::<PackageRow>();
                         label.set_text(pkg_accessor(&pkg));
-                        if ellipsize {
-                            label.set_tooltip_text(Some(pkg_accessor(&pkg)));
-                        }
                         let uuid = pkg.uuid;
                         let label = label.clone();
                         live.borrow_mut().insert(
@@ -517,18 +501,12 @@ impl DownloadsPanel {
                             move |pkg: &PackageRow| {
                                 let text = pkg_accessor(pkg);
                                 label.set_text(text);
-                                if ellipsize {
-                                    label.set_tooltip_text(Some(text));
-                                }
                             },
                         );
                     } else {
                         let row = obj.borrow::<DownloadRow>();
                         let text = link_accessor(&row);
                         label.set_text(text);
-                        if ellipsize {
-                            label.set_tooltip_text(Some(text));
-                        }
                     }
                 }
             });
@@ -550,17 +528,11 @@ impl DownloadsPanel {
             });
             let col = gtk4::ColumnViewColumn::new(Some(title), Some(factory));
             col.set_fixed_width(min_width);
-            col.set_resizable(resizable);
-            col.set_expand(expand);
             (col, live)
         };
         let mut package_live: Vec<PackageLiveRefresh> = Vec::new();
         // Set by `start_refresh`'s poll; only the speed figure reads it.
         let speed_limited: Rc<Cell<bool>> = Rc::new(Cell::new(false));
-
-        // Columns the "choose visible columns" header menu can toggle (the
-        // Name column itself always stays visible, matching JDownloader).
-        let mut togglable_columns: Vec<(&'static str, String, gtk4::ColumnViewColumn)> = Vec::new();
 
         // Name: TreeExpander (package/link indentation) +
         // file/package icon + label.
@@ -617,22 +589,15 @@ impl DownloadsPanel {
             }
             package_live.push(row_live);
             view.append_column(&col);
-            align_header(&view, &col, HeaderAlign::Start(NAME_OFFSET));
         }
 
         let (size_col, size_live) = dual_text_col(
             |p| &p.size_text,
             |r| &r.size_text,
-            1.0,
             215,
             tr!("Size").as_ref(),
-            false,
-            false,
-            false,
         );
-        togglable_columns.push(("size", tr!("Size").to_string(), size_col.clone()));
         view.append_column(&size_col);
-        align_header(&view, &size_col, HeaderAlign::End);
         package_live.push(size_live);
 
         // Status: icon + progress + text. `status`/`statusIconKey` as returned by the API
@@ -750,53 +715,17 @@ impl DownloadsPanel {
             let col = gtk4::ColumnViewColumn::new(Some(tr!("Status").as_ref()), Some(factory));
             col.set_fixed_width(318);
             col.set_resizable(false);
-            togglable_columns.push(("status", tr!("Status").to_string(), col.clone()));
             view.append_column(&col);
-            align_header(&view, &col, HeaderAlign::Start(STATUS_MARGIN));
             package_live.push(status_live);
         }
-
-        let (save_to_col, save_to_live) = dual_text_col(
-            |p| &p.save_to,
-            |r| &r.save_to,
-            0.0,
-            220,
-            tr!("Save To").as_ref(),
-            false,
-            false,
-            true,
-        );
-        togglable_columns.push(("save_to", tr!("Save To").to_string(), save_to_col.clone()));
-        view.append_column(&save_to_col);
-        package_live.push(save_to_live);
-
-        let (comment_col, comment_live) = dual_text_col(
-            |p| &p.comment,
-            |r| &r.comment,
-            0.0,
-            220,
-            tr!("Comment").as_ref(),
-            false,
-            false,
-            true,
-        );
-        togglable_columns.push(("comment", tr!("Comment").to_string(), comment_col.clone()));
-        view.append_column(&comment_col);
-        package_live.push(comment_live);
 
         let (eta_col, eta_live) = dual_text_col(
             |p| &p.eta_text,
             |r| &r.eta_text,
-            1.0,
             118,
             tr!("ETA").as_ref(),
-            false,
-            false,
-            false,
         );
-        togglable_columns.push(("eta", tr!("ETA").to_string(), eta_col.clone()));
         view.append_column(&eta_col);
-        align_header(&view, &eta_col, HeaderAlign::End);
         package_live.push(eta_live);
         append_expander_column(&view);
         setup_view(&view);
@@ -807,57 +736,8 @@ impl DownloadsPanel {
             .hexpand(true)
             .build();
 
-        // "Choose visible columns" button, overlaid at the top-right corner
-        // of the table (GTK's `ColumnViewColumn::header-menu` turned out to
-        // show no visible affordance in this GTK version, so a real button
-        // is used instead, styled like the properties panel's own "visible
-        // fields" button). Visibility is persisted in gDownloader's own
-        // config: JDownloader keeps this as internal Swing table-model
-        // state with no RemoteAPI exposure.
-        let columns_btn = gtk4::MenuButton::new();
-        columns_btn.set_icon_name("view-more-symbolic");
-        columns_btn.set_has_frame(false);
-        columns_btn.set_tooltip_text(Some(tr!("Choose visible columns").as_ref()));
-        columns_btn.set_halign(gtk4::Align::End);
-        columns_btn.set_valign(gtk4::Align::Start);
-        // Level with the titles, which are in a taller header here.
-        columns_btn.set_margin_top(4);
-        columns_btn.add_css_class("columns-button");
-        {
-            let saved = crate::config::get_bool_map("downloads_columns");
-            let columns_box = gtk4::Box::new(gtk4::Orientation::Vertical, 4);
-            for (key, title, col) in &togglable_columns {
-                // Hidden unless asked for: with them the table is
-                // wider than the window, which leaves the end of the progress
-                // bars out of sight.
-                let default = !matches!(*key, "save_to" | "comment");
-                let visible = saved.get(*key).copied().unwrap_or(default);
-                col.set_visible(visible);
-                let check = gtk4::CheckButton::with_label(title);
-                check.set_active(visible);
-                check.connect_toggled({
-                    let col = col.clone();
-                    let key = key.to_string();
-                    move |c| {
-                        col.set_visible(c.is_active());
-                        crate::config::set_bool_entry("downloads_columns", &key, c.is_active());
-                    }
-                });
-                columns_box.append(&check);
-            }
-            let popover = gtk4::Popover::new();
-            popover.set_child(Some(&columns_box));
-            columns_btn.set_popover(Some(&popover));
-        }
-
-        let table_overlay = gtk4::Overlay::new();
-        table_overlay.set_child(Some(&table_scroll));
-        table_overlay.add_overlay(&columns_btn);
-        table_overlay.set_vexpand(true);
-        table_overlay.set_hexpand(true);
-
         page.append(&crate::gui::package_tree::with_empty_state(
-            &table_overlay,
+            &table_scroll,
             &store,
             crate::gui::icon_key::ICON_DOWNLOAD,
             tr!("No Downloads").as_ref(),

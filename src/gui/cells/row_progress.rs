@@ -56,35 +56,28 @@ fn add_provider(provider: &gtk4::CssProvider) {
     );
 }
 
-/// Gives `view`'s rows a progress bar, to be filled by [`set_row_progress`].
-/// To be called once `view` has all its columns, of which only the first may
-/// expand: the bar's width is the sum of the others' fixed widths.
+/// Gives `view`'s rows a progress bar, to be filled by [`set_row_progress`],
+/// and hides the column titles. To be called once `view` has all its columns,
+/// of which only the first may expand: the bar's width is the sum of the
+/// others' fixed widths.
 pub fn setup_view(view: &gtk4::ColumnView) {
     view.add_css_class("progress-rows");
-    // The bar needs the first and last columns to stay where they are.
-    view.set_reorderable(false);
+    // `GtkColumnView` has no property for this.
+    if let Some(header) = view.first_child() {
+        header.set_visible(false);
+    }
 
-    let provider = gtk4::CssProvider::new();
-    add_provider(&provider);
-    let columns: Vec<gtk4::ColumnViewColumn> =
-        view.columns().iter::<gtk4::ColumnViewColumn>().flatten().collect();
-    let [_, bar @ .., end] = columns.as_slice() else {
+    let widths: Vec<i32> =
+        view.columns().iter::<gtk4::ColumnViewColumn>().flatten().map(|c| c.fixed_width()).collect();
+    let [_, bar @ .., end] = widths.as_slice() else {
         return;
     };
-    let fit = {
-        let (bar, end) = (bar.to_vec(), end.fixed_width());
-        move || {
-            let width: i32 = bar.iter().filter(|c| c.is_visible()).map(|c| c.fixed_width()).sum();
-            provider.load_from_string(&format!(
-                ".progress-rows {{ --bar-width: {width}px; --bar-end: {end}px; }}"
-            ));
-        }
-    };
-    fit();
-    for column in bar {
-        let fit = fit.clone();
-        column.connect_visible_notify(move |_| fit());
-    }
+    let provider = gtk4::CssProvider::new();
+    provider.load_from_string(&format!(
+        ".progress-rows {{ --bar-width: {}px; --bar-end: {end}px; }}",
+        bar.iter().sum::<i32>()
+    ));
+    add_provider(&provider);
 }
 
 fn step_class(step: u32) -> String {

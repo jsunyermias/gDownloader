@@ -20,8 +20,19 @@
  * column after the name to the one before the expand button, in a color that
  * tells the row's state. `gui::cells::row_progress` sets --bar-width and
  * --bar-end (the bar's distance to the end of the row) for the whole table,
- * and --progress (0-1) through a `progress-step-N` class in each row. */
-.progress-rows { margin: 0 12px; }
+ * and --progress (0-1) through a `progress-step-N` class in each row.
+ *
+ * The colors are the ones libadwaita has for each purpose, for them to follow
+ * the light, dark and high contrast styles: cards on the window, like those of
+ * its lists, and success, warning and error for the states. */
+.progress-rows {
+    --card-border: color-mix(in srgb, currentColor var(--border-opacity), transparent);
+    /* The sides of the parts of a card. */
+    --card-sides: inset 1px 0 0 0 var(--card-border), inset -1px 0 0 0 var(--card-border);
+    margin: 0 12px;
+    background: none;
+    color: var(--card-fg-color);
+}
 .progress-rows > listview > row > cell:first-child { padding-left: 14px; }
 /* The status: with the padding of the size's cell before it, leaves 8px between
  * the size and the percentage, as between the percentage and its text. */
@@ -31,12 +42,13 @@
 .progress-rows > listview > row {
     --progress: 0;
     --row-fill: transparent;
-    --row-trough: color-mix(in srgb, currentColor 4%, transparent);
+    --row-trough: color-mix(in srgb, currentColor 3%, transparent);
     min-height: 46px;
     margin: 3px 0;
     border: none;
     border-radius: 12px;
-    background-color: color-mix(in srgb, currentColor 5%, transparent);
+    box-shadow: inset 0 0 0 1px var(--card-border);
+    background-color: var(--card-bg-color);
     background-image: image(var(--row-fill)), image(var(--row-trough));
     background-repeat: no-repeat;
     background-size:
@@ -49,51 +61,49 @@
 }
 .progress-rows > listview > row.block-start {
     margin-bottom: 0;
+    box-shadow: var(--card-sides), inset 0 1px 0 0 var(--card-border);
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
 }
 .progress-rows > listview > row.block-middle {
     margin: 0;
-    box-shadow: inset 0 1px 0 0 color-mix(in srgb, currentColor 9%, transparent);
+    box-shadow: var(--card-sides), inset 0 1px 0 0 var(--card-shade-color);
     border-radius: 0;
 }
 /* Not a row, but the place for the footer of the last package. */
-.progress-rows > listview > row.tail { min-height: 0; margin: 0; padding: 0; background: none; }
+.progress-rows > listview > row.tail { min-height: 0; margin: 0; padding: 0; background: none; box-shadow: none; }
 .progress-rows > listview > row:hover {
-    background-color: color-mix(in srgb, currentColor 8%, transparent);
+    background-color: color-mix(in srgb, currentColor 4%, var(--card-bg-color));
 }
 .progress-rows > listview > row.progress-active {
-    --row-fill: color-mix(in srgb, var(--accent-blue) 24%, transparent);
+    --row-fill: color-mix(in srgb, var(--accent-blue) 25%, transparent);
 }
 .progress-rows > listview > row.progress-paused {
-    --row-fill: color-mix(in srgb, var(--yellow-3) 32%, transparent);
+    --row-fill: color-mix(in srgb, var(--warning-bg-color) 25%, transparent);
 }
 .progress-rows > listview > row.progress-finished {
-    --row-fill: color-mix(in srgb, var(--accent-green) 20%, transparent);
+    --row-fill: color-mix(in srgb, var(--success-bg-color) 18%, transparent);
 }
 /* Failed downloads are often still at 0%, so the whole bar takes the color. */
 .progress-rows > listview > row.progress-failed {
-    --row-fill: color-mix(in srgb, var(--accent-red) 16%, transparent);
-    --row-trough: color-mix(in srgb, var(--accent-red) 12%, transparent);
+    --row-fill: color-mix(in srgb, var(--error-bg-color) 15%, transparent);
+    --row-trough: color-mix(in srgb, var(--error-bg-color) 10%, transparent);
 }
 /* Disabled ones are all gray, and paler than the rest. */
 .progress-rows > listview > row.progress-disabled {
     --row-fill: color-mix(in srgb, currentColor 7%, transparent);
     --row-trough: color-mix(in srgb, currentColor 2%, transparent);
-    background-color: color-mix(in srgb, currentColor 3%, transparent);
 }
 .progress-rows > listview > row.progress-disabled > cell:not(:last-child),
-.progress-rows .disabled-package:not(.editing) > :not(.side-slot) { opacity: 0.5; }
-.progress-rows .disabled-package { background-color: color-mix(in srgb, currentColor 3%, transparent); }
+.progress-rows .disabled-package:not(.editing) > :not(.side-slot) { opacity: var(--disabled-opacity); }
 .progress-rows > listview > row:selected {
-    background-color: color-mix(in srgb, currentColor 10%, transparent);
+    background-color: color-mix(in srgb, currentColor 8%, var(--card-bg-color));
     box-shadow: inset 0 0 0 2px var(--accent-bg-color);
 }
 .progress-rows .progress-percent {
-    padding: 2px 6px;
-    border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+    padding: 3px 7px;
     border-radius: 6px;
-    background-color: color-mix(in srgb, currentColor 7%, transparent);
+    background-color: color-mix(in srgb, currentColor 10%, transparent);
     font-weight: bold;
 }
 
@@ -103,14 +113,14 @@
 .progress-rows .package-info {
     /* Starts where the package's icon does. */
     padding: 10px 0 8px 15px;
-    background-color: color-mix(in srgb, currentColor 5%, transparent);
+    background-color: var(--card-bg-color);
     /* Below the progress bar, darker than its empty part, also in the dark
      * style: --shade-color is black in both, but stronger in that one. */
-    background-image: image(rgb(from var(--shade-color) r g b / calc(alpha * 1.5)));
+    background-image: image(rgb(from var(--shade-color) r g b / calc(alpha * 1.25)));
     background-repeat: no-repeat;
     background-size: var(--bar-width) 100%;
     background-position: calc(100% - var(--bar-end)) 0;
-    box-shadow: inset 0 1px 0 0 color-mix(in srgb, currentColor 9%, transparent);
+    box-shadow: var(--card-sides), inset 0 1px 0 0 var(--card-shade-color);
     font-weight: normal;
 }
 
@@ -119,8 +129,8 @@
     margin-bottom: 3px;
     padding: 8px 0 10px 15px;
     border-radius: 0 0 12px 12px;
-    background-color: color-mix(in srgb, currentColor 5%, transparent);
-    box-shadow: inset 0 1px 0 0 color-mix(in srgb, currentColor 9%, transparent);
+    background-color: var(--card-bg-color);
+    box-shadow: var(--card-sides), inset 0 1px 0 0 var(--card-shade-color), inset 0 -1px 0 0 var(--card-border);
     font-weight: normal;
 }
 
@@ -154,14 +164,14 @@
 .progress-rows menubutton.side-button > button:checked { background-color: color-mix(in srgb, currentColor 18%, transparent); }
 
 /* Saves what was edited. */
-.progress-rows button.side-button.confirm { background-color: var(--accent-green); color: white; }
-.progress-rows button.side-button.confirm:hover { background-color: color-mix(in srgb, var(--accent-green) 85%, black); }
+.progress-rows button.side-button.confirm { background-color: var(--success-bg-color); color: var(--success-fg-color); }
+.progress-rows button.side-button.confirm:hover { background-color: color-mix(in srgb, var(--success-bg-color) 85%, black); }
 
 .progress-rows button.side-button.delete {
-    background-color: color-mix(in srgb, var(--accent-red) 20%, transparent);
-    color: var(--error-color);
+    background-color: color-mix(in srgb, var(--destructive-color) 15%, transparent);
+    color: var(--destructive-color);
 }
-.progress-rows button.side-button.delete:hover { background-color: color-mix(in srgb, var(--accent-red) 32%, transparent); }
+.progress-rows button.side-button.delete:hover { background-color: color-mix(in srgb, var(--destructive-color) 25%, transparent); }
 
 .progress-rows .package-options { padding: 6px; font-weight: normal; }
 
@@ -196,7 +206,7 @@
 .progress-rows entry.package-name { min-height: 30px; }
 
 /* How many files of a package are finished, after its name. */
-.progress-rows .row-count { opacity: 0.6; }
+.progress-rows .row-count { opacity: var(--dim-opacity); }
 
 /* The status, as an emblem on the corner of the row's icon. */
 .progress-rows .row-icon { -gtk-icon-size: 24px; margin: 0 4px 2px 0; }
@@ -206,10 +216,10 @@
     border-radius: 9999px;
     color: white;
     /* Sets it apart from the icon underneath. */
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--view-fg-color) 5%, var(--view-bg-color));
+    box-shadow: 0 0 0 2px var(--card-bg-color), 0 0 0 2px var(--window-bg-color);
 }
 .progress-rows .progress-active .row-emblem { background-color: var(--accent-blue); }
-.progress-rows .progress-paused .row-emblem { background-color: var(--yellow-4); color: rgb(0 0 0 / 80%); }
-.progress-rows .progress-finished .row-emblem { background-color: var(--accent-green); }
-.progress-rows .progress-failed .row-emblem { background-color: var(--accent-red); }
+.progress-rows .progress-paused .row-emblem { background-color: var(--warning-bg-color); color: var(--warning-fg-color); }
+.progress-rows .progress-finished .row-emblem { background-color: var(--success-bg-color); }
+.progress-rows .progress-failed .row-emblem { background-color: var(--error-bg-color); }
 .progress-rows .progress-disabled .row-emblem { background-color: var(--dark-1); }

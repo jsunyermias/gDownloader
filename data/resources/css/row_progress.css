@@ -104,8 +104,9 @@
     /* Starts where the package's icon does. */
     padding: 10px 0 8px 15px;
     background-color: color-mix(in srgb, currentColor 5%, transparent);
-    /* Below the progress bar, the same as its empty part. */
-    background-image: image(color-mix(in srgb, currentColor 4%, transparent));
+    /* Below the progress bar, darker than its empty part, also in the dark
+     * style: --shade-color is black in both, but stronger in that one. */
+    background-image: image(rgb(from var(--shade-color) r g b / calc(alpha * 1.5)));
     background-repeat: no-repeat;
     background-size: var(--bar-width) 100%;
     background-position: calc(100% - var(--bar-end)) 0;

@@ -12,7 +12,7 @@ All notable changes to gDownloader are documented in this file.
   sizes.
 - Downloads list: a progress bar now fills each row's background, in blue while
   downloading, yellow when paused or stopped, green when finished and red on
-  errors. The rows are taller, and the list has round corners.
+  errors. Each row is a card of its own.
 - Downloads list: fewer columns. The status column shows the progress, and the
   speed while downloading; the size column shows the downloaded and total
   size; the speed, progress, loaded, remaining, hoster and connection columns

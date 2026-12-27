@@ -63,10 +63,6 @@ pub fn setup_view(view: &gtk4::ColumnView) {
     view.add_css_class("progress-rows");
     // The bar needs the first and last columns to stay where they are.
     view.set_reorderable(false);
-    // Clips the rows to the round corners of the list.
-    if let Some(list) = view.last_child() {
-        list.set_overflow(gtk4::Overflow::Hidden);
-    }
 
     let provider = gtk4::CssProvider::new();
     add_provider(&provider);

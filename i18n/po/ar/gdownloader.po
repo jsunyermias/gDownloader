@@ -1899,6 +1899,14 @@ msgstr "آخر تعديل"
 msgid "Duration"
 msgstr "المدة"
 
+#: src/gui/downloads_panel.rs
+msgid "Not checked"
+msgstr "لم يتم التحقق"
+
+#: src/gui/downloads_panel.rs
+msgid "{}/{} online"
+msgstr "{}/{} متصل"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "لم يتم العثور على JDownloader.jar. اضبط JDOWNLOADER_JAR."
 

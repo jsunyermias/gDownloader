@@ -1898,6 +1898,14 @@ msgstr "Τροποποιήθηκε"
 msgid "Duration"
 msgstr "Διάρκεια"
 
+#: src/gui/downloads_panel.rs
+msgid "Not checked"
+msgstr "Δεν ελέγχθηκε"
+
+#: src/gui/downloads_panel.rs
+msgid "{}/{} online"
+msgstr "{}/{} συνδεδεμένα"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr ""
 #~ "Δεν βρέθηκε το JDownloader.jar. Ορίστε τη μεταβλητή JDOWNLOADER_JAR."

@@ -1202,10 +1202,6 @@ impl LinkGrabberPanel {
         let selection = self.selection.clone();
         let overview = self.overview.clone();
         let expanded_state = self.expanded_state.clone();
-        let last_packages: Rc<RefCell<Vec<LinkGrabberPackageRow>>> =
-            Rc::new(RefCell::new(Vec::new()));
-        let last_links_by_package: Rc<RefCell<HashMap<i64, Vec<LinkGrabberRow>>>> =
-            Rc::new(RefCell::new(HashMap::new()));
         let fetching: Arc<Mutex<std::collections::HashSet<String>>> =
             Arc::new(Mutex::new(std::collections::HashSet::new()));
         let variant_fetching: Arc<Mutex<std::collections::HashSet<String>>> =
@@ -1221,8 +1217,6 @@ impl LinkGrabberPanel {
             let variant_fetching = variant_fetching.clone();
             let overview = overview.clone();
             let expanded_state = expanded_state.clone();
-            let last_packages = last_packages.clone();
-            let last_links_by_package = last_links_by_package.clone();
 
             let (tx, rx) = async_channel::bounded::<(Vec<Value>, Vec<Value>)>(1);
             let api_fetch = api.clone();
@@ -1328,13 +1322,10 @@ impl LinkGrabberPanel {
                         links_by_package.entry(row.package_uuid).or_default().push(row);
                     }
 
-                    // sync_store/sync_store_keep_expanded rebuild rows via
-                    // remove_all()+re-append when the list changes, which
-                    // tears down the GtkListItem holding keyboard focus (if
-                    // the user had clicked a row). GTK doesn't reassign focus
-                    // on its own, so without this the Delete shortcut (wired
-                    // on `view` in mod.rs) silently stops receiving events a
-                    // few seconds after the row is touched.
+                    // Changing the row with the keyboard focus (if the user had
+                    // clicked it) destroys its widget, and GTK doesn't reassign
+                    // the focus on its own, so without this the Delete shortcut
+                    // would silently stop receiving events.
                     let had_focus = view
                         .root()
                         .and_then(|r| r.focus())
@@ -1342,7 +1333,6 @@ impl LinkGrabberPanel {
 
                     sync_store_keep_expanded(
                         &store,
-                        &mut last_packages.borrow_mut(),
                         new_packages,
                         |p| p.uuid,
                         |old, new| {
@@ -1352,13 +1342,10 @@ impl LinkGrabberPanel {
                         |_| {},
                     );
 
-                    // Drop child stores/history for packages that no longer exist.
+                    // Drop child stores for packages that no longer exist.
                     let current_uuids: std::collections::HashSet<i64> =
                         links_by_package.keys().copied().collect();
                     child_stores
-                        .borrow_mut()
-                        .retain(|uuid, _| current_uuids.contains(uuid));
-                    last_links_by_package
                         .borrow_mut()
                         .retain(|uuid, _| current_uuids.contains(uuid));
 
@@ -1372,12 +1359,7 @@ impl LinkGrabberPanel {
                                     .build()
                             })
                             .clone();
-                        let mut last = last_links_by_package
-                            .borrow_mut()
-                            .remove(&package_uuid)
-                            .unwrap_or_default();
-                        sync_store(&child_store, &mut last, links, |l| l.uuid.clone());
-                        last_links_by_package.borrow_mut().insert(package_uuid, last);
+                        sync_store(&child_store, links, |l| l.uuid.clone());
                     }
 
                     // Restore the previous selection by identity.
@@ -1407,7 +1389,7 @@ impl LinkGrabberPanel {
                     }
 
                     if had_focus {
-                        view.grab_focus();
+                        super::downloads_panel::focus_list(&view);
                     }
                 }
             });

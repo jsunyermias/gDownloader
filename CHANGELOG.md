@@ -36,6 +36,8 @@ All notable changes to gDownloader are documented in this file.
 - Keyboard shortcuts: Ctrl+L adds links, Ctrl+comma opens Settings, Ctrl+Q
   quits, and Alt+Home/Up/Down/End move the selected packages.
 
+- Spanish: hosters are now called «Proveedor» instead of «Servidor».
+
 ### Removed
 - Controls that had no effect: the search fields, the filter and "Clear
   list" of the Downloads bottom bar, the sample filter sidebar of the Link
@@ -46,6 +48,9 @@ All notable changes to gDownloader are documented in this file.
   files kept downloading.
 - Expanded packages no longer collapse by themselves when a download starts,
   stops or finishes.
+- Adding, removing or moving a package or link no longer rebuilds the whole
+  list, which made it jump to the top and lose the selection.
+- The keyboard keeps working on the list after deleting from it.
 - The properties panel no longer keeps showing a link after it is removed.
 - Translations that showed the same sentence twice in 17 languages, and
   several wrong Spanish ones.

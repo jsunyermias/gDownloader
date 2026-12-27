@@ -14,7 +14,7 @@ use crate::gui::cells::row_columns::{
 };
 use crate::gui::cells::row_progress::{set_row_progress, setup_view, RowState};
 use crate::gui::package_info::{
-    is_editing, show_package_info, ArchiveOptions, PackageActions, PackageExtras, PackageInfo,
+    is_editing, show_package_info, ArchiveOptions, Detail, DetailValue, PackageActions, PackageExtras, PackageInfo,
     SavedDetails,
 };
 use crate::gui::package_tree::{
@@ -136,8 +136,8 @@ pub struct PackageRow {
     pub finished: bool,
     pub running: bool,
     pub comment: String,
-    /// Where its links come from, as a readable list.
-    pub hosts: String,
+    /// Where its links come from.
+    pub hosts: Vec<String>,
     pub priority: String,
     pub running_count: i64,
     /// How many of its links are known to be available, and how many not.
@@ -489,19 +489,31 @@ fn update_emblem(
     emblem.set_from_gicon(&icon);
 }
 
+/// Like JDownloader's column for packages.
+fn availability(pkg: &PackageRow) -> DetailValue {
+    use crate::gui::icon_key::{ICON_ERROR, ICON_OK, ICON_QUESTION, ICON_TRUE_ORANGE};
+
+    let total = pkg.child_count;
+    let (text, icon, class) = match (pkg.online_count, pkg.offline_count) {
+        (0, 0) => (tr!("Not checked").to_string(), ICON_QUESTION, "dim-label"),
+        (online, _) if online == total => (tr!("Online").to_string(), ICON_OK, "success"),
+        (_, offline) if offline == total => (tr!("Offline").to_string(), ICON_ERROR, "error"),
+        (online, _) => (tr!("{}/{} online", online, total).to_string(), ICON_TRUE_ORANGE, "warning"),
+    };
+    DetailValue { text, icon: Some((crate::gui::jd_icon::resolve(icon), class)) }
+}
+
 /// See [`show_package_info`].
-fn package_info(pkg: &PackageRow) -> PackageInfo {
+fn package_info(api: &Arc<JdApi>, pkg: &PackageRow) -> PackageInfo {
     let running = match pkg.running_count {
         0 => String::new(),
         count => count.to_string(),
     };
-    let availability = match (pkg.online_count, pkg.offline_count) {
-        // Not checked yet.
-        (0, 0) => String::new(),
-        (online, 0) if online == pkg.child_count => tr!("Online").to_string(),
-        (0, offline) if offline == pkg.child_count => tr!("Offline").to_string(),
-        (online, _) => format!("{}: {}/{}", tr!("Online"), online, pkg.child_count),
-    };
+    let hosts = pkg.hosts.iter().map(|host| {
+        crate::gui::favicon::request(api, host);
+        let icon = crate::gui::jd_icon::resolve_or(host, crate::gui::icon_key::ICON_BROWSE);
+        DetailValue { text: host.clone(), icon: Some((icon, "")) }
+    });
     PackageInfo {
         uuid: pkg.uuid,
         name: pkg.name.clone(),
@@ -509,10 +521,10 @@ fn package_info(pkg: &PackageRow) -> PackageInfo {
         priority: pkg.priority.clone(),
         comment: pkg.comment.clone(),
         details: vec![
-            (tr!("Hoster").to_string(), pkg.hosts.clone()),
-            (tr!("Links").to_string(), pkg.child_count.to_string()),
-            (tr!("Running downloads").to_string(), running),
-            (tr!("Availability").to_string(), availability),
+            Detail { label: tr!("Hoster").to_string(), values: hosts.collect() },
+            Detail::new(tr!("Links"), pkg.child_count.to_string()),
+            Detail::new(tr!("Running downloads"), running),
+            Detail { label: tr!("Availability").to_string(), values: vec![availability(pkg)] },
         ],
         added: pkg.added_text.clone(),
         finished: pkg.finished_text.clone(),
@@ -571,10 +583,7 @@ fn package_extras(api: &Arc<JdApi>, package: i64) -> PackageExtras {
         (Some(min), Some(max)) => format!("{min}–{max}"),
         _ => String::new(),
     };
-    PackageExtras {
-        archive,
-        details: vec![(tr!("Max. Chunks per Download").to_string(), max_chunks)],
-    }
+    PackageExtras { archive, max_chunks }
 }
 
 /// Blocking.
@@ -664,7 +673,10 @@ impl DownloadsPanel {
         let update_package_info = show_package_info(
             &view,
             &selection,
-            |package| Some(package_info(&*package.try_borrow::<PackageRow>().ok()?)),
+            {
+                let api = api.clone();
+                move |package| Some(package_info(&api, &*package.try_borrow::<PackageRow>().ok()?))
+            },
             package_actions(&api),
         );
         view.set_vexpand(true);
@@ -1212,9 +1224,6 @@ impl DownloadsPanel {
         let package_live = self.package_live.clone();
         let on_package_changed = self.on_package_changed.clone();
         let speed_limited = self.speed_limited.clone();
-        let last_packages: Rc<RefCell<Vec<PackageRow>>> = Rc::new(RefCell::new(Vec::new()));
-        let last_links_by_package: Rc<RefCell<HashMap<i64, Vec<DownloadRow>>>> =
-            Rc::new(RefCell::new(HashMap::new()));
         let had_running = Rc::new(Cell::new(false));
         let icon_fetching: Arc<Mutex<std::collections::HashSet<String>>> =
             Arc::new(Mutex::new(std::collections::HashSet::new()));
@@ -1230,8 +1239,6 @@ impl DownloadsPanel {
             let package_live = package_live.clone();
             let on_package_changed = on_package_changed.clone();
             let speed_limited = speed_limited.clone();
-            let last_packages = last_packages.clone();
-            let last_links_by_package = last_links_by_package.clone();
             let had_running = had_running.clone();
             let icon_fetching = icon_fetching.clone();
             let window = window.clone();
@@ -1355,13 +1362,10 @@ impl DownloadsPanel {
                         links_by_package.entry(row.package_uuid).or_default().push(row);
                     }
 
-                    // sync_store/sync_store_keep_expanded rebuild rows via
-                    // remove_all()+re-append when the list changes, which
-                    // tears down the GtkListItem holding keyboard focus (if
-                    // the user had clicked a row). GTK doesn't reassign focus
-                    // on its own, so without this the Delete shortcut wired
-                    // on `view` silently stops receiving events a few
-                    // seconds after the row is touched.
+                    // Changing the row with the keyboard focus (if the user had
+                    // clicked it) destroys its widget, and GTK doesn't reassign
+                    // the focus on its own, so without this the Delete shortcut
+                    // would silently stop receiving events.
                     // Not while the user is editing a package, though.
                     let had_focus = view.root().and_then(|r| r.focus()).is_some_and(|f| {
                         (f == *view.upcast_ref::<gtk4::Widget>() || f.is_ancestor(&view)) && !is_editing(&f)
@@ -1369,7 +1373,6 @@ impl DownloadsPanel {
 
                     sync_store_keep_expanded(
                         &store,
-                        &mut last_packages.borrow_mut(),
                         new_packages,
                         |p| p.uuid,
                         |old, new| {
@@ -1380,21 +1383,20 @@ impl DownloadsPanel {
                                 && old.running == new.running
                                 && old.finished == new.finished
                         },
-                        |p| {
+                        |package| {
+                            let package = package.borrow::<PackageRow>();
                             for live in &package_live {
-                                live.borrow().update(p.uuid, p);
+                                live.borrow().update(package.uuid, &package);
                             }
+                            drop(package);
                             on_package_changed();
                         },
                     );
 
-                    // Drop child stores/history for packages that no longer exist.
+                    // Drop child stores for packages that no longer exist.
                     let current_uuids: std::collections::HashSet<i64> =
                         links_by_package.keys().copied().collect();
                     child_stores
-                        .borrow_mut()
-                        .retain(|uuid, _| current_uuids.contains(uuid));
-                    last_links_by_package
                         .borrow_mut()
                         .retain(|uuid, _| current_uuids.contains(uuid));
 
@@ -1408,12 +1410,7 @@ impl DownloadsPanel {
                                     .build()
                             })
                             .clone();
-                        let mut last = last_links_by_package
-                            .borrow_mut()
-                            .remove(&package_uuid)
-                            .unwrap_or_default();
-                        sync_store(&child_store, &mut last, links, |l| l.uuid.clone());
-                        last_links_by_package.borrow_mut().insert(package_uuid, last);
+                        sync_store(&child_store, links, |l| l.uuid.clone());
                     }
 
                     // Restore the previous selection by identity.
@@ -1442,7 +1439,7 @@ impl DownloadsPanel {
                     }
 
                     if had_focus {
-                        view.grab_focus();
+                        focus_list(&view);
                     }
                 }
             });
@@ -1602,6 +1599,37 @@ fn prune_empty_packages(
     }
 }
 
+/// Gives `view` the keyboard focus, on the row that had it last, unless one
+/// has it already.
+pub(crate) fn focus_list(view: &gtk4::ColumnView) {
+    // Rows that were just added can't keep it until they are on the screen,
+    // which they are by the second frame.
+    let frame = Cell::new(0);
+    view.add_tick_callback(move |view, _| {
+        frame.set(frame.get() + 1);
+        if frame.get() < 2 {
+            return glib::ControlFlow::Continue;
+        }
+        let is_on_a_row = || {
+            view.root().and_then(|root| root.focus()).is_some_and(|focus| {
+                focus != *view.upcast_ref::<gtk4::Widget>()
+                    && focus.is_ancestor(view)
+                    && focus.is_mapped()
+            })
+        };
+        if !is_on_a_row() {
+            view.grab_focus();
+        }
+        // The item at the end that isn't a row (see `package_info`), which may
+        // be the one at the position that had it, doesn't take it.
+        let rows = view.model().map_or(0, |model| model.n_items().saturating_sub(1));
+        if rows > 0 && !is_on_a_row() {
+            view.scroll_to(rows - 1, None, gtk4::ListScrollFlags::FOCUS, None);
+        }
+        glib::ControlFlow::Break
+    });
+}
+
 /// Selects and focuses the flattened-tree row at `pos` (clamped to the last
 /// row once items have been removed), so after deleting a selection the row
 /// that slid up to fill its place ends up selected and focused — mirroring
@@ -1617,16 +1645,8 @@ pub fn select_and_focus_row(view: &gtk4::ColumnView, selection: &gtk4::MultiSele
         target = target.saturating_sub(1);
     }
     selection.select_item(target, true);
-    // `ListScrollFlags::FOCUS` targets the row widget directly, but that
-    // widget may not be realized/mapped yet right after the model changes,
-    // in which case the focus request is silently dropped — the row still
-    // *looks* selected, but keyboard events (e.g. a second Delete) no
-    // longer reach it. Scroll the row into view, then grab focus on the
-    // already-mapped `view` itself, which GTK forwards to the selected row;
-    // this is the same reliable pattern used to restore focus after the
-    // periodic refresh.
     view.scroll_to(target, None, gtk4::ListScrollFlags::SELECT, None);
-    view.grab_focus();
+    focus_list(view);
 }
 
 /// `DeleteFileOptions` enum names, as used by JDownloader's `/downloadsV2/cleanup`.
@@ -1923,7 +1943,7 @@ fn package_row_from_json(pkg: &Value, state: RowState) -> PackageRow {
         hosts: pkg
             .get("hosts")
             .and_then(Value::as_array)
-            .map(|hosts| hosts.iter().filter_map(Value::as_str).collect::<Vec<_>>().join(", "))
+            .map(|hosts| hosts.iter().filter_map(Value::as_str).map(String::from).collect())
             .unwrap_or_default(),
         priority: get_str_at(pkg, "priority"),
         running_count: get_num_at(pkg, "runningCount").unwrap_or(0),

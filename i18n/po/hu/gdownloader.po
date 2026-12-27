@@ -1895,6 +1895,14 @@ msgstr "Módosítva"
 msgid "Duration"
 msgstr "Időtartam"
 
+#: src/gui/downloads_panel.rs
+msgid "Not checked"
+msgstr "Nincs ellenőrizve"
+
+#: src/gui/downloads_panel.rs
+msgid "{}/{} online"
+msgstr "{}/{} online"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr ""
 #~ "A JDownloader.jar nem található. Állítsa be a JDOWNLOADER_JAR változót."

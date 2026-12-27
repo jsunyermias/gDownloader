@@ -140,6 +140,33 @@ impl PackageSections {
     }
 }
 
+/// A read-only value of a package.
+#[derive(Clone)]
+pub struct Detail {
+    pub label: String,
+    /// The detail is left out if this is empty.
+    pub values: Vec<DetailValue>,
+}
+
+#[derive(Clone)]
+pub struct DetailValue {
+    pub text: String,
+    /// With the CSS class for its color, if any.
+    pub icon: Option<(gio::Icon, &'static str)>,
+}
+
+impl Detail {
+    /// Without a value if `text` is empty.
+    pub fn new(label: impl Into<String>, text: impl Into<String>) -> Self {
+        let text = text.into();
+        let values = match text.is_empty() {
+            true => vec![],
+            false => vec![DetailValue { text, icon: None }],
+        };
+        Self { label: label.into(), values }
+    }
+}
+
 /// What the strip and the footer show of a package.
 #[derive(Default)]
 pub struct PackageInfo {
@@ -149,9 +176,8 @@ pub struct PackageInfo {
     /// One of [`PRIORITIES`].
     pub priority: String,
     pub comment: String,
-    /// The rest, which can't be edited, as label and value. Those without a
-    /// value are left out.
-    pub details: Vec<(String, String)>,
+    /// The rest, which can't be edited.
+    pub details: Vec<Detail>,
     /// These are for the footer. Empty if unknown.
     pub added: String,
     pub finished: String,
@@ -169,8 +195,8 @@ pub struct SavedDetails {
 pub struct PackageExtras {
     /// `None` if there's nothing to extract in the package.
     pub archive: Option<ArchiveOptions>,
-    /// To show after those of [`PackageInfo`].
-    pub details: Vec<(String, String)>,
+    /// Empty if unknown.
+    pub max_chunks: String,
 }
 
 #[derive(Clone, Default)]
@@ -323,12 +349,30 @@ pub fn show_package_info(
     });
     view.set_header_factory(Some(&factory));
 
+    let update_all: Rc<dyn Fn()> = Rc::new({
+        let headers = headers.clone();
+        move || {
+        let headers: Vec<_> = headers
+            .borrow()
+            .iter()
+            .filter(|(_, header)| header.strip.bound.get())
+            .map(|(list_header, header)| (list_header.clone(), header.clone()))
+            .collect();
+        for (list_header, header) in headers {
+            update(&list_header, &header);
+        }
+    }
+    });
+
     glib::timeout_add_local(EXTRAS_INTERVAL, {
         let (view, headers) = (view.downgrade(), headers.clone());
+        let update_all = update_all.clone();
         move || {
             if view.upgrade().is_none() {
                 return glib::ControlFlow::Break;
             }
+            // The icons of the hosters may have arrived.
+            update_all();
             for header in headers.borrow().values().filter(|header| header.strip.bound.get()) {
                 if header.strip.widget.is_mapped() {
                     header.strip.load_extras();
@@ -341,17 +385,6 @@ pub fn show_package_info(
         }
     });
 
-    let update_all: Rc<dyn Fn()> = Rc::new(move || {
-        let headers: Vec<_> = headers
-            .borrow()
-            .iter()
-            .filter(|(_, header)| header.strip.bound.get())
-            .map(|(list_header, header)| (list_header.clone(), header.clone()))
-            .collect();
-        for (list_header, header) in headers {
-            update(&list_header, &header);
-        }
-    });
     // What precedes a section may change without the section itself changing.
     // Once the list is done updating, and with a priority that beats the next
     // redraw.
@@ -404,9 +437,12 @@ fn keep_off_the_tail(view: &gtk4::ColumnView) {
     view.add_controller(keys);
 }
 
-/// The dates of a package.
+/// The dates of a package and, at the right end, how long it took.
 struct Footer {
-    widget: adw::WrapBox,
+    widget: gtk4::Box,
+    dates: adw::WrapBox,
+    duration: gtk4::Box,
+    duration_value: gtk4::Label,
     uuid: Cell<i64>,
     added: RefCell<String>,
     finished: RefCell<String>,
@@ -422,10 +458,23 @@ impl Footer {
         actions: Rc<PackageActions>,
         known_saved: Rc<RefCell<HashMap<i64, SavedDetails>>>,
     ) -> Rc<Self> {
-        let widget = details_box();
+        let dates = details_box();
+        dates.set_hexpand(true);
+        let duration_value = gtk4::Label::new(None);
+        duration_value.set_halign(gtk4::Align::End);
+        let duration = captioned(tr!("Duration").as_ref(), &duration_value);
+        if let Some(caption) = duration.first_child() {
+            caption.set_halign(gtk4::Align::End);
+        }
+        let widget = gtk4::Box::new(gtk4::Orientation::Horizontal, 24);
         widget.add_css_class(FOOTER_CSS_CLASS);
+        widget.append(&dates);
+        widget.append(&duration);
         Rc::new(Self {
             widget,
+            dates,
+            duration,
+            duration_value,
             uuid: Cell::new(0),
             added: RefCell::default(),
             finished: RefCell::default(),
@@ -468,12 +517,13 @@ impl Footer {
     fn show(&self) {
         let saved = self.saved.borrow();
         let details = [
-            (tr!("Added").to_string(), self.added.borrow().clone()),
-            (tr!("Modified").to_string(), saved.modified.clone()),
-            (tr!("Finished").to_string(), self.finished.borrow().clone()),
-            (tr!("Duration").to_string(), saved.duration.clone()),
+            Detail::new(tr!("Added"), self.added.borrow().as_str()),
+            Detail::new(tr!("Modified"), saved.modified.as_str()),
+            Detail::new(tr!("Finished"), self.finished.borrow().as_str()),
         ];
-        show_details(&self.widget, details.iter());
+        show_details(&self.dates, details.iter());
+        self.duration.set_visible(!saved.duration.is_empty());
+        self.duration_value.set_text(&saved.duration);
     }
 }
 
@@ -555,7 +605,7 @@ struct Strip {
     auto_extract: gtk4::Switch,
     details: adw::WrapBox,
     /// The part of `details` in [`PackageInfo`].
-    info_details: RefCell<Vec<(String, String)>>,
+    info_details: RefCell<Vec<Detail>>,
     extras: RefCell<PackageExtras>,
     /// Shared by all the strips: the last extras of each package, to show until
     /// they are loaded.
@@ -758,7 +808,9 @@ impl Strip {
     fn show_details(&self) {
         let info = self.info_details.borrow();
         let extras = self.extras.borrow();
-        show_details(&self.details, info.iter().chain(&extras.details));
+        let max_chunks =
+            Detail::new(tr!("Max. Chunks per Download"), extras.max_chunks.as_str());
+        show_details(&self.details, info.iter().chain([&max_chunks]));
     }
 }
 
@@ -769,29 +821,60 @@ fn details_box() -> adw::WrapBox {
     details
 }
 
-/// Fills `widget` with `details`, as label and value, leaving out those without
-/// a value.
-fn show_details<'a>(widget: &adw::WrapBox, details: impl Iterator<Item = &'a (String, String)>) {
+/// Fills `widget` with `details`, reusing what's already there.
+fn show_details<'a>(widget: &adw::WrapBox, details: impl Iterator<Item = &'a Detail>) {
     let mut next = widget.first_child();
-    for (label, value) in details.filter(|(_, value)| !value.is_empty()) {
-        let detail = next.take().unwrap_or_else(|| {
-            let value = gtk4::Label::new(None);
-            value.set_xalign(0.0);
-            value.set_ellipsize(gtk4::pango::EllipsizeMode::End);
-            let detail = captioned("", &value).upcast();
-            widget.append(&detail);
-            detail
+    for detail in details.filter(|detail| !detail.values.is_empty()) {
+        let child = next.take().unwrap_or_else(|| {
+            let values = gtk4::Box::new(gtk4::Orientation::Horizontal, 12);
+            let child = captioned("", &values).upcast();
+            widget.append(&child);
+            child
         });
-        for (child, text) in [(detail.first_child(), label), (detail.last_child(), value)] {
-            if let Some(child) = child.and_downcast::<gtk4::Label>() {
-                child.set_text(text);
+        if let Some(label) = child.first_child().and_downcast::<gtk4::Label>() {
+            label.set_text(&detail.label);
+        }
+        if let Some(values) = child.last_child().and_downcast::<gtk4::Box>() {
+            show_values(&values, &detail.values);
+        }
+        next = child.next_sibling();
+    }
+    while let Some(child) = next {
+        next = child.next_sibling();
+        widget.remove(&child);
+    }
+}
+
+fn show_values(widget: &gtk4::Box, values: &[DetailValue]) {
+    let mut next = widget.first_child();
+    for value in values {
+        let child = next.take().unwrap_or_else(|| {
+            let label = gtk4::Label::new(None);
+            label.set_xalign(0.0);
+            label.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+            let child = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
+            child.append(&gtk4::Image::new());
+            child.append(&label);
+            widget.append(&child);
+            child.upcast()
+        });
+        if let Some(image) = child.first_child().and_downcast::<gtk4::Image>() {
+            image.set_visible(value.icon.is_some());
+            if let Some((icon, class)) = &value.icon {
+                if !image.gicon().is_some_and(|shown| shown.equal(Some(icon))) {
+                    image.set_from_gicon(icon);
+                }
+                image.set_css_classes(&[class]);
             }
         }
-        next = detail.next_sibling();
+        if let Some(label) = child.last_child().and_downcast::<gtk4::Label>() {
+            label.set_text(&value.text);
+        }
+        next = child.next_sibling();
     }
-    while let Some(detail) = next {
-        next = detail.next_sibling();
-        widget.remove(&detail);
+    while let Some(child) = next {
+        next = child.next_sibling();
+        widget.remove(&child);
     }
 }
 

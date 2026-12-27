@@ -1897,6 +1897,14 @@ msgstr "Изменено"
 msgid "Duration"
 msgstr "Длительность"
 
+#: src/gui/downloads_panel.rs
+msgid "Not checked"
+msgstr "Не проверено"
+
+#: src/gui/downloads_panel.rs
+msgid "{}/{} online"
+msgstr "{}/{} в сети"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar не найден. Установите переменную JDOWNLOADER_JAR."
 

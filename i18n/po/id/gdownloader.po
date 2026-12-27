@@ -1883,6 +1883,14 @@ msgstr "Diubah"
 msgid "Duration"
 msgstr "Durasi"
 
+#: src/gui/downloads_panel.rs
+msgid "Not checked"
+msgstr "Belum diperiksa"
+
+#: src/gui/downloads_panel.rs
+msgid "{}/{} online"
+msgstr "{}/{} online"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar tidak ditemukan. Atur JDOWNLOADER_JAR."
 

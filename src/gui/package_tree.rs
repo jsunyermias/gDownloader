@@ -7,6 +7,7 @@
 
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
+use std::hash::Hash;
 use std::rc::Rc;
 
 use adw::prelude::*;
@@ -31,34 +32,15 @@ pub(crate) fn package_icon(expanded: bool) -> gio::Icon {
     })
 }
 
-/// Diffs `new_items` against `last_items` (by `PartialEq`), patching `store`
-/// in place item-by-item when `key(item)` is in the same order as before
-/// (the common case: just field changes), or fully replacing the store's
-/// contents when items were added, removed, or reordered. Never touches rows
-/// that didn't change, so their selection state is left alone.
-pub(crate) fn sync_store<T, K: PartialEq>(
-    store: &gio::ListStore,
-    last_items: &mut Vec<T>,
-    new_items: Vec<T>,
-    key: impl Fn(&T) -> K,
-) where
-    T: PartialEq + Clone + 'static,
+/// Makes `store`, of boxed `T`s, hold `new_items`, which it already has when
+/// their `key` is the same. Only touches the rows that are new, gone, moved or
+/// changed, so the others keep their selection and the view its place.
+pub(crate) fn sync_store<T, K>(store: &gio::ListStore, new_items: Vec<T>, key: impl Fn(&T) -> K)
+where
+    T: PartialEq + 'static,
+    K: Eq + Hash,
 {
-    let same_order = last_items.len() == new_items.len()
-        && last_items.iter().zip(&new_items).all(|(o, n)| key(o) == key(n));
-    if same_order {
-        for (pos, (old_item, new_item)) in last_items.iter().zip(&new_items).enumerate() {
-            if old_item != new_item {
-                store.splice(pos as u32, 1, &[glib::BoxedAnyObject::new(new_item.clone())]);
-            }
-        }
-    } else {
-        store.remove_all();
-        for item in &new_items {
-            store.append(&glib::BoxedAnyObject::new(item.clone()));
-        }
-    }
-    *last_items = new_items;
+    sync_store_keep_expanded(store, new_items, key, |_, _| false, |_| {});
 }
 
 /// Like [`sync_store`], but for a *package*-level top store: when a changed
@@ -87,38 +69,80 @@ pub(crate) fn sync_store<T, K: PartialEq>(
 /// paying for occasionally, on transitions that matter, rather than always
 /// trusting every column's own live-refresh registry to have a widget
 /// registered for this exact uuid at this exact moment.
-pub(crate) fn sync_store_keep_expanded<T, K: PartialEq>(
+pub(crate) fn sync_store_keep_expanded<T, K>(
     store: &gio::ListStore,
-    last_items: &mut Vec<T>,
     new_items: Vec<T>,
     key: impl Fn(&T) -> K,
     keep_in_place: impl Fn(&T, &T) -> bool,
-    on_kept_in_place: impl Fn(&T),
+    on_kept_in_place: impl Fn(&glib::BoxedAnyObject),
 ) where
-    T: PartialEq + Clone + 'static,
+    T: PartialEq + 'static,
+    K: Eq + Hash,
 {
-    let same_order = last_items.len() == new_items.len()
-        && last_items.iter().zip(&new_items).all(|(o, n)| key(o) == key(n));
-    if same_order {
-        for (pos, (old_item, new_item)) in last_items.iter().zip(&new_items).enumerate() {
-            if old_item != new_item {
-                if keep_in_place(old_item, new_item) {
-                    if let Some(obj) = store.item(pos as u32).and_downcast::<glib::BoxedAnyObject>() {
-                        obj.replace(new_item.clone());
-                        on_kept_in_place(new_item);
-                        continue;
-                    }
-                }
-                store.splice(pos as u32, 1, &[glib::BoxedAnyObject::new(new_item.clone())]);
-            }
+    let new_positions: HashMap<K, usize> =
+        new_items.iter().enumerate().map(|(pos, item)| (key(item), pos)).collect();
+    // Where each row goes, `None` for those that are gone.
+    let mut rows: Vec<Option<usize>> = store
+        .iter::<glib::BoxedAnyObject>()
+        .flatten()
+        .map(|row| new_positions.get(&key(&row.borrow::<T>())).copied())
+        .collect();
+
+    let mut end = rows.len();
+    while end > 0 {
+        let start = rows[..end].iter().rposition(|row| row.is_some()).map_or(0, |pos| pos + 1);
+        if start < end {
+            store.splice(start as u32, (end - start) as u32, &[] as &[glib::BoxedAnyObject]);
         }
-    } else {
-        store.remove_all();
-        for item in &new_items {
-            store.append(&glib::BoxedAnyObject::new(item.clone()));
+        end = start.saturating_sub(1);
+    }
+    rows.retain(Option::is_some);
+
+    // If some were moved, all those from the first to the last are put back in
+    // order.
+    let mut sorted = rows.clone();
+    sorted.sort_unstable();
+    let is_moved = |pos: &usize| rows[*pos] != sorted[*pos];
+    let first_moved = (0..rows.len()).find(is_moved);
+    if let (Some(first), Some(last)) = (first_moved, (0..rows.len()).rfind(is_moved)) {
+        let mut moved: Vec<_> = (first..=last)
+            .filter_map(|pos| Some((rows[pos], store.item(pos as u32)?)))
+            .collect();
+        moved.sort_unstable_by_key(|(new_position, _)| *new_position);
+        let moved: Vec<_> = moved.into_iter().map(|(_, row)| row).collect();
+        store.splice(first as u32, moved.len() as u32, &moved);
+    }
+
+    let mut kept = sorted.into_iter().flatten().peekable();
+    let mut added: Vec<glib::BoxedAnyObject> = Vec::new();
+    let insert = |added: &mut Vec<glib::BoxedAnyObject>, end: usize| {
+        if !added.is_empty() {
+            store.splice((end - added.len()) as u32, 0, added);
+            added.clear();
+        }
+    };
+    let count = new_items.len();
+    for (pos, new_item) in new_items.into_iter().enumerate() {
+        if kept.next_if_eq(&pos).is_none() {
+            added.push(glib::BoxedAnyObject::new(new_item));
+            continue;
+        }
+        insert(&mut added, pos);
+        let Some(row) = store.item(pos as u32).and_downcast::<glib::BoxedAnyObject>() else {
+            continue;
+        };
+        let (changed, keep) = {
+            let old_item = row.borrow::<T>();
+            (*old_item != new_item, keep_in_place(&old_item, &new_item))
+        };
+        if changed && keep {
+            row.replace(new_item);
+            on_kept_in_place(&row);
+        } else if changed {
+            store.splice(pos as u32, 1, &[glib::BoxedAnyObject::new(new_item)]);
         }
     }
-    *last_items = new_items;
+    insert(&mut added, count);
 }
 
 /// Per-column registry of "how to repaint this package row's widget"
@@ -614,4 +638,47 @@ pub(crate) fn with_empty_state(
     update(store);
     store.connect_items_changed(move |store, _, _, _| update(store));
     stack
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Takes a store from `old` to `new`, of (key, value), and returns the
+    /// changes it notified: position, removed and added.
+    fn sync(old: &[(i64, i64)], new: &[(i64, i64)]) -> Vec<(u32, u32, u32)> {
+        let store = gio::ListStore::new::<glib::BoxedAnyObject>();
+        for item in old {
+            store.append(&glib::BoxedAnyObject::new(*item));
+        }
+        let changes: Rc<RefCell<Vec<_>>> = Rc::default();
+        store.connect_items_changed({
+            let changes = changes.clone();
+            move |_, position, removed, added| changes.borrow_mut().push((position, removed, added))
+        });
+        sync_store(&store, new.to_vec(), |item| item.0);
+        let result: Vec<(i64, i64)> = store
+            .iter::<glib::BoxedAnyObject>()
+            .flatten()
+            .map(|row| *row.borrow::<(i64, i64)>())
+            .collect();
+        assert_eq!(result, new);
+        changes.take()
+    }
+
+    #[test]
+    fn sync_store_only_touches_what_changes() {
+        let rows = [(1, 0), (2, 0), (3, 0), (4, 0), (5, 0)];
+        assert_eq!(sync(&rows, &rows), []);
+        assert_eq!(sync(&[], &rows), [(0, 0, 5)]);
+        assert_eq!(sync(&rows, &[]), [(0, 5, 0)]);
+        assert_eq!(sync(&rows, &rows[..4]), [(4, 1, 0)]);
+        assert_eq!(sync(&rows, &[(1, 0), (4, 0), (5, 0)]), [(1, 2, 0)]);
+        assert_eq!(sync(&rows, &[(2, 0), (4, 0)]), [(4, 1, 0), (2, 1, 0), (0, 1, 0)]);
+        assert_eq!(sync(&rows[..2], &rows), [(2, 0, 3)]);
+        assert_eq!(sync(&[(1, 0), (5, 0)], &rows), [(1, 0, 3)]);
+        assert_eq!(sync(&rows, &[(1, 0), (2, 9), (3, 0), (4, 0), (5, 0)]), [(1, 1, 1)]);
+        assert_eq!(sync(&rows, &[(1, 0), (3, 0), (2, 0), (4, 0), (5, 0)]), [(1, 2, 2)]);
+        sync(&rows, &[(5, 1), (7, 0), (1, 0), (8, 0), (9, 0), (3, 2), (6, 0)]);
+    }
 }

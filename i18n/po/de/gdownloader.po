@@ -1900,6 +1900,14 @@ msgstr "Geändert"
 msgid "Duration"
 msgstr "Dauer"
 
+#: src/gui/downloads_panel.rs
+msgid "Not checked"
+msgstr "Nicht geprüft"
+
+#: src/gui/downloads_panel.rs
+msgid "{}/{} online"
+msgstr "{}/{} online"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar nicht gefunden. JDOWNLOADER_JAR setzen."
 

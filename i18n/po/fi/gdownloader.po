@@ -1889,6 +1889,14 @@ msgstr "Muokattu"
 msgid "Duration"
 msgstr "Kesto"
 
+#: src/gui/downloads_panel.rs
+msgid "Not checked"
+msgstr "Ei tarkistettu"
+
+#: src/gui/downloads_panel.rs
+msgid "{}/{} online"
+msgstr "{}/{} verkossa"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jaria ei löytynyt. Aseta JDOWNLOADER_JAR."
 

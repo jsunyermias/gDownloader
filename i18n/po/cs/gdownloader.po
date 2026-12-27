@@ -1891,6 +1891,14 @@ msgstr "Změněno"
 msgid "Duration"
 msgstr "Doba trvání"
 
+#: src/gui/downloads_panel.rs
+msgid "Not checked"
+msgstr "Nezkontrolováno"
+
+#: src/gui/downloads_panel.rs
+msgid "{}/{} online"
+msgstr "{}/{} online"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar nebyl nalezen. Nastavte proměnnou JDOWNLOADER_JAR."
 

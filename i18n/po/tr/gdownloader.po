@@ -1894,6 +1894,14 @@ msgstr "Değiştirilme"
 msgid "Duration"
 msgstr "Süre"
 
+#: src/gui/downloads_panel.rs
+msgid "Not checked"
+msgstr "Denetlenmedi"
+
+#: src/gui/downloads_panel.rs
+msgid "{}/{} online"
+msgstr "{}/{} çevrimiçi"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar bulunamadı. JDOWNLOADER_JAR değişkenini ayarlayın."
 

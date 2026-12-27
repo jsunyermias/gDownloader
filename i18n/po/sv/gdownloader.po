@@ -1887,6 +1887,14 @@ msgstr "Ändrad"
 msgid "Duration"
 msgstr "Varaktighet"
 
+#: src/gui/downloads_panel.rs
+msgid "Not checked"
+msgstr "Inte kontrollerad"
+
+#: src/gui/downloads_panel.rs
+msgid "{}/{} online"
+msgstr "{}/{} online"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar hittades inte. Ange JDOWNLOADER_JAR."
 

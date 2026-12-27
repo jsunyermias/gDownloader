@@ -1858,6 +1858,14 @@ msgstr "修改时间"
 msgid "Duration"
 msgstr "用时"
 
+#: src/gui/downloads_panel.rs
+msgid "Not checked"
+msgstr "未检查"
+
+#: src/gui/downloads_panel.rs
+msgid "{}/{} online"
+msgstr "{}/{} 在线"
+
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "未找到 JDownloader.jar。请设置 JDOWNLOADER_JAR。"
 

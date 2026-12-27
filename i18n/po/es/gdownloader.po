@@ -85,7 +85,7 @@ msgstr "Paquete:"
 
 #: src/gui/pending_jd_dialogs.rs:563
 msgid "Hoster:"
-msgstr "Servidor:"
+msgstr "Proveedor:"
 
 #: src/gui/pending_jd_dialogs.rs:566
 msgid "Archive:"
@@ -204,7 +204,7 @@ msgstr "En línea"
 #: src/gui/downloads_panel.rs:749 src/gui/downloads_panel.rs:751
 #: src/gui/downloads_panel.rs:1351 src/gui/components/account_table.rs:182
 msgid "Hoster"
-msgstr "Servidor"
+msgstr "Proveedor"
 
 #: src/gui/link_grabber_panel.rs:175 src/gui/link_grabber_panel.rs:2561
 msgid "Offline"
@@ -589,7 +589,7 @@ msgstr "Máx. de descargas simultáneas"
 #: src/gui/downloads_panel.rs:1510 src/gui/menus/settings.rs:38
 #: src/gui/menus/settings.rs:103
 msgid "Max. sim. Downloads per Hoster"
-msgstr "Máx. de descargas simultáneas por servidor"
+msgstr "Máx. de descargas simultáneas por proveedor"
 
 #: src/gui/downloads_panel.rs:1527 src/gui/menus/settings.rs:43
 #: src/gui/menus/settings.rs:118
@@ -896,7 +896,7 @@ msgstr "Máx. de descargas simultáneas"
 
 #: src/gui/components/settings/general.rs:167
 msgid "Maximum of simultaneous downloads per host"
-msgstr "Máximo de descargas simultáneas por servidor"
+msgstr "Máximo de descargas simultáneas por proveedor"
 
 #: src/gui/components/settings/general.rs:174
 msgid "Max. Chunks per Download"
@@ -1106,7 +1106,7 @@ msgstr "Añadir nueva cuenta"
 
 #: src/gui/dialogs/account_add_dialog.rs:43
 msgid "1. Choose a Hoster"
-msgstr "1. Elija un servidor"
+msgstr "1. Elija un proveedor"
 
 #: src/gui/dialogs/account_add_dialog.rs:53
 msgid "Search"
@@ -1270,7 +1270,7 @@ msgstr "Nombre del paquete"
 
 #: src/gui/dialogs/packagizer_rule_dialog.rs:244
 msgid "Hoster / URL"
-msgstr "Servidor / URL"
+msgstr "Proveedor / URL"
 
 #: src/gui/dialogs/packagizer_rule_dialog.rs:245
 msgid "Source URL"
@@ -1877,6 +1877,14 @@ msgstr "Modificado"
 #: src/gui/downloads_panel.rs
 msgid "Duration"
 msgstr "Duración"
+
+#: src/gui/downloads_panel.rs
+msgid "Not checked"
+msgstr "Sin comprobar"
+
+#: src/gui/downloads_panel.rs
+msgid "{}/{} online"
+msgstr "{}/{} en línea"
 
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "No se encontró JDownloader.jar. Defina JDOWNLOADER_JAR."

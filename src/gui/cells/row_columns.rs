@@ -16,9 +16,10 @@ const CELL_PADDING: i32 = 12;
 /// Characters of padding before the longest size, and at both sides of the time
 /// left.
 const PADDING_CHARS: usize = 3;
-/// Sets the status apart from the size, which ends right before it.
-pub const STATUS_START: i32 = 18;
-/// Between the percentage and the text of the status.
+/// Horizontal padding of the status' cells (see `row_progress.css`).
+const STATUS_PADDING: i32 = 8;
+/// Between the percentage and the text of the status. The size, in the previous
+/// column, is at the same distance.
 pub const STATUS_SPACING: i32 = 8;
 /// Characters in "100.0%", which every percentage's frame has room for.
 pub const PERCENT_CHARS: i32 = 6;
@@ -175,7 +176,7 @@ pub fn fit_columns(
                 .width(Style::Bold, "100.0%")
                 .max(measurer.reserved_width(pango::Weight::Bold, PERCENT_CHARS));
             // The percentage always fits, even if the table has to scroll.
-            let status_min = STATUS_START + percent + PERCENT_FRAME + CELL_PADDING;
+            let status_min = percent + PERCENT_FRAME + STATUS_PADDING;
             let expander = columns.expander.fixed_width();
             let status = status_width(available - size - eta - expander).max(status_min);
             let name_min = (f64::from(status_min) * NAME_TO_STATUS).round() as i32;

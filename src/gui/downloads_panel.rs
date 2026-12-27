@@ -10,7 +10,7 @@ use gtk4::glib;
 use serde_json::Value;
 
 use crate::gui::cells::row_columns::{
-    fit_columns, Columns, RowSize, PERCENT_CHARS, STATUS_SPACING, STATUS_START,
+    fit_columns, Columns, RowSize, PERCENT_CHARS, STATUS_SPACING,
 };
 use crate::gui::cells::row_progress::{set_row_progress, setup_view, RowState};
 use crate::gui::package_tree::{
@@ -666,7 +666,6 @@ impl DownloadsPanel {
             factory.connect_setup(move |_, list_item| {
                 let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
                 let hbox = gtk4::Box::new(gtk4::Orientation::Horizontal, STATUS_SPACING);
-                hbox.set_margin_start(STATUS_START);
                 let label = gtk4::Label::new(None);
                 label.set_xalign(0.0);
                 label.set_hexpand(true);

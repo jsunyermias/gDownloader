@@ -270,7 +270,7 @@ pub(crate) const NAME_OFFSET: i32 = 22;
 /// Appends the column with the button that expands and collapses each package,
 /// at the end of its row. It also keeps the last title clear of the "choose
 /// visible columns" button.
-pub(crate) fn append_expander_column(view: &gtk4::ColumnView) {
+pub(crate) fn append_expander_column(view: &gtk4::ColumnView) -> gtk4::ColumnViewColumn {
     let factory = gtk4::SignalListItemFactory::new();
     factory.connect_setup(|_, list_item| {
         let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
@@ -325,6 +325,7 @@ pub(crate) fn append_expander_column(view: &gtk4::ColumnView) {
     let col = gtk4::ColumnViewColumn::new(None, Some(factory));
     col.set_fixed_width(44);
     view.append_column(&col);
+    col
 }
 
 /// CSS classes for the place of a row in its block: a package and, while it's

@@ -18,6 +18,8 @@ All notable changes to gDownloader are documented in this file.
   the progress, or the speed while downloading, and the time left are shown,
   without column titles or a menu to choose columns. The status icon is now an
   emblem on the row's icon.
+- Downloads list: the size column is as narrow as its values allow, and the
+  name and the status, in this order, get the space.
 - The button that expands a package is now at the right end of its row.
 - Link Collector: column titles line up with the data below them.
 - The speed limit moved to Settings > General, next to the other download

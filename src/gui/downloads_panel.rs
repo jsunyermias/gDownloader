@@ -9,6 +9,9 @@ use gtk4::gio;
 use gtk4::glib;
 use serde_json::Value;
 
+use crate::gui::cells::row_columns::{
+    fit_columns, Columns, RowTexts, PERCENT_CHARS, STATUS_SPACING, STATUS_START,
+};
 use crate::gui::cells::row_progress::{set_row_progress, setup_view, RowState};
 use crate::gui::package_tree::{
     append_expander_column, build_name_column, mark_blocks, row_emblem, sync_store, sync_store_keep_expanded,
@@ -190,6 +193,8 @@ pub struct DownloadsPanel {
     /// fans a mutated-in-place package out through all of them so an
     /// expanded package's row keeps repainting on every tick.
     package_live: Vec<PackageLiveRefresh>,
+    /// To call when a package changes in place (see `package_live`).
+    fit_columns: Rc<dyn Fn()>,
     /// Whether JDownloader's global download speed cap is on — read by the
     /// Speed column to color its text red, mirroring `SpeedColumn`. Updated
     /// by `start_refresh`'s poll.
@@ -489,7 +494,6 @@ impl DownloadsPanel {
         let dual_text_col = |pkg_accessor: fn(&PackageRow) -> &str,
                              link_accessor: fn(&DownloadRow) -> &str,
                              align: gtk4::Align,
-                             min_width: i32,
                              title: &str|
          -> (gtk4::ColumnViewColumn, PackageLiveRefresh) {
             let live: PackageLiveRefresh = Rc::default();
@@ -498,6 +502,7 @@ impl DownloadsPanel {
                 let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
                 let label = gtk4::Label::new(None);
                 label.set_halign(align);
+                label.add_css_class("numeric");
                 list_item.set_child(Some(&label));
             });
             factory.connect_bind({
@@ -547,7 +552,6 @@ impl DownloadsPanel {
                 }
             });
             let col = gtk4::ColumnViewColumn::new(Some(title), Some(factory));
-            col.set_fixed_width(min_width);
             (col, live)
         };
         let mut package_live: Vec<PackageLiveRefresh> = Vec::new();
@@ -556,7 +560,7 @@ impl DownloadsPanel {
 
         // Name: TreeExpander (package/link indentation) +
         // file/package icon + label.
-        {
+        let name_col = {
             let col = build_name_column::<PackageRow, DownloadRow>(
                 tr!("Name").as_ref(),
                 200,
@@ -619,13 +623,13 @@ impl DownloadsPanel {
             package_live.push(row_live);
             view.append_column(&col);
             mark_blocks(&view, &col);
-        }
+            col
+        };
 
         let (size_col, size_live) = dual_text_col(
             |p| &p.size_text,
             |r| &r.size_text,
             gtk4::Align::End,
-            215,
             tr!("Size").as_ref(),
         );
         view.append_column(&size_col);
@@ -635,9 +639,7 @@ impl DownloadsPanel {
         // the exact label JDownloader's own column would show, for both links
         // and packages (its icon is the row's emblem, see `update_emblem`). While downloading, the current
         // speed takes the place of the text.
-        {
-            // Sets it apart from the size, which ends right before it.
-            const STATUS_MARGIN: i32 = 18;
+        let status_col = {
             let status_live: PackageLiveRefresh = Rc::default();
             // The speed turns red whenever a global speed limit is on,
             // regardless of any row's actual speed, as in JDownloader's own
@@ -663,8 +665,8 @@ impl DownloadsPanel {
             let factory = gtk4::SignalListItemFactory::new();
             factory.connect_setup(move |_, list_item| {
                 let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
-                let hbox = gtk4::Box::new(gtk4::Orientation::Horizontal, 8);
-                hbox.set_margin_start(STATUS_MARGIN);
+                let hbox = gtk4::Box::new(gtk4::Orientation::Horizontal, STATUS_SPACING);
+                hbox.set_margin_start(STATUS_START);
                 let label = gtk4::Label::new(None);
                 label.set_xalign(0.0);
                 label.set_hexpand(true);
@@ -675,7 +677,7 @@ impl DownloadsPanel {
                 percent.add_css_class("numeric");
                 percent.set_valign(gtk4::Align::Center);
                 // As wide as "100.0%" in every row.
-                percent.set_width_chars(6);
+                percent.set_width_chars(PERCENT_CHARS);
                 hbox.append(&percent);
                 hbox.append(&label);
                 list_item.set_child(Some(&hbox));
@@ -729,29 +731,53 @@ impl DownloadsPanel {
                 }
             });
             let col = gtk4::ColumnViewColumn::new(Some(tr!("Status").as_ref()), Some(factory));
-            col.set_fixed_width(318);
             col.set_resizable(false);
             view.append_column(&col);
             package_live.push(status_live);
-        }
+            col
+        };
 
         let (eta_col, eta_live) = dual_text_col(
             |p| &p.eta_text,
             |r| &r.eta_text,
             gtk4::Align::Center,
-            118,
             tr!("ETA").as_ref(),
         );
         view.append_column(&eta_col);
         package_live.push(eta_live);
-        append_expander_column(&view);
-        setup_view(&view);
+        let expander_col = append_expander_column(&view);
 
         let table_scroll = gtk4::ScrolledWindow::builder()
             .child(&view)
             .vexpand(true)
             .hexpand(true)
             .build();
+        let fit_columns = fit_columns(
+            &view,
+            &table_scroll,
+            Columns {
+                name: name_col,
+                size: size_col,
+                status: status_col,
+                eta: eta_col,
+                expander: expander_col,
+            },
+            |row| {
+                let obj = row.item().and_downcast::<glib::BoxedAnyObject>()?;
+                let texts = |name: &str, size: &str, status: &str, speed: Option<&str>| RowTexts {
+                    name: name.to_string(),
+                    size: size.to_string(),
+                    status: speed.unwrap_or(status).to_string(),
+                    downloading: speed.is_some(),
+                };
+                if let Ok(pkg) = obj.try_borrow::<PackageRow>() {
+                    return Some(texts(&pkg.name, &pkg.size_text, &pkg.status, pkg.shown_speed()));
+                }
+                let link = obj.try_borrow::<DownloadRow>().ok()?;
+                Some(texts(&link.name, &link.size_text, &link.status, link.shown_speed()))
+            },
+            setup_view(&view),
+        );
 
         page.append(&crate::gui::package_tree::with_empty_state(
             &table_scroll,
@@ -981,6 +1007,7 @@ impl DownloadsPanel {
             overview,
             expanded_state,
             package_live,
+            fit_columns,
             speed_limited,
         }
     }
@@ -1003,6 +1030,7 @@ impl DownloadsPanel {
         let overview = self.overview.clone();
         let expanded_state = self.expanded_state.clone();
         let package_live = self.package_live.clone();
+        let fit_columns = self.fit_columns.clone();
         let speed_limited = self.speed_limited.clone();
         let last_packages: Rc<RefCell<Vec<PackageRow>>> = Rc::new(RefCell::new(Vec::new()));
         let last_links_by_package: Rc<RefCell<HashMap<i64, Vec<DownloadRow>>>> =
@@ -1020,6 +1048,7 @@ impl DownloadsPanel {
             let overview = overview.clone();
             let expanded_state = expanded_state.clone();
             let package_live = package_live.clone();
+            let fit_columns = fit_columns.clone();
             let speed_limited = speed_limited.clone();
             let last_packages = last_packages.clone();
             let last_links_by_package = last_links_by_package.clone();
@@ -1175,6 +1204,7 @@ impl DownloadsPanel {
                             for live in &package_live {
                                 live.borrow().update(p.uuid, p);
                             }
+                            fit_columns();
                         },
                     );
 

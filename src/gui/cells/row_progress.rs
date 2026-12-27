@@ -57,27 +57,24 @@ fn add_provider(provider: &gtk4::CssProvider) {
 }
 
 /// Gives `view`'s rows a progress bar, to be filled by [`set_row_progress`],
-/// and hides the column titles. To be called once `view` has all its columns,
-/// of which only the first may expand: the bar's width is the sum of the
-/// others' fixed widths.
-pub fn setup_view(view: &gtk4::ColumnView) {
+/// and hides the column titles.
+///
+/// Returns a function to place the bar, given its width and its distance to
+/// the end of the row.
+pub fn setup_view(view: &gtk4::ColumnView) -> impl Fn(i32, i32) + 'static {
     view.add_css_class("progress-rows");
     // `GtkColumnView` has no property for this.
     if let Some(header) = view.first_child() {
         header.set_visible(false);
     }
 
-    let widths: Vec<i32> =
-        view.columns().iter::<gtk4::ColumnViewColumn>().flatten().map(|c| c.fixed_width()).collect();
-    let [_, bar @ .., end] = widths.as_slice() else {
-        return;
-    };
     let provider = gtk4::CssProvider::new();
-    provider.load_from_string(&format!(
-        ".progress-rows {{ --bar-width: {}px; --bar-end: {end}px; }}",
-        bar.iter().sum::<i32>()
-    ));
     add_provider(&provider);
+    move |width, end| {
+        provider.load_from_string(&format!(
+            ".progress-rows {{ --bar-width: {width}px; --bar-end: {end}px; }}"
+        ));
+    }
 }
 
 fn step_class(step: u32) -> String {

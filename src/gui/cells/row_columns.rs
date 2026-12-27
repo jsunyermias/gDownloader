@@ -1,9 +1,8 @@
 //! Shares out the width of the downloads table among its columns.
 //!
 //! The size takes just what its longest value needs, and the time left and the
-//! button to expand a row have a fixed width. The rest goes to the name and
-//! the status, in this order: the status only gives up space while the longest
-//! name doesn't fit, and otherwise the name gets whatever is left over.
+//! button to expand a row have a fixed width. The name and the status share the
+//! rest, always in the same proportion.
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -25,23 +24,13 @@ pub const STATUS_SPACING: i32 = 8;
 pub const PERCENT_CHARS: i32 = 6;
 /// Padding and border of the percentage's frame (see `row_progress.css`).
 const PERCENT_FRAME: i32 = 14;
-/// What a package's name column holds besides its text (icon and margins), and
-/// how much further to the right its links start.
-const NAME_START: i32 = 54;
-const LINK_INDENT: i32 = 20;
+/// How many times as wide as the status the name is.
+const NAME_TO_STATUS: f64 = 1.6;
 
-/// The name column never gets narrower than this.
-const NAME_MIN: i32 = 160;
-/// The status column is this wide, or more if a text needs it, as long as all
-/// names fit.
-const STATUS_WIDTH: i32 = 300;
-
-/// The texts of a row that its columns have to make room for.
-pub struct RowTexts {
-    pub name: String,
-    pub size: String,
-    pub status: String,
-    /// Whether the figures are changing right now.
+/// What the width of the size column depends on in a row.
+pub struct RowSize {
+    pub text: String,
+    /// Whether it's changing right now.
     pub downloading: bool,
 }
 
@@ -53,15 +42,14 @@ pub struct Columns {
     pub expander: gtk4::ColumnViewColumn,
 }
 
+/// Of a figure, whose digits are all as wide.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 enum Style {
-    Text,
-    /// Digits of equal width.
-    Numeric,
-    BoldNumeric,
+    Regular,
+    Bold,
 }
 
-/// Measures texts in the font of a widget, remembering the results.
+/// Measures figures in the font of a widget, remembering the results.
 struct Measurer {
     widget: gtk4::Widget,
     font: Option<(Option<pango::FontDescription>, f64)>,
@@ -96,19 +84,14 @@ impl Measurer {
     }
 
     fn width(&mut self, style: Style, text: &str) -> i32 {
-        // All digits are as wide, so most figures share a single entry.
-        let text = match style {
-            Style::Text => text.to_string(),
-            _ => text.replace(|c: char| c.is_ascii_digit(), "0"),
-        };
+        // Most figures share a single entry.
+        let text = text.replace(|c: char| c.is_ascii_digit(), "0");
         let widget = &self.widget;
         *self.widths.entry((style, text)).or_insert_with_key(|(style, text)| {
             let layout = widget.create_pango_layout(Some(text));
             let attributes = pango::AttrList::new();
-            if *style != Style::Text {
-                attributes.insert(pango::AttrFontFeatures::new("tnum=1"));
-            }
-            if *style == Style::BoldNumeric {
+            attributes.insert(pango::AttrFontFeatures::new("tnum=1"));
+            if *style == Style::Bold {
                 attributes.insert(pango::AttrInt::new_weight(pango::Weight::Bold));
             }
             layout.set_attributes(Some(&attributes));
@@ -116,6 +99,11 @@ impl Measurer {
             layout.pixel_size().0 + 1
         })
     }
+}
+
+/// The width of the status, out of what it shares with the name.
+fn status_width(shared: i32) -> i32 {
+    (f64::from(shared) / (NAME_TO_STATUS + 1.0)).round() as i32
 }
 
 /// `size` ("downloaded / total") with both decimals in the amount downloaded.
@@ -140,7 +128,7 @@ fn steady_size(size: &str) -> String {
 /// Keeps the widths of `columns` fitted to `view` and its rows, and calls
 /// `on_change` with the width of the progress bar (from the size to the time
 /// left) and of what follows it. `scroll` is the widget `view` scrolls in, and
-/// `texts` reads a row.
+/// `row_size` reads a row.
 ///
 /// Returns a function to call when a row changes without `view`'s model telling
 /// about it.
@@ -148,10 +136,10 @@ pub fn fit_columns(
     view: &gtk4::ColumnView,
     scroll: &gtk4::ScrolledWindow,
     columns: Columns,
-    texts: impl Fn(&gtk4::TreeListRow) -> Option<RowTexts> + 'static,
+    row_size: impl Fn(&gtk4::TreeListRow) -> Option<RowSize> + 'static,
     on_change: impl Fn(i32, i32) + 'static,
 ) -> Rc<dyn Fn()> {
-    columns.name.set_fixed_width(NAME_MIN);
+    // Gets whatever the others leave.
     columns.name.set_expand(true);
 
     let measurer = RefCell::new(Measurer::new(view));
@@ -167,38 +155,37 @@ pub fn fit_columns(
             let mut measurer = measurer.borrow_mut();
             measurer.refresh();
 
-            let (mut name, mut size, mut status) = (NAME_MIN, 0, 0);
-            for row in model.iter::<glib::Object>().flatten().filter_map(|o| o.downcast::<gtk4::TreeListRow>().ok()) {
-                let Some(texts) = texts(&row) else {
-                    continue;
-                };
-                let start = NAME_START + LINK_INDENT * row.depth() as i32;
-                name = name.max(start + measurer.width(Style::Text, &texts.name));
-                let size_text = if texts.downloading { steady_size(&texts.size) } else { texts.size };
-                size = size.max(measurer.width(Style::Numeric, &size_text));
-                let status_style = if texts.downloading { Style::Numeric } else { Style::Text };
-                status = status.max(measurer.width(status_style, &texts.status));
-            }
+            let size = model
+                .iter::<glib::Object>()
+                .flatten()
+                .filter_map(|item| row_size(item.downcast_ref()?))
+                .map(|size| {
+                    let text = if size.downloading { steady_size(&size.text) } else { size.text };
+                    measurer.width(Style::Regular, &text)
+                })
+                .max()
+                .unwrap_or(0);
 
-            let padding = measurer.width(Style::Numeric, &"0".repeat(PADDING_CHARS));
+            let padding = measurer.width(Style::Regular, &"0".repeat(PADDING_CHARS));
             // The padding includes that of the cell.
             let size = padding + size + CELL_PADDING / 2;
-            let eta = padding + measurer.width(Style::Numeric, "00:00:00") + padding;
+            let eta = padding + measurer.width(Style::Regular, "00:00:00") + padding;
 
             let percent = measurer
-                .width(Style::BoldNumeric, "100.0%")
+                .width(Style::Bold, "100.0%")
                 .max(measurer.reserved_width(pango::Weight::Bold, PERCENT_CHARS));
-            let status_start = STATUS_START
-                + percent
-                + PERCENT_FRAME
-                + STATUS_SPACING
-                + CELL_PADDING;
-            let status_min = status_start + measurer.width(Style::Numeric, "1000.00 KiB/s");
-            let status_max = STATUS_WIDTH.max(status_start + status);
+            // The percentage always fits, even if the table has to scroll.
+            let status_min = STATUS_START + percent + PERCENT_FRAME + CELL_PADDING;
             let expander = columns.expander.fixed_width();
-            let status = (available - size - eta - expander - name).clamp(status_min, status_max);
+            let status = status_width(available - size - eta - expander).max(status_min);
+            let name_min = (f64::from(status_min) * NAME_TO_STATUS).round() as i32;
 
-            for (column, width) in [(&columns.size, size), (&columns.status, status), (&columns.eta, eta)] {
+            for (column, width) in [
+                (&columns.name, name_min),
+                (&columns.size, size),
+                (&columns.status, status),
+                (&columns.eta, eta),
+            ] {
                 if column.fixed_width() != width {
                     column.set_fixed_width(width);
                 }
@@ -238,7 +225,16 @@ pub fn fit_columns(
 
 #[cfg(test)]
 mod tests {
-    use super::steady_size;
+    use super::{status_width, steady_size, NAME_TO_STATUS};
+
+    #[test]
+    fn name_and_status_keep_their_proportion() {
+        for shared in [300, 561, 915, 2000] {
+            let status = status_width(shared);
+            let ratio = f64::from(shared - status) / f64::from(status);
+            assert!((ratio - NAME_TO_STATUS).abs() < 0.02, "{shared}: {ratio}");
+        }
+    }
 
     #[test]
     fn steady_size_has_both_decimals() {

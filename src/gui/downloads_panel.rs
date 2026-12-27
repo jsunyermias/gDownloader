@@ -10,7 +10,7 @@ use gtk4::glib;
 use serde_json::Value;
 
 use crate::gui::cells::row_columns::{
-    fit_columns, Columns, RowTexts, PERCENT_CHARS, STATUS_SPACING, STATUS_START,
+    fit_columns, Columns, RowSize, PERCENT_CHARS, STATUS_SPACING, STATUS_START,
 };
 use crate::gui::cells::row_progress::{set_row_progress, setup_view, RowState};
 use crate::gui::package_tree::{
@@ -764,17 +764,11 @@ impl DownloadsPanel {
             },
             |row| {
                 let obj = row.item().and_downcast::<glib::BoxedAnyObject>()?;
-                let texts = |name: &str, size: &str, status: &str, speed: Option<&str>| RowTexts {
-                    name: name.to_string(),
-                    size: size.to_string(),
-                    status: speed.unwrap_or(status).to_string(),
-                    downloading: speed.is_some(),
-                };
                 if let Ok(pkg) = obj.try_borrow::<PackageRow>() {
-                    return Some(texts(&pkg.name, &pkg.size_text, &pkg.status, pkg.shown_speed()));
+                    return Some(RowSize { text: pkg.size_text.clone(), downloading: pkg.downloading });
                 }
                 let link = obj.try_borrow::<DownloadRow>().ok()?;
-                Some(texts(&link.name, &link.size_text, &link.status, link.shown_speed()))
+                Some(RowSize { text: link.size_text.clone(), downloading: link.downloading })
             },
             setup_view(&view),
         );

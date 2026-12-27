@@ -939,8 +939,6 @@ struct Strip {
     enabled: gtk4::ToggleButton,
     /// In the menu of the button with the dots.
     max_chunks: gtk4::Label,
-    /// Where that button is.
-    more_slot: gtk4::Box,
     hosters: adw::WrapBox,
     details: adw::WrapBox,
     /// What JDownloader says.
@@ -995,7 +993,12 @@ impl Strip {
         auto_extract.set_halign(gtk4::Align::Start);
         auto_extract.set_valign(gtk4::Align::Center);
         let auto_extract_text = gtk4::Label::new(None);
-        let extract = gtk4::Button::with_label(tr!("Extract Now").as_ref());
+        let extract = gtk4::Button::new();
+        let extract_content = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
+        let extract_icon = crate::gui::jd_icon::resolve(crate::gui::icon_key::ICON_EXTRACT);
+        extract_content.append(&gtk4::Image::from_gicon(&extract_icon));
+        extract_content.append(&gtk4::Label::new(Some(tr!("Extract Now").as_ref())));
+        extract.set_child(Some(&extract_content));
         extract.set_hexpand(true);
         extract.set_halign(gtk4::Align::End);
         extract.connect_clicked({
@@ -1089,8 +1092,7 @@ impl Strip {
         let popover = gtk4::Popover::new();
         popover.set_child(Some(&options));
         more.set_popover(Some(&popover));
-        let more_slot = field_side_slot(&more);
-        widget.attach(&more_slot, 2, 3, 1, 1);
+        widget.attach(&field_side_slot(&more), 2, 3, 1, 1);
 
         let strip = Rc::new(Self {
             widget,
@@ -1110,7 +1112,6 @@ impl Strip {
             edit,
             enabled,
             max_chunks,
-            more_slot,
             hosters,
             details,
             values: RefCell::default(),
@@ -1364,11 +1365,6 @@ impl Strip {
     fn set_extras(&self, extras: PackageExtras) {
         for widget in &self.archive {
             widget.set_visible(extras.archive.is_some());
-        }
-        // Right after the other buttons.
-        let place = self.widget.layout_manager().map(|layout| layout.layout_child(&self.more_slot));
-        if let Some(place) = place.and_downcast::<gtk4::GridLayoutChild>() {
-            place.set_row(if extras.archive.is_some() { 2 } else { 3 });
         }
         let archive = extras.archive.clone().unwrap_or_default();
         {

@@ -204,42 +204,47 @@ impl HeaderBar {
         add_btn.set_menu_model(Some(&add_menu()));
         widget.pack_start(&add_btn);
 
+        let playback = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
+        widget.pack_start(&playback);
         // Start and Stop share one spot: which of them shows, and whether
         // Pause does, follows the status poll in `wire()`.
         let start_btn = icon_button(
             icon_key::ICON_MEDIA_PLAYBACK_START,
             tr!("Start downloads").as_ref(),
         );
-        widget.pack_start(&start_btn);
+        playback.append(&start_btn);
         let stop_btn = icon_button(
             icon_key::ICON_MEDIA_PLAYBACK_STOP,
             tr!("Stop downloads").as_ref(),
         );
         stop_btn.set_visible(false);
-        widget.pack_start(&stop_btn);
+        playback.append(&stop_btn);
         let pause_btn = gtk4::ToggleButton::new();
         pause_btn.set_child(Some(&gtk4::Image::from_gicon(&jd_icon::resolve(
             icon_key::ICON_MEDIA_PLAYBACK_PAUSE,
         ))));
         pause_btn.set_tooltip_text(Some(tr!("Pause downloads").as_ref()));
         pause_btn.set_visible(false);
-        widget.pack_start(&pause_btn);
+        playback.append(&pause_btn);
 
-        // Only the current view's options show in the main menu.
+        // Only the current view's options show in the main menu, and only its
+        // buttons at the start of the header.
         let view_options = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
         view_options.append(downloads_options);
         view_options.append(collector_options);
-        let show_options = {
+        let show_current = {
             let downloads_options = downloads_options.clone();
             let collector_options = collector_options.clone();
             move |stack: &adw::ViewStack| {
                 let collector = stack.visible_child_name().as_deref() == Some(PAGE_COLLECTOR);
                 downloads_options.set_visible(!collector);
                 collector_options.set_visible(collector);
+                playback.set_visible(!collector);
+                add_btn.set_visible(collector);
             }
         };
-        show_options(stack);
-        stack.connect_visible_child_name_notify(show_options);
+        show_current(stack);
+        stack.connect_visible_child_name_notify(show_current);
 
         let menu_btn = gtk4::MenuButton::new();
         menu_btn.set_icon_name("open-menu-symbolic");

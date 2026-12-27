@@ -28,6 +28,8 @@ All notable changes to gDownloader are documented in this file.
   mirrors.
 - Downloads: a circle before the icon of each package and link selects several
   of them without the keyboard.
+- Header bar: the button to add links only shows in the Link Collector, and
+  start, stop and pause only in Downloads.
 - Downloads: drag a package, or a link within its package, to change its order.
 - Downloads: nothing is left selected after deleting.
 - Downloads: percentages have no decimals.

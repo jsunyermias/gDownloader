@@ -11,7 +11,7 @@ use serde_json::Value;
 
 use crate::gui::cells::row_progress::{set_row_progress, setup_view, RowState};
 use crate::gui::package_tree::{
-    append_expander_column, build_name_column, sync_store, sync_store_keep_expanded,
+    append_expander_column, build_name_column, mark_blocks, sync_store, sync_store_keep_expanded,
     tree_item, PackageTree,
 };
 use crate::jd::{GeneralSettings, GraphicalUserInterfaceSettings, JdApi};
@@ -589,6 +589,7 @@ impl DownloadsPanel {
             }
             package_live.push(row_live);
             view.append_column(&col);
+            mark_blocks(&view, &col);
         }
 
         let (size_col, size_live) = dual_text_col(

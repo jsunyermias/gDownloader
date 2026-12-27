@@ -5,8 +5,8 @@
 //! across refreshes. This module holds the parts of that plumbing which
 //! don't depend on either panel's specific row types.
 
-use std::cell::RefCell;
-use std::collections::HashMap;
+use std::cell::{Cell, RefCell};
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use adw::prelude::*;
@@ -325,6 +325,89 @@ pub(crate) fn append_expander_column(view: &gtk4::ColumnView) {
     let col = gtk4::ColumnViewColumn::new(None, Some(factory));
     col.set_fixed_width(44);
     view.append_column(&col);
+}
+
+/// CSS classes for the place of a row in its block: a package and, while it's
+/// expanded, its links.
+const BLOCK_START: &str = "block-start";
+const BLOCK_MIDDLE: &str = "block-middle";
+const BLOCK_END: &str = "block-end";
+
+/// The `BLOCK_*` class of `row`, or `None` for a package on its own.
+fn block_class(row: &gtk4::TreeListRow) -> Option<&'static str> {
+    let Some(package) = row.parent() else {
+        let has_links = row.children().is_some_and(|links| links.n_items() > 0);
+        return (row.is_expanded() && has_links).then_some(BLOCK_START);
+    };
+    let links = package.children().map_or(0, |links| links.n_items());
+    // Links can't be expanded, so they directly follow their package.
+    if row.position() == package.position() + links {
+        Some(BLOCK_END)
+    } else {
+        Some(BLOCK_MIDDLE)
+    }
+}
+
+/// Keeps the rows of `view` marked with their `BLOCK_*` class, so that the
+/// style sheet can join each package with its links. `name_column` must be
+/// built by [`build_name_column`], and `view` must have its model already.
+pub(crate) fn mark_blocks(view: &gtk4::ColumnView, name_column: &gtk4::ColumnViewColumn) {
+    let Some(factory) = name_column.factory().and_downcast::<gtk4::SignalListItemFactory>() else {
+        return;
+    };
+    let bound: Rc<RefCell<HashSet<gtk4::ListItem>>> = Rc::default();
+    let scheduled = Rc::new(Cell::new(false));
+    // A row's place may change without the row itself changing (e.g. a link
+    // added after it), so all rows on screen are checked every time. Once the
+    // list is done updating, and with a priority that beats the next redraw.
+    let schedule = {
+        let bound = bound.clone();
+        move || {
+            if scheduled.replace(true) {
+                return;
+            }
+            let (bound, scheduled) = (bound.clone(), scheduled.clone());
+            glib::idle_add_local_full(glib::Priority::HIGH, move || {
+                scheduled.set(false);
+                for list_item in bound.borrow().iter() {
+                    mark_block(list_item);
+                }
+                glib::ControlFlow::Break
+            });
+        }
+    };
+    factory.connect_bind({
+        let (bound, schedule) = (bound.clone(), schedule.clone());
+        move |_, list_item| {
+            let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
+            bound.borrow_mut().insert(list_item.clone());
+            schedule();
+        }
+    });
+    factory.connect_unbind(move |_, list_item| {
+        bound.borrow_mut().remove(list_item.downcast_ref::<gtk4::ListItem>().unwrap());
+    });
+    if let Some(model) = view.model() {
+        model.connect_items_changed(move |_, _, _, _| schedule());
+    }
+}
+
+fn mark_block(list_item: &gtk4::ListItem) {
+    // Not in the view (yet): see `cells::row_progress::row_widget`.
+    let Some(widget) = crate::gui::cells::row_progress::row_widget(list_item) else {
+        return;
+    };
+    let class = list_item
+        .item()
+        .and_downcast::<gtk4::TreeListRow>()
+        .and_then(|row| block_class(&row));
+    for candidate in [BLOCK_START, BLOCK_MIDDLE, BLOCK_END] {
+        if class == Some(candidate) {
+            widget.add_css_class(candidate);
+        } else {
+            widget.remove_css_class(candidate);
+        }
+    }
 }
 
 /// A child row's icon/label accessors, as passed to [`build_name_column`].

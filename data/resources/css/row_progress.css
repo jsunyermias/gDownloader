@@ -23,7 +23,7 @@
  * and --progress (0-1) through a `progress-step-N` class in each row. */
 .progress-rows { margin: 0 12px; }
 .progress-rows > listview > row > cell:first-child { padding-left: 14px; }
-/* Each row is a card of its own. */
+/* Each package is a card of its own, which its links join when expanded. */
 .progress-rows > listview { padding: 6px 0; }
 .progress-rows > listview > row {
     --progress: 0;
@@ -43,6 +43,23 @@
         calc(100% - var(--bar-end) - var(--bar-width) * (1 - var(--progress))) 0,
         calc(100% - var(--bar-end)) 0;
     transition: none;
+}
+.progress-rows > listview > row.block-start {
+    margin-bottom: 0;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+}
+.progress-rows > listview > row.block-middle,
+.progress-rows > listview > row.block-end {
+    margin-top: 0;
+    box-shadow: inset 0 1px 0 0 color-mix(in srgb, currentColor 9%, transparent);
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+}
+.progress-rows > listview > row.block-middle {
+    margin-bottom: 0;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
 }
 .progress-rows > listview > row:hover {
     background-color: color-mix(in srgb, currentColor 8%, transparent);

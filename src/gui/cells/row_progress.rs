@@ -84,30 +84,32 @@ fn step_class(step: u32) -> String {
     format!("{CLASS_PREFIX}step-{step}")
 }
 
+/// The row `list_item` is in, or `None` while it isn't in the view.
+///
+/// GTK binds a new row before inserting it. Until then nobody owns the row,
+/// and merely looking it up through the bindings would take its floating
+/// reference and destroy it.
+pub fn row_widget(list_item: &gtk4::ListItem) -> Option<gtk4::Widget> {
+    let child = list_item.child()?;
+    child.root()?;
+    // The list item's child sits in a cell widget, and that one in the row.
+    child.parent()?.parent()
+}
+
 /// Fills the bar of the row `list_item` is in up to `fraction` (0.0-1.0), in the color
 /// of `state`.
 pub fn set_row_progress(list_item: &gtk4::ListItem, fraction: f64, state: RowState) {
-    let Some(child) = list_item.child() else {
-        return;
-    };
-    // GTK binds a new row before inserting it in the view. Until then nobody
-    // owns the row, and merely looking it up through the bindings would take
-    // its floating reference and destroy it, so wait. The priority makes it
-    // run before the row is first drawn.
-    if child.root().is_none() {
+    let Some(row) = row_widget(list_item) else {
+        // Still being inserted: wait, but with a priority that beats the
+        // row's first draw.
         let item = list_item.item();
         let list_item = list_item.clone();
         glib::idle_add_local_full(glib::Priority::HIGH, move || {
-            let still_there = list_item.child().is_some_and(|child| child.root().is_some());
-            if still_there && list_item.item() == item {
+            if row_widget(&list_item).is_some() && list_item.item() == item {
                 set_row_progress(&list_item, fraction, state);
             }
             glib::ControlFlow::Break
         });
-        return;
-    }
-    // The list item's child sits in a cell widget, and that one in the row.
-    let Some(row) = child.parent().and_then(|cell| cell.parent()) else {
         return;
     };
     let step = (fraction.clamp(0.0, 1.0) * f64::from(STEPS)).round() as u32;

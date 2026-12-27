@@ -203,6 +203,23 @@ pub fn resolve(name: &str) -> gio::Icon {
     }
 }
 
+/// The simpler drawing of a status icon for use in an emblem, which already is
+/// a filled circle and too small for details.
+pub fn for_emblem(icon: &gio::Icon) -> gio::Icon {
+    let name = icon
+        .downcast_ref::<gio::ThemedIcon>()
+        .and_then(|icon| icon.names().into_iter().next());
+    let simple = match name.as_deref() {
+        Some("gdl-status-ok-symbolic") => "object-select-symbolic",
+        Some("gdl-status-error-symbolic" | "gdl-status-warning-symbolic") => {
+            "gdl-exclamation-symbolic"
+        }
+        Some("folder-download-symbolic") => "go-down-symbolic",
+        _ => return icon.clone(),
+    };
+    gio::ThemedIcon::new(simple).upcast()
+}
+
 pub fn resolve_or(name: &str, fallback: &str) -> gio::Icon {
     if symbolic_name(name).is_some() || resolve_path(name).is_some() {
         resolve(name)

@@ -439,15 +439,24 @@ pub(crate) fn build_name_column<P: 'static, C: 'static>(
         hbox.set_halign(gtk4::Align::Fill);
         hbox.set_hexpand(true);
         let icon = gtk4::Image::new();
-        icon.set_pixel_size(16);
-        icon.set_valign(gtk4::Align::Center);
+        icon.add_css_class("row-icon");
+        // See `row_emblem`.
+        let emblem = gtk4::Image::new();
+        emblem.add_css_class("row-emblem");
+        emblem.set_halign(gtk4::Align::End);
+        emblem.set_valign(gtk4::Align::End);
+        emblem.set_visible(false);
+        let icon_overlay = gtk4::Overlay::new();
+        icon_overlay.set_valign(gtk4::Align::Center);
+        icon_overlay.set_child(Some(&icon));
+        icon_overlay.add_overlay(&emblem);
         let label = gtk4::Label::new(None);
         label.set_halign(gtk4::Align::Fill);
         label.set_xalign(0.0);
         label.set_hexpand(true);
         label.set_ellipsize(gtk4::pango::EllipsizeMode::End);
         label.set_has_tooltip(true);
-        hbox.append(&icon);
+        hbox.append(&icon_overlay);
         hbox.append(&label);
 
         let expander = gtk4::TreeExpander::new();
@@ -481,10 +490,13 @@ pub(crate) fn build_name_column<P: 'static, C: 'static>(
             let Some(hbox) = expander.child().and_downcast::<gtk4::Box>() else {
                 return;
             };
-            let Some(icon) = hbox.first_child().and_downcast::<gtk4::Image>() else {
+            let Some(icon_overlay) = hbox.first_child().and_downcast::<gtk4::Overlay>() else {
                 return;
             };
-            let Some(label) = icon.next_sibling().and_downcast::<gtk4::Label>() else {
+            let Some(icon) = icon_overlay.child().and_downcast::<gtk4::Image>() else {
+                return;
+            };
+            let Some(label) = icon_overlay.next_sibling().and_downcast::<gtk4::Label>() else {
                 return;
             };
             if tree_row.depth() == 0 {
@@ -537,6 +549,14 @@ pub(crate) fn build_name_column<P: 'static, C: 'static>(
     col.set_resizable(false);
     col.set_expand(true);
     col
+}
+
+/// The emblem on the corner of a row's icon, hidden unless shown by the caller.
+/// `list_item` must belong to a column built by [`build_name_column`].
+pub(crate) fn row_emblem(list_item: &gtk4::ListItem) -> Option<gtk4::Image> {
+    let expander = list_item.child().and_downcast::<gtk4::TreeExpander>()?;
+    let icon_overlay = expander.child()?.first_child().and_downcast::<gtk4::Overlay>()?;
+    icon_overlay.child()?.next_sibling().and_downcast()
 }
 
 /// Wraps a package table so that a placeholder with an "Add Links" button

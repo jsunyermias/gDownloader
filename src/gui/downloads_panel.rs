@@ -11,7 +11,7 @@ use serde_json::Value;
 
 use crate::gui::cells::row_progress::{set_row_progress, setup_view, RowState};
 use crate::gui::package_tree::{
-    append_expander_column, build_name_column, mark_blocks, sync_store, sync_store_keep_expanded,
+    append_expander_column, build_name_column, mark_blocks, row_emblem, sync_store, sync_store_keep_expanded,
     tree_item, PackageTree,
 };
 use crate::jd::{GeneralSettings, GraphicalUserInterfaceSettings, JdApi};
@@ -443,6 +443,25 @@ fn package_state(links: impl Iterator<Item = RowState>) -> RowState {
     links.max_by_key(rank).unwrap_or(RowState::Paused)
 }
 
+/// Tells a row's status through the emblem on its icon, colored by its state.
+/// `transferring` is whether it shows its speed in place of `status`. Rows
+/// with nothing to tell, such as links yet to be started, get no emblem.
+fn update_emblem(
+    emblem: &gtk4::Image,
+    state: RowState,
+    status: &str,
+    status_icon: &gio::Icon,
+    transferring: bool,
+) {
+    emblem.set_visible(transferring || !status.is_empty());
+    let icon = match (transferring, state) {
+        (true, RowState::Paused) => gio::ThemedIcon::new("media-playback-pause-symbolic").upcast(),
+        (true, _) => gio::ThemedIcon::new("go-down-symbolic").upcast(),
+        (false, _) => crate::gui::jd_icon::for_emblem(status_icon),
+    };
+    emblem.set_from_gicon(&icon);
+}
+
 impl DownloadsPanel {
     pub fn build(
         api: Arc<JdApi>,
@@ -547,7 +566,8 @@ impl DownloadsPanel {
                 |p| &p.name,
                 (|r| &r.file_type_icon, |r| &r.name),
             );
-            // The progress bar behind each row. This hangs from the name
+            // The progress bar behind each row and the emblem on its icon.
+            // The bar hangs from the name
             // column because it's the only one that can't be hidden.
             let row_live: PackageLiveRefresh = Rc::default();
             if let Some(factory) = col.factory().and_downcast::<gtk4::SignalListItemFactory>() {
@@ -558,18 +578,26 @@ impl DownloadsPanel {
                         let Some((tree_row, obj)) = tree_item(list_item) else {
                             return;
                         };
+                        let Some(emblem) = row_emblem(list_item) else {
+                            return;
+                        };
                         if tree_row.depth() != 0 {
                             let row = obj.borrow::<DownloadRow>();
                             set_row_progress(list_item, row.progress, row.state);
+                            update_emblem(&emblem, row.state, &row.status, &row.status_icon, row.downloading);
                             return;
                         }
-                        let pkg = obj.borrow::<PackageRow>();
-                        set_row_progress(list_item, pkg.progress, pkg.state);
                         let item = list_item.clone();
+                        let update = move |pkg: &PackageRow| {
+                            set_row_progress(&item, pkg.progress, pkg.state);
+                            update_emblem(&emblem, pkg.state, &pkg.status, &pkg.status_icon, pkg.downloading);
+                        };
+                        let pkg = obj.borrow::<PackageRow>();
+                        update(&pkg);
                         row_live.borrow_mut().insert(
                             pkg.uuid,
                             list_item,
-                            move |pkg: &PackageRow| set_row_progress(&item, pkg.progress, pkg.state),
+                            update,
                         );
                     }
                 });
@@ -603,9 +631,9 @@ impl DownloadsPanel {
         view.append_column(&size_col);
         package_live.push(size_live);
 
-        // Status: icon + progress + text. `status`/`statusIconKey` as returned by the API
-        // are already the exact label/icon JDownloader's own column would
-        // show, for both links and packages. While downloading, the current
+        // Status: progress + text. `status` as returned by the API is already
+        // the exact label JDownloader's own column would show, for both links
+        // and packages (its icon is the row's emblem, see `update_emblem`). While downloading, the current
         // speed takes the place of the text.
         {
             // Sets it apart from the size, which ends right before it.
@@ -615,10 +643,9 @@ impl DownloadsPanel {
             // regardless of any row's actual speed, as in JDownloader's own
             // `SpeedColumn`.
             let speed_limited = speed_limited.clone();
-            let update = move |(icon, percent, label): &(gtk4::Image, gtk4::Label, gtk4::Label),
+            let update = move |(percent, label): &(gtk4::Label, gtk4::Label),
                                progress: &str,
                                status: &str,
-                               status_icon: &gio::Icon,
                                speed: Option<&str>| {
                 fn set_class(widget: &impl IsA<gtk4::Widget>, class: &str, on: bool) {
                     if on {
@@ -627,17 +654,7 @@ impl DownloadsPanel {
                         widget.remove_css_class(class);
                     }
                 }
-                match speed {
-                    Some(_) => icon.set_from_gicon(&crate::gui::jd_icon::resolve(
-                        crate::gui::icon_key::ICON_DOWNLOAD,
-                    )),
-                    None => icon.set_from_gicon(status_icon),
-                }
-                // Transparent rather than hidden, so that the figures next to it
-                // line up in every row.
-                icon.set_opacity(if speed.is_some() || !status.is_empty() { 1.0 } else { 0.0 });
-                set_class(icon, "accent", speed.is_some());
-                percent.set_text(&format!("({progress})"));
+                percent.set_text(progress);
                 label.set_text(speed.unwrap_or(status));
                 label.set_tooltip_text(Some(status));
                 set_class(label, "numeric", speed.is_some());
@@ -646,11 +663,8 @@ impl DownloadsPanel {
             let factory = gtk4::SignalListItemFactory::new();
             factory.connect_setup(move |_, list_item| {
                 let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
-                let hbox = gtk4::Box::new(gtk4::Orientation::Horizontal, 4);
+                let hbox = gtk4::Box::new(gtk4::Orientation::Horizontal, 8);
                 hbox.set_margin_start(STATUS_MARGIN);
-                let icon = gtk4::Image::new();
-                icon.set_pixel_size(14);
-                icon.set_valign(gtk4::Align::Center);
                 let label = gtk4::Label::new(None);
                 label.set_xalign(0.0);
                 label.set_hexpand(true);
@@ -659,7 +673,9 @@ impl DownloadsPanel {
                 let percent = gtk4::Label::new(None);
                 percent.add_css_class("progress-percent");
                 percent.add_css_class("numeric");
-                hbox.append(&icon);
+                percent.set_valign(gtk4::Align::Center);
+                // As wide as "100.0%" in every row.
+                percent.set_width_chars(6);
                 hbox.append(&percent);
                 hbox.append(&label);
                 list_item.set_child(Some(&hbox));
@@ -674,30 +690,27 @@ impl DownloadsPanel {
                     let Some(hbox) = list_item.child().and_downcast::<gtk4::Box>() else {
                         return;
                     };
-                    let Some(icon) = hbox.first_child().and_downcast::<gtk4::Image>() else {
-                        return;
-                    };
-                    let Some(percent) = icon.next_sibling().and_downcast::<gtk4::Label>() else {
+                    let Some(percent) = hbox.first_child().and_downcast::<gtk4::Label>() else {
                         return;
                     };
                     let Some(label) = percent.next_sibling().and_downcast::<gtk4::Label>() else {
                         return;
                     };
-                    let widgets = (icon, percent, label);
+                    let widgets = (percent, label);
                     if tree_row.depth() == 0 {
                         let pkg = obj.borrow::<PackageRow>();
-                        update(&widgets, &pkg.progress_text, &pkg.status, &pkg.status_icon, pkg.shown_speed());
+                        update(&widgets, &pkg.progress_text, &pkg.status, pkg.shown_speed());
                         let update = update.clone();
                         status_live.borrow_mut().insert(
                             pkg.uuid,
                             list_item,
                             move |pkg: &PackageRow| {
-                                update(&widgets, &pkg.progress_text, &pkg.status, &pkg.status_icon, pkg.shown_speed())
+                                update(&widgets, &pkg.progress_text, &pkg.status, pkg.shown_speed())
                             },
                         );
                     } else {
                         let row = obj.borrow::<DownloadRow>();
-                        update(&widgets, &row.progress_text, &row.status, &row.status_icon, row.shown_speed());
+                        update(&widgets, &row.progress_text, &row.status, row.shown_speed());
                     }
                 }
             });

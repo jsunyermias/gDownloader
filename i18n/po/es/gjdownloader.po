@@ -1606,6 +1606,22 @@ msgid "Browse in Files"
 msgstr "Explorar en Archivos"
 
 #: src/gui/header.rs
+msgid "Appearance"
+msgstr "Apariencia"
+
+#: src/gui/appearance.rs
+msgid "Follow system"
+msgstr "Seguir al sistema"
+
+#: src/gui/appearance.rs
+msgid "Light"
+msgstr "Claro"
+
+#: src/gui/appearance.rs
+msgid "Dark"
+msgstr "Oscuro"
+
+#: src/gui/header.rs
 msgid "Open JDownloader"
 msgstr "Abrir JDownloader"
 

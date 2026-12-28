@@ -8,7 +8,7 @@ use gtk4::glib;
 use serde_json::Value;
 
 use crate::gui::dialogs;
-use crate::jd::JdApi;
+use crate::jd::{JdApi, LinkgrabberSettings};
 
 /// One archive found in the current selection, enough of
 /// `ArchiveStatusStorable` to drive Extract Now/Abort's enabled state.
@@ -70,6 +70,35 @@ const SETTINGS: [(&str, &str); 3] = [
     ("delete-files", "removeFilesAfterExtraction"),
     ("delete-links", "removeDownloadLinksAfterExtraction"),
 ];
+
+/// Whether each of the [`SETTINGS`] is on for all the archives. Those without their own
+/// value have the general one. Blocking.
+fn read_settings(api: &Arc<JdApi>, archive_ids: &[String]) -> anyhow::Result<[bool; 3]> {
+    let mut archives = Vec::new();
+    for id in archive_ids {
+        archives.extend(api.get_archive_settings(&[id])?);
+    }
+    let mut on = [false; 3];
+    for (on, (name, setting)) in on.iter_mut().zip(SETTINGS) {
+        let own: Vec<Option<bool>> =
+            archives.iter().map(|archive| archive.get(setting).and_then(Value::as_bool)).collect();
+        *on = !own.contains(&Some(false)) && (!own.contains(&None) || general_setting(api, name)?);
+    }
+    Ok(on)
+}
+
+/// Whether one of the [`SETTINGS`] is on for the archives without their own value.
+fn general_setting(api: &Arc<JdApi>, name: &str) -> anyhow::Result<bool> {
+    const INTERFACE: &str = "org.jdownloader.extensions.extraction.ExtractionConfig";
+    const STORAGE: &str = "cfg/org.jdownloader.extensions.extraction.ExtractionExtension";
+    let get = |key: &str| api.get_config_with_storage(INTERFACE, STORAGE, key);
+    Ok(match name {
+        "auto-extract" => LinkgrabberSettings::new(api.clone()).get_auto_extraction_enabled()?,
+        // To the trash or for good.
+        "delete-files" => get("DeleteArchiveFilesAfterExtractionAction")?.as_str().is_some_and(|how| how != "NO_DELETE"),
+        _ => get("DeleteArchiveDownloadlinksAfterExtraction")?.as_bool().unwrap_or(false),
+    })
+}
 
 impl ArchiveMenu {
     pub fn build(
@@ -262,21 +291,20 @@ impl ArchiveMenu {
                     a.controller_id >= 0 && matches!(a.controller_status.as_str(), "RUNNING" | "QUEUED")
                 });
                 set_enabled(&actions, true, has_abortable);
-                let first_archive_id = archives[0].archive_id.clone();
+                let ids: Vec<String> = archives.iter().map(|archive| archive.archive_id.clone()).collect();
                 state.borrow_mut().archives = archives;
 
+                let read = ids.clone();
                 crate::gui::spawn::api_call(
-                    move || {
-                        api.get_archive_settings(&[&first_archive_id])
-                            .ok()
-                            .and_then(|mut v| if v.is_empty() { None } else { Some(v.remove(0)) })
-                    },
-                    move |settings: Option<Value>| {
-                        let Some(settings) = settings else {
-                            return;
+                    move || read_settings(&api, &read),
+                    move |settings| {
+                        let settings = match settings {
+                            // The menu may have been opened for others since.
+                            Ok(settings) if state.borrow().archive_ids() == ids => settings,
+                            Ok(_) => return,
+                            Err(e) => return log::warn!("reading the settings of the archives: {e}"),
                         };
-                        for (name, setting) in SETTINGS {
-                            let on = settings.get(setting).and_then(Value::as_bool).unwrap_or(false);
+                        for (on, (name, _)) in settings.into_iter().zip(SETTINGS) {
                             if let Some(action) =
                                 actions.lookup_action(name).and_downcast::<gio::SimpleAction>()
                             {

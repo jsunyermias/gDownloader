@@ -426,8 +426,8 @@ impl LinkGrabberPanel {
                 let (api, refresh) = (api.clone(), refresh.clone());
                 crate::gui::spawn::api_call(
                     move || match place.package {
-                        Some(package) => api.move_linkgrabber_links(&[place.id], place.after, package),
-                        None => api.move_linkgrabber_packages(&[place.id], place.after),
+                        Some(package) => api.move_linkgrabber_links(&place.ids, place.after, package),
+                        None => api.move_linkgrabber_packages(&place.ids, place.after),
                     },
                     move |result| {
                         if let Err(e) = result {
@@ -442,7 +442,7 @@ impl LinkGrabberPanel {
             ListKind::Collector,
             {
                 let (child_stores, search) = (child_stores.clone(), search.clone());
-                move |links| cleanup_rows(links, &child_stores, &search).len()
+                move |links| cleanup_rows(links, &child_stores, &search, None).len()
             },
             {
                 let (api, selection) = (api.clone(), selection.clone());
@@ -450,8 +450,8 @@ impl LinkGrabberPanel {
                 let (view, search) = (view.downgrade(), search.clone());
                 move |links| {
                     if let Some(view) = view.upgrade() {
-                        let rows = cleanup_rows(links, &child_stores, &search);
-                        let what = Removed::Cleanup(links);
+                        let rows = cleanup_rows(links, &child_stores, &search, None);
+                        let what = Removed::Cleanup(links, None);
                         remove_links(ListKind::Collector, &api, &selection, &store, &child_stores, &view, rows, 0, what);
                     }
                 }

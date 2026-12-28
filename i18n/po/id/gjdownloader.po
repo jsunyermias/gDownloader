@@ -1609,6 +1609,22 @@ msgstr "Buka folder unduhan"
 msgid "Browse in Files"
 msgstr "Jelajahi di Berkas"
 
+#: src/gui/header.rs
+msgid "Appearance"
+msgstr "Tampilan"
+
+#: src/gui/appearance.rs
+msgid "Follow system"
+msgstr "Ikuti sistem"
+
+#: src/gui/appearance.rs
+msgid "Light"
+msgstr "Terang"
+
+#: src/gui/appearance.rs
+msgid "Dark"
+msgstr "Gelap"
+
 #: src/gui/context_menu.rs
 msgid "Open"
 msgstr "Buka"

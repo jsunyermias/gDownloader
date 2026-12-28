@@ -156,6 +156,11 @@ pub fn add_to(
     view.connect_css_classes_notify(move |_| update_all());
 }
 
+/// Whether `row` is selected, by itself or with all that it has or is in.
+pub fn is_selected(selection: &gtk4::MultiSelection, row: &gtk4::TreeListRow) -> bool {
+    row_state(selection, row) == State::Selected
+}
+
 /// Selects `row`, or unselects it if it was selected.
 pub fn toggle(selection: &gtk4::MultiSelection, row: &gtk4::TreeListRow) {
     let select = row_state(selection, row) != State::Selected;

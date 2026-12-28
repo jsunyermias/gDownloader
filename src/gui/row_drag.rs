@@ -2,7 +2,8 @@
 //! them.
 //!
 //! Its row follows the pointer up and down, and sticks to the places where it
-//! can go. The rest stay put until it's dropped. Links stay in their package.
+//! can go. The rest stay put until it's dropped. Links stay in their package, and
+//! packages go between others, never in one. What's selected is dragged together.
 //!
 //! It isn't GTK's own drag and drop because that one leaves to the desktop where
 //! what's dragged is shown, so it couldn't stick to anything.
@@ -16,6 +17,7 @@ use gtk4::glib;
 use gtk4::prelude::*;
 
 use super::cells::row_progress::row_widget;
+use super::cells::selection_circle::is_selected;
 
 /// Half of the gap between two packages.
 const HALF_GAP: f32 = 3.0;
@@ -32,19 +34,23 @@ const SCROLL_EDGE: f32 = 40.0;
 const SCROLL_SPEED: f64 = 14.0;
 const DRAGGED_CLASS: &str = "dragged";
 
-/// Where the user dropped a package or link.
-#[derive(Clone, Copy, Debug)]
+/// Where the user dropped some packages, or some links of one.
+#[derive(Clone, Debug)]
 pub struct Move {
-    pub id: i64,
-    /// The one it goes after, or 0 if it goes first, as JDownloader wants it.
+    /// In the order they have.
+    pub ids: Vec<i64>,
+    /// The one they go after, or 0 if they go first, as JDownloader wants it.
     pub after: i64,
-    /// The package it's in, if it's a link.
+    /// The package they are in, if they are links.
     pub package: Option<i64>,
 }
 
 /// What's being dragged.
 struct Dragged {
+    /// The one under the pointer.
     id: i64,
+    /// All of them, in order.
+    ids: Vec<i64>,
     package: Option<i64>,
     /// All the packages, or all the links in its package, in order.
     siblings: Vec<i64>,
@@ -71,12 +77,24 @@ struct Row {
     bottom: f32,
 }
 
+/// Where what's dragged would go if dropped now.
+struct Place {
+    /// `None` if it would stay where it is.
+    to: Option<Move>,
+    /// The height of that place.
+    line: f32,
+    /// Whether the row is over the links of another package, where it can't go.
+    is_inside: bool,
+}
+
 struct RowDrag {
     view: glib::WeakRef<gtk4::ColumnView>,
     scroll: glib::WeakRef<gtk4::ScrolledWindow>,
     line: gtk4::Box,
     /// Holds a picture of the row that's being dragged.
     card: gtk4::Picture,
+    /// How many are dragged, on the corner of the card.
+    count: gtk4::Label,
     id_of: fn(&gtk4::TreeListRow) -> Option<i64>,
     can_move: Box<dyn Fn() -> bool>,
     on_move: Box<dyn Fn(Move)>,
@@ -105,9 +123,12 @@ pub fn enable(
     card.add_css_class("dragged-card");
     card.set_overflow(gtk4::Overflow::Hidden);
     card.set_halign(gtk4::Align::Start);
+    let count = gtk4::Label::new(None);
+    count.add_css_class("dragged-count");
+    count.set_halign(gtk4::Align::Start);
     let overlay = gtk4::Overlay::new();
     overlay.set_child(Some(scroll));
-    for widget in [line.upcast_ref::<gtk4::Widget>(), card.upcast_ref()] {
+    for widget in [line.upcast_ref::<gtk4::Widget>(), card.upcast_ref(), count.upcast_ref()] {
         widget.set_valign(gtk4::Align::Start);
         widget.set_can_target(false);
         widget.set_visible(false);
@@ -119,6 +140,7 @@ pub fn enable(
         scroll: scroll.downgrade(),
         line,
         card,
+        count,
         id_of,
         can_move: Box::new(can_move),
         on_move: Box::new(on_move),
@@ -143,6 +165,9 @@ pub fn enable(
 
     let gesture = gtk4::GestureDrag::new();
     gesture.set_button(gdk::BUTTON_PRIMARY);
+    // As the clicks on the rows (see `row_click`), which take the release of the button. In
+    // a later phase it wouldn't know about it, and nothing else could be dragged.
+    gesture.set_propagation_phase(gtk4::PropagationPhase::Capture);
     gesture.connect_drag_begin(|gesture, _, _| {
         // Which scrolls the list instead.
         if gesture.device().is_some_and(|device| device.source() == gdk::InputSource::Touchscreen) {
@@ -178,8 +203,8 @@ pub fn enable(
     gesture.connect_drag_end(move |_, _, _| {
         let place = drag.place();
         drag.stop();
-        if let Some((Some(place), _)) = place {
-            (drag.on_move)(place);
+        if let Some(to) = place.and_then(|place| place.to) {
+            (drag.on_move)(to);
         }
     });
     view.add_controller(gesture);
@@ -222,24 +247,36 @@ impl RowDrag {
             return None;
         }
         let y = y as f32;
-        let Row { widget, row, bounds, top, .. } =
-            self.rows().into_iter().find(|row| row.top <= y && y < row.bottom)?;
-        let row = row?;
+        let selection = view.model().and_downcast::<gtk4::MultiSelection>()?;
+        let mut rows = self.rows();
+        let mut index = rows.iter().position(|row| row.top <= y && y < row.bottom)?;
+        let mut row = rows[index].row.clone()?;
+        // With all of its links selected, it's the package what's dragged.
+        let mut is_other = false;
+        if let Some(package) = row.parent().filter(|package| is_selected(&selection, package)) {
+            index = rows.iter().position(|row| row.row.as_ref() == Some(&package)).unwrap_or(index);
+            row = package;
+            is_other = true;
+        }
+        let Row { widget, bounds, top, .. } = rows.swap_remove(index);
+        let takes_selected = is_selected(&selection, &row);
+        let is_dragged = |other: &gtk4::TreeListRow| {
+            if takes_selected { is_selected(&selection, other) } else { *other == row }
+        };
         let parent = row.parent();
-        let siblings = match &parent {
+        let sibling_rows: Vec<gtk4::TreeListRow> = match &parent {
             Some(package) => {
                 let links = package.children().map_or(0, |links| links.n_items());
-                (0..links).filter_map(|n| (self.id_of)(&package.child_row(n)?)).collect()
+                (0..links).filter_map(|n| package.child_row(n)).collect()
             }
-            None => view
-                .model()?
-                .iter::<glib::Object>()
-                .flatten()
-                .filter_map(|item| item.downcast::<gtk4::TreeListRow>().ok())
+            None => (0..selection.n_items())
+                .filter_map(|n| selection.item(n).and_downcast::<gtk4::TreeListRow>())
                 .filter(|row| row.depth() == 0)
-                .filter_map(|row| (self.id_of)(&row))
                 .collect(),
         };
+        let siblings = sibling_rows.iter().filter_map(self.id_of).collect();
+        let ids: Vec<i64> =
+            sibling_rows.iter().filter(|row| is_dragged(row)).filter_map(self.id_of).collect();
         let id = (self.id_of)(&row)?;
         let package = match &parent {
             Some(package) => Some((self.id_of)(package)?),
@@ -249,6 +286,8 @@ impl RowDrag {
         self.card.set_paintable(Some(&gtk4::WidgetPaintable::new(Some(&widget)).current_image()));
         self.card.set_size_request(bounds.width() as i32, bounds.height() as i32);
         self.card.set_margin_start(bounds.x() as i32);
+        self.count.set_label(&ids.len().to_string());
+        self.count.set_margin_start((bounds.x() as i32 - 8).max(0));
 
         let keys = gtk4::EventControllerKey::new();
         keys.set_propagation_phase(gtk4::PropagationPhase::Capture);
@@ -273,11 +312,12 @@ impl RowDrag {
         let middle = top + bounds.height() / 2.0;
         self.dragged.replace(Some(Dragged {
             id,
+            ids,
             package,
             siblings,
             height: bounds.height(),
             pointer: y,
-            grab: middle - y,
+            grab: if is_other { 0.0 } else { middle - y },
             shown: middle,
             wanted: middle,
             keys,
@@ -307,6 +347,7 @@ impl RowDrag {
         }
         self.line.set_visible(false);
         self.card.set_visible(false);
+        self.count.set_visible(false);
         self.card.set_paintable(None::<&gdk::Paintable>);
         for row in self.rows() {
             row.widget.remove_css_class(DRAGGED_CLASS);
@@ -363,15 +404,16 @@ impl RowDrag {
             return;
         };
         for row in self.rows() {
-            if row.row.as_ref().and_then(self.id_of) == Some(dragged.id) {
+            if row.row.as_ref().and_then(self.id_of).is_some_and(|id| dragged.ids.contains(&id)) {
                 row.widget.add_css_class(DRAGGED_CLASS);
             } else {
                 row.widget.remove_css_class(DRAGGED_CLASS);
             }
         }
         let sticks_to = place
-            .map(|(_, middle)| middle)
-            .filter(|middle| (middle - dragged.wanted).abs() < SNAP_DISTANCE);
+            .as_ref()
+            .filter(|place| place.is_inside || (place.line - dragged.wanted).abs() < SNAP_DISTANCE)
+            .map(|place| place.line);
         let target = sticks_to.unwrap_or(dragged.wanted);
         dragged.shown = if animate && (target - dragged.shown).abs() > 0.5 {
             dragged.shown + (target - dragged.shown) * FOLLOW
@@ -379,10 +421,13 @@ impl RowDrag {
             target
         };
         let top = (dragged.shown - dragged.height / 2.0).round() as i32;
-        self.card.set_margin_top(top.clamp(0, (height - dragged.height as i32).max(0)));
+        let top = top.clamp(0, (height - dragged.height as i32).max(0));
+        self.card.set_margin_top(top);
         self.card.set_visible(true);
+        self.count.set_margin_top((top - 8).max(0));
+        self.count.set_visible(dragged.ids.len() > 1);
         // Where it would go if dropped now.
-        let line = place.filter(|(place, _)| place.is_some()).map(|(_, middle)| middle);
+        let line = place.filter(|place| place.to.is_some()).map(|place| place.line);
         if let Some(line) = line {
             let top = line.round() as i32 - LINE_HEIGHT / 2;
             self.line.set_margin_top(top.clamp(0, (height - LINE_HEIGHT).max(0)));
@@ -390,10 +435,8 @@ impl RowDrag {
         self.line.set_visible(line.is_some());
     }
 
-    /// Where what's dragged would go if dropped now, and the height of that place.
-    /// The first is `None` if it would stay where it is, and all of it if it
-    /// can't be dropped there.
-    fn place(&self) -> Option<(Option<Move>, f32)> {
+    /// `None` if it can't be dropped there.
+    fn place(&self) -> Option<Place> {
         let dragged = self.dragged.borrow();
         let dragged = dragged.as_ref()?;
         let y = dragged.wanted;
@@ -403,11 +446,16 @@ impl RowDrag {
             Some(package) => self.link_at(&rows, y, package)?,
         };
         let index = dragged.siblings.iter().position(|id| *id == next_to)? + usize::from(below);
-        let Some(after) = destination(&dragged.siblings, dragged.id, index) else {
+        let is_link = |row: &&Row| row.row.as_ref().is_some_and(|row| row.depth() > 0);
+        let is_inside = dragged.package.is_none()
+            && !dragged.ids.contains(&next_to)
+            && rows.iter().find(|row| row.top <= y && y < row.bottom).filter(is_link).is_some();
+        let Some(after) = destination(&dragged.siblings, &dragged.ids, index) else {
             let own = rows.iter().find(|row| row.row.as_ref().and_then(self.id_of) == Some(dragged.id))?;
-            return Some((None, (own.top + own.bottom) / 2.0));
+            return Some(Place { to: None, line: (own.top + own.bottom) / 2.0, is_inside: false });
         };
-        Some((Some(Move { id: dragged.id, after, package: dragged.package }), line))
+        let to = Move { ids: dragged.ids.clone(), after, package: dragged.package };
+        Some(Place { to: Some(to), line, is_inside })
     }
 
     /// The package at `y`, along with its details and links, whether `y` is in
@@ -428,8 +476,9 @@ impl RowDrag {
         let bottom = rows
             .iter()
             .skip(last.unwrap_or(0))
-            .find(|row| package_of(row) != Some(package))
-            .map_or(height, |next| if next.row.is_some() { next.top - HALF_GAP } else { next.top });
+            .take_while(|row| package_of(row) == Some(package))
+            .last()
+            .map_or(height, |row| row.bottom + HALF_GAP);
         let below = y >= (top.max(0.0) + bottom.min(height)) / 2.0;
         Some((package, below, if below { bottom } else { top }))
     }
@@ -453,14 +502,14 @@ impl RowDrag {
     }
 }
 
-/// The one that `id` goes after to be at `index` of `siblings`, counting itself,
-/// or 0 if it's the first. `None` if it's there already.
-fn destination(siblings: &[i64], id: i64, index: usize) -> Option<i64> {
-    let current = siblings.iter().position(|sibling| *sibling == id)?;
-    if index == current || index == current + 1 {
-        return None;
-    }
-    Some(if index == 0 { 0 } else { *siblings.get(index - 1)? })
+/// The one that `ids` go after to be together at `index` of `siblings`, counting
+/// themselves, or 0 if they go first. `None` if nothing would change.
+fn destination(siblings: &[i64], ids: &[i64], index: usize) -> Option<i64> {
+    let is_other = |id: &&i64| !ids.contains(id);
+    let before = siblings.get(..index)?.iter().filter(is_other);
+    let after = before.clone().last().copied().unwrap_or(0);
+    let moved = before.chain(ids).chain(siblings[index..].iter().filter(is_other));
+    (!moved.eq(siblings)).then_some(after)
 }
 
 #[cfg(test)]
@@ -470,18 +519,29 @@ mod tests {
     #[test]
     fn moves_after_the_previous_one() {
         let siblings = [11, 12, 13, 14];
-        assert_eq!(destination(&siblings, 13, 0), Some(0));
-        assert_eq!(destination(&siblings, 13, 1), Some(11));
-        assert_eq!(destination(&siblings, 11, 2), Some(12));
-        assert_eq!(destination(&siblings, 11, 4), Some(14));
+        assert_eq!(destination(&siblings, &[13], 0), Some(0));
+        assert_eq!(destination(&siblings, &[13], 1), Some(11));
+        assert_eq!(destination(&siblings, &[11], 2), Some(12));
+        assert_eq!(destination(&siblings, &[11], 4), Some(14));
     }
 
     #[test]
     fn stays_where_it_is() {
         let siblings = [11, 12, 13];
-        assert_eq!(destination(&siblings, 12, 1), None);
-        assert_eq!(destination(&siblings, 12, 2), None);
-        assert_eq!(destination(&siblings, 13, 3), None);
-        assert_eq!(destination(&siblings, 99, 0), None);
+        assert_eq!(destination(&siblings, &[12], 1), None);
+        assert_eq!(destination(&siblings, &[12], 2), None);
+        assert_eq!(destination(&siblings, &[13], 3), None);
+        assert_eq!(destination(&siblings, &[12, 13], 2), None);
+        assert_eq!(destination(&siblings, &[11, 12, 13], 1), None);
+    }
+
+    #[test]
+    fn moves_several_together() {
+        let siblings = [11, 12, 13, 14, 15];
+        assert_eq!(destination(&siblings, &[11, 13], 5), Some(15));
+        assert_eq!(destination(&siblings, &[13, 15], 0), Some(0));
+        // Never after one of them.
+        assert_eq!(destination(&siblings, &[12, 14], 2), Some(11));
+        assert_eq!(destination(&siblings, &[12, 14], 4), Some(13));
     }
 }

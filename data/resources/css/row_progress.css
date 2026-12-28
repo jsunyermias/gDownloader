@@ -199,6 +199,15 @@
 /* The row that is being dragged, over the list, and where it would go. */
 .progress-rows > listview > row.dragged { opacity: 0.35; }
 .drop-line { margin: 0 24px 0 calc(24px + var(--gutter, 0px)); border-radius: 1px; background-color: var(--accent-bg-color); }
+.dragged-count {
+    min-width: 12px;
+    padding: 1px 6px;
+    border-radius: 9999px;
+    font-size: 12px;
+    font-weight: bold;
+    background-color: var(--accent-bg-color);
+    color: var(--accent-fg-color);
+}
 .dragged-card {
     border-radius: 12px;
     background-color: var(--card-bg-color);

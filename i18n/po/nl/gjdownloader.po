@@ -1616,6 +1616,22 @@ msgstr "Downloadmap openen"
 msgid "Browse in Files"
 msgstr "Bladeren in Bestanden"
 
+#: src/gui/header.rs
+msgid "Appearance"
+msgstr "Uiterlijk"
+
+#: src/gui/appearance.rs
+msgid "Follow system"
+msgstr "Systeem volgen"
+
+#: src/gui/appearance.rs
+msgid "Light"
+msgstr "Licht"
+
+#: src/gui/appearance.rs
+msgid "Dark"
+msgstr "Donker"
+
 #: src/gui/context_menu.rs
 msgid "Open"
 msgstr "Openen"

@@ -1617,6 +1617,22 @@ msgstr "Otevřít složku pro stahování"
 msgid "Browse in Files"
 msgstr "Procházet v Souborech"
 
+#: src/gui/header.rs
+msgid "Appearance"
+msgstr "Vzhled"
+
+#: src/gui/appearance.rs
+msgid "Follow system"
+msgstr "Podle systému"
+
+#: src/gui/appearance.rs
+msgid "Light"
+msgstr "Světlý"
+
+#: src/gui/appearance.rs
+msgid "Dark"
+msgstr "Tmavý"
+
 #: src/gui/context_menu.rs
 msgid "Open"
 msgstr "Otevřít"

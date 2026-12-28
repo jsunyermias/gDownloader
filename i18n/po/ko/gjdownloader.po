@@ -1601,6 +1601,22 @@ msgstr "다운로드 폴더 열기"
 msgid "Browse in Files"
 msgstr "파일 앱에서 찾아보기"
 
+#: src/gui/header.rs
+msgid "Appearance"
+msgstr "모양"
+
+#: src/gui/appearance.rs
+msgid "Follow system"
+msgstr "시스템 설정 따르기"
+
+#: src/gui/appearance.rs
+msgid "Light"
+msgstr "밝게"
+
+#: src/gui/appearance.rs
+msgid "Dark"
+msgstr "어둡게"
+
 #: src/gui/context_menu.rs
 msgid "Open"
 msgstr "열기"

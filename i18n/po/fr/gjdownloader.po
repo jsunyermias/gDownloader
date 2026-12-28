@@ -1622,6 +1622,22 @@ msgstr "Ouvrir le dossier de téléchargement"
 msgid "Browse in Files"
 msgstr "Parcourir dans Fichiers"
 
+#: src/gui/header.rs
+msgid "Appearance"
+msgstr "Apparence"
+
+#: src/gui/appearance.rs
+msgid "Follow system"
+msgstr "Suivre le système"
+
+#: src/gui/appearance.rs
+msgid "Light"
+msgstr "Clair"
+
+#: src/gui/appearance.rs
+msgid "Dark"
+msgstr "Sombre"
+
 #: src/gui/context_menu.rs
 msgid "Open"
 msgstr "Ouvrir"

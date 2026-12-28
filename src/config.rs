@@ -87,6 +87,18 @@ pub fn write_file(name: &str, content: &impl serde::Serialize) {
     }
 }
 
+/// Reads a text stored under `key`.
+pub fn get_string(key: &str) -> Option<String> {
+    load().get(key)?.as_str().map(str::to_string)
+}
+
+/// Persists a text under `key`.
+pub fn set_string(key: &str, value: &str) {
+    let mut root = load();
+    root[key] = Value::from(value);
+    save(&root);
+}
+
 /// Reads a `{key: value}` boolean map stored under `section` (e.g.
 /// `"downloads_columns"` or `"linkgrabber"`).
 pub fn get_bool_map(section: &str) -> HashMap<String, bool> {

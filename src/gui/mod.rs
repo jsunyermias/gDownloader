@@ -1,3 +1,4 @@
+mod appearance;
 pub mod archive_menu;
 pub mod cells;
 pub mod clipboard;
@@ -793,6 +794,7 @@ fn open_on_rows(
     menu.connect_closed({
         let restore_selection = restore_selection.clone();
         move |popover| {
+            context_menu::restore_marks(popover);
             let (popover, restore_selection) = (popover.clone(), restore_selection.clone());
             // Later, since what's chosen in the menu is done after it closes.
             glib::idle_add_local_once(move || {

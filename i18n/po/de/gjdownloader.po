@@ -1626,6 +1626,22 @@ msgstr "Download-Ordner öffnen"
 msgid "Browse in Files"
 msgstr "In Dateien anzeigen"
 
+#: src/gui/header.rs
+msgid "Appearance"
+msgstr "Erscheinungsbild"
+
+#: src/gui/appearance.rs
+msgid "Follow system"
+msgstr "Wie das System"
+
+#: src/gui/appearance.rs
+msgid "Light"
+msgstr "Hell"
+
+#: src/gui/appearance.rs
+msgid "Dark"
+msgstr "Dunkel"
+
 #: src/gui/context_menu.rs
 msgid "Open"
 msgstr "Öffnen"

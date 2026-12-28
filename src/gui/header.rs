@@ -6,7 +6,8 @@ use adw::prelude::*;
 use gtk4::gio;
 use gtk4::glib;
 
-use crate::gui::context_menu::{set_icon, show_icons};
+use crate::gui::appearance;
+use crate::gui::context_menu::{restore_marks, set_icon, show_icons};
 use crate::gui::dialogs::{simultaneous_dialog, speed_dialog};
 use crate::gui::download_limits::DownloadLimitsCache;
 use crate::gui::downloads_panel::{format_size_jd, DownloadsPanel};
@@ -98,6 +99,7 @@ fn main_menu() -> gio::Menu {
     jdownloader.append(Some(&open), Some("win.open-jdownloader"));
 
     let app = gio::Menu::new();
+    app.append_submenu(Some(tr!("Appearance").as_ref()), &appearance::menu());
     app.append(Some(tr!("Settings").as_ref()), Some("win.settings"));
     app.append(Some(tr!("Keyboard Shortcuts").as_ref()), Some("win.show-help-overlay"));
     app.append(Some(tr!("About gJDownloader").as_ref()), Some("win.about"));
@@ -221,6 +223,7 @@ fn keep_above_list_buttons(header: &adw::HeaderBar, menu_btn: &gtk4::MenuButton)
 fn options_button(menu: &gio::Menu) -> gtk4::MenuButton {
     let popover = gtk4::PopoverMenu::from_model_full(menu, gtk4::PopoverMenuFlags::NESTED);
     popover.connect_map(show_icons);
+    popover.connect_closed(restore_marks);
     // Not to go past the edge of the window.
     popover.set_halign(gtk4::Align::Start);
     let button = gtk4::MenuButton::new();
@@ -415,6 +418,8 @@ impl HeaderBar {
         menu_btn.set_menu_model(Some(&main_menu()));
         if let Some(popover) = menu_btn.popover() {
             popover.set_halign(gtk4::Align::End);
+            popover.connect_map(show_icons);
+            popover.connect_closed(restore_marks);
         }
         widget.pack_end(&menu_btn);
         keep_above_list_buttons(&widget, &menu_btn);
@@ -466,6 +471,7 @@ impl HeaderBar {
         for (action, _) in &header.move_actions {
             window.add_action(action);
         }
+        appearance::set_up(window);
 
         header
     }

@@ -1584,6 +1584,22 @@ msgstr "打开下载文件夹"
 msgid "Browse in Files"
 msgstr "在“文件”中浏览"
 
+#: src/gui/header.rs
+msgid "Appearance"
+msgstr "外观"
+
+#: src/gui/appearance.rs
+msgid "Follow system"
+msgstr "跟随系统"
+
+#: src/gui/appearance.rs
+msgid "Light"
+msgstr "浅色"
+
+#: src/gui/appearance.rs
+msgid "Dark"
+msgstr "深色"
+
 #: src/gui/context_menu.rs
 msgid "Open"
 msgstr "打开"

@@ -1615,6 +1615,22 @@ msgstr "Avaa latauskansio"
 msgid "Browse in Files"
 msgstr "Selaa Tiedostoissa"
 
+#: src/gui/header.rs
+msgid "Appearance"
+msgstr "Ulkoasu"
+
+#: src/gui/appearance.rs
+msgid "Follow system"
+msgstr "Järjestelmän mukaan"
+
+#: src/gui/appearance.rs
+msgid "Light"
+msgstr "Vaalea"
+
+#: src/gui/appearance.rs
+msgid "Dark"
+msgstr "Tumma"
+
 #: src/gui/context_menu.rs
 msgid "Open"
 msgstr "Avaa"

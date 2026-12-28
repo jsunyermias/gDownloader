@@ -1618,6 +1618,22 @@ msgstr "Abrir pasta de transferências"
 msgid "Browse in Files"
 msgstr "Explorar em Ficheiros"
 
+#: src/gui/header.rs
+msgid "Appearance"
+msgstr "Aparência"
+
+#: src/gui/appearance.rs
+msgid "Follow system"
+msgstr "Seguir o sistema"
+
+#: src/gui/appearance.rs
+msgid "Light"
+msgstr "Claro"
+
+#: src/gui/appearance.rs
+msgid "Dark"
+msgstr "Escuro"
+
 #: src/gui/context_menu.rs
 msgid "Open"
 msgstr "Abrir"

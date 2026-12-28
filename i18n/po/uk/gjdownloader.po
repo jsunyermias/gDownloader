@@ -1627,6 +1627,22 @@ msgstr "Відкрити папку завантажень"
 msgid "Browse in Files"
 msgstr "Переглянути у «Файлах»"
 
+#: src/gui/header.rs
+msgid "Appearance"
+msgstr "Вигляд"
+
+#: src/gui/appearance.rs
+msgid "Follow system"
+msgstr "Як у системі"
+
+#: src/gui/appearance.rs
+msgid "Light"
+msgstr "Світлий"
+
+#: src/gui/appearance.rs
+msgid "Dark"
+msgstr "Темний"
+
 #: src/gui/context_menu.rs
 msgid "Open"
 msgstr "Відкрити"

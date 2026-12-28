@@ -1610,6 +1610,22 @@ msgstr "ダウンロードフォルダーを開く"
 msgid "Browse in Files"
 msgstr "“ファイル”で表示"
 
+#: src/gui/header.rs
+msgid "Appearance"
+msgstr "外観"
+
+#: src/gui/appearance.rs
+msgid "Follow system"
+msgstr "システムに従う"
+
+#: src/gui/appearance.rs
+msgid "Light"
+msgstr "ライト"
+
+#: src/gui/appearance.rs
+msgid "Dark"
+msgstr "ダーク"
+
 #: src/gui/context_menu.rs
 msgid "Open"
 msgstr "開く"

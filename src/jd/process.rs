@@ -8,6 +8,8 @@ pub const INTERNAL_JD_PORT: u16 = 5128;
 /// JVM marker used to identify internal JDownloader processes.
 const JD_INTERNAL_FLAG: &str = "-Dgdownloader.internal=1";
 const HEADLESS_FLAG: &str = "-Djava.awt.headless=true";
+/// The variable that tells Java how many times bigger to draw.
+const JAVA_SCALE: &str = "J2D_UISCALE";
 const JD_INTERNAL_PKILL: &str = r"^java.*gdownloader.internal=1";
 
 /// Opens the same JDownloader with its own window. It must not be running.
@@ -23,7 +25,25 @@ pub fn window_command() -> anyhow::Result<Command> {
     }
     let mut command = Command::new("java");
     command.current_dir(cwd).arg("-jar").arg(&jar).stdout(Stdio::null()).stderr(Stdio::null());
+    if std::env::var_os(JAVA_SCALE).is_none() {
+        if let Some(scale) = x11_scale() {
+            command.env(JAVA_SCALE, scale.to_string());
+        }
+    }
     Ok(command)
+}
+
+/// How many times bigger the desktop wants the X11 windows, which Java doesn't look at.
+fn x11_scale() -> Option<u32> {
+    let output = Command::new("xrdb").arg("-query").stderr(Stdio::null()).output().ok()?;
+    scale_in(&String::from_utf8_lossy(&output.stdout))
+}
+
+/// The scale in the X resources, if it isn't the normal one.
+fn scale_in(resources: &str) -> Option<u32> {
+    let dpi = resources.lines().find_map(|line| line.strip_prefix("Xft.dpi:"))?;
+    let scale = (dpi.trim().parse::<f64>().ok()? / 96.0).round() as u32;
+    (scale > 1).then_some(scale)
 }
 
 /// Whether the JDownloader in `folder` is running, other than by this program.
@@ -221,5 +241,17 @@ impl JdProcess {
             .arg(JD_INTERNAL_PKILL)
             .output();
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn scale_of_the_x11_windows() {
+        assert_eq!(scale_in("Xcursor.size:\t48\nXft.dpi:\t192\n"), Some(2));
+        assert_eq!(scale_in("Xft.dpi:\t96\n"), None);
+        assert_eq!(scale_in("Xcursor.size:\t24\n"), None);
     }
 }

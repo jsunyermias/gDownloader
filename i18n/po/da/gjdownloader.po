@@ -1611,6 +1611,22 @@ msgstr "Åbn downloadmappe"
 msgid "Browse in Files"
 msgstr "Gennemse i Filer"
 
+#: src/gui/header.rs
+msgid "Appearance"
+msgstr "Udseende"
+
+#: src/gui/appearance.rs
+msgid "Follow system"
+msgstr "Følg systemet"
+
+#: src/gui/appearance.rs
+msgid "Light"
+msgstr "Lyst"
+
+#: src/gui/appearance.rs
+msgid "Dark"
+msgstr "Mørkt"
+
 #: src/gui/context_menu.rs
 msgid "Open"
 msgstr "Åbn"

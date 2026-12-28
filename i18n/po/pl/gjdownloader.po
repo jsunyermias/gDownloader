@@ -1621,6 +1621,22 @@ msgstr "Otwórz folder pobierania"
 msgid "Browse in Files"
 msgstr "Przeglądaj w Plikach"
 
+#: src/gui/header.rs
+msgid "Appearance"
+msgstr "Wygląd"
+
+#: src/gui/appearance.rs
+msgid "Follow system"
+msgstr "Zgodnie z systemem"
+
+#: src/gui/appearance.rs
+msgid "Light"
+msgstr "Jasny"
+
+#: src/gui/appearance.rs
+msgid "Dark"
+msgstr "Ciemny"
+
 #: src/gui/context_menu.rs
 msgid "Open"
 msgstr "Otwórz"

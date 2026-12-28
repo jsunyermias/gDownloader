@@ -26,7 +26,9 @@ use gtk4::{gio, glib};
 
 use crate::gui::details_panel::{Details, Item};
 use crate::gui::dialogs;
-use crate::gui::downloads_panel::{id_of, DownloadRow, ListKind, PackageRow, Refresh, ShownRows};
+use crate::gui::downloads_panel::{
+    cleanup_rows, id_of, remove_links, Cleanup, DownloadRow, ListKind, PackageRow, Refresh, Removed, ShownRows,
+};
 use crate::gui::package_info::show_in_files;
 use crate::gui::priority::{priority_icons, priority_name, PRIORITIES};
 use crate::gui::row_click::RowFinder;
@@ -287,6 +289,28 @@ pub(crate) fn build(
         }
     });
     actions.add_action(&priority);
+    // As those that clean up the whole list, but only in the packages.
+    let cleanups: Vec<(Cleanup, gio::SimpleAction)> = Cleanup::every(list)
+        .iter()
+        .map(|&links| {
+            let action = gio::SimpleAction::new(&format!("cleanup-{links:?}").to_lowercase(), None);
+            action.connect_activate({
+                let (api, rows, chosen) = (api.clone(), Rc::downgrade(rows), chosen.clone());
+                move |_, _| {
+                    let Some(rows) = rows.upgrade() else {
+                        return;
+                    };
+                    let chosen = chosen.borrow().clone();
+                    let removed = cleanup_rows(links, &rows.child_stores, &rows.search, Some(&chosen.packages));
+                    let what = Removed::Cleanup(links, chosen.only.map(|_| chosen.name.as_str()));
+                    let (selection, position) = (&rows.selection, rows.selection.selection().minimum());
+                    remove_links(list, &api, selection, &rows.store, &rows.child_stores, &rows.view, removed, position, what);
+                }
+            });
+            actions.add_action(&action);
+            (links, action)
+        })
+        .collect();
     rows.view.insert_action_group("rows", Some(&actions));
 
     connect_shortcuts(rows, finder, shortcuts.take());
@@ -368,13 +392,27 @@ pub(crate) fn build(
                     (!now.all_links.is_empty(), tr!("Move to New Package…").as_ref(), "folder-new-symbolic", "rows.new-package"),
                 ]),
             );
-            menu.append_section(
-                None,
-                &section(&[
-                    (is_download && now.resettable, tr!("Reset…").as_ref(), "edit-undo-symbolic", "rows.reset"),
-                    (true, tr!("Delete…").as_ref(), "user-trash-symbolic", remove),
-                ]),
-            );
+            let removal =
+                section(&[(is_download && now.resettable, tr!("Reset…").as_ref(), "edit-undo-symbolic", "rows.reset")]);
+            if !now.packages.is_empty() && now.links.is_empty() {
+                let (some, all) = (gio::Menu::new(), gio::Menu::new());
+                for (links, action) in &cleanups {
+                    let count = cleanup_rows(*links, &rows.child_stores, &rows.search, Some(&now.packages)).len();
+                    action.set_enabled(count > 0);
+                    let part = if *links == Cleanup::All { &all } else { &some };
+                    let title = format!("{} ({count})", links.title());
+                    part.append(Some(&title), Some(&format!("rows.{}", action.name())));
+                }
+                let cleanup = gio::Menu::new();
+                cleanup.append_section(None, &some);
+                cleanup.append_section(None, &all);
+                let submenu = gio::MenuItem::new_submenu(Some(tr!("Clean Up").as_ref()), &cleanup);
+                set_icon(&submenu, "user-trash-full-symbolic");
+                removal.append_item(&submenu);
+            }
+            let delete = section(&[(true, tr!("Delete…").as_ref(), "user-trash-symbolic", remove)]);
+            removal.append_item(&gio::MenuItem::from_model(&delete, 0));
+            menu.append_section(None, &removal);
             menu.append_section(None, &section(&[(is_one, tr!("Properties").as_ref(), "help-about-symbolic", "rows.properties")]));
             chosen.replace(now);
         }
@@ -420,6 +458,26 @@ pub(crate) fn show_icons(menu: &impl IsA<gtk4::Widget>) {
     }
     for child in children() {
         show_icons(&child);
+    }
+}
+
+/// Puts the marks back where GTK expects them, to call once the menu closes: it takes them
+/// from there when the menu changes.
+pub(crate) fn restore_marks(menu: &impl IsA<gtk4::Widget>) {
+    let children: Vec<_> =
+        std::iter::successors(menu.as_ref().first_child(), |child| child.next_sibling()).collect();
+    if menu.as_ref().css_name() == "modelbutton" {
+        let mark = children.iter().find(|child| child.has_css_class("at-end"));
+        let place = children.iter().find_map(|child| child.downcast_ref::<gtk4::Box>());
+        if let Some((mark, place)) = mark.zip(place) {
+            mark.remove_css_class("at-end");
+            mark.unparent();
+            place.append(mark);
+            return;
+        }
+    }
+    for child in &children {
+        restore_marks(child);
     }
 }
 

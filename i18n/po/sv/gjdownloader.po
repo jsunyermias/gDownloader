@@ -1613,6 +1613,22 @@ msgstr "Öppna nedladdningsmapp"
 msgid "Browse in Files"
 msgstr "Bläddra i Filer"
 
+#: src/gui/header.rs
+msgid "Appearance"
+msgstr "Utseende"
+
+#: src/gui/appearance.rs
+msgid "Follow system"
+msgstr "Följ systemet"
+
+#: src/gui/appearance.rs
+msgid "Light"
+msgstr "Ljust"
+
+#: src/gui/appearance.rs
+msgid "Dark"
+msgstr "Mörkt"
+
 #: src/gui/context_menu.rs
 msgid "Open"
 msgstr "Öppna"

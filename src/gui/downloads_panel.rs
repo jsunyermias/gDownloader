@@ -988,6 +988,18 @@ pub(crate) fn packages_heading(
             on_selecting();
         }
     });
+    // Such as with Ctrl or the keyboard.
+    selection.connect_selection_changed({
+        let select = select.downgrade();
+        move |selection, _, _| {
+            if SELECTED_FOR_MENU.get() || selection.selection().is_empty() {
+                return;
+            }
+            if let Some(select) = select.upgrade() {
+                select.set_active(true);
+            }
+        }
+    });
     heading.append(&title);
     heading.append(&search.bar);
     // As apart as those of the header bar, which they are in line with.
@@ -1021,14 +1033,14 @@ pub(crate) enum Cleanup {
 
 impl Cleanup {
     /// Those that make sense in a list.
-    fn every(list: ListKind) -> &'static [Self] {
+    pub(crate) fn every(list: ListKind) -> &'static [Self] {
         match list {
             ListKind::Downloads => &[Self::Finished, Self::Failed, Self::Disabled, Self::Offline, Self::All],
             ListKind::Collector => &[Self::Disabled, Self::Offline, Self::All],
         }
     }
 
-    fn title(self) -> String {
+    pub(crate) fn title(self) -> String {
         match self {
             Self::Finished => tr!("Delete finished"),
             Self::Failed => tr!("Delete failed"),
@@ -1052,14 +1064,18 @@ impl Cleanup {
     }
 }
 
-/// Those to clean up, as (uuid, bytes loaded), other than what the filter hides.
+/// Those to clean up, as (uuid, bytes loaded), other than what the filter hides. Only
+/// from `packages`, if given.
 pub(crate) fn cleanup_rows(
     links: Cleanup,
     child_stores: &ChildStores,
     search: &ListSearch,
+    packages: Option<&[i64]>,
 ) -> Vec<(String, i64)> {
     let mut rows = Vec::new();
-    for store in child_stores.borrow().values() {
+    let child_stores = child_stores.borrow();
+    let stores = child_stores.iter().filter(|(id, _)| packages.is_none_or(|packages| packages.contains(id)));
+    for (_, store) in stores {
         for link in store.iter::<glib::BoxedAnyObject>().flatten().filter(|link| search.is_shown(link)) {
             let link = link.borrow::<DownloadRow>();
             if links.includes(link.state, link.online) {
@@ -1448,7 +1464,7 @@ pub(crate) fn enable_moving(
             let view = view.downgrade();
             move |place| {
                 if let Some(view) = view.upgrade() {
-                    move_row(&view, &selection, &store, &child_stores, place);
+                    move_rows(&view, &selection, &store, &child_stores, &place);
                 }
                 on_move(place);
             }
@@ -1698,8 +1714,8 @@ impl DownloadsPanel {
                 let (api, refresh) = (api.clone(), refresh.clone());
                 crate::gui::spawn::api_call(
                     move || match place.package {
-                        Some(package) => api.move_download_links(&[place.id], place.after, package),
-                        None => api.move_download_packages(&[place.id], place.after),
+                        Some(package) => api.move_download_links(&place.ids, place.after, package),
+                        None => api.move_download_packages(&place.ids, place.after),
                     },
                     move |result| {
                         if let Err(e) = result {
@@ -1715,7 +1731,7 @@ impl DownloadsPanel {
             ListKind::Downloads,
             {
                 let (child_stores, search) = (child_stores.clone(), search.clone());
-                move |links| cleanup_rows(links, &child_stores, &search).len()
+                move |links| cleanup_rows(links, &child_stores, &search, None).len()
             },
             {
                 let (api, selection) = (api.clone(), selection.clone());
@@ -1723,8 +1739,8 @@ impl DownloadsPanel {
                 let (view, search) = (view.downgrade(), search.clone());
                 move |links| {
                     if let Some(view) = view.upgrade() {
-                        let rows = cleanup_rows(links, &child_stores, &search);
-                        let what = Removed::Cleanup(links);
+                        let rows = cleanup_rows(links, &child_stores, &search, None);
+                        let what = Removed::Cleanup(links, None);
                         remove_links(ListKind::Downloads, &api, &selection, &store, &child_stores, &view, rows, 0, what);
                     }
                 }
@@ -2134,6 +2150,11 @@ impl SelectedIds {
     }
 }
 
+thread_local! {
+    /// Whether what's selected is only for the menu that is open.
+    static SELECTED_FOR_MENU: Cell<bool> = const { Cell::new(false) };
+}
+
 /// Selects only the row at a point of the view, unless it's already selected, for
 /// a menu to act on it. Returns what selects what was selected before, to call
 /// once the menu is closed.
@@ -2149,21 +2170,23 @@ pub fn select_for_menu(
         return None;
     }
     let before = SelectedIds::of(selection);
+    SELECTED_FOR_MENU.set(true);
     selection.select_item(row.position(), true);
     let selection = selection.clone();
     Some(move || {
         selection.unselect_all();
         before.restore(&selection);
+        SELECTED_FOR_MENU.set(false);
     })
 }
 
-/// Moves the row of a package or link, without waiting for JDownloader to.
-fn move_row(
+/// Moves the rows of some packages or links, without waiting for JDownloader to.
+fn move_rows(
     view: &gtk4::ColumnView,
     selection: &gtk4::MultiSelection,
     store: &gio::ListStore,
     child_stores: &Rc<RefCell<HashMap<i64, gio::ListStore>>>,
-    place: Move,
+    place: &Move,
 ) {
     let store = match place.package {
         Some(package) => child_stores.borrow().get(&package).cloned(),
@@ -2180,15 +2203,21 @@ fn move_row(
     };
     let position_of =
         |id: i64| store.iter::<glib::BoxedAnyObject>().flatten().position(|item| id_of(&item) == Some(id));
-    let Some(item) = position_of(place.id).and_then(|pos| store.item(pos as u32)) else {
-        return;
-    };
-    let row_of_item = || {
+    let row_of = |item: &glib::Object| {
         (0..selection.n_items())
             .filter_map(|pos| selection.item(pos).and_downcast::<gtk4::TreeListRow>())
-            .find(|row| row.item().as_ref() == Some(&item))
+            .find(|row| row.item().as_ref() == Some(item))
     };
-    let was_expanded = row_of_item().is_some_and(|row| row.is_expanded());
+    // With whether they were expanded.
+    let items: Vec<(glib::Object, bool)> = place
+        .ids
+        .iter()
+        .filter_map(|id| store.item(position_of(*id)? as u32))
+        .map(|item| {
+            let is_expanded = row_of(&item).is_some_and(|row| row.is_expanded());
+            (item, is_expanded)
+        })
+        .collect();
     let selected = SelectedIds::of(selection);
     // Otherwise it would go from the row that is taken out to some other, and
     // the list would scroll to it.
@@ -2197,14 +2226,21 @@ fn move_row(
             root.set_focus(None::<&gtk4::Widget>);
         }
     }
-    if let Some(pos) = position_of(place.id) {
-        store.remove(pos as u32);
+    for id in &place.ids {
+        if let Some(pos) = position_of(*id) {
+            store.remove(pos as u32);
+        }
     }
     let pos = position_of(place.after).map_or(0, |pos| pos + 1);
-    store.insert(pos as u32, &item);
-    if let Some(row) = row_of_item() {
-        row.set_expanded(was_expanded);
-        selected.restore(selection);
+    let moved: Vec<glib::Object> = items.iter().map(|(item, _)| item.clone()).collect();
+    store.splice(pos as u32, 0, &moved);
+    for (item, was_expanded) in &items {
+        if let Some(row) = row_of(item) {
+            row.set_expanded(*was_expanded);
+        }
+    }
+    selected.restore(selection);
+    if let Some(row) = moved.first().and_then(row_of) {
         // Once the list knows where it is.
         let view = view.clone();
         glib::idle_add_local_once(move || focus_row(&view, row.position()));
@@ -2214,12 +2250,12 @@ fn move_row(
 /// Gives the focus to the row at `pos`, or to the last one if there are fewer, without
 /// selecting it.
 fn focus_row(view: &gtk4::ColumnView, pos: u32) {
-    // The last item isn't a row.
-    let rows = view.model().map_or(0, |model| model.n_items().saturating_sub(1));
-    if rows > 0 {
-        view.scroll_to(pos.min(rows - 1), None, gtk4::ListScrollFlags::FOCUS, None);
-        focus_list(view);
-    }
+    let Some(model) = view.model().filter(|model| model.n_items() > 0) else {
+        return;
+    };
+    let pos = pos.min(model.n_items() - 1);
+    view.scroll_to(pos, None, gtk4::ListScrollFlags::FOCUS, None);
+    focus_list(view);
 }
 
 /// `DeleteFileOptions` enum names, as used by JDownloader's `/downloadsV2/cleanup`.
@@ -2241,7 +2277,8 @@ pub(crate) enum Removed<'a> {
     Selected,
     /// The name of a whole package.
     Package(&'a str),
-    Cleanup(Cleanup),
+    /// With the name of the package, if it's only in one.
+    Cleanup(Cleanup, Option<&'a str>),
 }
 
 /// Asks before removing downloads: a summary of what will be removed, plus
@@ -2267,8 +2304,8 @@ fn confirm_remove(
         Removed::Selected if in_collector => (Some(SKIP_CONFIRM_COLLECTOR_KEY), tr!("Delete Selected Links?")),
         Removed::Selected => (Some(SKIP_CONFIRM_KEY), tr!("Delete Selected Downloads?")),
         // It would take a single click to empty the list.
-        Removed::Cleanup(_) if in_collector => (None, tr!("Are you sure?")),
-        Removed::Cleanup(_) => (None, tr!("Clean Up Downloads?")),
+        Removed::Cleanup(..) if in_collector => (None, tr!("Are you sure?")),
+        Removed::Cleanup(..) => (None, tr!("Clean Up Downloads?")),
     };
     let mut body = tr!("{n} link remaining" | "{n} links remaining" % links_left).to_string();
     match what {
@@ -2277,9 +2314,12 @@ fn confirm_remove(
             let what = tr!("Delete selected link" | "Delete selected links" % link_count);
             body = format!("{what} — {body}");
         }
-        Removed::Cleanup(links) => {
+        Removed::Cleanup(links, package) => {
             let count = tr!("{} link" | "{} links" % link_count, link_count);
             body = format!("{}: {} — {}", links.title(), count, body);
+            if let Some(package) = package {
+                body = format!("“{package}”\n{body}");
+            }
         }
     }
     if local_file_count > 0 {

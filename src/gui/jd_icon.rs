@@ -107,7 +107,7 @@ pub fn symbolic_name(key: &str) -> Option<&'static str> {
         "info" | "warning_blue" | "dialog/info" | "botty/robot_info" => {
             "dialog-information-symbolic"
         }
-        "question" | "dialog/help" => "dialog-question-symbolic",
+        "question" | "dialog/help" => "gdl-status-unknown-symbolic",
         "help" => "help-browser-symbolic",
         "about" => "help-about-symbolic",
         "wait" => "gdl-wait-symbolic",
@@ -168,7 +168,7 @@ pub fn symbolic_name(key: &str) -> Option<&'static str> {
         "modem" => "modem-symbolic",
         "proxy" | "proxy_rotate" | "defaultProxy" => "preferences-system-network-proxy-symbolic",
         "server" => "network-server-symbolic",
-        "browse" => "web-browser-symbolic",
+        "browse" => "gdl-globe-symbolic",
         "harddisk" => "drive-harddisk-symbolic",
         "desktop" | "gui" => "video-display-symbolic",
         "mobile" => "phone-symbolic",

@@ -1621,6 +1621,22 @@ msgstr "Letöltési mappa megnyitása"
 msgid "Browse in Files"
 msgstr "Tallózás a Fájlokban"
 
+#: src/gui/header.rs
+msgid "Appearance"
+msgstr "Megjelenés"
+
+#: src/gui/appearance.rs
+msgid "Follow system"
+msgstr "Rendszer szerint"
+
+#: src/gui/appearance.rs
+msgid "Light"
+msgstr "Világos"
+
+#: src/gui/appearance.rs
+msgid "Dark"
+msgstr "Sötét"
+
 #: src/gui/context_menu.rs
 msgid "Open"
 msgstr "Megnyitás"

@@ -1620,6 +1620,22 @@ msgstr "İndirme klasörünü aç"
 msgid "Browse in Files"
 msgstr "Dosyalar'da Göz At"
 
+#: src/gui/header.rs
+msgid "Appearance"
+msgstr "Görünüm"
+
+#: src/gui/appearance.rs
+msgid "Follow system"
+msgstr "Sistemi izle"
+
+#: src/gui/appearance.rs
+msgid "Light"
+msgstr "Açık"
+
+#: src/gui/appearance.rs
+msgid "Dark"
+msgstr "Koyu"
+
 #: src/gui/context_menu.rs
 msgid "Open"
 msgstr "Aç"

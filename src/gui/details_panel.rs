@@ -1099,7 +1099,7 @@ fn head_buttons(
         let text = if is_link { tr!("Download Link") } else { tr!("Download Package") };
         let start = text_button(icon_key::ICON_DOWNLOAD, text.as_ref());
         start.add_css_class("suggested-action");
-        let add = icon_button(icon_key::ICON_ADD, tr!("Add to Download List").as_ref());
+        let add = icon_button(icon_key::ICON_ADD, tr!("Add to Downloads").as_ref());
         for (button, action) in [
             (&start, (|a| a.start.as_deref()) as fn(&PackageActions) -> Option<&dyn Fn(i64)>),
             (&add, |a| a.add.as_deref()),

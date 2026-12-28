@@ -20,7 +20,7 @@ use crate::gui::cells::row_progress::{setup_view, RowState};
 use crate::gui::cells::variant_button;
 use crate::gui::dialogs::links_dialog::Link;
 use crate::gui::downloads_panel::{
-    action, archive_actions, archive_options, availability, cleanup_button, cleanup_rows, enable_moving, find_row, format_size_jd, get_num_at,
+    action, archive_actions, archive_options, availability, cleanup_button, cleanup_rows, enable_moving, mover, find_row, format_size_jd, get_num_at,
     get_str_at, id_of, enable_clicks, hoster, link_availability, link_info, name_column, package_info, package_row_from_json,
     packages_heading, remove_link, remove_links, remove_package, row_from_json, row_size, selected_rows, text_column,
     set_link_tags, set_package_tags, with_no_results, ChildStores, DownloadRow, ListKind, PackageRow, Refresh, Removed, ShownRows, Variant,
@@ -464,7 +464,7 @@ impl LinkGrabberPanel {
                 }
             },
         );
-        let table = enable_moving(&view, &table_scroll, &name_col, &tree, &sort, {
+        let mover = mover(&view, &tree, {
             let (api, refresh) = (api.clone(), refresh.clone());
             move |place| {
                 let (api, refresh) = (api.clone(), refresh.clone());
@@ -475,13 +475,14 @@ impl LinkGrabberPanel {
                     },
                     move |result| {
                         if let Err(e) = result {
-                            log::warn!("move by dragging failed: {}", e);
+                            log::warn!("move failed: {}", e);
                         }
                         refresh.now();
                     },
                 );
             }
         });
+        let table = enable_moving(&view, &table_scroll, &name_col, &sort, &mover);
         let cleanup = cleanup_button(
             ListKind::Collector,
             {
@@ -531,6 +532,7 @@ impl LinkGrabberPanel {
             }),
             search: search.clone(),
             sort: sort.clone(),
+            mover,
         });
         crate::gui::favicon::connect_changed({
             let shown = Rc::downgrade(&shown);

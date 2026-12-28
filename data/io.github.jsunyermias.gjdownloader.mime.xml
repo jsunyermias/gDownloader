@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The containers of links that have no type of their own. -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-dlc">
+    <comment>DLC link container</comment>
+    <comment xml:lang="es">Contenedor de enlaces DLC</comment>
+    <glob pattern="*.dlc"/>
+  </mime-type>
+  <mime-type type="application/x-ccf">
+    <comment>CCF link container</comment>
+    <comment xml:lang="es">Contenedor de enlaces CCF</comment>
+    <glob pattern="*.ccf"/>
+  </mime-type>
+  <mime-type type="application/x-rsdf">
+    <comment>RSDF link container</comment>
+    <comment xml:lang="es">Contenedor de enlaces RSDF</comment>
+    <glob pattern="*.rsdf"/>
+  </mime-type>
+  <mime-type type="application/x-sfdl">
+    <comment>SFDL link container</comment>
+    <comment xml:lang="es">Contenedor de enlaces SFDL</comment>
+    <glob pattern="*.sfdl"/>
+  </mime-type>
+</mime-info>

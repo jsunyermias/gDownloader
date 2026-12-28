@@ -35,7 +35,7 @@ pub mod tray;
 pub mod remote_icon;
 pub mod window;
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -64,6 +64,15 @@ pub enum Next {
 }
 
 pub static NEXT: Mutex<Option<Next>> = Mutex::new(None);
+
+/// Opens the window to add links with those in `files`, once JDownloader is ready for them.
+pub fn open_files(app: &adw::Application, files: &[gio::File]) {
+    build_ui(app);
+    let files: Vec<String> = files.iter().map(|file| file.uri().to_string()).collect();
+    if let Some(window) = app.windows().iter().find_map(|window| window.downcast_ref::<adw::ApplicationWindow>()) {
+        gio::prelude::ActionGroupExt::activate_action(window, "open-files", Some(&files.to_variant()));
+    }
+}
 
 pub fn build_ui(app: &adw::Application) {
     // Opening it again shows the window that there is already.
@@ -235,7 +244,7 @@ pub fn build_ui(app: &adw::Application) {
         let window = window.clone();
         let api = Arc::clone(&api);
         Box::new(move || {
-            dialogs::AddLinksDialog::show(window.upcast_ref::<gtk4::Window>(), &api);
+            dialogs::AddLinksDialog::show(window.upcast_ref::<gtk4::Window>(), &api, &[]);
         })
     });
     add_action("search", {
@@ -570,6 +579,32 @@ pub fn build_ui(app: &adw::Application) {
         })
     });
 
+    // Those that came before JDownloader was ready.
+    let waiting: Rc<RefCell<Vec<gio::File>>> = Rc::default();
+    let open_waiting = {
+        let (window, content, waiting) = (window.downgrade(), content.downgrade(), waiting.clone());
+        let api = Arc::clone(&api);
+        move || {
+            let Some((window, content)) = window.upgrade().zip(content.upgrade()) else {
+                return;
+            };
+            let is_ready = content.visible_child_name().as_deref() == Some("main");
+            if is_ready && !waiting.borrow().is_empty() {
+                dialogs::AddLinksDialog::show(window.upcast_ref::<gtk4::Window>(), &api, &waiting.take());
+            }
+        }
+    };
+    let open_files = gio::SimpleAction::new("open-files", Some(&Vec::<String>::static_variant_type()));
+    open_files.connect_activate({
+        let open_waiting = open_waiting.clone();
+        move |_, files| {
+            let files = files.and_then(|files| files.get::<Vec<String>>()).unwrap_or_default();
+            waiting.borrow_mut().extend(files.iter().map(|file| gio::File::for_uri(file)));
+            open_waiting();
+        }
+    });
+    window.add_action(&open_files);
+
     glib::MainContext::default().spawn_local({
         let app = app.clone();
         async move {
@@ -579,6 +614,7 @@ pub fn build_ui(app: &adw::Application) {
                         start_page.finish();
                         content.set_visible_child_name("main");
                         set_accels(&app);
+                        open_waiting();
                     }
                     JdMessage::Error(text) => start_page.show_error(&text),
                     JdMessage::Status(text, fraction) => {
@@ -687,6 +723,81 @@ fn view_menu(stack: &adw::ViewStack) -> gtk4::MenuButton {
     menu
 }
 
+/// The buttons to move the package or link whose details show in the current list, up and
+/// down in it.
+fn move_buttons(
+    stack: &adw::ViewStack,
+    downloads: &Rc<DownloadsPanel>,
+    collector: &Rc<LinkGrabberPanel>,
+) -> [gtk4::Button; 2] {
+    let lists = [
+        (PAGE_DOWNLOADS, downloads.details.clone(), downloads.shown.clone()),
+        (PAGE_COLLECTOR, collector.details.clone(), collector.shown.clone()),
+    ];
+    let place = {
+        let (stack, lists) = (stack.downgrade(), lists.clone());
+        move |up| {
+            let name = stack.upgrade()?.visible_child_name()?;
+            let (_, details, rows) = lists.iter().find(|(page, ..)| *page == name)?;
+            Some((rows.next_place(details.shown()?, up)?, rows.mover.clone()))
+        }
+    };
+    let buttons = [(tr!("Move up"), "go-up-symbolic"), (tr!("Move down"), "go-down-symbolic")].map(|(text, icon)| {
+        let button = gtk4::Button::from_icon_name(icon);
+        button.set_tooltip_text(Some(text.as_ref()));
+        button.set_sensitive(false);
+        button
+    });
+    // Once at a time, after all that changes at once has changed.
+    let update: Rc<dyn Fn()> = Rc::new({
+        let (place, pending) = (place.clone(), Rc::new(Cell::new(false)));
+        let buttons = buttons.clone().map(|button| button.downgrade());
+        move || {
+            if pending.replace(true) {
+                return;
+            }
+            let (place, pending, buttons) = (place.clone(), pending.clone(), buttons.clone());
+            glib::idle_add_local_once(move || {
+                pending.set(false);
+                let [Some(up), Some(down)] = buttons.map(|button| button.upgrade()) else {
+                    return;
+                };
+                let had_focus = up.has_focus() || down.has_focus();
+                up.set_sensitive(place(true).is_some());
+                down.set_sensitive(place(false).is_some());
+                // At the end of the list, for the keyboard not to lose its place.
+                if had_focus && !(up.has_focus() && up.is_sensitive() || down.has_focus() && down.is_sensitive()) {
+                    let other = if up.is_sensitive() { up } else { down };
+                    other.grab_focus();
+                }
+            });
+        }
+    });
+    for (button, up) in buttons.iter().zip([true, false]) {
+        let (place, update) = (place.clone(), update.clone());
+        button.connect_clicked(move |_| {
+            if let Some((place, mover)) = place(up) {
+                mover(place, false);
+                update();
+            }
+        });
+    }
+    for (_, details, rows) in &lists {
+        details.connect_shown({
+            let update = update.clone();
+            move || update()
+        });
+        rows.sort.connect_changed({
+            let update = update.clone();
+            move || update()
+        });
+        let update = update.clone();
+        rows.selection.connect_items_changed(move |_, _, _, _| update());
+    }
+    stack.connect_visible_child_name_notify(move |_| update());
+    buttons
+}
+
 /// `content` with the details of what's chosen in the current list at its side, which are
 /// shown when the user clicks on a row, and with `button`.
 fn with_details(
@@ -706,6 +817,9 @@ fn with_details(
     let back = gtk4::Button::from_icon_name("go-previous-symbolic");
     back.set_tooltip_text(Some(tr!("Close").as_ref()));
     bar.pack_start(&back);
+    for button in move_buttons(stack, downloads, collector) {
+        bar.pack_start(&button);
+    }
     let panel = adw::ToolbarView::new();
     panel.add_top_bar(&bar);
     panel.set_content(Some(&pages));
@@ -809,6 +923,7 @@ fn open_on_rows(
             });
         }
     });
+    context_menu::close_on_outside_clicks(menu);
     let open_at: Rc<dyn Fn(f64, f64)> = Rc::new({
         let (menu, rows, selection) = (menu.clone(), rows.clone(), list.selection.clone());
         move |x, y| {

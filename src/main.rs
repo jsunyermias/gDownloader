@@ -8,7 +8,7 @@ mod i18n;
 mod jd;
 
 use adw::prelude::*;
-use gtk4::glib;
+use gtk4::{gio, glib};
 use std::os::unix::process::CommandExt;
 use std::process::Command;
 
@@ -20,11 +20,12 @@ fn main() -> glib::ExitCode {
     let program = std::env::current_exe();
     i18n::init();
 
-    let app = adw::Application::builder().application_id(APP_ID).build();
+    let app = adw::Application::builder().application_id(APP_ID).flags(gio::ApplicationFlags::HANDLES_OPEN).build();
 
     app.connect_activate(|app| {
         gui::build_ui(app);
     });
+    app.connect_open(|app, files, _| gui::open_files(app, files));
 
     let code = app.run();
     let next = *gui::NEXT.lock().unwrap();

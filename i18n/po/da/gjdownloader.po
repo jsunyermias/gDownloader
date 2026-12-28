@@ -241,7 +241,6 @@ msgid "Overview"
 msgstr "Oversigt"
 
 #: src/gui/link_grabber_panel.rs:952 src/gui/downloads_panel.rs:1153
-#, fuzzy
 msgid "Add Links"
 msgstr "Tilføj links"
 
@@ -264,7 +263,6 @@ msgid "Loading link container files isn't supported yet."
 msgstr "Indlæsning af linkcontainerfiler understøttes endnu ikke."
 
 #: src/gui/link_grabber_panel.rs:997 src/gui/downloads_panel.rs:1198
-#, fuzzy
 msgid "Paste Links"
 msgstr "Indsæt links"
 
@@ -349,7 +347,6 @@ msgid "Comment(Package)"
 msgstr "Kommentar"
 
 #: src/gui/link_grabber_panel.rs:1263
-#, fuzzy
 msgid "Start all Downloads"
 msgstr "Start alle downloads"
 
@@ -592,7 +589,6 @@ msgstr "Maks. dele pr. download"
 
 #: src/gui/downloads_panel.rs:1491 src/gui/menus/settings.rs:33
 #: src/gui/menus/settings.rs:90
-#, fuzzy
 msgid "Max. simultaneous downloads"
 msgstr "Maks. samtidige downloads"
 
@@ -1158,9 +1154,8 @@ msgid "Adding account..."
 msgstr "Tilføjer konto..."
 
 #: src/gui/dialogs/add_links_dialog.rs:39
-#, fuzzy
 msgid "Analyse and Add Links"
-msgstr "Analysér tekst med links"
+msgstr "Analysér og tilføj links"
 
 #: src/gui/dialogs/add_links_dialog.rs:63
 msgid "Enter Links, URLs, Websites, or any other text here..."
@@ -1195,12 +1190,10 @@ msgstr ""
 
 #: src/gui/dialogs/add_links_dialog.rs:120
 #: src/gui/dialogs/add_links_dialog.rs:131
-#, fuzzy
 msgid "Enter the archive's extraction password"
-msgstr "Arkivudpakning afsluttet"
+msgstr "Angiv adgangskoden til udpakning af arkivet"
 
 #: src/gui/dialogs/add_links_dialog.rs:121
-#, fuzzy
 msgid "Auto Extract"
 msgstr "Udpak automatisk"
 
@@ -1227,9 +1220,8 @@ msgid "Start Normal Link Analyse"
 msgstr "Start normal linkanalyse"
 
 #: src/gui/dialogs/add_links_dialog.rs:425
-#, fuzzy
 msgid "Adding links..."
-msgstr "Tilføj links"
+msgstr "Tilføjer links..."
 
 #: src/gui/dialogs/packagizer_rule_dialog.rs:21
 msgid "Contains"
@@ -1610,6 +1602,15 @@ msgstr "Åbn downloadmappe"
 #: src/gui/package_info.rs
 msgid "Browse in Files"
 msgstr "Gennemse i Filer"
+
+msgid "Add to Downloads"
+msgstr "Tilføj til downloads"
+
+msgid "Add to Downloads and Start"
+msgstr "Tilføj til downloads og start"
+
+msgid "Add to Downloads and Start All"
+msgstr "Tilføj til downloads og start alle"
 
 #: src/gui/header.rs
 msgid "Language"
@@ -2213,6 +2214,66 @@ msgstr "Nej"
 
 msgid "There is no complete archive to extract"
 msgstr "Der er intet komplet arkiv at udpakke"
+
+msgid "Accounts"
+msgstr "Konti"
+
+msgid "Choose a Hoster"
+msgstr "Vælg en hoster"
+
+msgid "Condition"
+msgstr "Betingelse"
+
+msgid "Copy"
+msgstr "Kopiér"
+
+msgid "Delete Archive Files"
+msgstr "Slet arkivfiler"
+
+msgid "Don't change"
+msgstr "Skift ikke"
+
+msgid "Enable Scripts"
+msgstr "Aktivér scripts"
+
+msgid "JDownloader Could Not Start"
+msgstr "JDownloader kunne ikke starte"
+
+msgid "Java is needed to run JDownloader, and it isn't installed."
+msgstr "JDownloader kræver Java, som ikke er installeret."
+
+msgid "Keyboard Shortcuts"
+msgstr "Tastaturgenveje"
+
+msgid "List"
+msgstr "Liste"
+
+msgid "Maximum (MiB)"
+msgstr "Maksimum (MiB)"
+
+msgid "Minimum (MiB)"
+msgstr "Minimum (MiB)"
+
+msgid "Remove Links from Downloadlist"
+msgstr "Fjern links fra downloadlisten"
+
+msgid "Rules"
+msgstr "Regler"
+
+msgid "Show Countdown"
+msgstr "Vis nedtælling"
+
+msgid "Starting JDownloader…"
+msgstr "Starter JDownloader…"
+
+msgid "The account could not be added"
+msgstr "Kontoen kunne ikke tilføjes"
+
+msgid "Try Again"
+msgstr "Prøv igen"
+
+msgid "What's left empty doesn't change."
+msgstr "Det, der efterlades tomt, ændres ikke."
 
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar ikke fundet. Angiv JDOWNLOADER_JAR."

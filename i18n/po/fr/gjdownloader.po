@@ -236,7 +236,6 @@ msgid "Overview"
 msgstr "Vue d'ensemble"
 
 #: src/gui/link_grabber_panel.rs:952 src/gui/downloads_panel.rs:1153
-#, fuzzy
 msgid "Add Links"
 msgstr "Ajouter des liens"
 
@@ -261,7 +260,6 @@ msgstr ""
 "charge."
 
 #: src/gui/link_grabber_panel.rs:997 src/gui/downloads_panel.rs:1198
-#, fuzzy
 msgid "Paste Links"
 msgstr "Coller des liens"
 
@@ -346,7 +344,6 @@ msgid "Comment(Package)"
 msgstr "Commentaire"
 
 #: src/gui/link_grabber_panel.rs:1263
-#, fuzzy
 msgid "Start all Downloads"
 msgstr "Démarrer tous les téléchargements"
 
@@ -589,7 +586,6 @@ msgstr "Nombre maximum de morceaux par téléchargement"
 
 #: src/gui/downloads_panel.rs:1491 src/gui/menus/settings.rs:33
 #: src/gui/menus/settings.rs:90
-#, fuzzy
 msgid "Max. simultaneous downloads"
 msgstr "Téléchargements simultanés maximums"
 
@@ -1167,9 +1163,8 @@ msgid "Adding account..."
 msgstr "Ajout du compte..."
 
 #: src/gui/dialogs/add_links_dialog.rs:39
-#, fuzzy
 msgid "Analyse and Add Links"
-msgstr "Analyser le texte contenant des liens"
+msgstr "Analyser et ajouter les liens"
 
 #: src/gui/dialogs/add_links_dialog.rs:63
 msgid "Enter Links, URLs, Websites, or any other text here..."
@@ -1205,12 +1200,10 @@ msgstr ""
 
 #: src/gui/dialogs/add_links_dialog.rs:120
 #: src/gui/dialogs/add_links_dialog.rs:131
-#, fuzzy
 msgid "Enter the archive's extraction password"
-msgstr "Extraction de l'archive terminée"
+msgstr "Saisissez le mot de passe d’extraction de l’archive"
 
 #: src/gui/dialogs/add_links_dialog.rs:121
-#, fuzzy
 msgid "Auto Extract"
 msgstr "Extraction automatique"
 
@@ -1238,9 +1231,8 @@ msgid "Start Normal Link Analyse"
 msgstr "Démarrer l'analyse normale des liens"
 
 #: src/gui/dialogs/add_links_dialog.rs:425
-#, fuzzy
 msgid "Adding links..."
-msgstr "Ajouter des liens"
+msgstr "Ajout des liens..."
 
 #: src/gui/dialogs/packagizer_rule_dialog.rs:21
 msgid "Contains"
@@ -1621,6 +1613,15 @@ msgstr "Ouvrir le dossier de téléchargement"
 #: src/gui/package_info.rs
 msgid "Browse in Files"
 msgstr "Parcourir dans Fichiers"
+
+msgid "Add to Downloads"
+msgstr "Ajouter aux téléchargements"
+
+msgid "Add to Downloads and Start"
+msgstr "Ajouter aux téléchargements et démarrer"
+
+msgid "Add to Downloads and Start All"
+msgstr "Ajouter aux téléchargements et tout démarrer"
 
 #: src/gui/header.rs
 msgid "Language"
@@ -2224,6 +2225,66 @@ msgstr "Non"
 
 msgid "There is no complete archive to extract"
 msgstr "Aucune archive complète à extraire"
+
+msgid "Accounts"
+msgstr "Comptes"
+
+msgid "Choose a Hoster"
+msgstr "Choisir un hébergeur"
+
+msgid "Condition"
+msgstr "Condition"
+
+msgid "Copy"
+msgstr "Copier"
+
+msgid "Delete Archive Files"
+msgstr "Supprimer les fichiers d’archive"
+
+msgid "Don't change"
+msgstr "Ne pas modifier"
+
+msgid "Enable Scripts"
+msgstr "Activer les scripts"
+
+msgid "JDownloader Could Not Start"
+msgstr "Impossible de démarrer JDownloader"
+
+msgid "Java is needed to run JDownloader, and it isn't installed."
+msgstr "JDownloader a besoin de Java, qui n’est pas installé."
+
+msgid "Keyboard Shortcuts"
+msgstr "Raccourcis clavier"
+
+msgid "List"
+msgstr "Liste"
+
+msgid "Maximum (MiB)"
+msgstr "Maximum (MiB)"
+
+msgid "Minimum (MiB)"
+msgstr "Minimum (MiB)"
+
+msgid "Remove Links from Downloadlist"
+msgstr "Retirer les liens de la liste de téléchargements"
+
+msgid "Rules"
+msgstr "Règles"
+
+msgid "Show Countdown"
+msgstr "Afficher le compte à rebours"
+
+msgid "Starting JDownloader…"
+msgstr "Démarrage de JDownloader…"
+
+msgid "The account could not be added"
+msgstr "Impossible d’ajouter le compte"
+
+msgid "Try Again"
+msgstr "Réessayer"
+
+msgid "What's left empty doesn't change."
+msgstr "Ce qui est laissé vide ne change pas."
 
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar non trouvé. Définissez JDOWNLOADER_JAR."

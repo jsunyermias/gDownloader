@@ -240,7 +240,6 @@ msgid "Overview"
 msgstr "Yleiskatsaus"
 
 #: src/gui/link_grabber_panel.rs:952 src/gui/downloads_panel.rs:1153
-#, fuzzy
 msgid "Add Links"
 msgstr "Lisää linkkejä"
 
@@ -263,7 +262,6 @@ msgid "Loading link container files isn't supported yet."
 msgstr "Linkkisäiliötiedostojen lataamista ei vielä tueta."
 
 #: src/gui/link_grabber_panel.rs:997 src/gui/downloads_panel.rs:1198
-#, fuzzy
 msgid "Paste Links"
 msgstr "Liitä linkkejä"
 
@@ -348,7 +346,6 @@ msgid "Comment(Package)"
 msgstr "Kommentti"
 
 #: src/gui/link_grabber_panel.rs:1263
-#, fuzzy
 msgid "Start all Downloads"
 msgstr "Käynnistä kaikki lataukset"
 
@@ -591,7 +588,6 @@ msgstr "Enimmäislohkomäärä latausta kohti"
 
 #: src/gui/downloads_panel.rs:1491 src/gui/menus/settings.rs:33
 #: src/gui/menus/settings.rs:90
-#, fuzzy
 msgid "Max. simultaneous downloads"
 msgstr "Samanaikaisten latausten enimmäismäärä"
 
@@ -1159,9 +1155,8 @@ msgid "Adding account..."
 msgstr "Lisätään tiliä..."
 
 #: src/gui/dialogs/add_links_dialog.rs:39
-#, fuzzy
 msgid "Analyse and Add Links"
-msgstr "Analysoi teksti, joka sisältää linkkejä"
+msgstr "Analysoi ja lisää linkit"
 
 #: src/gui/dialogs/add_links_dialog.rs:63
 msgid "Enter Links, URLs, Websites, or any other text here..."
@@ -1198,12 +1193,10 @@ msgstr ""
 
 #: src/gui/dialogs/add_links_dialog.rs:120
 #: src/gui/dialogs/add_links_dialog.rs:131
-#, fuzzy
 msgid "Enter the archive's extraction password"
-msgstr "Arkiston purku valmis"
+msgstr "Anna arkiston purkusalasana"
 
 #: src/gui/dialogs/add_links_dialog.rs:121
-#, fuzzy
 msgid "Auto Extract"
 msgstr "Pura automaattisesti"
 
@@ -1231,9 +1224,8 @@ msgid "Start Normal Link Analyse"
 msgstr "Aloita linkkien normaali analyysi"
 
 #: src/gui/dialogs/add_links_dialog.rs:425
-#, fuzzy
 msgid "Adding links..."
-msgstr "Lisää linkkejä"
+msgstr "Lisätään linkkejä..."
 
 #: src/gui/dialogs/packagizer_rule_dialog.rs:21
 msgid "Contains"
@@ -1614,6 +1606,15 @@ msgstr "Avaa latauskansio"
 #: src/gui/package_info.rs
 msgid "Browse in Files"
 msgstr "Selaa Tiedostoissa"
+
+msgid "Add to Downloads"
+msgstr "Lisää latauksiin"
+
+msgid "Add to Downloads and Start"
+msgstr "Lisää latauksiin ja käynnistä"
+
+msgid "Add to Downloads and Start All"
+msgstr "Lisää latauksiin ja käynnistä kaikki"
 
 #: src/gui/header.rs
 msgid "Language"
@@ -2217,6 +2218,66 @@ msgstr "Ei"
 
 msgid "There is no complete archive to extract"
 msgstr "Purettavaa täydellistä arkistoa ei ole"
+
+msgid "Accounts"
+msgstr "Tilit"
+
+msgid "Choose a Hoster"
+msgstr "Valitse palveluntarjoaja"
+
+msgid "Condition"
+msgstr "Ehto"
+
+msgid "Copy"
+msgstr "Kopioi"
+
+msgid "Delete Archive Files"
+msgstr "Poista arkistotiedostot"
+
+msgid "Don't change"
+msgstr "Älä muuta"
+
+msgid "Enable Scripts"
+msgstr "Ota skriptit käyttöön"
+
+msgid "JDownloader Could Not Start"
+msgstr "JDownloaderia ei voitu käynnistää"
+
+msgid "Java is needed to run JDownloader, and it isn't installed."
+msgstr "JDownloader tarvitsee Javan, jota ei ole asennettu."
+
+msgid "Keyboard Shortcuts"
+msgstr "Pikanäppäimet"
+
+msgid "List"
+msgstr "Luettelo"
+
+msgid "Maximum (MiB)"
+msgstr "Enintään (MiB)"
+
+msgid "Minimum (MiB)"
+msgstr "Vähintään (MiB)"
+
+msgid "Remove Links from Downloadlist"
+msgstr "Poista linkit latausluettelosta"
+
+msgid "Rules"
+msgstr "Säännöt"
+
+msgid "Show Countdown"
+msgstr "Näytä lähtölaskenta"
+
+msgid "Starting JDownloader…"
+msgstr "Käynnistetään JDownloaderia…"
+
+msgid "The account could not be added"
+msgstr "Tiliä ei voitu lisätä"
+
+msgid "Try Again"
+msgstr "Yritä uudelleen"
+
+msgid "What's left empty doesn't change."
+msgstr "Tyhjäksi jätetty ei muutu."
 
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jaria ei löytynyt. Aseta JDOWNLOADER_JAR."

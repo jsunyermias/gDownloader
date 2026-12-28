@@ -241,7 +241,6 @@ msgid "Overview"
 msgstr "Overzicht"
 
 #: src/gui/link_grabber_panel.rs:952 src/gui/downloads_panel.rs:1153
-#, fuzzy
 msgid "Add Links"
 msgstr "Links toevoegen"
 
@@ -264,7 +263,6 @@ msgid "Loading link container files isn't supported yet."
 msgstr "Het laden van linkcontainerbestanden wordt nog niet ondersteund."
 
 #: src/gui/link_grabber_panel.rs:997 src/gui/downloads_panel.rs:1198
-#, fuzzy
 msgid "Paste Links"
 msgstr "Links plakken"
 
@@ -349,7 +347,6 @@ msgid "Comment(Package)"
 msgstr "Opmerking"
 
 #: src/gui/link_grabber_panel.rs:1263
-#, fuzzy
 msgid "Start all Downloads"
 msgstr "Alle downloads starten"
 
@@ -592,7 +589,6 @@ msgstr "Max. chunks per download"
 
 #: src/gui/downloads_panel.rs:1491 src/gui/menus/settings.rs:33
 #: src/gui/menus/settings.rs:90
-#, fuzzy
 msgid "Max. simultaneous downloads"
 msgstr "Max. gelijktijdige downloads"
 
@@ -1161,9 +1157,8 @@ msgid "Adding account..."
 msgstr "Account wordt toegevoegd..."
 
 #: src/gui/dialogs/add_links_dialog.rs:39
-#, fuzzy
 msgid "Analyse and Add Links"
-msgstr "Tekst met links analyseren"
+msgstr "Links analyseren en toevoegen"
 
 #: src/gui/dialogs/add_links_dialog.rs:63
 msgid "Enter Links, URLs, Websites, or any other text here..."
@@ -1199,12 +1194,10 @@ msgstr ""
 
 #: src/gui/dialogs/add_links_dialog.rs:120
 #: src/gui/dialogs/add_links_dialog.rs:131
-#, fuzzy
 msgid "Enter the archive's extraction password"
-msgstr "Archiefextractie voltooid"
+msgstr "Voer het uitpakwachtwoord van het archief in"
 
 #: src/gui/dialogs/add_links_dialog.rs:121
-#, fuzzy
 msgid "Auto Extract"
 msgstr "Automatisch uitpakken"
 
@@ -1232,9 +1225,8 @@ msgid "Start Normal Link Analyse"
 msgstr "Normale linkanalyse starten"
 
 #: src/gui/dialogs/add_links_dialog.rs:425
-#, fuzzy
 msgid "Adding links..."
-msgstr "Links toevoegen"
+msgstr "Links toevoegen..."
 
 #: src/gui/dialogs/packagizer_rule_dialog.rs:21
 msgid "Contains"
@@ -1615,6 +1607,15 @@ msgstr "Downloadmap openen"
 #: src/gui/package_info.rs
 msgid "Browse in Files"
 msgstr "Bladeren in Bestanden"
+
+msgid "Add to Downloads"
+msgstr "Toevoegen aan downloads"
+
+msgid "Add to Downloads and Start"
+msgstr "Toevoegen aan downloads en starten"
+
+msgid "Add to Downloads and Start All"
+msgstr "Toevoegen aan downloads en alles starten"
 
 #: src/gui/header.rs
 msgid "Language"
@@ -2218,6 +2219,66 @@ msgstr "Nee"
 
 msgid "There is no complete archive to extract"
 msgstr "Er is geen volledig archief om uit te pakken"
+
+msgid "Accounts"
+msgstr "Accounts"
+
+msgid "Choose a Hoster"
+msgstr "Kies een hoster"
+
+msgid "Condition"
+msgstr "Voorwaarde"
+
+msgid "Copy"
+msgstr "Kopiëren"
+
+msgid "Delete Archive Files"
+msgstr "Archiefbestanden verwijderen"
+
+msgid "Don't change"
+msgstr "Niet wijzigen"
+
+msgid "Enable Scripts"
+msgstr "Scripts inschakelen"
+
+msgid "JDownloader Could Not Start"
+msgstr "JDownloader kon niet starten"
+
+msgid "Java is needed to run JDownloader, and it isn't installed."
+msgstr "JDownloader heeft Java nodig, dat niet is geïnstalleerd."
+
+msgid "Keyboard Shortcuts"
+msgstr "Sneltoetsen"
+
+msgid "List"
+msgstr "Lijst"
+
+msgid "Maximum (MiB)"
+msgstr "Maximum (MiB)"
+
+msgid "Minimum (MiB)"
+msgstr "Minimum (MiB)"
+
+msgid "Remove Links from Downloadlist"
+msgstr "Links uit de downloadlijst verwijderen"
+
+msgid "Rules"
+msgstr "Regels"
+
+msgid "Show Countdown"
+msgstr "Aftellen tonen"
+
+msgid "Starting JDownloader…"
+msgstr "JDownloader starten…"
+
+msgid "The account could not be added"
+msgstr "Het account kon niet worden toegevoegd"
+
+msgid "Try Again"
+msgstr "Opnieuw proberen"
+
+msgid "What's left empty doesn't change."
+msgstr "Wat leeg blijft, verandert niet."
 
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar niet gevonden. Stel JDOWNLOADER_JAR in."

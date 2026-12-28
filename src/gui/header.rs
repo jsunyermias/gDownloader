@@ -7,7 +7,7 @@ use gtk4::gio;
 use gtk4::glib;
 
 use crate::gui::{appearance, language};
-use crate::gui::context_menu::{restore_marks, set_icon, show_icons};
+use crate::gui::context_menu::{close_on_outside_clicks, restore_marks, set_icon, show_icons};
 use crate::gui::dialogs::{simultaneous_dialog, speed_dialog};
 use crate::gui::download_limits::DownloadLimitsCache;
 use crate::gui::downloads_panel::{format_size_jd, DownloadsPanel};
@@ -223,6 +223,7 @@ fn keep_above_list_buttons(header: &adw::HeaderBar, menu_btn: &gtk4::MenuButton)
 /// The button with the options of a view.
 fn options_button(menu: &gio::Menu) -> gtk4::MenuButton {
     let popover = gtk4::PopoverMenu::from_model_full(menu, gtk4::PopoverMenuFlags::NESTED);
+    close_on_outside_clicks(&popover);
     popover.connect_map(show_icons);
     popover.connect_closed(restore_marks);
     // Not to go past the edge of the window.
@@ -288,32 +289,6 @@ pub fn shortcuts_window() -> gtk4::ShortcutsWindow {
     window
 }
 
-/// The four "move package" actions as a row of icon buttons, for the top of
-/// a package list's context menu.
-pub fn move_section() -> gio::Menu {
-    let section = gio::Menu::new();
-    for (label, action, icon) in [
-        (tr!("Move to top"), "win.move-top", icon_key::ICON_GO_TOP),
-        (tr!("Move up"), "win.move-up", icon_key::ICON_GO_UP),
-        (tr!("Move down"), "win.move-down", icon_key::ICON_GO_DOWN),
-        (tr!("Move bottom"), "win.move-bottom", icon_key::ICON_GO_BOTTOM),
-    ] {
-        let item = gio::MenuItem::new(Some(label.as_ref()), Some(action));
-        if let Some(name) = jd_icon::symbolic_name(icon) {
-            item.set_attribute_value("verb-icon", Some(&name.to_variant()));
-        }
-        section.append_item(&item);
-    }
-    section
-}
-
-/// Appends [`move_section`] to `menu`, laid out as a horizontal button row.
-pub fn append_move_section(menu: &gio::Menu) {
-    let item = gio::MenuItem::new_section(None, &move_section());
-    item.set_attribute_value("display-hint", Some(&"horizontal-buttons".to_variant()));
-    menu.append_item(&item);
-}
-
 impl HeaderBar {
     pub fn build(
         window: &adw::ApplicationWindow,
@@ -331,7 +306,7 @@ impl HeaderBar {
 
         // Where that of the downloads is in their view, with the icon of the view that it
         // takes the links to.
-        let confirm_btn = icon_button(icon_key::ICON_DOWNLOAD, tr!("Start all Downloads").as_ref());
+        let confirm_btn = icon_button(icon_key::ICON_DOWNLOAD, tr!("Add to Downloads and Start All").as_ref());
         window.insert_action_group("confirm", Some(&collector.confirm_actions));
         confirm_btn.set_action_name(Some("confirm.start-all"));
         let add_btn = icon_button(icon_key::ICON_ADD, tr!("Add Links").as_ref());
@@ -403,6 +378,8 @@ impl HeaderBar {
                 downloads_options_btn.set_visible(!collector);
                 collector_options_btn.set_visible(collector);
                 playback.set_visible(!collector);
+                // From the downloads, the links would seem to go to them.
+                add_btn.set_visible(collector);
                 confirm_btn.set_visible(collector);
                 let [downloads_search_btn, collector_search_btn] = &search_btns;
                 downloads_search_btn.set_visible(!collector);

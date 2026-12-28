@@ -22,7 +22,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use gtk4::prelude::*;
-use gtk4::{gio, glib};
+use gtk4::{gdk, gio, glib};
 
 use crate::gui::details_panel::{Details, Item};
 use crate::gui::dialogs;
@@ -331,10 +331,6 @@ pub(crate) fn build(
             priority.set_state(&now.priority.as_deref().unwrap_or_default().to_variant());
 
             menu.remove_all();
-            // Links aren't moved from here.
-            if !now.packages.is_empty() {
-                crate::gui::header::append_move_section(&menu);
-            }
             let section = |items: &[(bool, &str, &str, &str)]| {
                 let section = gio::Menu::new();
                 for (_, label, icon, action) in items.iter().filter(|(applies, ..)| *applies) {
@@ -361,9 +357,10 @@ pub(crate) fn build(
                 None,
                 &section(&[
                     (is_file, tr!("Open").as_ref(), "adw-external-link-symbolic", "rows.open"),
-                    (!is_download, tr!("Start Downloads").as_ref(), "media-playback-start-symbolic", "confirm.start-selected"),
-                    (!is_download, tr!("Add to Download List").as_ref(), "list-add-symbolic", "confirm.add-selected"),
-                    (is_one, tr!("Browse in Files").as_ref(), "folder-open-symbolic", "rows.browse"),
+                    (!is_download, tr!("Add to Downloads and Start").as_ref(), "folder-download-symbolic", "confirm.start-selected"),
+                    (!is_download, tr!("Add to Downloads").as_ref(), "list-add-symbolic", "confirm.add-selected"),
+                    // The links have nothing in the disk yet.
+                    (is_download && is_one, tr!("Browse in Files").as_ref(), "folder-open-symbolic", "rows.browse"),
                 ]),
             );
             let change = section(&[
@@ -413,7 +410,6 @@ pub(crate) fn build(
             let delete = section(&[(true, tr!("Delete…").as_ref(), "user-trash-symbolic", remove)]);
             removal.append_item(&gio::MenuItem::from_model(&delete, 0));
             menu.append_section(None, &removal);
-            menu.append_section(None, &section(&[(is_one, tr!("Properties").as_ref(), "help-about-symbolic", "rows.properties")]));
             chosen.replace(now);
         }
     };
@@ -459,6 +455,31 @@ pub(crate) fn show_icons(menu: &impl IsA<gtk4::Widget>) {
     for child in children() {
         show_icons(&child);
     }
+}
+
+/// Closes `menu` with a click anywhere else in the window. GTK already does it, but not
+/// after one of its submenus has been open.
+pub(crate) fn close_on_outside_clicks(menu: &gtk4::PopoverMenu) {
+    // While it's open, those in the window also come to it. Gestures ignore them, for being
+    // out of it.
+    let events = gtk4::EventControllerLegacy::new();
+    events.set_propagation_phase(gtk4::PropagationPhase::Capture);
+    events.connect_event({
+        let menu = menu.downgrade();
+        move |_, event| {
+            let is_press = matches!(event.event_type(), gdk::EventType::ButtonPress | gdk::EventType::TouchBegin);
+            let Some(menu) = menu.upgrade().filter(|menu| is_press && menu.is_visible()) else {
+                return glib::Propagation::Proceed;
+            };
+            let window = menu.root().and_then(|root| root.native()).and_then(|window| window.surface());
+            if event.surface() != window {
+                return glib::Propagation::Proceed;
+            }
+            menu.popdown();
+            glib::Propagation::Stop
+        }
+    });
+    menu.add_controller(events);
 }
 
 /// Puts the marks back where GTK expects them, to call once the menu closes: it takes them

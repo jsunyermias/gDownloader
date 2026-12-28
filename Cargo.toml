@@ -11,8 +11,8 @@ anyhow = "1"
 async-channel = "2"
 dirs = "6"
 env_logger = "0.11"
-gtk4 = { version = "0.11", features = ["v4_22"] }
-adw = { package = "libadwaita", version = "0.9", features = ["v1_9", "gtk_v4_22"] }
+gtk4 = { version = "0.11", features = ["v4_18"] }
+adw = { package = "libadwaita", version = "0.9", features = ["v1_7", "gtk_v4_18"] }
 log = "0.4.34"
 reqwest = { version = "0.13.4", features = ["blocking", "json", "query"] }
 serde = { version = "1", features = ["derive"] }
@@ -22,7 +22,7 @@ i18n-embed = { version = "0.16.0", features = ["gettext-system", "desktop-reques
 rust-embed = "8.0.0"
 ksni = { version = "0.3", default-features = false, features = ["async-io", "blocking"] }
 zip = { version = "8", default-features = false, features = ["deflate"] }
-sourceview5 = { version = "0.11", features = ["v5_18"] }
+sourceview5 = { version = "0.11", features = ["v5_16"] }
 
 [package.metadata.deb]
 maintainer = "Xavier Fuentes <xfuentes-dev@serviam.cc>"
@@ -37,5 +37,6 @@ assets = [
     ["data/resources/**/*", "usr/share/gjdownloader/data/resources/", "644"],
     ["data/io.github.jsunyermias.gjdownloader.desktop", "usr/share/applications/io.github.jsunyermias.gjdownloader.desktop", "644"],
     ["data/io.github.jsunyermias.gjdownloader.metainfo.xml", "usr/share/metainfo/io.github.jsunyermias.gjdownloader.metainfo.xml", "644"],
+    ["data/io.github.jsunyermias.gjdownloader.mime.xml", "usr/share/mime/packages/io.github.jsunyermias.gjdownloader.xml", "644"],
     ["data/jdownloader.svg", "usr/share/icons/hicolor/scalable/apps/io.github.jsunyermias.gjdownloader.svg", "644"],
 ]

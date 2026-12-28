@@ -240,7 +240,6 @@ msgid "Overview"
 msgstr "Ringkasan"
 
 #: src/gui/link_grabber_panel.rs:952 src/gui/downloads_panel.rs:1153
-#, fuzzy
 msgid "Add Links"
 msgstr "Tambah tautan"
 
@@ -263,7 +262,6 @@ msgid "Loading link container files isn't supported yet."
 msgstr "Memuat berkas kontainer tautan belum didukung."
 
 #: src/gui/link_grabber_panel.rs:997 src/gui/downloads_panel.rs:1198
-#, fuzzy
 msgid "Paste Links"
 msgstr "Tempel tautan"
 
@@ -347,7 +345,6 @@ msgid "Comment(Package)"
 msgstr "Komentar"
 
 #: src/gui/link_grabber_panel.rs:1263
-#, fuzzy
 msgid "Start all Downloads"
 msgstr "Mulai Semua Unduhan"
 
@@ -588,7 +585,6 @@ msgstr "Segmen Maks. per Unduhan"
 
 #: src/gui/downloads_panel.rs:1491 src/gui/menus/settings.rs:33
 #: src/gui/menus/settings.rs:90
-#, fuzzy
 msgid "Max. simultaneous downloads"
 msgstr "Unduhan Simultan Maks."
 
@@ -1154,9 +1150,8 @@ msgid "Adding account..."
 msgstr "Menambahkan akun..."
 
 #: src/gui/dialogs/add_links_dialog.rs:39
-#, fuzzy
 msgid "Analyse and Add Links"
-msgstr "Analisis Teks dengan Tautan"
+msgstr "Analisis dan Tambah Tautan"
 
 #: src/gui/dialogs/add_links_dialog.rs:63
 msgid "Enter Links, URLs, Websites, or any other text here..."
@@ -1192,12 +1187,10 @@ msgstr ""
 
 #: src/gui/dialogs/add_links_dialog.rs:120
 #: src/gui/dialogs/add_links_dialog.rs:131
-#, fuzzy
 msgid "Enter the archive's extraction password"
-msgstr "Ekstraksi arsip selesai"
+msgstr "Masukkan kata sandi ekstraksi arsip"
 
 #: src/gui/dialogs/add_links_dialog.rs:121
-#, fuzzy
 msgid "Auto Extract"
 msgstr "Ekstrak otomatis"
 
@@ -1225,9 +1218,8 @@ msgid "Start Normal Link Analyse"
 msgstr "Mulai Analisis Tautan Normal"
 
 #: src/gui/dialogs/add_links_dialog.rs:425
-#, fuzzy
 msgid "Adding links..."
-msgstr "Tambah tautan"
+msgstr "Menambahkan tautan..."
 
 #: src/gui/dialogs/packagizer_rule_dialog.rs:21
 msgid "Contains"
@@ -1608,6 +1600,15 @@ msgstr "Buka folder unduhan"
 #: src/gui/package_info.rs
 msgid "Browse in Files"
 msgstr "Jelajahi di Berkas"
+
+msgid "Add to Downloads"
+msgstr "Tambahkan ke Unduhan"
+
+msgid "Add to Downloads and Start"
+msgstr "Tambahkan ke Unduhan dan Mulai"
+
+msgid "Add to Downloads and Start All"
+msgstr "Tambahkan ke Unduhan dan Mulai Semua"
 
 #: src/gui/header.rs
 msgid "Language"
@@ -2204,6 +2205,66 @@ msgstr "Tidak"
 
 msgid "There is no complete archive to extract"
 msgstr "Tidak ada arsip lengkap untuk diekstrak"
+
+msgid "Accounts"
+msgstr "Akun"
+
+msgid "Choose a Hoster"
+msgstr "Pilih Hoster"
+
+msgid "Condition"
+msgstr "Kondisi"
+
+msgid "Copy"
+msgstr "Salin"
+
+msgid "Delete Archive Files"
+msgstr "Hapus Berkas Arsip"
+
+msgid "Don't change"
+msgstr "Jangan ubah"
+
+msgid "Enable Scripts"
+msgstr "Aktifkan Skrip"
+
+msgid "JDownloader Could Not Start"
+msgstr "JDownloader Tidak Dapat Dimulai"
+
+msgid "Java is needed to run JDownloader, and it isn't installed."
+msgstr "JDownloader memerlukan Java, yang belum terpasang."
+
+msgid "Keyboard Shortcuts"
+msgstr "Pintasan Papan Ketik"
+
+msgid "List"
+msgstr "Daftar"
+
+msgid "Maximum (MiB)"
+msgstr "Maksimum (MiB)"
+
+msgid "Minimum (MiB)"
+msgstr "Minimum (MiB)"
+
+msgid "Remove Links from Downloadlist"
+msgstr "Hapus Tautan dari Daftar Unduhan"
+
+msgid "Rules"
+msgstr "Aturan"
+
+msgid "Show Countdown"
+msgstr "Tampilkan Hitung Mundur"
+
+msgid "Starting JDownloader…"
+msgstr "Memulai JDownloader…"
+
+msgid "The account could not be added"
+msgstr "Akun tidak dapat ditambahkan"
+
+msgid "Try Again"
+msgstr "Coba Lagi"
+
+msgid "What's left empty doesn't change."
+msgstr "Yang dibiarkan kosong tidak berubah."
 
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr "JDownloader.jar tidak ditemukan. Atur JDOWNLOADER_JAR."

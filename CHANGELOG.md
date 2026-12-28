@@ -52,7 +52,14 @@ All notable changes to gJDownloader are documented in this file.
 - The main menu has the appearance: light, dark or as the system. And the language, which
   can be another than that of the system.
 - The dates of the details take less space.
+- The panel with the properties has buttons to move the package or link up and down in its
+  list.
+- Link containers (DLC, CCF, RSDF...) can be opened with it.
+- GTK 4.18 and libadwaita 1.7 are enough.
+- All the languages have all the texts.
 - The hosters to filter by have their own page in the popover, which scrolls.
+- What takes links to the downloads says so: "Add to Downloads", "Add to Downloads and Start"
+  and, in the header bar, "Add to Downloads and Start All".
 - The option that's on in a menu has a check after its text.
 - The icons of what isn't checked and to open in the browser are clearer.
 - The menu of the archives tells whether they are extracted automatically, also when it's
@@ -61,6 +68,10 @@ All notable changes to gJDownloader are documented in this file.
 - The menu of the packages can clean them up, as is done with the whole list.
 - In narrow windows the rows have two lines: the name has the whole width, and the rest goes
   below it.
+- The context menu closes with a single click outside, also after opening a submenu, and no
+  longer has the buttons to move packages, which can be dragged, nor the properties, which
+  have their button in the header bar. That of the links doesn't open their folder, as
+  there's nothing in it yet.
 - What's selected is dragged together. Packages go between others, also when those show
   their links.
 - Selecting something with Ctrl, Shift or the keyboard shows the circles to select.

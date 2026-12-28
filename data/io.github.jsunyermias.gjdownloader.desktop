@@ -1,7 +1,8 @@
 [Desktop Entry]
 Name=gJDownloader
 Comment=A JDownloader-like GTK4 download manager
-Exec=gjdownloader
+Exec=gjdownloader %U
+MimeType=application/x-dlc;application/x-ccf;application/x-rsdf;application/x-sfdl;application/metalink+xml;application/metalink4+xml;application/x-nzb;
 Type=Application
 Icon=io.github.jsunyermias.gjdownloader
 Categories=Network;FileTransfer;

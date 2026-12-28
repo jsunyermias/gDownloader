@@ -241,7 +241,6 @@ msgid "Overview"
 msgstr "Επισκόπηση"
 
 #: src/gui/link_grabber_panel.rs:952 src/gui/downloads_panel.rs:1153
-#, fuzzy
 msgid "Add Links"
 msgstr "Προσθήκη συνδέσμων"
 
@@ -264,7 +263,6 @@ msgid "Loading link container files isn't supported yet."
 msgstr "Η φόρτωση αρχείων περιέκτη συνδέσμων δεν υποστηρίζεται ακόμη."
 
 #: src/gui/link_grabber_panel.rs:997 src/gui/downloads_panel.rs:1198
-#, fuzzy
 msgid "Paste Links"
 msgstr "Επικόλληση συνδέσμων"
 
@@ -349,7 +347,6 @@ msgid "Comment(Package)"
 msgstr "Σχόλιο"
 
 #: src/gui/link_grabber_panel.rs:1263
-#, fuzzy
 msgid "Start all Downloads"
 msgstr "Έναρξη όλων των λήψεων"
 
@@ -592,7 +589,6 @@ msgstr "Μέγ. τμήματα ανά λήψη"
 
 #: src/gui/downloads_panel.rs:1491 src/gui/menus/settings.rs:33
 #: src/gui/menus/settings.rs:90
-#, fuzzy
 msgid "Max. simultaneous downloads"
 msgstr "Μέγ. ταυτόχρονες λήψεις"
 
@@ -1166,9 +1162,8 @@ msgid "Adding account..."
 msgstr "Προσθήκη λογαριασμού..."
 
 #: src/gui/dialogs/add_links_dialog.rs:39
-#, fuzzy
 msgid "Analyse and Add Links"
-msgstr "Ανάλυση κειμένου με συνδέσμους"
+msgstr "Ανάλυση και προσθήκη συνδέσμων"
 
 #: src/gui/dialogs/add_links_dialog.rs:63
 msgid "Enter Links, URLs, Websites, or any other text here..."
@@ -1206,14 +1201,12 @@ msgstr ""
 
 #: src/gui/dialogs/add_links_dialog.rs:120
 #: src/gui/dialogs/add_links_dialog.rs:131
-#, fuzzy
 msgid "Enter the archive's extraction password"
-msgstr "Η εξαγωγή αρχείου ολοκληρώθηκε"
+msgstr "Εισαγάγετε τον κωδικό αποσυμπίεσης του αρχείου"
 
 #: src/gui/dialogs/add_links_dialog.rs:121
-#, fuzzy
 msgid "Auto Extract"
-msgstr "Αυτόματη εξαγωγή"
+msgstr "Αυτόματη αποσυμπίεση"
 
 #: src/gui/dialogs/add_links_dialog.rs:123
 msgid "Enable this option to extract all found archives after download"
@@ -1239,9 +1232,8 @@ msgid "Start Normal Link Analyse"
 msgstr "Έναρξη κανονικής ανάλυσης συνδέσμων"
 
 #: src/gui/dialogs/add_links_dialog.rs:425
-#, fuzzy
 msgid "Adding links..."
-msgstr "Προσθήκη συνδέσμων"
+msgstr "Προσθήκη συνδέσμων σε εξέλιξη..."
 
 #: src/gui/dialogs/packagizer_rule_dialog.rs:21
 msgid "Contains"
@@ -1623,6 +1615,15 @@ msgstr "Άνοιγμα φακέλου λήψεων"
 #: src/gui/package_info.rs
 msgid "Browse in Files"
 msgstr "Περιήγηση στα Αρχεία"
+
+msgid "Add to Downloads"
+msgstr "Προσθήκη στις λήψεις"
+
+msgid "Add to Downloads and Start"
+msgstr "Προσθήκη στις λήψεις και έναρξη"
+
+msgid "Add to Downloads and Start All"
+msgstr "Προσθήκη στις λήψεις και έναρξη όλων"
 
 #: src/gui/header.rs
 msgid "Language"
@@ -2226,6 +2227,66 @@ msgstr "Όχι"
 
 msgid "There is no complete archive to extract"
 msgstr "Δεν υπάρχει πλήρες αρχείο για αποσυμπίεση"
+
+msgid "Accounts"
+msgstr "Λογαριασμοί"
+
+msgid "Choose a Hoster"
+msgstr "Επιλέξτε πάροχο"
+
+msgid "Condition"
+msgstr "Συνθήκη"
+
+msgid "Copy"
+msgstr "Αντιγραφή"
+
+msgid "Delete Archive Files"
+msgstr "Διαγραφή αρχείων συμπίεσης"
+
+msgid "Don't change"
+msgstr "Χωρίς αλλαγή"
+
+msgid "Enable Scripts"
+msgstr "Ενεργοποίηση σεναρίων"
+
+msgid "JDownloader Could Not Start"
+msgstr "Δεν ήταν δυνατή η εκκίνηση του JDownloader"
+
+msgid "Java is needed to run JDownloader, and it isn't installed."
+msgstr "Το JDownloader χρειάζεται τη Java, η οποία δεν είναι εγκατεστημένη."
+
+msgid "Keyboard Shortcuts"
+msgstr "Συντομεύσεις πληκτρολογίου"
+
+msgid "List"
+msgstr "Λίστα"
+
+msgid "Maximum (MiB)"
+msgstr "Μέγιστο (MiB)"
+
+msgid "Minimum (MiB)"
+msgstr "Ελάχιστο (MiB)"
+
+msgid "Remove Links from Downloadlist"
+msgstr "Αφαίρεση συνδέσμων από τη λίστα λήψεων"
+
+msgid "Rules"
+msgstr "Κανόνες"
+
+msgid "Show Countdown"
+msgstr "Εμφάνιση αντίστροφης μέτρησης"
+
+msgid "Starting JDownloader…"
+msgstr "Εκκίνηση του JDownloader…"
+
+msgid "The account could not be added"
+msgstr "Δεν ήταν δυνατή η προσθήκη του λογαριασμού"
+
+msgid "Try Again"
+msgstr "Δοκιμή ξανά"
+
+msgid "What's left empty doesn't change."
+msgstr "Ό,τι μείνει κενό δεν αλλάζει."
 
 #~ msgid "JDownloader.jar not found. Set JDOWNLOADER_JAR."
 #~ msgstr ""

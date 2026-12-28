@@ -1458,20 +1458,32 @@ pub(crate) fn row_size(row: &gtk4::TreeListRow) -> Option<String> {
     Some(link.size_text.clone())
 }
 
+/// Moves some packages or links and, if it's told to, gives them the focus.
+pub(crate) type Mover = Rc<dyn Fn(Move, bool)>;
+
+/// What moves the rows of `view`, and calls `on_move` for JDownloader to move them too.
+pub(crate) fn mover(view: &gtk4::ColumnView, tree: &PackageTree, on_move: impl Fn(Move) + 'static) -> Mover {
+    let (selection, store, child_stores) =
+        (tree.selection.clone(), tree.store.clone(), tree.child_stores.clone());
+    let view = view.downgrade();
+    Rc::new(move |place, focus| {
+        if let Some(view) = view.upgrade() {
+            move_rows(&view, &selection, &store, &child_stores, &place, focus);
+        }
+        on_move(place);
+    })
+}
+
 /// Lets the user drag the rows of `view`, which is in `scroll`, unless the list is
-/// sorted, and calls `on_move` for JDownloader to move them too. Returns what to show
-/// in place of `scroll`.
+/// sorted. Returns what to show in place of `scroll`.
 pub(crate) fn enable_moving(
     view: &gtk4::ColumnView,
     scroll: &gtk4::ScrolledWindow,
     name_col: &gtk4::ColumnViewColumn,
-    tree: &PackageTree,
     sort: &Rc<ListSort>,
-    on_move: impl Fn(Move) + 'static,
+    mover: &Mover,
 ) -> gtk4::Overlay {
-    let sort = sort.clone();
-    let (selection, store, child_stores) =
-        (tree.selection.clone(), tree.store.clone(), tree.child_stores.clone());
+    let (sort, mover) = (sort.clone(), mover.clone());
     crate::gui::row_drag::enable(
         view,
         scroll,
@@ -1485,16 +1497,18 @@ pub(crate) fn enable_moving(
             link.uuid.parse().ok()
         },
         move || !sort.is_sorted(),
-        {
-            let view = view.downgrade();
-            move |place| {
-                if let Some(view) = view.upgrade() {
-                    move_rows(&view, &selection, &store, &child_stores, &place);
-                }
-                on_move(place);
-            }
-        },
+        move |place| mover(place, true),
     )
+}
+
+/// The one that `id` goes after when it's moved one place, or 0 if it goes first.
+fn after_step(siblings: &[i64], id: i64, up: bool) -> Option<i64> {
+    let pos = siblings.iter().position(|sibling| *sibling == id)?;
+    if up {
+        let above = pos.checked_sub(1)?;
+        return Some(above.checked_sub(1).map_or(0, |before| siblings[before]));
+    }
+    siblings.get(pos + 1).copied()
 }
 
 /// The rows of a list, to replace them with what JDownloader says from time to time.
@@ -1509,9 +1523,35 @@ pub(crate) struct ShownRows {
     pub on_changed: Rc<dyn Fn()>,
     pub search: Rc<ListSearch>,
     pub sort: Rc<ListSort>,
+    pub mover: Mover,
 }
 
 impl ShownRows {
+    /// Where `item` goes one place up, or down, among those that show. `None` if it's at
+    /// the end, or if the list is sorted.
+    pub fn next_place(&self, item: Item, up: bool) -> Option<Move> {
+        if self.sort.is_sorted() {
+            return None;
+        }
+        let (package, siblings) = if item.is_link {
+            let child_stores = self.child_stores.borrow();
+            child_stores.iter().find_map(|(package, links)| {
+                let shown = links.iter::<glib::BoxedAnyObject>().flatten().filter(|link| self.search.is_shown(link));
+                let ids: Vec<i64> =
+                    shown.filter_map(|link| link.try_borrow::<DownloadRow>().ok()?.uuid.parse().ok()).collect();
+                ids.contains(&item.uuid).then_some((Some(*package), ids))
+            })?
+        } else {
+            let rows = (0..self.selection.n_items())
+                .filter_map(|pos| self.selection.item(pos).and_downcast::<gtk4::TreeListRow>());
+            let packages = rows.filter_map(|row| row.item().and_downcast::<glib::BoxedAnyObject>());
+            let ids = packages.filter_map(|package| Some(package.try_borrow::<PackageRow>().ok()?.uuid));
+            (None, ids.collect())
+        };
+        let after = after_step(&siblings, item.uuid, up)?;
+        Some(Move { ids: vec![item.uuid], after, package })
+    }
+
     pub fn set(&self, packages: Vec<PackageRow>, links: Vec<DownloadRow>) {
         // Capture the current selection (by identity) before
         // touching any store, since positions inside a child
@@ -1739,7 +1779,7 @@ impl DownloadsPanel {
             }
         });
 
-        let table = enable_moving(&view, &table_scroll, &name_col, &tree, &sort, {
+        let mover = mover(&view, &tree, {
             let (api, refresh) = (api.clone(), refresh.clone());
             move |place| {
                 let (api, refresh) = (api.clone(), refresh.clone());
@@ -1750,13 +1790,14 @@ impl DownloadsPanel {
                     },
                     move |result| {
                         if let Err(e) = result {
-                            log::warn!("move by dragging failed: {}", e);
+                            log::warn!("move failed: {}", e);
                         }
                         refresh.now();
                     },
                 );
             }
         });
+        let table = enable_moving(&view, &table_scroll, &name_col, &sort, &mover);
         let list = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
         let cleanup = cleanup_button(
             ListKind::Downloads,
@@ -1801,6 +1842,7 @@ impl DownloadsPanel {
             on_changed: on_rows_changed,
             search: search.clone(),
             sort: sort.clone(),
+            mover,
         });
         crate::gui::favicon::connect_changed({
             let shown = Rc::downgrade(&shown);
@@ -2211,13 +2253,15 @@ pub fn select_for_menu(
     })
 }
 
-/// Moves the rows of some packages or links, without waiting for JDownloader to.
+/// Moves the rows of some packages or links, without waiting for JDownloader to, and
+/// shows them.
 fn move_rows(
     view: &gtk4::ColumnView,
     selection: &gtk4::MultiSelection,
     store: &gio::ListStore,
     child_stores: &Rc<RefCell<HashMap<i64, gio::ListStore>>>,
     place: &Move,
+    focus: bool,
 ) {
     let store = match place.package {
         Some(package) => child_stores.borrow().get(&package).cloned(),
@@ -2274,7 +2318,13 @@ fn move_rows(
     if let Some(row) = moved.first().and_then(row_of) {
         // Once the list knows where it is.
         let view = view.clone();
-        glib::idle_add_local_once(move || focus_row(&view, row.position()));
+        glib::idle_add_local_once(move || {
+            if focus {
+                focus_row(&view, row.position());
+            } else if row.position() < view.model().map_or(0, |model| model.n_items()) {
+                view.scroll_to(row.position(), None, gtk4::ListScrollFlags::NONE, None);
+            }
+        });
     }
 }
 
@@ -2814,6 +2864,13 @@ fn localized(number: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn one_place_up_or_down() {
+        let list = [4, 7, 9];
+        assert_eq!([4, 7, 9, 5].map(|id| after_step(&list, id, true)), [None, Some(0), Some(4), None]);
+        assert_eq!([4, 7, 9, 5].map(|id| after_step(&list, id, false)), [Some(7), Some(9), None, None]);
+    }
 
     #[test]
     fn short_figures() {

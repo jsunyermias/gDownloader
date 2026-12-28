@@ -1605,6 +1605,15 @@ msgstr "Abrir carpeta de descargas"
 msgid "Browse in Files"
 msgstr "Explorar en Archivos"
 
+msgid "Add to Downloads"
+msgstr "Añadir a Descargas"
+
+msgid "Add to Downloads and Start"
+msgstr "Añadir a Descargas e iniciar"
+
+msgid "Add to Downloads and Start All"
+msgstr "Añadir a Descargas e iniciar todas"
+
 #: src/gui/header.rs
 msgid "Language"
 msgstr "Idioma"

@@ -16,8 +16,11 @@ It's a fork of [gDownloader](https://github.com/xfuentes/gDownloader), by Xavier
 
 - **Link Grabber:** collect and inspect links before downloading, with per-link variant selection
   (e.g. video resolution/format on YouTube and similar hosts) and an expandable package/link tree.
-- **Downloads Manager:** sortable/toggleable columns, a properties panel for the current selection,
-  and full control over active downloads (start/pause/stop, reordering, priorities).
+- **Downloads Manager:** packages and their files with their progress, search, filters and sorting, a
+  properties panel for the current selection, and full control over active downloads
+  (start/pause/stop, reordering, priorities).
+- **Link Containers:** opens DLC, CCF, RSDF, SFDL, Metalink and NZB files, also from the file manager
+  once installed.
 - **Account Manager:** manage premium hoster accounts, with automatically fetched hoster favicons.
 - **Package Manager (Packagizer):** rules that automatically set download settings (destination,
   auto-extract, auto-start...) based on a package or file's properties.
@@ -27,7 +30,8 @@ It's a fork of [gDownloader](https://github.com/xfuentes/gDownloader), by Xavier
   JDownloader's own detection behavior.
 - **System Tray Integration:** native tray icon and desktop notifications (downloads complete, new
   links captured).
-- **Multilingual:** available in 23 languages.
+- **Adaptive:** follows the system's light or dark style, or the one you choose, and fits narrow windows.
+- **Multilingual:** available in 23 languages, which can be chosen from the main menu.
 
 ## Screenshots
 
@@ -48,7 +52,7 @@ It's a fork of [gDownloader](https://github.com/xfuentes/gDownloader), by Xavier
 
 ## Requirements
 
-- Linux with GTK4 and libadwaita installed.
+- Linux with GTK 4.18, libadwaita 1.7 and GtkSourceView 5.16, or later (e.g. Debian 13).
 - A Java runtime (JRE), used to run the bundled JDownloader engine.
 
 ## Installation
@@ -61,7 +65,8 @@ cd gJDownloader
 cargo build --release
 ```
 
-System dependencies (Debian/Ubuntu): `build-essential pkg-config libgtk-4-dev libadwaita-1-dev`.
+System dependencies (Debian/Ubuntu): `build-essential pkg-config libgtk-4-dev libadwaita-1-dev
+libgtksourceview-5-dev`.
 
 The resulting binary is at `target/release/gjdownloader`. To package it as a `.deb` yourself:
 

@@ -96,7 +96,8 @@ fn tag_links(api: Arc<JdApi>, job: i64, tags: String) {
 pub struct AddLinksDialog;
 
 impl AddLinksDialog {
-    pub fn show(parent: &impl IsA<gtk4::Widget>, api: &Arc<JdApi>) {
+    /// With the links in `files` already in it.
+    pub fn show(parent: &impl IsA<gtk4::Widget>, api: &Arc<JdApi>, files: &[gio::File]) {
         // Links text area, with a JD-style placeholder hint.
         let links_view = gtk4::TextView::new();
         links_view.set_wrap_mode(gtk4::WrapMode::WordChar);
@@ -151,6 +152,7 @@ impl AddLinksDialog {
                 });
             }
         });
+        add_files(&links_buffer, files.iter().cloned());
         // They can be dropped on the text too, which otherwise would take their paths.
         let drop = gtk4::DropTarget::new(gtk4::gdk::FileList::static_type(), gtk4::gdk::DragAction::COPY);
         drop.set_propagation_phase(gtk4::PropagationPhase::Capture);

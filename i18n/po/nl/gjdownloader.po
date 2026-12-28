@@ -1616,6 +1616,86 @@ msgstr "Downloadmap openen"
 msgid "Browse in Files"
 msgstr "Bladeren in Bestanden"
 
+#: src/gui/package_info.rs
+msgid "Download Package"
+msgstr "Pakket downloaden"
+
+#: src/gui/package_info.rs
+msgid "Download Link"
+msgstr "Link downloaden"
+
+#: src/gui/package_info.rs
+msgid "View Link List"
+msgstr "Linklijst bekijken"
+
+#: src/gui/package_info.rs
+msgid "Open in Browser"
+msgstr "Openen in browser"
+
+#: src/gui/dialogs/links_dialog.rs
+msgid "Copy All"
+msgstr "Alles kopiëren"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} offline"
+msgid_plural "{n} offline"
+msgstr[0] "{n} offline"
+msgstr[1] "{n} offline"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} online"
+msgid_plural "{n} online"
+msgstr[0] "{n} online"
+msgstr[1] "{n} online"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} not checked"
+msgid_plural "{n} not checked"
+msgstr[0] "{n} niet gecontroleerd"
+msgstr[1] "{n} niet gecontroleerd"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} cannot be checked"
+msgid_plural "{n} cannot be checked"
+msgstr[0] "{n} niet te controleren"
+msgstr[1] "{n} niet te controleren"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{} and {}"
+msgstr "{} en {}"
+
+#: src/gui/package_info.rs
+msgid "Check"
+msgstr "Controleren"
+
+#: src/gui/package_info.rs
+msgid "Check Availability"
+msgstr "Beschikbaarheid controleren"
+
+#: src/gui/package_info.rs
+msgid "Checking the availability"
+msgstr "Beschikbaarheid wordt gecontroleerd"
+
+#: src/gui/package_info.rs
+msgid "Could not check the availability"
+msgstr "Kan de beschikbaarheid niet controleren"
+
+#: src/gui/package_info.rs
+msgid "Multimedia"
+msgstr "Multimedia"
+
+#: src/gui/package_info.rs
+msgid "Format"
+msgstr "Formaat"
+
+#: src/gui/package_info.rs
+msgid "Add Format"
+msgstr "Formaat toevoegen"
+
+#: src/gui/package_info.rs
+msgid "Download it in another format too"
+msgstr "Ook in een ander formaat downloaden"
+
 #: src/gui/window.rs:151
 msgid "Waiting for JDownloader to exit..."
 msgstr "Wachten tot JDownloader wordt afgesloten..."

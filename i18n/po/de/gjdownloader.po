@@ -1626,6 +1626,86 @@ msgstr "Download-Ordner öffnen"
 msgid "Browse in Files"
 msgstr "In Dateien anzeigen"
 
+#: src/gui/package_info.rs
+msgid "Download Package"
+msgstr "Paket herunterladen"
+
+#: src/gui/package_info.rs
+msgid "Download Link"
+msgstr "Link herunterladen"
+
+#: src/gui/package_info.rs
+msgid "View Link List"
+msgstr "Linkliste anzeigen"
+
+#: src/gui/package_info.rs
+msgid "Open in Browser"
+msgstr "Im Browser öffnen"
+
+#: src/gui/dialogs/links_dialog.rs
+msgid "Copy All"
+msgstr "Alle kopieren"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} offline"
+msgid_plural "{n} offline"
+msgstr[0] "{n} offline"
+msgstr[1] "{n} offline"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} online"
+msgid_plural "{n} online"
+msgstr[0] "{n} online"
+msgstr[1] "{n} online"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} not checked"
+msgid_plural "{n} not checked"
+msgstr[0] "{n} nicht geprüft"
+msgstr[1] "{n} nicht geprüft"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} cannot be checked"
+msgid_plural "{n} cannot be checked"
+msgstr[0] "{n} nicht prüfbar"
+msgstr[1] "{n} nicht prüfbar"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{} and {}"
+msgstr "{} und {}"
+
+#: src/gui/package_info.rs
+msgid "Check"
+msgstr "Prüfen"
+
+#: src/gui/package_info.rs
+msgid "Check Availability"
+msgstr "Verfügbarkeit prüfen"
+
+#: src/gui/package_info.rs
+msgid "Checking the availability"
+msgstr "Verfügbarkeit wird geprüft"
+
+#: src/gui/package_info.rs
+msgid "Could not check the availability"
+msgstr "Verfügbarkeit konnte nicht geprüft werden"
+
+#: src/gui/package_info.rs
+msgid "Multimedia"
+msgstr "Multimedia"
+
+#: src/gui/package_info.rs
+msgid "Format"
+msgstr "Format"
+
+#: src/gui/package_info.rs
+msgid "Add Format"
+msgstr "Format hinzufügen"
+
+#: src/gui/package_info.rs
+msgid "Download it in another format too"
+msgstr "Auch in einem anderen Format herunterladen"
+
 #: src/gui/window.rs:151
 msgid "Waiting for JDownloader to exit..."
 msgstr "Warten auf das Beenden von JDownloader..."

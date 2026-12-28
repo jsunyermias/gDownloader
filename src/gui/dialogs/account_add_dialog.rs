@@ -6,7 +6,6 @@ use std::time::{Duration, Instant};
 
 use crate::gui::components::rows;
 use crate::gui::dialogs::WaitDialog;
-use crate::gui::jd_icon;
 use crate::jd::plugins::hoster::builder_for;
 use crate::jd::JdAccounts;
 
@@ -141,7 +140,7 @@ impl AccountAddDialog {
                     .title(&hoster)
                     .activatable(true)
                     .build();
-                row.add_prefix(&gtk4::Image::from_gicon(&jd_icon::resolve_or(&hoster, "browse")));
+                row.add_prefix(&gtk4::Image::from_gicon(&crate::gui::favicon::icon(&hoster)));
                 row.add_suffix(&gtk4::Image::from_icon_name("go-next-symbolic"));
                 list.append(&row);
             }

@@ -1620,6 +1620,86 @@ msgstr "İndirme klasörünü aç"
 msgid "Browse in Files"
 msgstr "Dosyalar'da Göz At"
 
+#: src/gui/package_info.rs
+msgid "Download Package"
+msgstr "Paketi indir"
+
+#: src/gui/package_info.rs
+msgid "Download Link"
+msgstr "Bağlantıyı indir"
+
+#: src/gui/package_info.rs
+msgid "View Link List"
+msgstr "Bağlantı listesini görüntüle"
+
+#: src/gui/package_info.rs
+msgid "Open in Browser"
+msgstr "Tarayıcıda aç"
+
+#: src/gui/dialogs/links_dialog.rs
+msgid "Copy All"
+msgstr "Tümünü kopyala"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} offline"
+msgid_plural "{n} offline"
+msgstr[0] "{n} çevrimdışı"
+msgstr[1] "{n} çevrimdışı"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} online"
+msgid_plural "{n} online"
+msgstr[0] "{n} çevrimiçi"
+msgstr[1] "{n} çevrimiçi"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} not checked"
+msgid_plural "{n} not checked"
+msgstr[0] "{n} denetlenmedi"
+msgstr[1] "{n} denetlenmedi"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} cannot be checked"
+msgid_plural "{n} cannot be checked"
+msgstr[0] "{n} denetlenemiyor"
+msgstr[1] "{n} denetlenemiyor"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{} and {}"
+msgstr "{} ve {}"
+
+#: src/gui/package_info.rs
+msgid "Check"
+msgstr "Denetle"
+
+#: src/gui/package_info.rs
+msgid "Check Availability"
+msgstr "Kullanılabilirliği denetle"
+
+#: src/gui/package_info.rs
+msgid "Checking the availability"
+msgstr "Kullanılabilirlik denetleniyor"
+
+#: src/gui/package_info.rs
+msgid "Could not check the availability"
+msgstr "Kullanılabilirlik denetlenemedi"
+
+#: src/gui/package_info.rs
+msgid "Multimedia"
+msgstr "Multimedya"
+
+#: src/gui/package_info.rs
+msgid "Format"
+msgstr "Biçim"
+
+#: src/gui/package_info.rs
+msgid "Add Format"
+msgstr "Biçim ekle"
+
+#: src/gui/package_info.rs
+msgid "Download it in another format too"
+msgstr "Başka bir biçimde de indir"
+
 #: src/gui/window.rs:151
 msgid "Waiting for JDownloader to exit..."
 msgstr "JDownloader'ın kapanması bekleniyor..."

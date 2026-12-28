@@ -1605,6 +1605,86 @@ msgstr "Abrir carpeta de descargas"
 msgid "Browse in Files"
 msgstr "Explorar en Archivos"
 
+#: src/gui/package_info.rs
+msgid "Download Package"
+msgstr "Descargar paquete"
+
+#: src/gui/package_info.rs
+msgid "Download Link"
+msgstr "Descargar enlace"
+
+#: src/gui/package_info.rs
+msgid "View Link List"
+msgstr "Ver lista de enlaces"
+
+#: src/gui/package_info.rs
+msgid "Open in Browser"
+msgstr "Abrir en el navegador"
+
+#: src/gui/dialogs/links_dialog.rs
+msgid "Copy All"
+msgstr "Copiar todo"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} offline"
+msgid_plural "{n} offline"
+msgstr[0] "{n} caído"
+msgstr[1] "{n} caídos"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} online"
+msgid_plural "{n} online"
+msgstr[0] "{n} online"
+msgstr[1] "{n} online"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} not checked"
+msgid_plural "{n} not checked"
+msgstr[0] "{n} no comprobado"
+msgstr[1] "{n} no comprobados"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} cannot be checked"
+msgid_plural "{n} cannot be checked"
+msgstr[0] "{n} con servidor no disponible"
+msgstr[1] "{n} con servidor no disponible"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{} and {}"
+msgstr "{} y {}"
+
+#: src/gui/package_info.rs
+msgid "Check"
+msgstr "Comprobar"
+
+#: src/gui/package_info.rs
+msgid "Check Availability"
+msgstr "Comprobar disponibilidad"
+
+#: src/gui/package_info.rs
+msgid "Checking the availability"
+msgstr "Comprobando la disponibilidad"
+
+#: src/gui/package_info.rs
+msgid "Could not check the availability"
+msgstr "No se pudo comprobar la disponibilidad"
+
+#: src/gui/package_info.rs
+msgid "Multimedia"
+msgstr "Multimedia"
+
+#: src/gui/package_info.rs
+msgid "Format"
+msgstr "Formato"
+
+#: src/gui/package_info.rs
+msgid "Add Format"
+msgstr "Añadir formato"
+
+#: src/gui/package_info.rs
+msgid "Download it in another format too"
+msgstr "Descargarlo también en otro formato"
+
 #: src/gui/window.rs:151
 msgid "Waiting for JDownloader to exit..."
 msgstr "Esperando a que JDownloader se cierre..."

@@ -4,8 +4,8 @@
 //! each row tells, instead of its progress, is where its links come from, and with its
 //! color whether they are available.
 
-use std::cell::{Cell, RefCell};
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::cell::Cell;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -15,19 +15,20 @@ use gtk4::gio;
 use gtk4::glib;
 use serde_json::Value;
 
-use crate::gui::cells::row_columns::{fit_columns, Columns, STATUS_SPACING};
+use crate::gui::cells::row_columns::{fit_columns, Columns};
 use crate::gui::cells::row_progress::{setup_view, RowState};
 use crate::gui::cells::variant_button;
 use crate::gui::core_status::CoreDot;
+use crate::gui::dialogs::links_dialog::Link;
 use crate::gui::downloads_panel::{
-    action, availability, cleanup_button, cleanup_rows, enable_action, enable_moving, format_size_jd, get_num_at,
+    action, cleanup_button, cleanup_rows, enable_moving, format_size_jd, get_num_at,
     get_str_at, hoster, link_availability, link_info, name_column, package_info, package_row_from_json,
     packages_heading, remove_link, remove_links, remove_package, row_from_json, row_size, selected_rows, text_column,
-    set_package_tags, with_no_results, ChildStores, DownloadRow, ListKind, PackageRow, Refresh, Removed, ShownRows, Variant,
+    set_link_tags, set_package_tags, with_no_results, ChildStores, DownloadRow, ListKind, PackageRow, Refresh, Removed, ShownRows, Variant,
 };
 use crate::gui::list_search::{Filters, ListSearch};
 use crate::gui::list_sort::{ListSort, Sorters};
-use crate::gui::package_info::{PackageInfo, show_package_info, show_values, PackageActions, Source};
+use crate::gui::package_info::{MediaButtons, PackageInfo, show_package_info, show_values, PackageActions, Source};
 use crate::gui::package_tree::{append_expander_column, tree_item, LiveCells, PackageTree};
 use crate::gui::status_bar::StatusBar;
 use crate::jd::{AddLinksOptions, JdApi, LinkFilterSettings, LinkgrabberSettings};
@@ -57,18 +58,64 @@ pub struct LinkGrabberPanel {
     refresh: Refresh,
 }
 
+/// For [`PackageActions::check`].
+fn check_action(
+    api: &Arc<JdApi>,
+    refresh: &Refresh,
+    check: fn(&JdApi, i64) -> anyhow::Result<()>,
+) -> Option<Box<dyn Fn(i64, Box<dyn FnOnce(bool)>)>> {
+    let (api, refresh) = (api.clone(), refresh.clone());
+    Some(Box::new(move |uuid, on_started| {
+        let (api, refresh) = (api.clone(), refresh.clone());
+        crate::gui::spawn::api_call(
+            move || check(&api, uuid),
+            move |result| {
+                if let Err(e) = &result {
+                    log::warn!("checking the availability of {}: {}", uuid, e);
+                }
+                on_started(result.is_ok());
+                refresh.now();
+            },
+        );
+    }))
+}
+
+fn confirm_package(
+    api: &Arc<JdApi>,
+    refresh: &Refresh,
+    child_stores: &ChildStores,
+    start: bool,
+) -> impl Fn(i64) + 'static {
+    let (api, refresh, child_stores) = (api.clone(), refresh.clone(), child_stores.clone());
+    move |package| {
+        let links = child_stores.borrow().get(&package).cloned();
+        confirm(&api, &refresh, link_ids(links.iter()), start);
+    }
+}
+
 fn package_actions(
     api: &Arc<JdApi>,
     refresh: &Refresh,
     child_stores: &ChildStores,
-    start: impl Fn(i64) + 'static,
     remove: impl Fn(i64) + 'static,
 ) -> PackageActions {
     PackageActions {
-        set_enabled: enable_action(api, refresh, |api, enabled, package| {
-            api.set_linkgrabber_enabled(enabled, &[], &[package])
+        check: check_action(api, refresh, |api, package| api.check_linkgrabber_availability(&[], &[package])),
+        start: Some(Box::new(confirm_package(api, refresh, child_stores, true))),
+        add: Some(Box::new(confirm_package(api, refresh, child_stores, false))),
+        links: Some({
+            let child_stores = child_stores.clone();
+            Box::new(move |package| {
+                let links = child_stores.borrow().get(&package).cloned();
+                let links = links.iter().flat_map(|links| links.iter::<glib::BoxedAnyObject>().flatten());
+                links
+                    .map(|link| {
+                        let link = link.borrow::<DownloadRow>();
+                        Link { name: link.name.clone(), url: link.url.clone() }
+                    })
+                    .collect()
+            })
         }),
-        start: Some(Box::new(start)),
         set_tags: set_package_tags(refresh, child_stores),
         set_download_password: action(api, |api, package, password| {
             api.set_linkgrabber_password(&[], &[package], password)
@@ -83,13 +130,33 @@ fn package_actions(
     }
 }
 
+fn confirm_link(api: &Arc<JdApi>, refresh: &Refresh, start: bool) -> impl Fn(i64) + 'static {
+    let (api, refresh) = (api.clone(), refresh.clone());
+    move |link| confirm(&api, &refresh, vec![link], start)
+}
+
 fn link_actions(api: &Arc<JdApi>, refresh: &Refresh, remove: impl Fn(i64) + 'static) -> PackageActions {
     PackageActions {
-        set_enabled: enable_action(api, refresh, |api, enabled, link| {
-            api.set_linkgrabber_enabled(enabled, &[link], &[])
-        }),
+        check: check_action(api, refresh, |api, link| api.check_linkgrabber_availability(&[link], &[])),
+        start: Some(Box::new(confirm_link(api, refresh, true))),
+        add: Some(Box::new(confirm_link(api, refresh, false))),
+        set_tags: set_link_tags(refresh),
         remove: Some(Box::new(remove)),
         set_download_password: action(api, |api, link, password| api.set_linkgrabber_password(&[link], &[], password)),
+        media_buttons: {
+            let (api, refresh) = (api.clone(), refresh.clone());
+            Some(Box::new(move |current| {
+                let on_done = {
+                    let refresh = refresh.clone();
+                    move || refresh.now()
+                };
+                let (choosing, adding) = (current.clone(), current);
+                MediaButtons {
+                    choose: variant_button::new(&api, move || choosing(), on_done.clone()),
+                    add: variant_button::new_adding(&api, move || adding(), on_done),
+                }
+            }))
+        },
         ..PackageActions::new(
             action(api, |api, link, name| api.rename_linkgrabber_link(link, name)),
             // It's the package's.
@@ -137,53 +204,30 @@ fn without_details(info: PackageInfo) -> PackageInfo {
     PackageInfo { hosters: Vec::new(), details: Vec::new(), ..info }
 }
 
-/// Where the links come from, side by side, and at the end what each one downloads, if
-/// there's more than one thing to choose from.
-fn hosters_column(api: &Arc<JdApi>, refresh: &Refresh) -> (gtk4::ColumnViewColumn, LiveCells) {
+/// Where the links come from, side by side.
+fn hosters_column(api: &Arc<JdApi>) -> (gtk4::ColumnViewColumn, LiveCells) {
     let live = LiveCells::default();
     let factory = gtk4::SignalListItemFactory::new();
-    factory.connect_setup({
-        let (api, refresh) = (api.clone(), refresh.clone());
-        move |_, list_item| {
-            let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
-            let hosters = gtk4::Box::new(gtk4::Orientation::Horizontal, 8);
-            hosters.set_hexpand(true);
-            let current = {
-                let list_item = list_item.downgrade();
-                move || {
-                    let (_, link) = tree_item(&list_item.upgrade()?)?;
-                    let link = link.try_borrow::<DownloadRow>().ok()?;
-                    Some((link.uuid.parse().ok()?, link.variant.as_ref()?.id.clone()))
-                }
-            };
-            let refresh = refresh.clone();
-            let variant = variant_button::new(&api, current, move || refresh.now());
-            let content = gtk4::Box::new(gtk4::Orientation::Horizontal, STATUS_SPACING);
-            content.add_css_class("hosters");
-            content.append(&hosters);
-            content.append(&variant);
-            list_item.set_child(Some(&content));
-        }
+    factory.connect_setup(|_, list_item| {
+        let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
+        let hosters = gtk4::Box::new(gtk4::Orientation::Horizontal, 8);
+        hosters.add_css_class("hosters");
+        list_item.set_child(Some(&hosters));
     });
     factory.connect_bind({
         let (live, api) = (live.clone(), api.clone());
         move |_, list_item| {
             let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
-            let hosters = list_item.child().and_then(|content| content.first_child()).and_downcast::<gtk4::Box>();
+            let hosters = list_item.child().and_downcast::<gtk4::Box>();
             let Some((hosters, (_, row))) = hosters.zip(tree_item(list_item)) else {
-                return;
-            };
-            let Some(variant) = hosters.next_sibling().and_downcast::<gtk4::MenuButton>() else {
                 return;
             };
             let api = api.clone();
             live.bind(list_item, row, move |row| {
                 if let Ok(pkg) = row.try_borrow::<PackageRow>() {
                     show_hosters(&hosters, &api, &pkg.hosts, &pkg.status);
-                    variant_button::show(&variant, None);
                 } else if let Ok(link) = row.try_borrow::<DownloadRow>() {
                     show_hosters(&hosters, &api, &[(link.host.clone(), 1)], &link.status);
-                    variant_button::show(&variant, link.variant.as_ref());
                 }
             });
         }
@@ -247,13 +291,6 @@ impl LinkGrabberPanel {
                 }
             }
         };
-        let start = {
-            let (api, refresh, child_stores) = (api.clone(), refresh.clone(), child_stores.clone());
-            move |package| {
-                let links = child_stores.borrow().get(&package).cloned();
-                confirm(&api, &refresh, link_ids(links.iter()), true);
-            }
-        };
         let details = show_package_info(
             &view,
             &selection,
@@ -266,9 +303,13 @@ impl LinkGrabberPanel {
                 }),
                 package: {
                     let api = api.clone();
-                    Box::new(move |row| Some(without_details(package_info(&api, &*row.try_borrow::<PackageRow>().ok()?))))
+                    Box::new(move |row| {
+                        let package = row.try_borrow::<PackageRow>().ok()?;
+                        let info = without_details(package_info(&api, &package));
+                        Some(PackageInfo { availability: package.status.clone(), ..info })
+                    })
                 },
-                package_actions: package_actions(&api, &refresh, &child_stores, start, remove(remove_package)),
+                package_actions: package_actions(&api, &refresh, &child_stores, remove(remove_package)),
                 link: {
                     let api = api.clone();
                     Box::new(move |row| Some(without_details(link_info(&api, &*row.try_borrow::<DownloadRow>().ok()?))))
@@ -289,7 +330,7 @@ impl LinkGrabberPanel {
         let (size_col, size_live) =
             text_column(|p| &p.size_text, |r| &r.size_text, gtk4::Align::End, tr!("Size").as_ref());
         view.append_column(&size_col);
-        let (hosters_col, hosters_live) = hosters_column(&api, &refresh);
+        let (hosters_col, hosters_live) = hosters_column(&api);
         view.append_column(&hosters_col);
         let expander_col = append_expander_column(&view, &details.sections);
 
@@ -304,6 +345,7 @@ impl LinkGrabberPanel {
                 status: hosters_col,
                 eta: None,
                 expander: expander_col,
+                least_details: |_| 0,
             },
             row_size,
             {
@@ -391,6 +433,14 @@ impl LinkGrabberPanel {
             search: search.clone(),
             sort: sort.clone(),
         });
+        crate::gui::favicon::connect_changed({
+            let shown = Rc::downgrade(&shown);
+            move || {
+                if let Some(shown) = shown.upgrade() {
+                    shown.repaint();
+                }
+            }
+        });
         let rows = crate::gui::row_click::RowFinder::new(&view, &name_col);
         crate::gui::row_click::enable(&view, &rows, move |row| details.sections.toggle(row));
         enable_paste(&view, &api);
@@ -421,13 +471,11 @@ impl LinkGrabberPanel {
         let fetching: Arc<Mutex<HashSet<String>>> = Arc::default();
         // How many were started, and which one the table shows.
         let (started_count, shown) = (Cell::new(0u64), Rc::new(Cell::new(0u64)));
-        // The hosters whose icon isn't there yet.
-        let without_icon: Rc<RefCell<BTreeSet<String>>> = Rc::default();
         let refresh: Rc<dyn Fn()> = Rc::new(move || {
             let number = started_count.get() + 1;
             started_count.set(number);
             let (rows, status_bar, shown) = (rows.clone(), status_bar.clone(), shown.clone());
-            let (fetching, without_icon) = (fetching.clone(), without_icon.clone());
+            let fetching = fetching.clone();
             let (api, fetch_api) = (api.clone(), api.clone());
             crate::gui::spawn::api_call(
                 move || api.query_collector(),
@@ -443,27 +491,25 @@ impl LinkGrabberPanel {
                     for link in &links {
                         fetch_variant_icon(&fetch_api, &fetching, &variant_icon_key(link));
                     }
-                    let links: Vec<DownloadRow> = links.iter().map(collected_link).collect();
+                    let mut links: Vec<DownloadRow> = links.iter().map(collected_link).collect();
                     let mut by_package: HashMap<i64, Vec<&DownloadRow>> = HashMap::new();
                     for link in &links {
                         by_package.entry(link.package_uuid).or_default().push(link);
                     }
-                    let packages = packages
+                    let packages: Vec<PackageRow> = packages
                         .iter()
                         .map(|package| {
                             let uuid = get_num_at(package, "uuid").unwrap_or(0);
                             collected_package(package, by_package.get(&uuid).map_or(&[], Vec::as_slice))
                         })
                         .collect();
-                    let missing: BTreeSet<String> = links
-                        .iter()
-                        .map(|link| link.host.clone())
-                        .filter(|host| crate::gui::jd_icon::resolve_path(host).is_none())
-                        .collect();
-                    rows.set(packages, links);
-                    if without_icon.replace(missing.clone()).iter().any(|host| !missing.contains(host)) {
-                        rows.repaint();
+                    // Only the packages come with it.
+                    let folders: HashMap<i64, &str> =
+                        packages.iter().map(|package| (package.uuid, package.save_to.as_str())).collect();
+                    for link in &mut links {
+                        link.save_to = folders.get(&link.package_uuid).copied().unwrap_or_default().to_string();
                     }
+                    rows.set(packages, links);
                 },
             );
         });
@@ -649,6 +695,25 @@ fn is_online(link: &Value) -> Option<bool> {
     }
 }
 
+/// How many of the `total` links are in each state, leaving out the states without any.
+fn availability_summary(online: i64, offline: i64, uncheckable: i64, total: i64) -> String {
+    let unchecked = total - online - offline - uncheckable;
+    let states = [
+        (offline, tr!("{n} offline" | "{n} offline" % offline)),
+        (online, tr!("{n} online" | "{n} online" % online)),
+        (unchecked, tr!("{n} not checked" | "{n} not checked" % unchecked)),
+        (uncheckable, tr!("{n} cannot be checked" | "{n} cannot be checked" % uncheckable)),
+    ];
+    let mut states: Vec<String> =
+        states.into_iter().filter(|(count, _)| *count > 0).map(|(_, text)| text.to_string()).collect();
+    if states.len() > 1 {
+        let last = states.pop().unwrap_or_default();
+        let previous = states.pop().unwrap_or_default();
+        states.push(tr!("{} and {}", previous, last).to_string());
+    }
+    states.join(", ")
+}
+
 /// What gives a row its color: green if all its links are online, red if none is, and
 /// yellow if only some are. There's none while it isn't known.
 fn row_state(online: i64, offline: i64, total: i64, enabled: bool) -> RowState {
@@ -687,6 +752,7 @@ fn fetch_variant_icon(api: &Arc<JdApi>, fetching: &Arc<Mutex<HashSet<String>>>, 
 fn collected_link(link: &Value) -> DownloadRow {
     let mut row = row_from_json(link, RowState::Waiting);
     row.online = is_online(link);
+    row.uncheckable = get_str_at(link, "availability").eq_ignore_ascii_case("TEMP_UNKNOWN");
     // It keeps its id in the downloads, and so its tags.
     row.tags = crate::gui::link_tags::of(&row.uuid);
     row.state = row_state((row.online == Some(true)).into(), (row.online == Some(false)).into(), 1, row.enabled);
@@ -712,7 +778,8 @@ fn collected_package(package: &Value, links: &[&DownloadRow]) -> PackageRow {
     let enabled = links.is_empty() || links.iter().any(|link| link.enabled);
     row.state = row_state(row.online_count, row.offline_count, row.child_count, enabled);
     row.size_text = format_size_jd(row.bytes_total);
-    row.status = availability(row.online_count, row.offline_count, row.child_count).text;
+    let uncheckable = links.iter().filter(|link| link.uncheckable).count() as i64;
+    row.status = availability_summary(row.online_count, row.offline_count, uncheckable, row.child_count);
     // When the first one was.
     if let Some(first) = links.iter().filter(|link| link.added > 0).min_by_key(|link| link.added) {
         (row.added, row.added_text) = (first.added, first.added_text.clone());
@@ -723,6 +790,13 @@ fn collected_package(package: &Value, links: &[&DownloadRow]) -> PackageRow {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn summarizes_the_availability() {
+        assert_eq!(availability_summary(4, 6, 1, 12), "6 offline, 4 online, 1 not checked and 1 cannot be checked");
+        assert_eq!(availability_summary(1, 0, 0, 1), "1 online");
+        assert_eq!(availability_summary(0, 0, 0, 2), "2 not checked");
+    }
 
     #[test]
     fn color_tells_the_availability() {

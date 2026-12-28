@@ -13,7 +13,6 @@ dirs = "6"
 env_logger = "0.11"
 gtk4 = { version = "0.11", features = ["v4_22"] }
 adw = { package = "libadwaita", version = "0.9", features = ["v1_9", "gtk_v4_22"] }
-image = { version = "0.25", default-features = false, features = ["ico"] }
 log = "0.4.34"
 reqwest = { version = "0.13.4", features = ["blocking", "json", "query"] }
 serde = { version = "1", features = ["derive"] }

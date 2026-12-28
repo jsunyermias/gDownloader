@@ -1624,6 +1624,86 @@ msgstr "Άνοιγμα φακέλου λήψεων"
 msgid "Browse in Files"
 msgstr "Περιήγηση στα Αρχεία"
 
+#: src/gui/package_info.rs
+msgid "Download Package"
+msgstr "Λήψη πακέτου"
+
+#: src/gui/package_info.rs
+msgid "Download Link"
+msgstr "Λήψη συνδέσμου"
+
+#: src/gui/package_info.rs
+msgid "View Link List"
+msgstr "Προβολή λίστας συνδέσμων"
+
+#: src/gui/package_info.rs
+msgid "Open in Browser"
+msgstr "Άνοιγμα στον περιηγητή"
+
+#: src/gui/dialogs/links_dialog.rs
+msgid "Copy All"
+msgstr "Αντιγραφή όλων"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} offline"
+msgid_plural "{n} offline"
+msgstr[0] "{n} εκτός σύνδεσης"
+msgstr[1] "{n} εκτός σύνδεσης"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} online"
+msgid_plural "{n} online"
+msgstr[0] "{n} σε σύνδεση"
+msgstr[1] "{n} σε σύνδεση"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} not checked"
+msgid_plural "{n} not checked"
+msgstr[0] "{n} χωρίς έλεγχο"
+msgstr[1] "{n} χωρίς έλεγχο"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} cannot be checked"
+msgid_plural "{n} cannot be checked"
+msgstr[0] "{n} χωρίς δυνατότητα ελέγχου"
+msgstr[1] "{n} χωρίς δυνατότητα ελέγχου"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{} and {}"
+msgstr "{} και {}"
+
+#: src/gui/package_info.rs
+msgid "Check"
+msgstr "Έλεγχος"
+
+#: src/gui/package_info.rs
+msgid "Check Availability"
+msgstr "Έλεγχος διαθεσιμότητας"
+
+#: src/gui/package_info.rs
+msgid "Checking the availability"
+msgstr "Γίνεται έλεγχος διαθεσιμότητας"
+
+#: src/gui/package_info.rs
+msgid "Could not check the availability"
+msgstr "Δεν ήταν δυνατός ο έλεγχος διαθεσιμότητας"
+
+#: src/gui/package_info.rs
+msgid "Multimedia"
+msgstr "Πολυμέσα"
+
+#: src/gui/package_info.rs
+msgid "Format"
+msgstr "Μορφή"
+
+#: src/gui/package_info.rs
+msgid "Add Format"
+msgstr "Προσθήκη μορφής"
+
+#: src/gui/package_info.rs
+msgid "Download it in another format too"
+msgstr "Λήψη και σε άλλη μορφή"
+
 #: src/gui/window.rs:151
 msgid "Waiting for JDownloader to exit..."
 msgstr "Αναμονή για τερματισμό του JDownloader..."

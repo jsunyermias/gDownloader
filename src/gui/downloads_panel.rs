@@ -1,8 +1,9 @@
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::rc::Rc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use adw::prelude::*;
 use gtk4::gio;
@@ -66,6 +67,8 @@ pub struct DownloadRow {
     pub host: String,
     /// `None` if it hasn't been checked.
     pub online: Option<bool>,
+    /// Only in the Link Collector: it was checked, but its hoster doesn't tell.
+    pub uncheckable: bool,
     /// Ready to show, empty when unknown.
     pub added_text: String,
     /// The same, in milliseconds, 0 when unknown.
@@ -433,7 +436,7 @@ pub(crate) fn link_availability(online: Option<bool>) -> DetailValue {
 /// `count` is how many links of a package come from it.
 pub(crate) fn hoster(api: &Arc<JdApi>, host: &str, count: usize) -> DetailValue {
     crate::gui::favicon::request(api, host);
-    let icon = crate::gui::jd_icon::resolve_or(host, crate::gui::icon_key::ICON_BROWSE);
+    let icon = crate::gui::favicon::icon(host);
     DetailValue { text: host.to_string(), icon: Some((icon, "")), hoster_links: Some(count) }
 }
 
@@ -447,6 +450,9 @@ pub(crate) fn link_info(api: &Arc<JdApi>, link: &DownloadRow) -> PackageInfo {
             .filter(|folder| folder.is_absolute())
             .map(|folder| folder.join(&link.name))
             .unwrap_or_default(),
+        save_to: link.save_to.clone(),
+        package: link.package_uuid,
+        variant: link.variant.clone(),
         hash: link.hash.clone(),
         hash_status: link.hash_status.clone(),
         tags: link.tags.clone(),
@@ -655,6 +661,7 @@ fn link_actions(api: &Arc<JdApi>, refresh: &Refresh, remove: impl Fn(i64) + 'sta
                     PackageExtras {
                         max_chunks: chunks_text(&api, std::iter::once(saved.max_chunks)),
                         duration: duration_text(saved.duration),
+                        variant: saved.variant.unwrap_or_default(),
                         ..Default::default()
                     }
                 };
@@ -668,13 +675,7 @@ fn link_actions(api: &Arc<JdApi>, refresh: &Refresh, remove: impl Fn(i64) + 'sta
                 refresh.now();
             })
         },
-        set_tags: {
-            let refresh = refresh.clone();
-            Box::new(move |link, tags| {
-                crate::gui::link_tags::set(&link.to_string(), &tags);
-                refresh.now();
-            })
-        },
+        set_tags: set_link_tags(refresh),
         set_download_password: action(api, |api, link, password| api.set_download_password(&[link], &[], password)),
         ..PackageActions::new(
             action(api, |api, link, name| api.rename_download_link(link, name)),
@@ -684,6 +685,14 @@ fn link_actions(api: &Arc<JdApi>, refresh: &Refresh, remove: impl Fn(i64) + 'sta
             action(api, |api, link, comment| api.set_download_comment(&[link], &[], false, comment)),
         )
     }
+}
+
+pub(crate) fn set_link_tags(refresh: &Refresh) -> Box<dyn Fn(i64, String)> {
+    let refresh = refresh.clone();
+    Box::new(move |link, tags| {
+        crate::gui::link_tags::set(&link.to_string(), &tags);
+        refresh.now();
+    })
 }
 
 /// Sets the tags of the links of a package, also of those that the filter hides.
@@ -711,29 +720,42 @@ fn package_actions(
     child_stores: &ChildStores,
     remove: impl Fn(i64) + 'static,
 ) -> PackageActions {
+    // How many changes to the archives are yet to reach JDownloader.
+    let saving = Arc::new(AtomicUsize::new(0));
     PackageActions {
+        media_buttons: None,
+        add: None,
+        links: None,
+        check: None,
         set_name: action(api, |api, package, name| api.rename_download_package(package, name)),
         set_directory: action(api, |api, package, dir| api.set_download_directory(dir, &[package])),
         set_priority: action(api, |api, package, priority| {
             api.set_download_priority(&[], &[package], priority)
         }),
         set_archive: {
-            let api = api.clone();
+            let (api, saving) = (api.clone(), saving.clone());
             Box::new(move |package, password, auto_extract| {
-                let api = api.clone();
+                let (api, saving) = (api.clone(), saving.clone());
+                saving.fetch_add(1, Ordering::SeqCst);
                 crate::gui::spawn::api_fire(move || {
                     if let Err(e) = set_archive(&api, package, password, auto_extract) {
                         log::warn!("editing the archives of package {}: {}", package, e);
                     }
+                    saving.fetch_sub(1, Ordering::SeqCst);
                 });
             })
         },
         extract: {
             let (api, refresh) = (api.clone(), refresh.clone());
             Box::new(move |package, on_started| {
-                let (api, refresh) = (api.clone(), refresh.clone());
+                let (api, refresh, saving) = (api.clone(), refresh.clone(), saving.clone());
                 crate::gui::spawn::api_call(
                     move || {
+                        // To use the password that has just been written.
+                        let start = Instant::now();
+                        while saving.load(Ordering::SeqCst) > 0 && start.elapsed() < Duration::from_secs(10) {
+                            std::thread::sleep(Duration::from_millis(50));
+                        }
                         api.start_extraction_now(&[], &[package]).unwrap_or_else(|e| {
                             log::warn!("extracting package {}: {}", package, e);
                             false
@@ -1221,6 +1243,8 @@ impl ShownRows {
         for live in &self.live_cells {
             live.update_all();
         }
+        // The details have them too.
+        (self.on_changed)();
     }
 
     /// All package uuids, top-to-bottom in the order JDownloader returned
@@ -1458,6 +1482,7 @@ impl DownloadsPanel {
                 status: status_col,
                 eta: Some(eta_col),
                 expander: expander_col,
+                least_details: crate::gui::package_info::least_archive_width,
             },
             row_size,
             {
@@ -1550,6 +1575,14 @@ impl DownloadsPanel {
             on_changed: on_rows_changed,
             search: search.clone(),
             sort: sort.clone(),
+        });
+        crate::gui::favicon::connect_changed({
+            let shown = Rc::downgrade(&shown);
+            move || {
+                if let Some(shown) = shown.upgrade() {
+                    shown.repaint();
+                }
+            }
         });
 
         Self {
@@ -2502,6 +2535,7 @@ pub(crate) fn row_from_json(link: &Value, state: RowState) -> DownloadRow {
         tags: String::new(),
         download_password: get_str("downloadPassword"),
         variant: None,
+        uncheckable: false,
     }
 }
 

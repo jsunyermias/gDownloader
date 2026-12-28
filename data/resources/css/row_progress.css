@@ -247,6 +247,8 @@
     border: 1px solid color-mix(in srgb, var(--archive-color) 45%, transparent);
     border-radius: 9px;
 }
+/* The same for the format of a video or a song. Lighter in the dark style. */
+.detail-rows .media-block { --archive-color: oklab(from var(--purple-3) var(--standalone-color-oklab)); }
 .detail-rows .archive-title {
     padding: 0 7px;
     /* As strong as the progress bars. */
@@ -259,6 +261,19 @@
 .detail-rows .package-info .archive-fields button { min-height: 26px; padding-top: 0; padding-bottom: 0; }
 
 .detail-rows .package-info .archive-fields button { padding-left: 6px; padding-right: 6px; }
+/* An action, and not one of the fields that are gray until the package is edited. */
+.detail-rows .package-info .archive-extract { background-color: color-mix(in srgb, var(--archive-color) 25%, transparent); }
+.detail-rows .package-info .archive-extract:hover { background-color: color-mix(in srgb, var(--archive-color) 40%, transparent); }
+.detail-rows .package-info .archive-extract:active { background-color: color-mix(in srgb, var(--archive-color) 55%, transparent); }
+
+.detail-rows .package-info .media-block .variant-button > button { background-color: color-mix(in srgb, var(--archive-color) 20%, transparent); }
+.detail-rows .package-info .media-block .variant-button > button:hover,
+.detail-rows .package-info .media-block .variant-button > button:checked { background-color: color-mix(in srgb, var(--archive-color) 35%, transparent); }
+.detail-rows .media-format {
+    padding: 2px 7px;
+    border-radius: 6px;
+    background-color: color-mix(in srgb, var(--archive-color) 20%, transparent);
+}
 
 /* In line with the comment, whose end is that of the block. */
 .detail-rows .archive-password { min-width: calc(var(--bar-width) - 2 * 8px - 5px - 1px); }
@@ -269,7 +284,6 @@
 .detail-rows .package-info .archive-fields switch { padding: 2px; }
 .detail-rows .package-info .archive-fields switch > slider { min-width: 14px; min-height: 14px; }
 .detail-rows .package-info .archive-fields switch:checked { background-color: var(--archive-color); }
-.detail-rows .package-info .archive-fields switch:disabled { filter: opacity(0.6); }
 
 /* Until the user edits them, the fields look like the rest of the details, but
  * keep their size. */
@@ -287,10 +301,16 @@
 .detail-rows entry.package-name { min-height: 30px; }
 
 /* What a link of the Link Collector downloads. */
+.detail-rows .package-info .check-button { min-height: 26px; padding: 0 10px; font-weight: normal; }
 .progress-rows .variant-button > button { min-height: 24px; padding: 0 8px; font-weight: normal; }
 
-/* Downloads a collected package. */
-.detail-rows .package-footer .start-button { min-height: 28px; padding: 0 12px; }
+/* Downloads a collected package or link. */
+.detail-rows .package-info .start-button,
+.detail-rows .package-footer .start-button { min-width: 150px; min-height: 28px; padding: 0 12px; }
+/* In the middle of the whole card, and so in line with each other: the space for the
+ * buttons at the end is wider than the one before the fields. */
+.detail-rows .package-info .start-button { margin-left: 8px; }
+.detail-rows .package-footer .start-button { margin-left: 25px; }
 
 /* In line with the packages: what selects them all with their circles, the title
  * with their icons, and the last button with those that expand them.

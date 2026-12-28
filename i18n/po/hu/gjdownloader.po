@@ -1621,6 +1621,86 @@ msgstr "Letöltési mappa megnyitása"
 msgid "Browse in Files"
 msgstr "Tallózás a Fájlokban"
 
+#: src/gui/package_info.rs
+msgid "Download Package"
+msgstr "Csomag letöltése"
+
+#: src/gui/package_info.rs
+msgid "Download Link"
+msgstr "Hivatkozás letöltése"
+
+#: src/gui/package_info.rs
+msgid "View Link List"
+msgstr "Hivatkozáslista megtekintése"
+
+#: src/gui/package_info.rs
+msgid "Open in Browser"
+msgstr "Megnyitás böngészőben"
+
+#: src/gui/dialogs/links_dialog.rs
+msgid "Copy All"
+msgstr "Összes másolása"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} offline"
+msgid_plural "{n} offline"
+msgstr[0] "{n} offline"
+msgstr[1] "{n} offline"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} online"
+msgid_plural "{n} online"
+msgstr[0] "{n} online"
+msgstr[1] "{n} online"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} not checked"
+msgid_plural "{n} not checked"
+msgstr[0] "{n} ellenőrizetlen"
+msgstr[1] "{n} ellenőrizetlen"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} cannot be checked"
+msgid_plural "{n} cannot be checked"
+msgstr[0] "{n} nem ellenőrizhető"
+msgstr[1] "{n} nem ellenőrizhető"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{} and {}"
+msgstr "{} és {}"
+
+#: src/gui/package_info.rs
+msgid "Check"
+msgstr "Ellenőrzés"
+
+#: src/gui/package_info.rs
+msgid "Check Availability"
+msgstr "Elérhetőség ellenőrzése"
+
+#: src/gui/package_info.rs
+msgid "Checking the availability"
+msgstr "Az elérhetőség ellenőrzése folyamatban"
+
+#: src/gui/package_info.rs
+msgid "Could not check the availability"
+msgstr "Az elérhetőség nem ellenőrizhető"
+
+#: src/gui/package_info.rs
+msgid "Multimedia"
+msgstr "Multimédia"
+
+#: src/gui/package_info.rs
+msgid "Format"
+msgstr "Formátum"
+
+#: src/gui/package_info.rs
+msgid "Add Format"
+msgstr "Formátum hozzáadása"
+
+#: src/gui/package_info.rs
+msgid "Download it in another format too"
+msgstr "Letöltés más formátumban is"
+
 #: src/gui/window.rs:151
 msgid "Waiting for JDownloader to exit..."
 msgstr "Várakozás a JDownloader kilépésére…"

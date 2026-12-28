@@ -1610,6 +1610,82 @@ msgstr "ダウンロードフォルダーを開く"
 msgid "Browse in Files"
 msgstr "“ファイル”で表示"
 
+#: src/gui/package_info.rs
+msgid "Download Package"
+msgstr "パッケージをダウンロード"
+
+#: src/gui/package_info.rs
+msgid "Download Link"
+msgstr "リンクをダウンロード"
+
+#: src/gui/package_info.rs
+msgid "View Link List"
+msgstr "リンク一覧を表示"
+
+#: src/gui/package_info.rs
+msgid "Open in Browser"
+msgstr "ブラウザーで開く"
+
+#: src/gui/dialogs/links_dialog.rs
+msgid "Copy All"
+msgstr "すべてコピー"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} offline"
+msgid_plural "{n} offline"
+msgstr[0] "{n} オフライン"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} online"
+msgid_plural "{n} online"
+msgstr[0] "{n} オンライン"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} not checked"
+msgid_plural "{n} not checked"
+msgstr[0] "{n} 未確認"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} cannot be checked"
+msgid_plural "{n} cannot be checked"
+msgstr[0] "{n} 確認不可"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{} and {}"
+msgstr "{}、{}"
+
+#: src/gui/package_info.rs
+msgid "Check"
+msgstr "確認"
+
+#: src/gui/package_info.rs
+msgid "Check Availability"
+msgstr "利用可否を確認"
+
+#: src/gui/package_info.rs
+msgid "Checking the availability"
+msgstr "利用可否を確認しています"
+
+#: src/gui/package_info.rs
+msgid "Could not check the availability"
+msgstr "利用可否を確認できませんでした"
+
+#: src/gui/package_info.rs
+msgid "Multimedia"
+msgstr "マルチメディア"
+
+#: src/gui/package_info.rs
+msgid "Format"
+msgstr "形式"
+
+#: src/gui/package_info.rs
+msgid "Add Format"
+msgstr "形式を追加"
+
+#: src/gui/package_info.rs
+msgid "Download it in another format too"
+msgstr "別の形式でもダウンロードする"
+
 #: src/gui/window.rs:151
 msgid "Waiting for JDownloader to exit..."
 msgstr "JDownloaderの終了を待機中…"

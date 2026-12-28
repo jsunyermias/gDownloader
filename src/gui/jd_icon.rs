@@ -2,7 +2,6 @@ use std::path::PathBuf;
 
 use gtk4::gio;
 use gtk4::glib::prelude::*;
-use gtk4::IconTheme;
 
 pub fn resolve_path(name: &str) -> Option<PathBuf> {
     let mut candidates = vec![PathBuf::from("data/resources/jd/images")];
@@ -202,20 +201,6 @@ pub fn resolve(name: &str) -> gio::Icon {
         gio::FileIcon::new(&file).upcast::<gio::Icon>()
     } else {
         gio::ThemedIcon::new(name).upcast::<gio::Icon>()
-    }
-}
-
-pub fn resolve_or(name: &str, fallback: &str) -> gio::Icon {
-    if symbolic_name(name).is_some() || resolve_path(name).is_some() {
-        resolve(name)
-    } else if let Some(display) = gtk4::gdk::Display::default() {
-        if IconTheme::for_display(&display).has_icon(name) {
-            resolve(name)
-        } else {
-            resolve(fallback)
-        }
-    } else {
-        resolve(fallback)
     }
 }
 

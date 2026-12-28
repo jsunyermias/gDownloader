@@ -1623,6 +1623,90 @@ msgstr "Открыть папку загрузок"
 msgid "Browse in Files"
 msgstr "Просмотреть в «Файлах»"
 
+#: src/gui/package_info.rs
+msgid "Download Package"
+msgstr "Скачать пакет"
+
+#: src/gui/package_info.rs
+msgid "Download Link"
+msgstr "Скачать ссылку"
+
+#: src/gui/package_info.rs
+msgid "View Link List"
+msgstr "Показать список ссылок"
+
+#: src/gui/package_info.rs
+msgid "Open in Browser"
+msgstr "Открыть в браузере"
+
+#: src/gui/dialogs/links_dialog.rs
+msgid "Copy All"
+msgstr "Копировать всё"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} offline"
+msgid_plural "{n} offline"
+msgstr[0] "{n} не в сети"
+msgstr[1] "{n} не в сети"
+msgstr[2] "{n} не в сети"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} online"
+msgid_plural "{n} online"
+msgstr[0] "{n} в сети"
+msgstr[1] "{n} в сети"
+msgstr[2] "{n} в сети"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} not checked"
+msgid_plural "{n} not checked"
+msgstr[0] "{n} не проверено"
+msgstr[1] "{n} не проверено"
+msgstr[2] "{n} не проверено"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} cannot be checked"
+msgid_plural "{n} cannot be checked"
+msgstr[0] "{n} нельзя проверить"
+msgstr[1] "{n} нельзя проверить"
+msgstr[2] "{n} нельзя проверить"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{} and {}"
+msgstr "{} и {}"
+
+#: src/gui/package_info.rs
+msgid "Check"
+msgstr "Проверить"
+
+#: src/gui/package_info.rs
+msgid "Check Availability"
+msgstr "Проверить доступность"
+
+#: src/gui/package_info.rs
+msgid "Checking the availability"
+msgstr "Проверка доступности"
+
+#: src/gui/package_info.rs
+msgid "Could not check the availability"
+msgstr "Не удалось проверить доступность"
+
+#: src/gui/package_info.rs
+msgid "Multimedia"
+msgstr "Мультимедиа"
+
+#: src/gui/package_info.rs
+msgid "Format"
+msgstr "Формат"
+
+#: src/gui/package_info.rs
+msgid "Add Format"
+msgstr "Добавить формат"
+
+#: src/gui/package_info.rs
+msgid "Download it in another format too"
+msgstr "Скачать также в другом формате"
+
 #: src/gui/window.rs:151
 msgid "Waiting for JDownloader to exit..."
 msgstr "Ожидание завершения работы JDownloader..."

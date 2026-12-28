@@ -135,6 +135,18 @@ impl JdApi {
         Ok(())
     }
 
+    /// Adds the same link again, below it, with another of its variants, via
+    /// `/linkgrabberv2/addVariantCopy`.
+    pub fn add_link_variant(&self, link_id: i64, package_id: i64, variant_id: &str) -> Result<()> {
+        let variant_id_json = serde_json::to_string(variant_id)?;
+        let link_id = link_id.to_string();
+        self.call(
+            "linkgrabberv2/addVariantCopy",
+            &[&link_id, &link_id, &package_id.to_string(), &variant_id_json],
+        )?;
+        Ok(())
+    }
+
     /// Queries the link collector via `/linkgrabberv2/queryLinks` and
     /// `/linkgrabberv2/queryPackages`.
     ///
@@ -264,11 +276,12 @@ impl JdApi {
         Ok(())
     }
 
-    /// Enables or disables links/packages via `/linkgrabberv2/setEnabled`.
-    pub fn set_linkgrabber_enabled(&self, enabled: bool, link_ids: &[i64], package_ids: &[i64]) -> Result<()> {
+    /// Starts checking again whether links, and those of the packages, are online, via
+    /// `/linkgrabberv2/startOnlineStatusCheck`. It doesn't wait for the result.
+    pub fn check_linkgrabber_availability(&self, link_ids: &[i64], package_ids: &[i64]) -> Result<()> {
         let link_ids_json = serde_json::to_string(link_ids)?;
         let package_ids_json = serde_json::to_string(package_ids)?;
-        self.call("linkgrabberv2/setEnabled", &[&enabled.to_string(), &link_ids_json, &package_ids_json])?;
+        self.call("linkgrabberv2/startOnlineStatusCheck", &[&link_ids_json, &package_ids_json])?;
         Ok(())
     }
 

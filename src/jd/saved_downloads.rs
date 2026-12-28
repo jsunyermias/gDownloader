@@ -28,6 +28,8 @@ pub struct SavedLink {
     pub duration: Option<i64>,
     /// The chunk limit it has of its own, `None` if it follows the general setting.
     pub max_chunks: Option<i64>,
+    /// The id of the format that was chosen, if there were several.
+    pub variant: Option<String>,
 }
 
 #[derive(Default)]
@@ -98,7 +100,7 @@ fn read_list(path: &Path) -> anyhow::Result<SavedList> {
         .flatten()
         .filter_map(|link| {
             let duration = span(link).map(|(start, end)| end - start).filter(|time| *time > 0);
-            Some((link.get("uid")?.as_i64()?, SavedLink { duration, max_chunks: own_chunks(link) }))
+            Some((link.get("uid")?.as_i64()?, SavedLink { duration, max_chunks: own_chunks(link), variant: variant(link) }))
         })
         .collect();
     let packages = packages
@@ -141,6 +143,13 @@ fn span(link: &Value) -> Option<(i64, i64)> {
 
 fn max_chunks(links: &[Value]) -> BTreeSet<Option<i64>> {
     links.iter().map(own_chunks).collect()
+}
+
+fn variant(link: &Value) -> Option<String> {
+    let properties = link.get("properties")?;
+    // YouTube has its own.
+    let variant = ["YT_VARIANT", "VARIANT"].iter().find_map(|key| properties.get(key)?.as_str())?;
+    Some(variant.to_string())
 }
 
 fn own_chunks(link: &Value) -> Option<i64> {

@@ -1617,6 +1617,90 @@ msgstr "Otevřít složku pro stahování"
 msgid "Browse in Files"
 msgstr "Procházet v Souborech"
 
+#: src/gui/package_info.rs
+msgid "Download Package"
+msgstr "Stáhnout balíček"
+
+#: src/gui/package_info.rs
+msgid "Download Link"
+msgstr "Stáhnout odkaz"
+
+#: src/gui/package_info.rs
+msgid "View Link List"
+msgstr "Zobrazit seznam odkazů"
+
+#: src/gui/package_info.rs
+msgid "Open in Browser"
+msgstr "Otevřít v prohlížeči"
+
+#: src/gui/dialogs/links_dialog.rs
+msgid "Copy All"
+msgstr "Kopírovat vše"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} offline"
+msgid_plural "{n} offline"
+msgstr[0] "{n} offline"
+msgstr[1] "{n} offline"
+msgstr[2] "{n} offline"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} online"
+msgid_plural "{n} online"
+msgstr[0] "{n} online"
+msgstr[1] "{n} online"
+msgstr[2] "{n} online"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} not checked"
+msgid_plural "{n} not checked"
+msgstr[0] "{n} nezkontrolováno"
+msgstr[1] "{n} nezkontrolováno"
+msgstr[2] "{n} nezkontrolováno"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} cannot be checked"
+msgid_plural "{n} cannot be checked"
+msgstr[0] "{n} nelze zkontrolovat"
+msgstr[1] "{n} nelze zkontrolovat"
+msgstr[2] "{n} nelze zkontrolovat"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{} and {}"
+msgstr "{} a {}"
+
+#: src/gui/package_info.rs
+msgid "Check"
+msgstr "Zkontrolovat"
+
+#: src/gui/package_info.rs
+msgid "Check Availability"
+msgstr "Zkontrolovat dostupnost"
+
+#: src/gui/package_info.rs
+msgid "Checking the availability"
+msgstr "Kontroluje se dostupnost"
+
+#: src/gui/package_info.rs
+msgid "Could not check the availability"
+msgstr "Dostupnost se nepodařilo zkontrolovat"
+
+#: src/gui/package_info.rs
+msgid "Multimedia"
+msgstr "Multimédia"
+
+#: src/gui/package_info.rs
+msgid "Format"
+msgstr "Formát"
+
+#: src/gui/package_info.rs
+msgid "Add Format"
+msgstr "Přidat formát"
+
+#: src/gui/package_info.rs
+msgid "Download it in another format too"
+msgstr "Stáhnout také v jiném formátu"
+
 #: src/gui/window.rs:151
 msgid "Waiting for JDownloader to exit..."
 msgstr "Čekání na ukončení JDownloaderu..."

@@ -1622,6 +1622,86 @@ msgstr "Ouvrir le dossier de téléchargement"
 msgid "Browse in Files"
 msgstr "Parcourir dans Fichiers"
 
+#: src/gui/package_info.rs
+msgid "Download Package"
+msgstr "Télécharger le paquet"
+
+#: src/gui/package_info.rs
+msgid "Download Link"
+msgstr "Télécharger le lien"
+
+#: src/gui/package_info.rs
+msgid "View Link List"
+msgstr "Voir la liste des liens"
+
+#: src/gui/package_info.rs
+msgid "Open in Browser"
+msgstr "Ouvrir dans le navigateur"
+
+#: src/gui/dialogs/links_dialog.rs
+msgid "Copy All"
+msgstr "Tout copier"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} offline"
+msgid_plural "{n} offline"
+msgstr[0] "{n} hors ligne"
+msgstr[1] "{n} hors ligne"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} online"
+msgid_plural "{n} online"
+msgstr[0] "{n} en ligne"
+msgstr[1] "{n} en ligne"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} not checked"
+msgid_plural "{n} not checked"
+msgstr[0] "{n} non vérifié"
+msgstr[1] "{n} non vérifiés"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} cannot be checked"
+msgid_plural "{n} cannot be checked"
+msgstr[0] "{n} invérifiable"
+msgstr[1] "{n} invérifiables"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{} and {}"
+msgstr "{} et {}"
+
+#: src/gui/package_info.rs
+msgid "Check"
+msgstr "Vérifier"
+
+#: src/gui/package_info.rs
+msgid "Check Availability"
+msgstr "Vérifier la disponibilité"
+
+#: src/gui/package_info.rs
+msgid "Checking the availability"
+msgstr "Vérification de la disponibilité"
+
+#: src/gui/package_info.rs
+msgid "Could not check the availability"
+msgstr "Impossible de vérifier la disponibilité"
+
+#: src/gui/package_info.rs
+msgid "Multimedia"
+msgstr "Multimédia"
+
+#: src/gui/package_info.rs
+msgid "Format"
+msgstr "Format"
+
+#: src/gui/package_info.rs
+msgid "Add Format"
+msgstr "Ajouter un format"
+
+#: src/gui/package_info.rs
+msgid "Download it in another format too"
+msgstr "Le télécharger aussi dans un autre format"
+
 #: src/gui/window.rs:151
 msgid "Waiting for JDownloader to exit..."
 msgstr "En attente de la fermeture de JDownloader"

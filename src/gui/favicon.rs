@@ -1,121 +1,94 @@
-use std::collections::BTreeSet;
-use std::fs;
+//! The icons of the hosters. They're those of JDownloader, which also draws one with the
+//! initials of the hosters that have none.
+
+use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
-use std::thread;
+use std::rc::Rc;
+use std::sync::Arc;
 use std::time::Duration;
 
-use anyhow::{Context, Result};
-use image::ImageFormat;
-use log::{info, warn};
-use reqwest::blocking::Client;
+use gtk4::gio;
+use gtk4::glib;
+use gtk4::prelude::*;
 
-use crate::jd::{find_jar, JdApi};
+use crate::gui::{icon_key, jd_icon};
+use crate::jd::JdApi;
 
-fn cache_dir() -> Result<PathBuf> {
-    let jar = find_jar().context("JDownloader.jar not found")?;
-    let dir = jar
-        .parent()
-        .context("JDownloader.jar has no parent directory")?
-        .join("themes")
-        .join("standard")
-        .join("org")
-        .join("jdownloader")
-        .join("images")
-        .join("fav");
-    fs::create_dir_all(&dir)?;
-    Ok(dir)
+/// When to look, after asking JDownloader for an icon, whether it has downloaded the one
+/// of the site. Until then it gives the one it draws.
+const CHECKS: [Duration; 2] = [Duration::from_secs(5), Duration::from_secs(30)];
+
+#[derive(Default)]
+struct Icons {
+    known: HashMap<String, gio::Icon>,
+    requested: HashSet<String>,
+    on_changed: Vec<Rc<dyn Fn()>>,
 }
 
-fn cache_path(host: &str) -> Result<PathBuf> {
-    Ok(cache_dir()?.join(format!("{host}.png")))
+thread_local! {
+    static ICONS: RefCell<Icons> = RefCell::default();
 }
 
-pub fn cached(host: &str) -> Option<PathBuf> {
-    cache_path(host).ok().filter(|p| p.exists())
+/// That of `host`, or a generic one while it isn't known.
+pub fn icon(host: &str) -> gio::Icon {
+    ICONS
+        .with_borrow(|icons| icons.known.get(host).cloned())
+        .or_else(|| jd_icon::resolve_path(host).map(from_file))
+        .unwrap_or_else(|| jd_icon::resolve(icon_key::ICON_BROWSE))
 }
 
-fn fetch_url(url: &str) -> Result<Vec<u8>> {
-    let client = Client::builder()
-        .timeout(Duration::from_secs(10))
-        .build()?;
-    let response = client
-        .get(url)
-        .send()?
-        .error_for_status()?;
-    Ok(response.bytes()?.to_vec())
+/// Calls `callback` when [`icon`] gives another one for some hoster.
+pub fn connect_changed(callback: impl Fn() + 'static) {
+    ICONS.with_borrow_mut(|icons| icons.on_changed.push(Rc::new(callback)));
 }
 
-fn is_png(bytes: &[u8]) -> bool {
-    bytes.starts_with(&[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
-}
-
-fn convert_to_png(bytes: &[u8]) -> Result<Vec<u8>> {
-    let img = image::load_from_memory_with_format(bytes, ImageFormat::Ico)
-        .or_else(|_| image::load_from_memory(bytes))?;
-    let mut out = Vec::new();
-    img.write_to(&mut std::io::Cursor::new(&mut out), ImageFormat::Png)?;
-    Ok(out)
-}
-
-fn fetch_from_site(host: &str) -> Result<Vec<u8>> {
-    let mut tried = Vec::new();
-    for path in ["favicon.png", "favicon.ico"] {
-        let url = format!("https://{}/{}", host, path);
-        tried.push(url.clone());
-        if let Ok(bytes) = fetch_url(&url) {
-            info!("favicon fetched from {} ({} bytes)", url, bytes.len());
-            if is_png(&bytes) || path == "favicon.png" {
-                return Ok(bytes);
-            }
-            return convert_to_png(&bytes);
-        }
-    }
-    anyhow::bail!("No favicon found on {}: tried {:?}", host, tried)
-}
-
-/// Gets the icon of `host` in the background, unless it's there or has been
-/// tried already.
+/// Gets the icon of `host` in the background, unless it's been done.
 pub fn request(api: &Arc<JdApi>, host: &str) {
-    static REQUESTED: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
-
-    let mut requested = REQUESTED.lock().unwrap_or_else(|e| e.into_inner());
-    if !requested.insert(host.to_string()) || crate::gui::jd_icon::resolve_path(host).is_some() {
+    if host.is_empty() || !ICONS.with_borrow_mut(|icons| icons.requested.insert(host.to_string())) {
+        return;
+    }
+    if let Some(path) = jd_icon::resolve_path(host) {
+        // Not to look for it each time.
+        ICONS.with_borrow_mut(|icons| icons.known.insert(host.to_string(), from_file(path)));
         return;
     }
     let (api, host) = (api.clone(), host.to_string());
-    thread::spawn(move || {
-        if let Err(e) = resolve(&api, &host) {
-            warn!("favicon for {}: {}", host, e);
-        }
-    });
+    let asked = host.clone();
+    crate::gui::spawn::api_call(
+        move || api.fetch_favicon(&asked),
+        move |result| match result {
+            Ok(image) => {
+                set(&host, gio::BytesIcon::new(&glib::Bytes::from_owned(image)).upcast());
+                for wait in CHECKS {
+                    let host = host.clone();
+                    glib::timeout_add_local_once(wait, move || {
+                        if let Some(path) = jd_icon::resolve_path(&host) {
+                            set(&host, from_file(path));
+                        }
+                    });
+                }
+            }
+            Err(e) => {
+                log::warn!("icon of {}: {}", host, e);
+                // To try again the next time that it's shown.
+                ICONS.with_borrow_mut(|icons| icons.requested.remove(&host));
+            }
+        },
+    );
 }
 
-pub fn resolve(api: &JdApi, host: &str) -> Result<PathBuf> {
-    if let Some(p) = cached(host) {
-        info!("favicon cache hit: {}", p.display());
-        return Ok(p);
-    }
+fn from_file(path: PathBuf) -> gio::Icon {
+    gio::FileIcon::new(&gio::File::for_path(path)).upcast()
+}
 
-    // Ask JDownloader to download the favicon.
-    if let Err(e) = api.trigger_favicon(host) {
-        warn!("JDownloader favicon trigger failed for {}: {}", host, e);
-    } else {
-        let start = std::time::Instant::now();
-        while start.elapsed() < Duration::from_secs(10) {
-            thread::sleep(Duration::from_millis(500));
-            if let Some(p) = cached(host) {
-                info!("favicon provided by JD: {}", p.display());
-                return Ok(p);
-            }
-        }
+fn set(host: &str, icon: gio::Icon) {
+    let callbacks = ICONS.with_borrow_mut(|icons| {
+        let before = icons.known.insert(host.to_string(), icon.clone());
+        let is_same = before.is_some_and(|before| before.equal(Some(&icon)));
+        if is_same { Vec::new() } else { icons.on_changed.clone() }
+    });
+    for callback in callbacks {
+        callback();
     }
-
-    // Fallback: fetch directly from the hoster's website.
-    info!("favicon not provided by JD, fetching from site for {}", host);
-    let bytes = fetch_from_site(host)?;
-    let path = cache_path(host)?;
-    fs::write(&path, &bytes)?;
-    info!("favicon saved: {} ({} bytes)", path.display(), bytes.len());
-    Ok(path)
 }

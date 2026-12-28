@@ -1,16 +1,13 @@
 use adw::prelude::*;
 use gtk4::glib;
-use log::{error, info, warn};
+use log::{error, info};
 use std::cell::RefCell;
-use std::collections::HashSet;
 use std::rc::Rc;
-use std::sync::Arc;
 use std::thread;
 use std::time::Duration;
 
 use crate::gui::dialogs::AccountAddDialog;
 use crate::gui::favicon;
-use crate::gui::jd_icon;
 use crate::gui::spawn::api_call;
 use crate::jd::{AccountQuery, AccountStorable, JdAccounts};
 
@@ -107,14 +104,14 @@ impl AccountList {
 
         // By hoster, as it may take a while to get them.
         let icons: Rc<RefCell<Vec<(String, gtk4::Image)>>> = Rc::default();
-        let (icon_tx, icon_rx) = async_channel::unbounded::<String>();
-        glib::MainContext::default().spawn_local({
-            let icons = icons.clone();
-            async move {
-                while let Ok(host) = icon_rx.recv().await {
-                    for (_, image) in icons.borrow().iter().filter(|(of, _)| *of == host) {
-                        image.set_from_gicon(&jd_icon::resolve(&host));
-                    }
+        favicon::connect_changed({
+            let icons = Rc::downgrade(&icons);
+            move || {
+                let Some(icons) = icons.upgrade() else {
+                    return;
+                };
+                for (host, image) in icons.borrow().iter() {
+                    image.set_from_gicon(&favicon::icon(host));
                 }
             }
         });
@@ -132,27 +129,14 @@ impl AccountList {
                     group.remove(&add_row);
                     uuids.replace(list.iter().map(|acc| acc.uuid).collect());
                     icons.borrow_mut().clear();
-                    let mut missing = HashSet::new();
                     for acc in &list {
                         let (row, icon) = build_row(&accounts, acc, &reload);
                         icons.borrow_mut().push((acc.hostname.clone(), icon));
-                        if favicon::cached(&acc.hostname).is_none() {
-                            missing.insert(acc.hostname.clone());
-                        }
+                        favicon::request(accounts.api(), &acc.hostname);
                         group.add(&row);
                         shown.push(row);
                     }
                     group.add(&add_row);
-
-                    for host in missing {
-                        let (api, icon_tx) = (Arc::clone(accounts.api()), icon_tx.clone());
-                        thread::spawn(move || match favicon::resolve(&api, &host) {
-                            Ok(_) => {
-                                let _ = icon_tx.try_send(host);
-                            }
-                            Err(e) => warn!("favicon for {}: {}", host, e),
-                        });
-                    }
                 }
             }
         });
@@ -188,7 +172,7 @@ fn build_row(
         .title(&acc.hostname)
         .subtitle(acc.username.as_deref().unwrap_or_default())
         .build();
-    let icon = gtk4::Image::from_gicon(&jd_icon::resolve_or(&acc.hostname, "browse"));
+    let icon = gtk4::Image::from_gicon(&favicon::icon(&acc.hostname));
     row.add_prefix(&icon);
     let (status, status_icon, style) = account_status(acc);
     let status_image = gtk4::Image::from_icon_name(status_icon);

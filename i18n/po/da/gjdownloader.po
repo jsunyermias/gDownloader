@@ -1611,6 +1611,86 @@ msgstr "Åbn downloadmappe"
 msgid "Browse in Files"
 msgstr "Gennemse i Filer"
 
+#: src/gui/package_info.rs
+msgid "Download Package"
+msgstr "Hent pakke"
+
+#: src/gui/package_info.rs
+msgid "Download Link"
+msgstr "Hent link"
+
+#: src/gui/package_info.rs
+msgid "View Link List"
+msgstr "Vis linkliste"
+
+#: src/gui/package_info.rs
+msgid "Open in Browser"
+msgstr "Åbn i browser"
+
+#: src/gui/dialogs/links_dialog.rs
+msgid "Copy All"
+msgstr "Kopiér alle"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} offline"
+msgid_plural "{n} offline"
+msgstr[0] "{n} offline"
+msgstr[1] "{n} offline"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} online"
+msgid_plural "{n} online"
+msgstr[0] "{n} online"
+msgstr[1] "{n} online"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} not checked"
+msgid_plural "{n} not checked"
+msgstr[0] "{n} ikke kontrolleret"
+msgstr[1] "{n} ikke kontrolleret"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} cannot be checked"
+msgid_plural "{n} cannot be checked"
+msgstr[0] "{n} kan ikke kontrolleres"
+msgstr[1] "{n} kan ikke kontrolleres"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{} and {}"
+msgstr "{} og {}"
+
+#: src/gui/package_info.rs
+msgid "Check"
+msgstr "Kontrollér"
+
+#: src/gui/package_info.rs
+msgid "Check Availability"
+msgstr "Kontrollér tilgængelighed"
+
+#: src/gui/package_info.rs
+msgid "Checking the availability"
+msgstr "Kontrollerer tilgængeligheden"
+
+#: src/gui/package_info.rs
+msgid "Could not check the availability"
+msgstr "Kunne ikke kontrollere tilgængeligheden"
+
+#: src/gui/package_info.rs
+msgid "Multimedia"
+msgstr "Multimedie"
+
+#: src/gui/package_info.rs
+msgid "Format"
+msgstr "Format"
+
+#: src/gui/package_info.rs
+msgid "Add Format"
+msgstr "Tilføj format"
+
+#: src/gui/package_info.rs
+msgid "Download it in another format too"
+msgstr "Hent også i et andet format"
+
 #: src/gui/window.rs:151
 msgid "Waiting for JDownloader to exit..."
 msgstr "Venter på, at JDownloader afsluttes..."

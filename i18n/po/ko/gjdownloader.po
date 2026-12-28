@@ -1601,6 +1601,82 @@ msgstr "다운로드 폴더 열기"
 msgid "Browse in Files"
 msgstr "파일 앱에서 찾아보기"
 
+#: src/gui/package_info.rs
+msgid "Download Package"
+msgstr "패키지 다운로드"
+
+#: src/gui/package_info.rs
+msgid "Download Link"
+msgstr "링크 다운로드"
+
+#: src/gui/package_info.rs
+msgid "View Link List"
+msgstr "링크 목록 보기"
+
+#: src/gui/package_info.rs
+msgid "Open in Browser"
+msgstr "브라우저에서 열기"
+
+#: src/gui/dialogs/links_dialog.rs
+msgid "Copy All"
+msgstr "모두 복사"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} offline"
+msgid_plural "{n} offline"
+msgstr[0] "{n} 오프라인"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} online"
+msgid_plural "{n} online"
+msgstr[0] "{n} 온라인"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} not checked"
+msgid_plural "{n} not checked"
+msgstr[0] "{n} 확인 안 됨"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} cannot be checked"
+msgid_plural "{n} cannot be checked"
+msgstr[0] "{n} 확인 불가"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{} and {}"
+msgstr "{}, {}"
+
+#: src/gui/package_info.rs
+msgid "Check"
+msgstr "확인"
+
+#: src/gui/package_info.rs
+msgid "Check Availability"
+msgstr "사용 가능 여부 확인"
+
+#: src/gui/package_info.rs
+msgid "Checking the availability"
+msgstr "사용 가능 여부를 확인하는 중"
+
+#: src/gui/package_info.rs
+msgid "Could not check the availability"
+msgstr "사용 가능 여부를 확인할 수 없습니다"
+
+#: src/gui/package_info.rs
+msgid "Multimedia"
+msgstr "멀티미디어"
+
+#: src/gui/package_info.rs
+msgid "Format"
+msgstr "형식"
+
+#: src/gui/package_info.rs
+msgid "Add Format"
+msgstr "형식 추가"
+
+#: src/gui/package_info.rs
+msgid "Download it in another format too"
+msgstr "다른 형식으로도 다운로드"
+
 #: src/gui/window.rs:151
 msgid "Waiting for JDownloader to exit..."
 msgstr "JDownloader가 종료되기를 기다리는 중..."

@@ -3,6 +3,7 @@ pub mod add_links_dialog;
 pub mod archive_password_dialog;
 pub mod confirm_dialog;
 pub mod form_dialog;
+pub mod links_dialog;
 pub mod packagizer_rule_dialog;
 pub mod script_edit_dialog;
 pub mod wait_dialog;

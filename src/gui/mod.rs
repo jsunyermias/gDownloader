@@ -19,6 +19,7 @@ pub mod jd_icon;
 pub mod icon_key;
 pub mod link_grabber_panel;
 pub mod link_tags;
+pub mod media_format;
 pub mod menus;
 pub mod notifications;
 pub mod package_info;

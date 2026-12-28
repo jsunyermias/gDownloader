@@ -44,9 +44,6 @@ columnview listview button.expander-button { min-width: 28px; min-height: 28px; 
 .core-dot.trouble { background-color: #c0a050; }
 .core-dot.down { background-color: #b5625f; }
 
-/* The button of the Link Collector to start the downloads. */
-button.mirrored > image { transform: scaleX(-1); }
-
 /* The text of several lines in a row, which already has a background. */
 textview.row-text, textview.row-text > text { background: none; }
 

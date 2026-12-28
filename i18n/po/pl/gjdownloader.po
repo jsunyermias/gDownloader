@@ -1621,6 +1621,90 @@ msgstr "Otwórz folder pobierania"
 msgid "Browse in Files"
 msgstr "Przeglądaj w Plikach"
 
+#: src/gui/package_info.rs
+msgid "Download Package"
+msgstr "Pobierz pakiet"
+
+#: src/gui/package_info.rs
+msgid "Download Link"
+msgstr "Pobierz link"
+
+#: src/gui/package_info.rs
+msgid "View Link List"
+msgstr "Pokaż listę linków"
+
+#: src/gui/package_info.rs
+msgid "Open in Browser"
+msgstr "Otwórz w przeglądarce"
+
+#: src/gui/dialogs/links_dialog.rs
+msgid "Copy All"
+msgstr "Kopiuj wszystko"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} offline"
+msgid_plural "{n} offline"
+msgstr[0] "{n} offline"
+msgstr[1] "{n} offline"
+msgstr[2] "{n} offline"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} online"
+msgid_plural "{n} online"
+msgstr[0] "{n} online"
+msgstr[1] "{n} online"
+msgstr[2] "{n} online"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} not checked"
+msgid_plural "{n} not checked"
+msgstr[0] "{n} niesprawdzony"
+msgstr[1] "{n} niesprawdzone"
+msgstr[2] "{n} niesprawdzonych"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} cannot be checked"
+msgid_plural "{n} cannot be checked"
+msgstr[0] "{n} bez możliwości sprawdzenia"
+msgstr[1] "{n} bez możliwości sprawdzenia"
+msgstr[2] "{n} bez możliwości sprawdzenia"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{} and {}"
+msgstr "{} i {}"
+
+#: src/gui/package_info.rs
+msgid "Check"
+msgstr "Sprawdź"
+
+#: src/gui/package_info.rs
+msgid "Check Availability"
+msgstr "Sprawdź dostępność"
+
+#: src/gui/package_info.rs
+msgid "Checking the availability"
+msgstr "Sprawdzanie dostępności"
+
+#: src/gui/package_info.rs
+msgid "Could not check the availability"
+msgstr "Nie udało się sprawdzić dostępności"
+
+#: src/gui/package_info.rs
+msgid "Multimedia"
+msgstr "Multimedia"
+
+#: src/gui/package_info.rs
+msgid "Format"
+msgstr "Format"
+
+#: src/gui/package_info.rs
+msgid "Add Format"
+msgstr "Dodaj format"
+
+#: src/gui/package_info.rs
+msgid "Download it in another format too"
+msgstr "Pobierz także w innym formacie"
+
 #: src/gui/window.rs:151
 msgid "Waiting for JDownloader to exit..."
 msgstr "Oczekiwanie na zamknięcie JDownloader..."

@@ -1584,6 +1584,82 @@ msgstr "打开下载文件夹"
 msgid "Browse in Files"
 msgstr "在“文件”中浏览"
 
+#: src/gui/package_info.rs
+msgid "Download Package"
+msgstr "下载包"
+
+#: src/gui/package_info.rs
+msgid "Download Link"
+msgstr "下载链接"
+
+#: src/gui/package_info.rs
+msgid "View Link List"
+msgstr "查看链接列表"
+
+#: src/gui/package_info.rs
+msgid "Open in Browser"
+msgstr "在浏览器中打开"
+
+#: src/gui/dialogs/links_dialog.rs
+msgid "Copy All"
+msgstr "全部复制"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} offline"
+msgid_plural "{n} offline"
+msgstr[0] "{n} 离线"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} online"
+msgid_plural "{n} online"
+msgstr[0] "{n} 在线"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} not checked"
+msgid_plural "{n} not checked"
+msgstr[0] "{n} 未检查"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} cannot be checked"
+msgid_plural "{n} cannot be checked"
+msgstr[0] "{n} 无法检查"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{} and {}"
+msgstr "{}、{}"
+
+#: src/gui/package_info.rs
+msgid "Check"
+msgstr "检查"
+
+#: src/gui/package_info.rs
+msgid "Check Availability"
+msgstr "检查可用性"
+
+#: src/gui/package_info.rs
+msgid "Checking the availability"
+msgstr "正在检查可用性"
+
+#: src/gui/package_info.rs
+msgid "Could not check the availability"
+msgstr "无法检查可用性"
+
+#: src/gui/package_info.rs
+msgid "Multimedia"
+msgstr "多媒体"
+
+#: src/gui/package_info.rs
+msgid "Format"
+msgstr "格式"
+
+#: src/gui/package_info.rs
+msgid "Add Format"
+msgstr "添加格式"
+
+#: src/gui/package_info.rs
+msgid "Download it in another format too"
+msgstr "同时下载其他格式"
+
 #: src/gui/window.rs:151
 msgid "Waiting for JDownloader to exit..."
 msgstr "正在等待 JDownloader 退出…"

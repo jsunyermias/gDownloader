@@ -253,10 +253,9 @@ impl HeaderBar {
         switcher.set_policy(adw::ViewSwitcherPolicy::Wide);
         widget.set_title_widget(Some(&switcher));
 
-        // Where that of the downloads is in their view. It points to it, as it takes the
-        // links there.
-        let confirm_btn = icon_button(icon_key::ICON_MEDIA_PLAYBACK_START, tr!("Start all Downloads").as_ref());
-        confirm_btn.add_css_class("mirrored");
+        // Where that of the downloads is in their view, with the icon of the view that it
+        // takes the links to.
+        let confirm_btn = icon_button(icon_key::ICON_DOWNLOAD, tr!("Start all Downloads").as_ref());
         window.insert_action_group("confirm", Some(&collector.confirm_actions));
         confirm_btn.set_action_name(Some("confirm.start-all"));
         let add_btn = icon_button(icon_key::ICON_ADD, tr!("Add Links").as_ref());

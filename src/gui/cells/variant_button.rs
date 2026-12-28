@@ -10,11 +10,23 @@ use serde_json::Value;
 use crate::gui::downloads_panel::{get_str_at, Variant};
 use crate::jd::JdApi;
 
-/// Hidden until it's given a variant by [`show`]. `current` tells the link and the id
-/// of its variant, and `on_chosen` is called once JDownloader knows about another one.
+/// A link with several variants.
+#[derive(Clone, Debug)]
+pub struct Current {
+    pub link: i64,
+    pub package: i64,
+    /// The id of its variant.
+    pub variant: String,
+}
+
+/// What to do with a variant that the user chooses.
+type Choose = fn(&JdApi, &Current, &str) -> anyhow::Result<()>;
+
+/// Hidden until it's given a variant by [`show`]. `on_chosen` is called once JDownloader
+/// knows about another one.
 pub fn new(
     api: &Arc<JdApi>,
-    current: impl Fn() -> Option<(i64, String)> + 'static,
+    current: impl Fn() -> Option<Current> + 'static,
     on_chosen: impl Fn() + Clone + 'static,
 ) -> gtk4::MenuButton {
     let icon = gtk4::Image::new();
@@ -30,20 +42,44 @@ pub fn new(
     button.add_css_class("variant-button");
     button.set_valign(gtk4::Align::Center);
     button.set_visible(false);
+    let choose: Choose = |api, current, variant| api.set_link_variant(current.link, variant);
+    button.set_popover(Some(&variants_popover(api, current, choose, on_chosen)));
+    button
+}
+
+/// Adds the same link again with another variant.
+pub fn new_adding(
+    api: &Arc<JdApi>,
+    current: impl Fn() -> Option<Current> + 'static,
+    on_added: impl Fn() + Clone + 'static,
+) -> gtk4::MenuButton {
+    let button = gtk4::MenuButton::new();
+    button.add_css_class("variant-button");
+    button.set_valign(gtk4::Align::Center);
+    let choose: Choose = |api, current, variant| api.add_link_variant(current.link, current.package, variant);
+    button.set_popover(Some(&variants_popover(api, current, choose, on_added)));
+    button
+}
+
+fn variants_popover(
+    api: &Arc<JdApi>,
+    current: impl Fn() -> Option<Current> + 'static,
+    choose: Choose,
+    on_chosen: impl Fn() + Clone + 'static,
+) -> gtk4::Popover {
     let popover = gtk4::Popover::new();
     popover.add_css_class("menu");
-    button.set_popover(Some(&popover));
 
     // Each time it opens, as they aren't known until then.
     popover.connect_show({
         let api = api.clone();
         move |popover| {
-            let Some((link, chosen)) = current() else {
+            let Some(current) = current() else {
                 return;
             };
             popover.set_child(Some(&adw::Spinner::new()));
             let (popover, set_api, on_chosen) = (popover.downgrade(), api.clone(), on_chosen.clone());
-            let api = api.clone();
+            let (api, link) = (api.clone(), current.link);
             crate::gui::spawn::api_call(
                 move || api.get_link_variants(link),
                 move |variants| {
@@ -52,7 +88,7 @@ pub fn new(
                     };
                     match variants {
                         Ok(variants) if !variants.is_empty() => {
-                            let list = variant_list(&set_api, link, &chosen, &variants, &popover, on_chosen);
+                            let list = variant_list(&set_api, current, choose, &variants, &popover, on_chosen);
                             popover.set_child(Some(&list));
                         }
                         other => {
@@ -64,14 +100,14 @@ pub fn new(
             );
         }
     });
-    button
+    popover
 }
 
 /// The variants to choose from, which may be dozens.
 fn variant_list(
     api: &Arc<JdApi>,
-    link: i64,
-    chosen: &str,
+    current: Current,
+    choose: Choose,
     variants: &[Value],
     popover: &gtk4::Popover,
     on_chosen: impl Fn() + Clone + 'static,
@@ -82,16 +118,18 @@ fn variant_list(
         let id = get_str_at(variant, "id");
         let check = gtk4::CheckButton::with_label(&get_str_at(variant, "name"));
         check.set_group(group.as_ref());
-        check.set_active(id == chosen);
+        check.set_active(id == current.variant);
         group.get_or_insert_with(|| check.clone());
         let (api, popover, on_chosen) = (api.clone(), popover.downgrade(), on_chosen.clone());
+        let current = current.clone();
         check.connect_toggled(move |check| {
             if !check.is_active() {
                 return;
             }
             let (api, id, on_chosen) = (api.clone(), id.clone(), on_chosen.clone());
+            let (current, link) = (current.clone(), current.link);
             crate::gui::spawn::api_call(
-                move || api.set_link_variant(link, &id),
+                move || choose(&api, &current, &id),
                 move |result| {
                     if let Err(e) = result {
                         log::warn!("choosing the variant of link {}: {}", link, e);

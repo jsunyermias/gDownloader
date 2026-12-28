@@ -21,6 +21,14 @@ All notable changes to gJDownloader are documented in this file.
   have no menus any more: what they had is in that window and in the menu of the list.
 - Packages also have tags and a download password, those of their links. Changing them
   there changes them in all the links.
+- The availability of the packages and links of the Link Collector can be checked again
+  from their details. Those of a package tell how many of its links are in each state.
+- The details in the Link Collector have buttons to see the addresses of the links of a
+  package, to open that of a link in the browser, and one to download each link.
+- The icons of the hosters are always those of JDownloader, which are no longer
+  downloaded from their sites.
+- The details of videos and songs tell the format they are downloaded in. In the Link
+  Collector it can be changed there, or another one added.
 - The button to pause the downloads is blue while they are paused.
 - The details of a download, be it a package or a link, have a button to show it in the
   file manager. Those of links also tell their maximum of chunks.

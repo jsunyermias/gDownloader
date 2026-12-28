@@ -115,21 +115,22 @@ impl JdApi {
         }
     }
 
-    /// Triggers a favicon download via `/contentV2/getFavIcon`.
+    /// The PNG with the icon of a hoster, via `/contentV2/getFavIcon`.
     ///
-    /// The deprecated API does not always return the icon synchronously; the
-    /// actual PNG is written to the theme's `images/fav/` directory once the
-    /// background download completes. This method just asks JDownloader to start.
-    pub fn trigger_favicon(&self, host: &str) -> Result<()> {
-        let url = format!("{}/contentV2/getFavIcon", self.base_url);
-        debug!("JDownloader favicon trigger: {} for {}", url, host);
-        let _ = self
+    /// It answers right away. The first time, it's one that JDownloader draws with the
+    /// initials of the hoster while it downloads that of the site, which it then keeps in
+    /// the `images/fav/` directory of its theme.
+    pub fn fetch_favicon(&self, host: &str) -> Result<Vec<u8>> {
+        let response = self
             .client
-            .get(&url)
+            .get(format!("{}/contentV2/getFavIcon", self.base_url))
             .query(&[("hostername", host)])
             .timeout(Duration::from_secs(10))
-            .send()?;
-        Ok(())
+            .send()?
+            .error_for_status()?;
+        let image = response.bytes()?.to_vec();
+        anyhow::ensure!(image.starts_with(b"\x89PNG"), "it isn't an image");
+        Ok(image)
     }
 
     /// Fetches what an icon is made of via `/contentV2/getIconDescription`:
@@ -142,9 +143,7 @@ impl JdApi {
 
     /// Fetches an icon's PNG bytes via `/contentV2/getIcon`.
     ///
-    /// Unlike `/contentV2/getFavIcon`, this endpoint returns the image
-    /// directly in the response body rather than writing it to a themed
-    /// directory, since `key` may be an opaque, server-side composited
+    /// `key` may be an opaque, server-side composited
     /// descriptor (e.g. a variant's `"kc.<hash>"` icon key) with no file on
     /// disk to begin with.
     pub fn fetch_icon(&self, key: &str, size: u32) -> Result<Vec<u8>> {

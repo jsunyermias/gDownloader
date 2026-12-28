@@ -1618,6 +1618,86 @@ msgstr "Abrir pasta de transferências"
 msgid "Browse in Files"
 msgstr "Explorar em Ficheiros"
 
+#: src/gui/package_info.rs
+msgid "Download Package"
+msgstr "Transferir pacote"
+
+#: src/gui/package_info.rs
+msgid "Download Link"
+msgstr "Transferir link"
+
+#: src/gui/package_info.rs
+msgid "View Link List"
+msgstr "Ver lista de links"
+
+#: src/gui/package_info.rs
+msgid "Open in Browser"
+msgstr "Abrir no navegador"
+
+#: src/gui/dialogs/links_dialog.rs
+msgid "Copy All"
+msgstr "Copiar tudo"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} offline"
+msgid_plural "{n} offline"
+msgstr[0] "{n} offline"
+msgstr[1] "{n} offline"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} online"
+msgid_plural "{n} online"
+msgstr[0] "{n} online"
+msgstr[1] "{n} online"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} not checked"
+msgid_plural "{n} not checked"
+msgstr[0] "{n} por verificar"
+msgstr[1] "{n} por verificar"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} cannot be checked"
+msgid_plural "{n} cannot be checked"
+msgstr[0] "{n} não verificável"
+msgstr[1] "{n} não verificáveis"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{} and {}"
+msgstr "{} e {}"
+
+#: src/gui/package_info.rs
+msgid "Check"
+msgstr "Verificar"
+
+#: src/gui/package_info.rs
+msgid "Check Availability"
+msgstr "Verificar disponibilidade"
+
+#: src/gui/package_info.rs
+msgid "Checking the availability"
+msgstr "A verificar a disponibilidade"
+
+#: src/gui/package_info.rs
+msgid "Could not check the availability"
+msgstr "Não foi possível verificar a disponibilidade"
+
+#: src/gui/package_info.rs
+msgid "Multimedia"
+msgstr "Multimédia"
+
+#: src/gui/package_info.rs
+msgid "Format"
+msgstr "Formato"
+
+#: src/gui/package_info.rs
+msgid "Add Format"
+msgstr "Adicionar formato"
+
+#: src/gui/package_info.rs
+msgid "Download it in another format too"
+msgstr "Transferir também noutro formato"
+
 #: src/gui/window.rs:151
 msgid "Waiting for JDownloader to exit..."
 msgstr "A aguardar que o JDownloader termine..."

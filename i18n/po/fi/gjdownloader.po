@@ -1615,6 +1615,86 @@ msgstr "Avaa latauskansio"
 msgid "Browse in Files"
 msgstr "Selaa Tiedostoissa"
 
+#: src/gui/package_info.rs
+msgid "Download Package"
+msgstr "Lataa paketti"
+
+#: src/gui/package_info.rs
+msgid "Download Link"
+msgstr "Lataa linkki"
+
+#: src/gui/package_info.rs
+msgid "View Link List"
+msgstr "Näytä linkkiluettelo"
+
+#: src/gui/package_info.rs
+msgid "Open in Browser"
+msgstr "Avaa selaimessa"
+
+#: src/gui/dialogs/links_dialog.rs
+msgid "Copy All"
+msgstr "Kopioi kaikki"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} offline"
+msgid_plural "{n} offline"
+msgstr[0] "{n} offline"
+msgstr[1] "{n} offline"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} online"
+msgid_plural "{n} online"
+msgstr[0] "{n} online"
+msgstr[1] "{n} online"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} not checked"
+msgid_plural "{n} not checked"
+msgstr[0] "{n} tarkistamatta"
+msgstr[1] "{n} tarkistamatta"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} cannot be checked"
+msgid_plural "{n} cannot be checked"
+msgstr[0] "{n} ei tarkistettavissa"
+msgstr[1] "{n} ei tarkistettavissa"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{} and {}"
+msgstr "{} ja {}"
+
+#: src/gui/package_info.rs
+msgid "Check"
+msgstr "Tarkista"
+
+#: src/gui/package_info.rs
+msgid "Check Availability"
+msgstr "Tarkista saatavuus"
+
+#: src/gui/package_info.rs
+msgid "Checking the availability"
+msgstr "Tarkistetaan saatavuutta"
+
+#: src/gui/package_info.rs
+msgid "Could not check the availability"
+msgstr "Saatavuutta ei voitu tarkistaa"
+
+#: src/gui/package_info.rs
+msgid "Multimedia"
+msgstr "Multimedia"
+
+#: src/gui/package_info.rs
+msgid "Format"
+msgstr "Muoto"
+
+#: src/gui/package_info.rs
+msgid "Add Format"
+msgstr "Lisää muoto"
+
+#: src/gui/package_info.rs
+msgid "Download it in another format too"
+msgstr "Lataa myös toisessa muodossa"
+
 #: src/gui/window.rs:151
 msgid "Waiting for JDownloader to exit..."
 msgstr "Odotetaan JDownloaderin sulkeutumista..."

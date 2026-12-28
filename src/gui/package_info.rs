@@ -38,6 +38,11 @@ use adw::prelude::*;
 use gtk4::subclass::prelude::*;
 use gtk4::{gio, glib};
 
+use crate::gui::cells::variant_button;
+use crate::gui::dialogs::links_dialog::{show_links, Link};
+use crate::gui::downloads_panel::Variant;
+use crate::gui::media_format;
+use crate::gui::cells::row_columns::{Measurer, Style};
 use crate::gui::downloads_panel::ListKind;
 use crate::gui::file_hash;
 use crate::gui::priority::{priority_icons, priority_name, PRIORITIES};
@@ -50,6 +55,39 @@ const FOOTER_CSS_CLASS: &str = "package-footer";
 
 /// Shown in place of an empty or unknown value.
 const NOTHING: &str = "–";
+
+/// The characters that are left at least of the texts of the block for the archives, with
+/// the ellipsis: that of the switch, and that of the button.
+const SWITCH_CHARS: i32 = 6;
+const EXTRACT_CHARS: i32 = 8;
+
+/// `chars`, or those of `text` if it's shorter.
+fn least_chars(text: &str, chars: i32) -> i32 {
+    chars.min(text.chars().count() as i32)
+}
+
+/// A label that can be shortened to `chars`.
+fn shortened_label(text: &str, chars: i32) -> gtk4::Label {
+    let label = gtk4::Label::new(Some(text));
+    label.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+    label.set_width_chars(least_chars(text, chars));
+    label.set_xalign(0.0);
+    label
+}
+
+/// The width that the block for the archives needs up to the password, from the edge of
+/// the card. See `row_progress.css`.
+pub fn least_archive_width(measurer: &mut Measurer) -> i32 {
+    let shortened = [(tr!("Automatic"), SWITCH_CHARS), (tr!("Extract Now"), EXTRACT_CHARS)]
+        .map(|(text, chars)| measurer.reserved_width(gtk4::pango::Weight::Normal, least_chars(&text, chars)));
+    let texts = measurer.width(Style::Regular, tr!("Extraction").as_ref()) + shortened.iter().sum::<i32>();
+    const CARD: i32 = 19 + 1;
+    const TITLE: i32 = 2 * 7;
+    const SWITCH: i32 = 9 + 6 + 36 + 5;
+    const BUTTON: i32 = 2 * 6 + 16 + 4 + 5;
+    // The password starts a bit after the bar.
+    texts + CARD + TITLE + SWITCH + BUTTON - 8
+}
 
 fn or_nothing(text: &str) -> &str {
     if text.is_empty() { NOTHING } else { text }
@@ -287,8 +325,13 @@ pub struct PackageInfo {
     pub name: String,
     /// Only of a package.
     pub save_to: String,
+    /// Only of a collected package: how many of its links are online, and so on.
+    pub availability: String,
     /// Its folder or, if it's a link, its file. Perhaps it doesn't exist yet.
     pub path: PathBuf,
+    /// Only of a link: its package, and which of its variants is chosen, if it has several.
+    pub package: i64,
+    pub variant: Option<Variant>,
     /// Only of a link.
     pub url: String,
     /// Only of a download: the one its file should have, and how its check went.
@@ -330,6 +373,8 @@ pub struct PackageExtras {
     pub max_chunks: String,
     /// Only of a link: that of a package is in [`SavedDetails`]. Empty if unknown.
     pub duration: String,
+    /// The id of the variant that a link was downloaded with. Empty if it had just one.
+    pub variant: String,
 }
 
 #[derive(Clone, Default)]
@@ -344,6 +389,9 @@ const EXTRAS_INTERVAL: std::time::Duration = std::time::Duration::from_secs(5);
 /// Called with the uuid of a package, or of a link, and the new value when the
 /// user edits it.
 pub struct PackageActions {
+    /// The buttons to change the format of a link, given what tells which one it is.
+    /// It's just shown without them.
+    pub media_buttons: Option<Box<dyn Fn(CurrentVariant) -> MediaButtons>>,
     pub set_name: Box<dyn Fn(i64, String)>,
     pub set_directory: Box<dyn Fn(i64, String)>,
     pub set_priority: Box<dyn Fn(i64, String)>,
@@ -358,10 +406,17 @@ pub struct PackageActions {
     pub set_archive: Box<dyn Fn(i64, Option<String>, Option<bool>)>,
     /// Extracts the archives, and calls the function with whether it could start.
     pub extract: Box<dyn Fn(i64, Box<dyn FnOnce(bool)>)>,
+    /// Checks again whether a link, or those of a package, are online, and calls the function with whether it could
+    /// start. There's no button without it.
+    pub check: Option<Box<dyn Fn(i64, Box<dyn FnOnce(bool)>)>>,
     /// Of the package and all its links. There's no button without it.
     pub set_enabled: Option<Box<dyn Fn(i64, bool)>>,
-    /// Downloads a package. There's no button without it.
+    /// Downloads a package or link. There's no button without it.
     pub start: Option<Box<dyn Fn(i64)>>,
+    /// Takes a collected package or link to the downloads, without starting it.
+    pub add: Option<Box<dyn Fn(i64)>>,
+    /// Those of a collected package.
+    pub links: Option<Box<dyn Fn(i64) -> Vec<Link>>>,
     /// Asks before. There's no button without it.
     pub remove: Option<Box<dyn Fn(i64)>>,
     /// Reads the extras in the background and passes them to the function.
@@ -380,6 +435,7 @@ impl PackageActions {
         set_comment: Box<dyn Fn(i64, String)>,
     ) -> Self {
         Self {
+            media_buttons: None,
             set_name,
             set_directory,
             set_priority,
@@ -389,8 +445,11 @@ impl PackageActions {
             set_download_password: Box::new(|_, _| {}),
             set_archive: Box::new(|_, _, _| {}),
             extract: Box::new(|_, on_started| on_started(false)),
+            check: None,
             set_enabled: None,
             start: None,
+            add: None,
+            links: None,
             remove: None,
             load_extras: Box::new(|_, on_loaded| on_loaded(PackageExtras::default())),
             load_saved: Box::new(|_, on_loaded| on_loaded(SavedDetails::default())),
@@ -765,31 +824,24 @@ impl Footer {
         dates.set_hexpand(true);
         let (finished_date, finished_value) = finished_field();
         let (duration, duration_value) = duration_field();
-        let start = gtk4::Button::new();
+        let start = download_button(tr!("Download Package").as_ref());
         let below_bar = gtk4::Box::new(gtk4::Orientation::Horizontal, 12);
         // Not to share the space left with the dates.
         below_bar.set_hexpand(false);
         below_bar.add_css_class("bar-footer");
+        let widget = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
+        widget.add_css_class(FOOTER_CSS_CLASS);
         if actions.start.is_some() {
-            let content = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
-            let icon = crate::gui::jd_icon::resolve(crate::gui::icon_key::ICON_MEDIA_PLAYBACK_START);
-            content.append(&gtk4::Image::from_gicon(&icon));
-            content.append(&gtk4::Label::new(Some(tr!("Start Downloads").as_ref())));
-            start.set_child(Some(&content));
-            start.add_css_class("start-button");
-            start.set_halign(gtk4::Align::Start);
-            start.set_valign(gtk4::Align::Center);
-            // The list would take it for the row's.
-            start.set_focus_on_click(false);
-            below_bar.append(&start);
+            let centered = gtk4::Overlay::new();
+            centered.set_child(Some(&dates));
+            centered.add_overlay(&start);
+            widget.append(&centered);
         } else {
             below_bar.append(&finished_date);
             below_bar.append(&duration);
+            widget.append(&dates);
+            widget.append(&below_bar);
         }
-        let widget = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
-        widget.add_css_class(FOOTER_CSS_CLASS);
-        widget.append(&dates);
-        widget.append(&below_bar);
         let remove = side_button(gtk4::Button::new(), crate::gui::icon_key::ICON_REMOVE);
         remove.set_tooltip_text(Some(tr!("Delete").as_ref()));
         remove.add_css_class("delete");
@@ -1237,6 +1289,9 @@ struct Strip {
     /// See [`PackageInfo::path`].
     path: RefCell<PathBuf>,
     save_to: gtk4::Entry,
+    availability: gtk4::Label,
+    /// The same in a link, which can't have one of its own.
+    folder: gtk4::Label,
     browse: gtk4::Button,
     /// Of a link, in place of the folder.
     url: gtk4::Label,
@@ -1254,11 +1309,16 @@ struct Strip {
     priority: gtk4::DropDown,
     /// Shown when the package has something to extract.
     archive: gtk4::Box,
+    /// Only of a link.
+    media: Option<MediaBlock>,
+    media_link: Rc<RefCell<Option<variant_button::Current>>>,
     password: gtk4::Entry,
     auto_extract: gtk4::Switch,
-    extract: gtk4::Widget,
+    extract: gtk4::Button,
     /// Starts and finishes editing.
     edit: gtk4::Button,
+    /// Of a collected link. Off if its address isn't one for a browser.
+    browser: gtk4::Button,
     /// On while the package is enabled, which the caption tells too.
     enabled: gtk4::Switch,
     /// In the menu of the button with the dots.
@@ -1327,38 +1387,31 @@ impl Strip {
         let extract_icon = crate::gui::jd_icon::resolve(crate::gui::icon_key::ICON_EXTRACT);
         let extract_content = gtk4::Box::new(gtk4::Orientation::Horizontal, 4);
         extract_content.append(&gtk4::Image::from_gicon(&extract_icon));
-        extract_content.append(&gtk4::Label::new(Some(tr!("Extract Now").as_ref())));
-        let extract_buttons =
-            [extract_content.upcast::<gtk4::Widget>(), gtk4::Image::from_gicon(&extract_icon).upcast()].map(|content| {
-                let button = gtk4::Button::new();
-                button.set_child(Some(&content));
-                button.set_halign(gtk4::Align::Start);
-                button.set_tooltip_text(Some(tr!("Extract Now").as_ref()));
-                button.update_property(&[gtk4::accessible::Property::Label(tr!("Extract Now").as_ref())]);
-                button
-            });
-        for button in &extract_buttons {
-            button.connect_clicked({
-                let editor = editor.clone();
-                let uuid = uuid.clone();
-                move |button| {
-                    let package = uuid.get();
-                    let button = button.downgrade();
-                    let on_started = move |started: bool| {
-                        let overlay = button
-                            .upgrade()
-                            .and_then(|button| button.ancestor(adw::ToastOverlay::static_type()))
-                            .and_downcast::<adw::ToastOverlay>();
-                        if let Some(overlay) = overlay.filter(|_| !started) {
-                            let message = tr!("There is no complete archive to extract");
-                            overlay.add_toast(adw::Toast::new(message.as_ref()));
-                        }
-                    };
-                    (editor.actions.extract)(package, Box::new(on_started));
-                }
-            });
-        }
-        let extract = unless_narrow(&extract_buttons[0], &extract_buttons[1]);
+        extract_content.append(&shortened_label(tr!("Extract Now").as_ref(), EXTRACT_CHARS));
+        let extract = gtk4::Button::new();
+        extract.add_css_class("archive-extract");
+        extract.set_child(Some(&extract_content));
+        extract.set_halign(gtk4::Align::Start);
+        extract.set_tooltip_text(Some(tr!("Extract Now").as_ref()));
+        let extract_now = {
+            let editor = editor.clone();
+            let uuid = uuid.clone();
+            move |button: &gtk4::Button| {
+                let package = uuid.get();
+                let button = button.downgrade();
+                let on_started = move |started: bool| {
+                    let overlay = button
+                        .upgrade()
+                        .and_then(|button| button.ancestor(adw::ToastOverlay::static_type()))
+                        .and_downcast::<adw::ToastOverlay>();
+                    if let Some(overlay) = overlay.filter(|_| !started) {
+                        let message = tr!("There is no complete archive to extract");
+                        overlay.add_toast(adw::Toast::new(message.as_ref()));
+                    }
+                };
+                (editor.actions.extract)(package, Box::new(on_started));
+            }
+        };
         // Their whole names are only here, as the block has a title.
         for (field, name) in [
             (auto_extract.upcast_ref::<gtk4::Widget>(), tr!("Auto Extract")),
@@ -1377,7 +1430,7 @@ impl Strip {
         title.add_css_class("archive-title");
         archive.append(&title);
         let auto_extract_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
-        auto_extract_box.append(&gtk4::Label::new(Some(tr!("Automatic").as_ref())));
+        auto_extract_box.append(&shortened_label(tr!("Automatic").as_ref(), SWITCH_CHARS));
         auto_extract_box.append(&auto_extract);
         let block = gtk4::Box::new(gtk4::Orientation::Horizontal, 5);
         block.add_css_class("archive-fields");
@@ -1392,6 +1445,12 @@ impl Strip {
         block.append(&password_box);
         archive.append(&block);
 
+        let media_link: Rc<RefCell<Option<variant_button::Current>>> = Rc::default();
+        let media = is_link.then(|| {
+            let current = media_link.clone();
+            let buttons = editor.actions.media_buttons.as_ref();
+            MediaBlock::build(buttons.map(|build| build(Rc::new(move || current.borrow().clone()))))
+        });
         let (hosters, details) = (details_box(), details_box());
 
         let enabled = gtk4::Switch::new();
@@ -1408,6 +1467,11 @@ impl Strip {
         let enabled_caption = enabled_field.first_child().and_downcast::<gtk4::Label>();
 
         let save_to_field = captioned(tr!("Save To").as_ref(), &save_to_box);
+        let folder = gtk4::Label::new(None);
+        folder.set_xalign(0.0);
+        folder.set_ellipsize(gtk4::pango::EllipsizeMode::Middle);
+        folder.add_css_class("field-line");
+        let folder_field = captioned(tr!("Save To").as_ref(), &folder);
         let url_field = captioned(tr!("Source").as_ref(), &url_box);
         let priority_field = captioned(tr!("Priority").as_ref(), &priority);
         let comment_field = captioned(tr!("Comment").as_ref(), &comment_entry);
@@ -1442,13 +1506,11 @@ impl Strip {
             caption.set_width_chars(longest.unwrap_or(0) as i32);
         }
         enabled_field.set_hexpand(false);
-        place_row.append(&enabled_field);
-        let next = match (is_link, is_download) {
-            (true, true) => &hash_field,
-            // There's no file to check yet, nor tags.
-            (true, false) => download_password_field.upcast_ref(),
-            (false, _) => place,
-        };
+        // Of what's yet to be downloaded, what isn't wanted is just removed.
+        if is_download {
+            place_row.append(&enabled_field);
+        }
+        let next = if is_link { &hash_field } else { place };
         next.set_hexpand(true);
         place_row.append(next);
         // The address of a link already tells its hoster.
@@ -1460,6 +1522,16 @@ impl Strip {
         if is_link && !is_download {
             added_cell.append(&added);
         }
+        let download = download_button(tr!("Download Link").as_ref());
+        download.connect_clicked({
+            let (editor, uuid) = (editor.clone(), uuid.clone());
+            move |_| {
+                if let Some(start) = &editor.actions.start {
+                    start(uuid.get());
+                }
+            }
+        });
+        let (check_field, availability) = check_field(&editor, &uuid);
         let mut rows: Vec<[Option<&gtk4::Widget>; 3]> = match (is_download, is_link) {
             (true, _) => vec![
                 [priority_cell, Some(details.upcast_ref()), Some(origin)],
@@ -1468,29 +1540,45 @@ impl Strip {
             // The rows of the Link Collector already tell the hoster and, with their
             // color, the availability.
             (false, true) => vec![
-                [priority_cell, Some(added_cell.upcast_ref()), Some(origin)],
-                [place_cell, None, comment_cell],
+                [priority_cell, Some(check_field.upcast_ref()), Some(origin)],
+                [Some(folder_field.upcast_ref()), None, comment_cell],
             ],
             (false, false) => vec![
-                [priority_cell, Some(details.upcast_ref()), comment_cell],
-                [place_cell, None, None],
+                [priority_cell, Some(check_field.upcast_ref()), None],
+                [place_cell, None, comment_cell],
             ],
         };
-        if is_download || !is_link {
-            rows.push([Some(download_password_field.upcast_ref()), None, Some(tags_field.upcast_ref())]);
+        rows.push([Some(download_password_field.upcast_ref()), None, Some(tags_field.upcast_ref())]);
+        // The blocks that only some have, and then the dates. Those of a package are in the
+        // footer.
+        if let Some(media) = &media {
+            rows.push([Some(media.widget.upcast_ref()), None, None]);
         }
         if is_link && is_download {
             rows.push([Some(added.upcast_ref()), None, Some(below_bar.upcast_ref())]);
-        } else if !is_link {
+        } else if is_link {
+            rows.push([Some(added_cell.upcast_ref()), None, None]);
+        } else {
             rows.push([Some(archive.upcast_ref()), None, None]);
         }
+        let is_block = |cell: &gtk4::Widget| {
+            let media = media.as_ref().map(|media| media.widget.upcast_ref::<gtk4::Widget>());
+            cell == archive.upcast_ref::<gtk4::Widget>() || Some(cell) == media
+        };
         let fields = gtk4::Grid::new();
         fields.add_css_class("fields");
         fields.set_hexpand(true);
         fields.set_row_spacing(10);
         fields.set_column_spacing(8);
+        // Where every field spans more columns, there would be nothing to tell the grid that
+        // only the second one is to grow.
+        let filler = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
+        filler.set_hexpand(true);
+        filler.set_can_target(false);
+        fields.attach(&filler, 1, 0, 1, 1);
         // The last column is as wide as the progress bar, and the second one takes
         // what the first leaves of the rest.
+        let last_row = rows.len() as i32 - 1;
         for (row, cells) in rows.into_iter().enumerate() {
             for (column, cell) in cells.into_iter().enumerate() {
                 let Some(cell) = cell else {
@@ -1500,31 +1588,40 @@ impl Strip {
                 // Not to widen the column in narrow windows.
                 let caption = cell.first_child().and_downcast::<gtk4::Label>();
                 // That of the archives gives up the text of its button instead.
-                if let Some(caption) = caption.filter(|_| cell != archive.upcast_ref::<gtk4::Widget>()) {
+                if let Some(caption) = caption.filter(|_| !is_block(cell)) {
                     caption.set_ellipsize(gtk4::pango::EllipsizeMode::End);
                 }
-                let is_archive = cell == archive.upcast_ref::<gtk4::Widget>();
-                let is_wide = is_archive || [&place_row, &download_password_field].iter().any(|wide| cell == wide.upcast_ref::<gtk4::Widget>());
+                let is_archive = is_block(cell);
+                let is_wide = is_archive || column == 0 && [&place_row, &download_password_field, &folder_field].iter().any(|wide| cell == wide.upcast_ref::<gtk4::Widget>());
                 cell.set_hexpand(column == 1 || is_wide);
                 match column {
                     0 if is_wide => {}
                     0 => cell.add_css_class("first-field"),
-                    2 => cell.add_css_class("bar-field"),
                     _ => {}
                 }
-                // The folder of a collected package has nothing next to it.
-                let is_alone = !is_link && !is_download && cell == place_row.upcast_ref::<gtk4::Widget>();
-                if is_alone {
+                // That of a collected package has a summary, with nothing next to it.
+                let is_summary = !is_link && cell == check_field.upcast_ref::<gtk4::Widget>();
+                if is_summary {
                     // Like that of the comment.
                     cell.set_margin_end(8);
                 }
-                let width = match (is_archive || is_alone, is_wide) {
+                let width = match (is_archive, is_wide || is_summary) {
                     (true, _) => 3,
                     (_, true) => 2,
                     _ => 1,
                 };
-                fields.attach(cell, column as i32, row as i32, width, 1);
+                if column == 2 {
+                    let cell = with_least_width(cell);
+                    cell.add_css_class("bar-field");
+                    fields.attach(&cell, column as i32, row as i32, width, 1);
+                } else {
+                    fields.attach(cell, column as i32, row as i32, width, 1);
+                }
             }
+        }
+        if is_link && !is_download {
+            // In the middle of the whole row, over the empty space next to the date.
+            fields.attach(&download, 0, last_row, 3, 1);
         }
         for details in [&details, &hosters] {
             details.set_natural_line_length(1);
@@ -1549,15 +1646,54 @@ impl Strip {
         more.set_halign(gtk4::Align::Center);
         let max_chunks = gtk4::Label::new(None);
         max_chunks.set_halign(gtk4::Align::Start);
-        let options = gtk4::Box::new(gtk4::Orientation::Vertical, 12);
-        options.add_css_class("package-options");
-        options.append(&captioned(tr!("Max. Chunks per Download").as_ref(), &max_chunks));
-        let popover = gtk4::Popover::new();
-        popover.set_child(Some(&options));
-        more.set_popover(Some(&popover));
+        let browser = side_button(gtk4::Button::new(), crate::gui::icon_key::ICON_BROWSE);
+        browser.add_css_class("plain");
+        browser.set_tooltip_text(Some(tr!("Open in Browser").as_ref()));
+        browser.connect_clicked({
+            let url = url.clone();
+            move |button| {
+                let window = button.root().and_downcast::<gtk4::Window>();
+                let launcher = gtk4::UriLauncher::new(&url.text());
+                launcher.launch(window.as_ref(), gio::Cancellable::NONE, |result| {
+                    if let Err(e) = result {
+                        log::warn!("opening the address of a link: {}", e);
+                    }
+                });
+            }
+        });
+        let links = side_button(gtk4::Button::new(), crate::gui::icon_key::ICON_LIST);
+        links.add_css_class("plain");
+        links.set_tooltip_text(Some(tr!("View Link List").as_ref()));
+        let second = match (is_download, is_link) {
+            (true, _) => &open_folder,
+            (false, true) => &browser,
+            (false, false) => &links,
+        };
+        buttons.append(&field_side_slot(second));
+        buttons.append(&field_side_slot(&more));
         if is_download {
-            buttons.append(&field_side_slot(&open_folder));
-            buttons.append(&field_side_slot(&more));
+            let options = gtk4::Box::new(gtk4::Orientation::Vertical, 12);
+            options.add_css_class("package-options");
+            options.append(&captioned(tr!("Max. Chunks per Download").as_ref(), &max_chunks));
+            let popover = gtk4::Popover::new();
+            popover.set_child(Some(&options));
+            more.set_popover(Some(&popover));
+        } else {
+            let actions = gio::SimpleActionGroup::new();
+            let menu = gio::Menu::new();
+            menu.append(Some(tr!("Add to Download List").as_ref()), Some("details.add"));
+            let action = gio::SimpleAction::new("add", None);
+            action.connect_activate({
+                let (editor, uuid) = (editor.clone(), uuid.clone());
+                move |_, _| {
+                    if let Some(add) = &editor.actions.add {
+                        add(uuid.get());
+                    }
+                }
+            });
+            actions.add_action(&action);
+            more.insert_action_group("details", Some(&actions));
+            more.set_menu_model(Some(&menu));
         }
         if is_link && editor.actions.remove.is_some() {
             // That of a package is in the footer.
@@ -1572,6 +1708,15 @@ impl Strip {
                     }
                 }
             });
+            if let Some(media) = &media {
+                // For it to be next to the dates, below the block.
+                let space = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+                media.widget.bind_property("visible", &space, "visible").sync_create().build();
+                let same_height = gtk4::SizeGroup::new(gtk4::SizeGroupMode::Vertical);
+                same_height.add_widget(&media.widget);
+                same_height.add_widget(&space);
+                buttons.append(&space);
+            }
             buttons.append(&field_side_slot(&remove));
         }
 
@@ -1592,6 +1737,8 @@ impl Strip {
             path: RefCell::default(),
             bound: Cell::new(false),
             save_to: save_to_entry,
+            availability,
+            folder,
             browse,
             url,
             url_field,
@@ -1605,10 +1752,13 @@ impl Strip {
             comment: comment_entry,
             priority,
             archive,
+            media,
+            media_link,
             password: password_entry,
             auto_extract,
             extract,
             edit,
+            browser,
             enabled,
             max_chunks,
             hosters,
@@ -1655,6 +1805,29 @@ impl Strip {
                 if let Some(caption) = &caption {
                     let text = if switch.is_active() { tr!("Active") } else { tr!("Inactive") };
                     caption.set_text(text.as_ref());
+                }
+            }
+        });
+        strip.extract.connect_clicked({
+            let strip = Rc::downgrade(&strip);
+            move |button| {
+                let editing = strip.upgrade().filter(|strip| strip.is_being_edited());
+                // It may have a new password.
+                if let Some(strip) = editing {
+                    strip.finish_editing(true);
+                }
+                extract_now(button);
+            }
+        });
+        links.connect_clicked({
+            let strip = Rc::downgrade(&strip);
+            move |button| {
+                let Some(strip) = strip.upgrade() else {
+                    return;
+                };
+                if let Some(links) = &strip.editor.actions.links {
+                    let name = strip.values.borrow().name.clone();
+                    show_links(button, &name, &links(strip.uuid.get()));
                 }
             }
         });
@@ -1725,6 +1898,11 @@ impl Strip {
         self.url.set_text(&info.url);
         self.url.set_tooltip_text(Some(&info.url));
         self.url_field.set_visible(!info.url.is_empty());
+        self.browser.set_sensitive(info.url.starts_with("http://") || info.url.starts_with("https://"));
+        self.availability.set_text(&info.availability);
+        self.availability.set_tooltip_text(Some(info.availability.as_str()).filter(|text| !text.is_empty()));
+        self.folder.set_text(or_nothing(&info.save_to));
+        self.folder.set_tooltip_text(Some(info.save_to.as_str()).filter(|folder| !folder.is_empty()));
         self.hash_status.replace(info.hash_status.clone());
         self.several_passwords.set(info.several_passwords);
 
@@ -1737,6 +1915,12 @@ impl Strip {
             // Otherwise the empty row would take its spacing.
             self.added.set_visible(!date.is_empty());
             self.finished.set_text(or_nothing(&info.finished));
+        }
+        if let Some(media) = self.media.as_ref().filter(|_| !self.is_download) {
+            let id = info.variant.as_ref().map(|variant| variant.id.clone()).unwrap_or_default();
+            media.show(&id, info.variant.as_ref());
+            let current = variant_button::Current { link: info.uuid, package: info.package, variant: id };
+            self.media_link.replace(Some(current));
         }
         if !same_package {
             let known = self.editor.known_extras.borrow().get(&info.uuid).cloned();
@@ -1811,8 +1995,6 @@ impl Strip {
         for switch in [&self.auto_extract, &self.enabled] {
             switch.set_sensitive(editing);
         }
-        // It would use the password from before.
-        self.extract.set_sensitive(!editing);
         // They may not fit.
         let fields = [
             (self.save_to.parent().and_then(|parent| parent.parent()), &values.save_to),
@@ -1961,6 +2143,9 @@ impl Strip {
             values.auto_extract = archive.auto_extract;
         }
         self.show_values();
+        if let Some(media) = self.media.as_ref().filter(|_| self.is_download) {
+            media.show(&extras.variant, None);
+        }
         self.max_chunks.set_text(or_nothing(&extras.max_chunks));
         self.duration.set_text(or_nothing(&extras.duration));
     }
@@ -1992,15 +2177,64 @@ fn details_box() -> adw::WrapBox {
     details
 }
 
-/// Shows `wide` if it fits, and `narrow` otherwise.
-// There's nothing else for it that doesn't need to know their sizes.
-#[allow(deprecated)]
-fn unless_narrow(wide: &impl IsA<gtk4::Widget>, narrow: &impl IsA<gtk4::Widget>) -> gtk4::Widget {
-    let squeezer = adw::Squeezer::new();
-    squeezer.set_homogeneous(false);
-    squeezer.add(wide);
-    squeezer.add(narrow);
-    squeezer.upcast()
+mod least_width {
+    use adw::subclass::prelude::*;
+    use gtk4::{glib, prelude::*};
+
+    #[derive(Default)]
+    pub struct LeastWidth;
+
+    #[glib::object_subclass]
+    impl ObjectSubclass for LeastWidth {
+        const NAME: &'static str = "GjdLeastWidth";
+        type Type = super::LeastWidth;
+        type ParentType = gtk4::LayoutManager;
+    }
+
+    impl ObjectImpl for LeastWidth {}
+    impl LayoutManagerImpl for LeastWidth {
+        fn request_mode(&self, _: &gtk4::Widget) -> gtk4::SizeRequestMode {
+            gtk4::SizeRequestMode::HeightForWidth
+        }
+
+        fn measure(
+            &self,
+            holder: &gtk4::Widget,
+            orientation: gtk4::Orientation,
+            for_size: i32,
+        ) -> (i32, i32, i32, i32) {
+            let Some(child) = holder.first_child() else {
+                return (0, 0, -1, -1);
+            };
+            let measured = child.measure(orientation, for_size);
+            match orientation {
+                gtk4::Orientation::Horizontal => (measured.0, measured.0, -1, -1),
+                _ => measured,
+            }
+        }
+
+        fn allocate(&self, holder: &gtk4::Widget, width: i32, height: i32, baseline: i32) {
+            if let Some(child) = holder.first_child() {
+                child.allocate(width, height, baseline, None);
+            }
+        }
+    }
+}
+
+glib::wrapper! {
+    /// Asks for no more width than the only child of a widget needs at least.
+    pub struct LeastWidth(ObjectSubclass<least_width::LeastWidth>) @extends gtk4::LayoutManager;
+}
+
+/// Holds `widget` with [`LeastWidth`]. Otherwise a long text would make its column wider,
+/// and move it away from the progress bar.
+fn with_least_width(widget: &impl IsA<gtk4::Widget>) -> adw::Bin {
+    let holder = adw::Bin::new();
+    holder.set_child(Some(widget));
+    holder.set_hexpand(false);
+    holder.set_valign(gtk4::Align::Start);
+    holder.set_layout_manager(Some(glib::Object::new::<LeastWidth>()));
+    holder
 }
 
 /// Fills `widget` with `details`, reusing what's already there.
@@ -2124,6 +2358,152 @@ fn show_in_files(widget: &impl IsA<gtk4::Widget>, path: PathBuf) {
     });
 }
 
+/// The characters left at least of the texts of the block for the format of a link.
+const FORMAT_CHARS: i32 = 4;
+/// The same of the button to check the availability.
+const CHECK_CHARS: i32 = 4;
+
+/// The button to check again whether a link, or those of a package, are online, and the
+/// label next to it for the summary. Hidden if it can't be.
+fn check_field(editor: &Rc<PackageEditor>, uuid: &Rc<Cell<i64>>) -> (gtk4::Box, gtk4::Label) {
+    let content = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
+    content.append(&gtk4::Image::from_gicon(&crate::gui::jd_icon::resolve(crate::gui::icon_key::ICON_REFRESH)));
+    content.append(&shortened_label(tr!("Check").as_ref(), CHECK_CHARS));
+    let button = gtk4::Button::new();
+    button.set_child(Some(&content));
+    button.add_css_class("check-button");
+    button.set_halign(gtk4::Align::Start);
+    button.set_valign(gtk4::Align::Center);
+    let name = tr!("Check Availability");
+    button.set_tooltip_text(Some(name.as_ref()));
+    button.update_property(&[gtk4::accessible::Property::Label(name.as_ref())]);
+    button.connect_clicked({
+        let (editor, uuid) = (editor.clone(), uuid.clone());
+        move |button| {
+            let Some(check) = &editor.actions.check else {
+                return;
+            };
+            button.set_sensitive(false);
+            let button = button.downgrade();
+            let on_started = move |started: bool| {
+                let Some(button) = button.upgrade() else {
+                    return;
+                };
+                button.set_sensitive(true);
+                // The result is seen in the row, if it changes.
+                let message = if started {
+                    tr!("Checking the availability")
+                } else {
+                    tr!("Could not check the availability")
+                };
+                let overlay = button.ancestor(adw::ToastOverlay::static_type()).and_downcast::<adw::ToastOverlay>();
+                if let Some(overlay) = overlay {
+                    overlay.add_toast(adw::Toast::new(message.as_ref()));
+                }
+            };
+            check(uuid.get(), Box::new(on_started));
+        }
+    });
+    let line = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
+    line.add_css_class("field-line");
+    line.append(&button);
+    let summary = gtk4::Label::new(None);
+    summary.set_xalign(0.0);
+    summary.set_hexpand(true);
+    summary.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+    // Takes the space there is, instead of asking for more.
+    summary.set_max_width_chars(1);
+    line.set_spacing(10);
+    line.append(&summary);
+    let field = captioned(tr!("Availability").as_ref(), &line);
+    field.set_visible(editor.actions.check.is_some());
+    (field, summary)
+}
+
+/// Tells the variant of a link when it's needed.
+pub type CurrentVariant = Rc<dyn Fn() -> Option<variant_button::Current>>;
+
+/// See [`PackageActions::media_buttons`].
+pub struct MediaButtons {
+    /// Shows the current variant, see [`variant_button::show`].
+    pub choose: gtk4::MenuButton,
+    pub add: gtk4::MenuButton,
+}
+
+/// The format of a video or a song, among those that JDownloader can get with ffmpeg. It
+/// can only be changed before downloading it.
+struct MediaBlock {
+    widget: gtk4::Box,
+    /// If it can be changed, with all of it as its text.
+    choose: Option<gtk4::MenuButton>,
+    /// If it can't, with a frame for each of its parts.
+    parts: gtk4::Box,
+}
+
+impl MediaBlock {
+    fn build(buttons: Option<MediaButtons>) -> Self {
+        let widget = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
+        widget.add_css_class("archive-block");
+        widget.add_css_class("media-block");
+        // For its parts to have its round corners.
+        widget.set_overflow(gtk4::Overflow::Hidden);
+        widget.set_visible(false);
+        let title = gtk4::Label::new(Some(tr!("Multimedia").as_ref()));
+        title.add_css_class("archive-title");
+        widget.append(&title);
+        let block = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
+        block.add_css_class("archive-fields");
+        let parts = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
+        parts.set_valign(gtk4::Align::Center);
+        parts.set_tooltip_text(Some(tr!("Format").as_ref()));
+        let choose = match buttons {
+            Some(MediaButtons { choose, add }) => {
+                choose.set_tooltip_text(Some(tr!("Format").as_ref()));
+                let content = gtk4::Box::new(gtk4::Orientation::Horizontal, 4);
+                let icon = crate::gui::jd_icon::resolve(crate::gui::icon_key::ICON_ADD);
+                content.append(&gtk4::Image::from_gicon(&icon));
+                content.append(&shortened_label(tr!("Add Format").as_ref(), FORMAT_CHARS));
+                add.set_child(Some(&content));
+                add.set_tooltip_text(Some(tr!("Download it in another format too").as_ref()));
+                block.append(&choose);
+                block.append(&add);
+                Some(choose)
+            }
+            None => {
+                block.append(&parts);
+                None
+            }
+        };
+        widget.append(&block);
+        Self { widget, choose, parts }
+    }
+
+    /// `variant` is needed for it to be changed. Hides it if there's nothing to tell.
+    fn show(&self, id: &str, variant: Option<&Variant>) {
+        let format = media_format::parse(id);
+        // What can be chosen may also be an image or the language of the subtitles.
+        self.widget.set_visible(format.is_some() || self.choose.is_some() && !id.is_empty());
+        if let Some(choose) = &self.choose {
+            // JDownloader's own name if it isn't a known one.
+            let name = match &format {
+                Some(format) => format.parts().collect::<Vec<_>>().join(" · "),
+                None => variant.map(|variant| variant.name.clone()).unwrap_or_default(),
+            };
+            let variant = variant.map(|variant| Variant { name, ..variant.clone() });
+            variant_button::show(choose, variant.as_ref());
+            return;
+        }
+        while let Some(part) = self.parts.first_child() {
+            self.parts.remove(&part);
+        }
+        for part in format.iter().flat_map(|format| format.parts()) {
+            let label = shortened_label(part, FORMAT_CHARS);
+            label.add_css_class("media-format");
+            self.parts.append(&label);
+        }
+    }
+}
+
 /// A button like the one that expands a row.
 fn side_button<B: IsA<gtk4::Button> + IsA<gtk4::Widget>>(button: B, icon: &str) -> B {
     button.set_child(Some(&gtk4::Image::from_gicon(&crate::gui::jd_icon::resolve(icon))));
@@ -2131,6 +2511,23 @@ fn side_button<B: IsA<gtk4::Button> + IsA<gtk4::Widget>>(button: B, icon: &str) 
         button.add_css_class(class);
     }
     button.set_halign(gtk4::Align::Center);
+    // The list would take it for the row's.
+    button.set_focus_on_click(false);
+    button
+}
+
+/// To download what's collected.
+fn download_button(text: &str) -> gtk4::Button {
+    let content = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
+    let icon = crate::gui::jd_icon::resolve(crate::gui::icon_key::ICON_DOWNLOAD);
+    content.append(&gtk4::Image::from_gicon(&icon));
+    content.append(&gtk4::Label::new(Some(text)));
+    content.set_halign(gtk4::Align::Center);
+    let button = gtk4::Button::new();
+    button.set_child(Some(&content));
+    button.add_css_class("start-button");
+    button.set_halign(gtk4::Align::Center);
+    button.set_valign(gtk4::Align::Center);
     // The list would take it for the row's.
     button.set_focus_on_click(false);
     button

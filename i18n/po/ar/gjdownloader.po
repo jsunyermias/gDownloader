@@ -1625,6 +1625,102 @@ msgstr "افتح مجلد التنزيل"
 msgid "Browse in Files"
 msgstr "تصفح في «الملفات»"
 
+#: src/gui/package_info.rs
+msgid "Download Package"
+msgstr "تنزيل الحزمة"
+
+#: src/gui/package_info.rs
+msgid "Download Link"
+msgstr "تنزيل الرابط"
+
+#: src/gui/package_info.rs
+msgid "View Link List"
+msgstr "عرض قائمة الروابط"
+
+#: src/gui/package_info.rs
+msgid "Open in Browser"
+msgstr "فتح في المتصفح"
+
+#: src/gui/dialogs/links_dialog.rs
+msgid "Copy All"
+msgstr "نسخ الكل"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} offline"
+msgid_plural "{n} offline"
+msgstr[0] "{n} غير متصل"
+msgstr[1] "{n} غير متصل"
+msgstr[2] "{n} غير متصل"
+msgstr[3] "{n} غير متصل"
+msgstr[4] "{n} غير متصل"
+msgstr[5] "{n} غير متصل"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} online"
+msgid_plural "{n} online"
+msgstr[0] "{n} متصل"
+msgstr[1] "{n} متصل"
+msgstr[2] "{n} متصل"
+msgstr[3] "{n} متصل"
+msgstr[4] "{n} متصل"
+msgstr[5] "{n} متصل"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} not checked"
+msgid_plural "{n} not checked"
+msgstr[0] "{n} لم يُتحقق منه"
+msgstr[1] "{n} لم يُتحقق منه"
+msgstr[2] "{n} لم يُتحقق منه"
+msgstr[3] "{n} لم يُتحقق منه"
+msgstr[4] "{n} لم يُتحقق منه"
+msgstr[5] "{n} لم يُتحقق منه"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} cannot be checked"
+msgid_plural "{n} cannot be checked"
+msgstr[0] "{n} يتعذر التحقق منه"
+msgstr[1] "{n} يتعذر التحقق منه"
+msgstr[2] "{n} يتعذر التحقق منه"
+msgstr[3] "{n} يتعذر التحقق منه"
+msgstr[4] "{n} يتعذر التحقق منه"
+msgstr[5] "{n} يتعذر التحقق منه"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{} and {}"
+msgstr "{} و{}"
+
+#: src/gui/package_info.rs
+msgid "Check"
+msgstr "تحقق"
+
+#: src/gui/package_info.rs
+msgid "Check Availability"
+msgstr "التحقق من التوفر"
+
+#: src/gui/package_info.rs
+msgid "Checking the availability"
+msgstr "جارٍ التحقق من التوفر"
+
+#: src/gui/package_info.rs
+msgid "Could not check the availability"
+msgstr "تعذر التحقق من التوفر"
+
+#: src/gui/package_info.rs
+msgid "Multimedia"
+msgstr "وسائط متعددة"
+
+#: src/gui/package_info.rs
+msgid "Format"
+msgstr "الصيغة"
+
+#: src/gui/package_info.rs
+msgid "Add Format"
+msgstr "إضافة صيغة"
+
+#: src/gui/package_info.rs
+msgid "Download it in another format too"
+msgstr "تنزيله بصيغة أخرى أيضًا"
+
 #: src/gui/window.rs:151
 msgid "Waiting for JDownloader to exit..."
 msgstr "في انتظار إغلاق JDownloader..."

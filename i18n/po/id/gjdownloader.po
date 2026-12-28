@@ -1609,6 +1609,82 @@ msgstr "Buka folder unduhan"
 msgid "Browse in Files"
 msgstr "Jelajahi di Berkas"
 
+#: src/gui/package_info.rs
+msgid "Download Package"
+msgstr "Unduh paket"
+
+#: src/gui/package_info.rs
+msgid "Download Link"
+msgstr "Unduh tautan"
+
+#: src/gui/package_info.rs
+msgid "View Link List"
+msgstr "Lihat daftar tautan"
+
+#: src/gui/package_info.rs
+msgid "Open in Browser"
+msgstr "Buka di peramban"
+
+#: src/gui/dialogs/links_dialog.rs
+msgid "Copy All"
+msgstr "Salin semua"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} offline"
+msgid_plural "{n} offline"
+msgstr[0] "{n} luring"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} online"
+msgid_plural "{n} online"
+msgstr[0] "{n} daring"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} not checked"
+msgid_plural "{n} not checked"
+msgstr[0] "{n} belum diperiksa"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} cannot be checked"
+msgid_plural "{n} cannot be checked"
+msgstr[0] "{n} tidak dapat diperiksa"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{} and {}"
+msgstr "{} dan {}"
+
+#: src/gui/package_info.rs
+msgid "Check"
+msgstr "Periksa"
+
+#: src/gui/package_info.rs
+msgid "Check Availability"
+msgstr "Periksa ketersediaan"
+
+#: src/gui/package_info.rs
+msgid "Checking the availability"
+msgstr "Memeriksa ketersediaan"
+
+#: src/gui/package_info.rs
+msgid "Could not check the availability"
+msgstr "Tidak dapat memeriksa ketersediaan"
+
+#: src/gui/package_info.rs
+msgid "Multimedia"
+msgstr "Multimedia"
+
+#: src/gui/package_info.rs
+msgid "Format"
+msgstr "Format"
+
+#: src/gui/package_info.rs
+msgid "Add Format"
+msgstr "Tambah format"
+
+#: src/gui/package_info.rs
+msgid "Download it in another format too"
+msgstr "Unduh juga dalam format lain"
+
 #: src/gui/window.rs:151
 msgid "Waiting for JDownloader to exit..."
 msgstr "Menunggu JDownloader keluar..."

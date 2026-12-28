@@ -2,7 +2,7 @@
 //!
 //! The size takes just what its longest value needs, and the time left and the
 //! button to expand a row have a fixed width. The name and the status share the
-//! rest, always in the same proportion.
+//! rest, in the same proportion as long as the details fit below the name.
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -45,17 +45,20 @@ pub struct Columns {
     /// Without it, its space is for the status.
     pub eta: Option<gtk4::ColumnViewColumn>,
     pub expander: gtk4::ColumnViewColumn,
+    /// The least width of what the details of a package have before the progress bar,
+    /// from the edge of the card.
+    pub least_details: fn(&mut Measurer) -> i32,
 }
 
 /// Of a figure, whose digits are all as wide.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
-enum Style {
+pub enum Style {
     Regular,
     Bold,
 }
 
 /// Measures figures in the font of a widget, remembering the results.
-struct Measurer {
+pub struct Measurer {
     widget: gtk4::Widget,
     font: Option<(Option<pango::FontDescription>, f64)>,
     widths: HashMap<(Style, String), i32>,
@@ -78,7 +81,7 @@ impl Measurer {
     }
 
     /// What a label with `width-chars` set to `chars` reserves.
-    fn reserved_width(&self, weight: pango::Weight, chars: i32) -> i32 {
+    pub fn reserved_width(&self, weight: pango::Weight, chars: i32) -> i32 {
         let context = self.widget.pango_context();
         let mut font = context.font_description().unwrap_or_default();
         font.set_weight(weight);
@@ -88,7 +91,7 @@ impl Measurer {
         (char_width * chars + pango::SCALE - 1) / pango::SCALE
     }
 
-    fn width(&mut self, style: Style, text: &str) -> i32 {
+    pub fn width(&mut self, style: Style, text: &str) -> i32 {
         // Most figures share a single entry.
         let text = text.replace(|c: char| c.is_ascii_digit(), "0");
         let widget = &self.widget;
@@ -192,8 +195,13 @@ pub fn fit_columns(
             // The percentage always fits, even if the table has to scroll.
             let status_min = percent + PERCENT_FRAME + STATUS_PADDING;
             let expander = columns.expander.fixed_width();
-            let status = status_width(available - GUTTER - size - eta - expander).max(status_min);
-            let name_min = GUTTER + (f64::from(status_min) * NAME_TO_STATUS).round() as i32;
+            let shared = available - GUTTER - size - eta - expander;
+            // The bar has to start where the details need it to, or it wouldn't be in
+            // line with them.
+            let least_details = (columns.least_details)(&mut measurer);
+            let status = status_width(shared).min(shared - least_details).max(status_min);
+            // Without the gutter, which the rows add on their own as a margin.
+            let name_min = ((f64::from(status_min) * NAME_TO_STATUS).round() as i32).max(least_details);
 
             for (column, width) in [
                 (&columns.name, name_min),
@@ -208,7 +216,7 @@ pub fn fit_columns(
                 }
             }
             let bar = size + status + eta;
-            let name = (available - bar - expander).max(name_min) - GUTTER;
+            let name = (available - GUTTER - bar - expander).max(name_min);
             let widths = Widths { name, bar, bar_end: expander };
             if last.replace(widths) != widths {
                 on_change(widths);

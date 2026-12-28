@@ -1627,6 +1627,90 @@ msgstr "Відкрити папку завантажень"
 msgid "Browse in Files"
 msgstr "Переглянути у «Файлах»"
 
+#: src/gui/package_info.rs
+msgid "Download Package"
+msgstr "Завантажити пакет"
+
+#: src/gui/package_info.rs
+msgid "Download Link"
+msgstr "Завантажити посилання"
+
+#: src/gui/package_info.rs
+msgid "View Link List"
+msgstr "Показати список посилань"
+
+#: src/gui/package_info.rs
+msgid "Open in Browser"
+msgstr "Відкрити у браузері"
+
+#: src/gui/dialogs/links_dialog.rs
+msgid "Copy All"
+msgstr "Копіювати все"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} offline"
+msgid_plural "{n} offline"
+msgstr[0] "{n} не в мережі"
+msgstr[1] "{n} не в мережі"
+msgstr[2] "{n} не в мережі"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} online"
+msgid_plural "{n} online"
+msgstr[0] "{n} у мережі"
+msgstr[1] "{n} у мережі"
+msgstr[2] "{n} у мережі"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} not checked"
+msgid_plural "{n} not checked"
+msgstr[0] "{n} не перевірено"
+msgstr[1] "{n} не перевірено"
+msgstr[2] "{n} не перевірено"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} cannot be checked"
+msgid_plural "{n} cannot be checked"
+msgstr[0] "{n} не можна перевірити"
+msgstr[1] "{n} не можна перевірити"
+msgstr[2] "{n} не можна перевірити"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{} and {}"
+msgstr "{} та {}"
+
+#: src/gui/package_info.rs
+msgid "Check"
+msgstr "Перевірити"
+
+#: src/gui/package_info.rs
+msgid "Check Availability"
+msgstr "Перевірити доступність"
+
+#: src/gui/package_info.rs
+msgid "Checking the availability"
+msgstr "Перевірка доступності"
+
+#: src/gui/package_info.rs
+msgid "Could not check the availability"
+msgstr "Не вдалося перевірити доступність"
+
+#: src/gui/package_info.rs
+msgid "Multimedia"
+msgstr "Мультимедіа"
+
+#: src/gui/package_info.rs
+msgid "Format"
+msgstr "Формат"
+
+#: src/gui/package_info.rs
+msgid "Add Format"
+msgstr "Додати формат"
+
+#: src/gui/package_info.rs
+msgid "Download it in another format too"
+msgstr "Завантажити також в іншому форматі"
+
 #: src/gui/window.rs:151
 msgid "Waiting for JDownloader to exit..."
 msgstr "Очікування завершення роботи JDownloader..."

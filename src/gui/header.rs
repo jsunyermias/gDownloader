@@ -7,7 +7,8 @@ use gtk4::gio;
 use gtk4::glib;
 
 use crate::gui::context_menu::{set_icon, show_icons};
-use crate::gui::download_limits::{DownloadLimits, DownloadLimitsCache};
+use crate::gui::dialogs::{simultaneous_dialog, speed_dialog};
+use crate::gui::download_limits::DownloadLimitsCache;
 use crate::gui::downloads_panel::{format_size_jd, DownloadsPanel};
 use crate::gui::icon_key;
 use crate::gui::jd_icon;
@@ -91,6 +92,11 @@ fn main_menu() -> gio::Menu {
     updates.append(Some(tr!("Check for updates").as_ref()), Some("win.check-updates"));
     updates.append(Some(tr!("Donate").as_ref()), Some("win.donate"));
 
+    // In case there's something that can't be done from here.
+    let jdownloader = gio::Menu::new();
+    let open = format!("{}…", tr!("Open JDownloader"));
+    jdownloader.append(Some(&open), Some("win.open-jdownloader"));
+
     let app = gio::Menu::new();
     app.append(Some(tr!("Settings").as_ref()), Some("win.settings"));
     app.append(Some(tr!("Keyboard Shortcuts").as_ref()), Some("win.show-help-overlay"));
@@ -98,6 +104,7 @@ fn main_menu() -> gio::Menu {
 
     let menu = gio::Menu::new();
     menu.append_section(None, &updates);
+    menu.append_section(None, &jdownloader);
     menu.append_section(None, &app);
     menu
 }
@@ -115,14 +122,27 @@ fn options_section(items: &[(&str, &str, &str)]) -> gio::Menu {
 
 /// The options of the downloads. The actions of the limits are added to `window`.
 fn downloads_options(window: &adw::ApplicationWindow, limits: &DownloadLimitsCache) -> gio::Menu {
-    let section = gio::Menu::new();
-    let submenus = limit_submenus(window, limits);
-    let labels = [tr!("Speed limit"), tr!("Max. simultaneous downloads")];
-    for ((submenu, label), icon) in submenus.iter().zip(labels).zip(["gdl-speed-symbolic", "gdl-parallel-symbolic"]) {
-        let item = gio::MenuItem::new_submenu(Some(label.as_ref()), submenu);
-        set_icon(&item, icon);
-        section.append_item(&item);
-    }
+    let actions = gio::SimpleActionGroup::new();
+    let add_action = |name: &str, open: Box<dyn Fn(&adw::ApplicationWindow)>| {
+        let action = gio::SimpleAction::new(name, None);
+        let window = window.downgrade();
+        action.connect_activate(move |_, _| {
+            if let Some(window) = window.upgrade() {
+                open(&window);
+            }
+        });
+        actions.add_action(&action);
+    };
+    add_action("speed", Box::new(speed_dialog(limits)));
+    add_action("simultaneous", Box::new(simultaneous_dialog(limits)));
+    window.insert_action_group("limits", Some(&actions));
+    // With the mark of what opens a window.
+    let [speed, simultaneous] =
+        [tr!("Speed limit"), tr!("Max. simultaneous downloads")].map(|label| format!("{label}…"));
+    let section = options_section(&[
+        (&speed, "gdl-speed-symbolic", "limits.speed"),
+        (&simultaneous, "gdl-parallel-symbolic", "limits.simultaneous"),
+    ]);
     let menu = gio::Menu::new();
     menu.append_section(None, &section);
     menu.append_section(
@@ -152,85 +172,6 @@ fn collector_options(own: &gio::Menu) -> gio::Menu {
     );
     menu.append_section(None, own);
     menu
-}
-
-/// The speeds to choose from, in bytes per second. Others are set in the settings.
-const SPEEDS: [i32; 7] = [512 << 10, 1 << 20, 2 << 20, 5 << 20, 10 << 20, 20 << 20, 50 << 20];
-const SIMULTANEOUS: [i32; 7] = [1, 2, 3, 4, 5, 10, 20];
-
-/// Those of `values`, in order, also with the current one.
-fn with_current(values: &[i32], current: i32) -> Vec<i32> {
-    let mut values = values.to_vec();
-    if current > 0 && !values.contains(&current) {
-        values.push(current);
-        values.sort_unstable();
-    }
-    values
-}
-
-/// The submenus to limit the speed and the simultaneous downloads.
-fn limit_submenus(window: &adw::ApplicationWindow, limits: &DownloadLimitsCache) -> [gio::Menu; 2] {
-    let actions = gio::SimpleActionGroup::new();
-    let choice = |name: &str, change: fn(&mut DownloadLimits, i32)| {
-        let action = gio::SimpleAction::new_stateful(name, Some(glib::VariantTy::INT32), &(-1i32).to_variant());
-        let limits = limits.clone();
-        action.connect_activate(move |_, value| {
-            if let Some(value) = value.and_then(|value| value.get::<i32>()) {
-                limits.update(|limits| change(limits, value));
-            }
-        });
-        actions.add_action(&action);
-        action
-    };
-    // Without a limit it's 0.
-    let speed = choice("speed", |limits, value| {
-        limits.speed_limit_enabled = value > 0;
-        if value > 0 {
-            limits.speed_limit = value;
-        }
-    });
-    let simultaneous = choice("simultaneous", |limits, value| limits.max_simultaneous = value);
-    // Its own action, for the menu not to show the shortcut of the settings.
-    let other = gio::SimpleAction::new("other", None);
-    other.connect_activate({
-        let window = window.downgrade();
-        move |_, _| {
-            if let Some(window) = window.upgrade() {
-                gio::prelude::ActionGroupExt::activate_action(&window, "settings", None);
-            }
-        }
-    });
-    actions.add_action(&other);
-    window.insert_action_group("limits", Some(&actions));
-
-    let build = |action: &'static str| {
-        let (menu, values, others) = (gio::Menu::new(), gio::Menu::new(), gio::Menu::new());
-        others.append(Some(tr!("Other…").as_ref()), Some("limits.other"));
-        menu.append_section(None, &values);
-        menu.append_section(None, &others);
-        let fill = move |choices: Vec<(String, i32)>| {
-            values.remove_all();
-            for (label, value) in choices {
-                let item = gio::MenuItem::new(Some(&label), None);
-                item.set_action_and_target_value(Some(action), Some(&value.to_variant()));
-                values.append_item(&item);
-            }
-        };
-        (menu, fill)
-    };
-    let (speed_menu, fill_speeds) = build("limits.speed");
-    let (simultaneous_menu, fill_simultaneous) = build("limits.simultaneous");
-    limits.subscribe(move |limits| {
-        let current = if limits.speed_limit_enabled { limits.speed_limit } else { 0 };
-        let speeds = with_current(&SPEEDS, current).into_iter();
-        let speeds = speeds.map(|speed| (format!("{}/s", format_size_jd(speed.into())), speed));
-        fill_speeds(std::iter::once((tr!("Unlimited").to_string(), 0)).chain(speeds).collect());
-        speed.set_state(&current.to_variant());
-        let numbers = with_current(&SIMULTANEOUS, limits.max_simultaneous).into_iter();
-        fill_simultaneous(numbers.map(|number| (number.to_string(), number)).collect());
-        simultaneous.set_state(&limits.max_simultaneous.to_variant());
-    });
-    [speed_menu, simultaneous_menu]
 }
 
 /// Keeps the button of the main menu above one of those at the end of the heading of
@@ -276,33 +217,10 @@ fn keep_above_list_buttons(header: &adw::HeaderBar, menu_btn: &gtk4::MenuButton)
     });
 }
 
-/// Puts the marks of the items of a menu that are on after their text, as GTK has them
-/// before it, for the icons to be the only column there.
-fn marks_at_end(menu: &impl IsA<gtk4::Widget>) {
-    let children = || std::iter::successors(menu.as_ref().first_child(), |child| child.next_sibling());
-    if menu.as_ref().css_name() == "modelbutton" {
-        let text = children().find(|child| child.is::<gtk4::Label>());
-        let mark = children().filter_map(|child| child.first_child()).find(|mark| mark.css_name() == "check");
-        if let Some((mark, text)) = mark.zip(text) {
-            mark.unparent();
-            mark.insert_after(menu.as_ref(), Some(&text));
-            mark.add_css_class("at-end");
-        }
-        return;
-    }
-    // Not to change the list of children while going through it.
-    for child in children().collect::<Vec<_>>() {
-        marks_at_end(&child);
-    }
-}
-
 /// The button with the options of a view.
 fn options_button(menu: &gio::Menu) -> gtk4::MenuButton {
     let popover = gtk4::PopoverMenu::from_model_full(menu, gtk4::PopoverMenuFlags::NESTED);
-    popover.connect_map(|popover| {
-        show_icons(popover);
-        marks_at_end(popover);
-    });
+    popover.connect_map(show_icons);
     // Not to go past the edge of the window.
     popover.set_halign(gtk4::Align::Start);
     let button = gtk4::MenuButton::new();
@@ -438,6 +356,17 @@ impl HeaderBar {
             icon_key::ICON_MEDIA_PLAYBACK_PAUSE,
         ))));
         pause_btn.set_tooltip_text(Some(tr!("Pause downloads").as_ref()));
+        // With the limit that it sets.
+        limits.subscribe({
+            let pause_btn = pause_btn.downgrade();
+            move |limits| {
+                if let Some(pause_btn) = pause_btn.upgrade() {
+                    let speed = format_size_jd(limits.pause_speed.into());
+                    let text = format!("{}\n{}: {speed}/s", tr!("Pause downloads"), tr!("Speed limit"));
+                    pause_btn.set_tooltip_text(Some(&text));
+                }
+            }
+        });
         pause_btn.add_css_class("flat");
         pause_btn.add_css_class("pause-button");
         pause_btn.set_visible(false);
@@ -584,6 +513,14 @@ impl HeaderBar {
                     let _ = api.toggle_pause_downloads();
                 });
             }
+        });
+
+        // GTK aligns the lines of its own to the start.
+        let lines = gtk4::Label::builder().justify(gtk4::Justification::Center).build();
+        self.pause_btn.connect_query_tooltip(move |button, _, _, _, tooltip| {
+            lines.set_label(&button.tooltip_text().unwrap_or_default());
+            tooltip.set_custom(Some(&lines));
+            true
         });
 
         // ── Settings toggles ─────────────────────────────────────────────────
@@ -813,17 +750,5 @@ fn move_after_id(all: &[i64], selected: &[i64], dir: MoveDir) -> Option<i64> {
             Some(all[target])
         }
         MoveDir::Bottom => all.last().copied(),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn current_limit_can_be_chosen() {
-        assert_eq!(with_current(&[1, 5], 3), [1, 3, 5]);
-        assert_eq!(with_current(&[1, 5], 5), [1, 5]);
-        assert_eq!(with_current(&[1, 5], 0), [1, 5]);
     }
 }

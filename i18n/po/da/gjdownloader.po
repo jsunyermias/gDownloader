@@ -1611,6 +1611,50 @@ msgstr "Åbn downloadmappe"
 msgid "Browse in Files"
 msgstr "Gennemse i Filer"
 
+#: src/gui/context_menu.rs
+msgid "Open"
+msgstr "Åbn"
+
+#: src/gui/header.rs
+msgid "Open JDownloader"
+msgstr "Åbn JDownloader"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "gJDownloader will close, as both use the same downloads. Open it again once you have closed JDownloader."
+msgstr "gJDownloader lukkes, da begge bruger de samme downloads. Åbn det igen, når du har lukket JDownloader."
+
+#: src/jd/process.rs
+msgid "JDownloader is open in its own window. Close it to use gJDownloader."
+msgstr "JDownloader er åben i sit eget vindue. Luk det for at bruge gJDownloader."
+
+#: src/gui/components/settings/general.rs
+msgid "Speed limit while paused"
+msgstr "Hastighedsbegrænsning under pause"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "Limit speed"
+msgstr "Begræns hastigheden"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "Frequent values"
+msgstr "Hyppige værdier"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "While paused"
+msgstr "Under pause"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "In total"
+msgstr "I alt"
+
+#: src/gui/core_status.rs
+msgid "Restart JDownloader"
+msgstr "Genstart JDownloader"
+
+#: src/gui/core_status.rs
+msgid "Restart gJDownloader"
+msgstr "Genstart gJDownloader"
+
 #: src/gui/header.rs
 msgid "Speed limit"
 msgstr "Hastighedsbegrænsning"

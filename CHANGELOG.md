@@ -35,8 +35,9 @@ All notable changes to gJDownloader are documented in this file.
   with new ones for the properties (Alt+Enter), to copy the links (Ctrl+C) and to rename
   (F2).
 - The options of each view have their own menu again, next to its buttons, and the main
-  one is always the same. In the downloads, it can also limit the speed and the
-  simultaneous downloads. The silent mode is now in the settings.
+  one is always the same. In the downloads, it also opens a window to limit the speed,
+  also while they are paused, and another one for the simultaneous downloads, as well as
+  in the settings. The silent mode is now in the settings.
 - The panel with the details grows with the window.
 - The language of the audio formats is no longer repeated in their names.
 - The notices of JDownloader, such as those of a captcha it can't solve, no longer come
@@ -46,6 +47,11 @@ All notable changes to gJDownloader are documented in this file.
 - The window can be much narrower: the details go over the list then, and the view is
   chosen in a box of the header bar that grows to have both.
 - The Link Collector is now called Links in the window and in the settings.
+- The dot that tells how JDownloader is opens a menu to restart it, or gJDownloader.
+- JDownloader can be opened with its own window from the main menu.
+- The option that's on in a menu has a check after its text.
+- The tooltip of the button to pause tells the speed limit that it sets.
+- The window is wider at first, for the details to fit next to the list.
 - Only what is being downloaded and what fails have a color in the lists. The Link
   Collector tells the availability at the end of each row.
 - The figures of each download are together at the end of its row, and shorter: the

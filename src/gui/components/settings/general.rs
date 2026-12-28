@@ -9,6 +9,7 @@ use std::time::Duration;
 use crate::gui::spawn::api_fire;
 
 use crate::gui::components::rows;
+use crate::gui::components::speed_row::SpeedRow;
 use crate::gui::download_limits::{DownloadLimits, DownloadLimitsCache};
 use crate::jd::{GeneralSettings, JdApi, LinkgrabberSettings, SilentModeSettings, INTERNAL_JD_PORT};
 
@@ -148,8 +149,15 @@ impl GeneralSettingsPage {
             &[per_host_spin.upcast_ref()],
         );
         let max_chunks = rows::spin_row(tr!("Max. Chunks per Download").as_ref(), 1.0, 20.0, 1.0);
-        let speed_spin = rows::spin_row(tr!("Speed limit (KiB/s)").as_ref(), 1.0, 1_000_000.0, 1.0);
-        let speed = rows::optional_row(tr!("Speed limit").as_ref(), &[speed_spin.upcast_ref()]);
+        let speed_value = SpeedRow::new(tr!("Speed limit").as_ref(), {
+            let limits = download_limits.clone();
+            move |speed| limits.update(|limits| limits.speed_limit = speed)
+        });
+        let speed = rows::optional_row(tr!("Speed limit").as_ref(), &[speed_value.row.upcast_ref()]);
+        let pause_speed = SpeedRow::new(tr!("Speed limit while paused").as_ref(), {
+            let limits = download_limits.clone();
+            move |speed| limits.update(|limits| limits.pause_speed = speed)
+        });
 
         let remove_combo = rows::combo_row(
             tr!("Remove finished downloads").as_ref(),
@@ -177,6 +185,7 @@ impl GeneralSettingsPage {
                 per_host.upcast_ref(),
                 max_chunks.upcast_ref(),
                 speed.upcast_ref(),
+                pause_speed.row.upcast_ref(),
                 remove_combo.upcast_ref(),
                 exists_combo.upcast_ref(),
             ],
@@ -232,7 +241,7 @@ impl GeneralSettingsPage {
         download_limits.subscribe({
             let loading_limits = loading_limits.clone();
             let (max_sim, per_host, per_host_spin) = (max_sim.clone(), per_host.clone(), per_host_spin.clone());
-            let (max_chunks, speed, speed_spin) = (max_chunks.clone(), speed.clone(), speed_spin.clone());
+            let (max_chunks, speed) = (max_chunks.clone(), speed.clone());
             move |limits: DownloadLimits| {
                 loading_limits.set(true);
                 max_sim.set_value(limits.max_simultaneous as f64);
@@ -240,7 +249,8 @@ impl GeneralSettingsPage {
                 per_host_spin.set_value(limits.max_simultaneous_per_host as f64);
                 max_chunks.set_value(limits.max_chunks as f64);
                 speed.set_enable_expansion(limits.speed_limit_enabled);
-                speed_spin.set_value((limits.speed_limit / 1024) as f64);
+                speed_value.show(limits.speed_limit);
+                pause_speed.show(limits.pause_speed);
                 loading_limits.set(false);
             }
         });
@@ -256,7 +266,6 @@ impl GeneralSettingsPage {
         on_limit(&max_sim, |limits, value| limits.max_simultaneous = value);
         on_limit(&per_host_spin, |limits, value| limits.max_simultaneous_per_host = value);
         on_limit(&max_chunks, |limits, value| limits.max_chunks = value);
-        on_limit(&speed_spin, |limits, value| limits.speed_limit = value.saturating_mul(1024));
         let on_limit_enabled = |row: &adw::ExpanderRow, change: fn(&mut DownloadLimits, bool)| {
             let (limits, loading) = (download_limits.clone(), loading_limits.clone());
             row.connect_enable_expansion_notify(move |row| {

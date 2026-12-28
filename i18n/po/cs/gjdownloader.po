@@ -1617,6 +1617,50 @@ msgstr "Otevřít složku pro stahování"
 msgid "Browse in Files"
 msgstr "Procházet v Souborech"
 
+#: src/gui/context_menu.rs
+msgid "Open"
+msgstr "Otevřít"
+
+#: src/gui/header.rs
+msgid "Open JDownloader"
+msgstr "Otevřít JDownloader"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "gJDownloader will close, as both use the same downloads. Open it again once you have closed JDownloader."
+msgstr "gJDownloader se zavře, protože oba používají stejná stahování. Znovu ho otevřete, až zavřete JDownloader."
+
+#: src/jd/process.rs
+msgid "JDownloader is open in its own window. Close it to use gJDownloader."
+msgstr "JDownloader je otevřený ve vlastním okně. Chcete-li používat gJDownloader, zavřete ho."
+
+#: src/gui/components/settings/general.rs
+msgid "Speed limit while paused"
+msgstr "Omezení rychlosti při pozastavení"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "Limit speed"
+msgstr "Omezit rychlost"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "Frequent values"
+msgstr "Časté hodnoty"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "While paused"
+msgstr "Při pozastavení"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "In total"
+msgstr "Celkem"
+
+#: src/gui/core_status.rs
+msgid "Restart JDownloader"
+msgstr "Restartovat JDownloader"
+
+#: src/gui/core_status.rs
+msgid "Restart gJDownloader"
+msgstr "Restartovat gJDownloader"
+
 #: src/gui/header.rs
 msgid "Speed limit"
 msgstr "Omezení rychlosti"

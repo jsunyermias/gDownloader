@@ -393,23 +393,29 @@ pub(crate) fn set_icon(item: &gio::MenuItem, name: &str) {
 }
 
 /// Shows the icons of the items of a menu, and of its submenus, along with their text: GTK
-/// only does it with one or the other. To call each time that the menu changes.
+/// only does it with one or the other. The mark of those that are on goes after the text,
+/// for the icons to be the only column before it. To call each time that the menu changes.
 pub(crate) fn show_icons(menu: &impl IsA<gtk4::Widget>) {
     let children = || std::iter::successors(menu.as_ref().first_child(), |child| child.next_sibling());
     if menu.as_ref().css_name() == "modelbutton" {
         let text = children().find(|child| child.is::<gtk4::Label>() && child.get_visible());
         let icon = children().find(|child| child.is::<gtk4::Image>()).and_downcast::<gtk4::Image>();
         let icon = icon.filter(|icon| icon.storage_type() != gtk4::ImageType::Empty);
-        if let Some((icon, text)) = icon.zip(text) {
-            // Apart from the mark of those that are chosen.
-            let is_radio = |widget: &gtk4::Widget| widget.css_name() == "radio";
-            let has_radio = children().any(|child| is_radio(&child) || child.first_child().is_some_and(|mark| is_radio(&mark)));
-            icon.set_margin_start(if has_radio { 6 } else { 0 });
+        if let Some((icon, text)) = icon.zip(text.as_ref()) {
             icon.set_margin_end(10);
             icon.set_visible(true);
             // The arrow of a submenu goes at the end.
             text.set_hexpand(true);
             text.set_halign(gtk4::Align::Start);
+        }
+        let is_mark = |widget: &gtk4::Widget| matches!(widget.css_name().as_str(), "check" | "radio");
+        let mark = children().filter_map(|child| child.first_child()).find(is_mark);
+        if let Some((mark, text)) = mark.zip(text) {
+            text.set_hexpand(true);
+            text.set_halign(gtk4::Align::Start);
+            mark.unparent();
+            mark.insert_after(menu.as_ref(), Some(&text));
+            mark.add_css_class("at-end");
         }
     }
     for child in children() {

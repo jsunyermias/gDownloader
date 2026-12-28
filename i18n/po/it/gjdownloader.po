@@ -1618,6 +1618,50 @@ msgstr "Apri cartella di download"
 msgid "Browse in Files"
 msgstr "Esplora in File"
 
+#: src/gui/context_menu.rs
+msgid "Open"
+msgstr "Apri"
+
+#: src/gui/header.rs
+msgid "Open JDownloader"
+msgstr "Apri JDownloader"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "gJDownloader will close, as both use the same downloads. Open it again once you have closed JDownloader."
+msgstr "gJDownloader si chiuderà, perché entrambi usano gli stessi download. Riaprilo dopo aver chiuso JDownloader."
+
+#: src/jd/process.rs
+msgid "JDownloader is open in its own window. Close it to use gJDownloader."
+msgstr "JDownloader è aperto nella propria finestra. Chiudilo per usare gJDownloader."
+
+#: src/gui/components/settings/general.rs
+msgid "Speed limit while paused"
+msgstr "Limite di velocità durante la pausa"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "Limit speed"
+msgstr "Limita la velocità"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "Frequent values"
+msgstr "Valori frequenti"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "While paused"
+msgstr "Durante la pausa"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "In total"
+msgstr "In totale"
+
+#: src/gui/core_status.rs
+msgid "Restart JDownloader"
+msgstr "Riavvia JDownloader"
+
+#: src/gui/core_status.rs
+msgid "Restart gJDownloader"
+msgstr "Riavvia gJDownloader"
+
 #: src/gui/header.rs
 msgid "Speed limit"
 msgstr "Limite di velocità"

@@ -16,7 +16,7 @@ pub use dialogs::{DialogAnswer, FileExistsAction, JdDialogs, PendingDialogInfo};
 pub use extensions::{ExtensionQuery, ExtensionStorable, JdExtensions};
 pub use jar::{download_jar, find_jar};
 pub use log_watcher::LogWatcher;
-pub use process::{JdProcess, INTERNAL_JD_PORT};
+pub use process::{window_command, JdProcess, INTERNAL_JD_PORT};
 pub use settings::{
     BooleanFilter, EventScripterSettings, EventTrigger, FilesizeFilter, FiletypeFilter,
     GeneralSettings, GraphicalUserInterfaceSettings, LinkFilterSettings, LinkgrabberSettings,

@@ -1616,6 +1616,50 @@ msgstr "Downloadmap openen"
 msgid "Browse in Files"
 msgstr "Bladeren in Bestanden"
 
+#: src/gui/context_menu.rs
+msgid "Open"
+msgstr "Openen"
+
+#: src/gui/header.rs
+msgid "Open JDownloader"
+msgstr "JDownloader openen"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "gJDownloader will close, as both use the same downloads. Open it again once you have closed JDownloader."
+msgstr "gJDownloader wordt gesloten, omdat beide dezelfde downloads gebruiken. Open het opnieuw nadat u JDownloader hebt gesloten."
+
+#: src/jd/process.rs
+msgid "JDownloader is open in its own window. Close it to use gJDownloader."
+msgstr "JDownloader is geopend in een eigen venster. Sluit het om gJDownloader te gebruiken."
+
+#: src/gui/components/settings/general.rs
+msgid "Speed limit while paused"
+msgstr "Snelheidslimiet tijdens pauze"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "Limit speed"
+msgstr "Snelheid beperken"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "Frequent values"
+msgstr "Veelgebruikte waarden"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "While paused"
+msgstr "Tijdens pauze"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "In total"
+msgstr "In totaal"
+
+#: src/gui/core_status.rs
+msgid "Restart JDownloader"
+msgstr "JDownloader herstarten"
+
+#: src/gui/core_status.rs
+msgid "Restart gJDownloader"
+msgstr "gJDownloader herstarten"
+
 #: src/gui/header.rs
 msgid "Speed limit"
 msgstr "Snelheidslimiet"

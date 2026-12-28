@@ -20,6 +20,7 @@ const AUTO_OPEN_CONTAINER_AFTER_DOWNLOAD_KEY: &str = "AutoOpenContainerAfterDown
 const USE_AVAILABLE_ACCOUNTS_KEY: &str = "UseAvailableAccounts";
 const DOWNLOAD_SPEED_LIMIT_ENABLED_KEY: &str = "DownloadSpeedLimitEnabled";
 const DOWNLOAD_SPEED_LIMIT_KEY: &str = "DownloadSpeedLimit";
+const PAUSE_SPEED_KEY: &str = "PauseSpeed";
 const DELAY_WRITE_MODE_KEY: &str = "DelayWriteMode";
 
 #[derive(Clone)]
@@ -213,6 +214,16 @@ impl GeneralSettings {
 
     pub fn set_download_speed_limit(&self, value: i32) -> anyhow::Result<bool> {
         self.set(DOWNLOAD_SPEED_LIMIT_KEY, value)
+    }
+
+    /// Speed limit while the downloads are paused, in bytes/s: JDownloader slows them down
+    /// rather than stopping them.
+    pub fn get_pause_speed(&self) -> anyhow::Result<i32> {
+        Ok(self.get(PAUSE_SPEED_KEY)?.as_i64().unwrap_or(10 * 1024) as i32)
+    }
+
+    pub fn set_pause_speed(&self, value: i32) -> anyhow::Result<bool> {
+        self.set(PAUSE_SPEED_KEY, value)
     }
 
     /// `org.jdownloader.settings.DelayWriteMode` — `"OFF"`/`"ON"`/`"AUTO"`.

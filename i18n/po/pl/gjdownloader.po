@@ -1621,6 +1621,50 @@ msgstr "Otwórz folder pobierania"
 msgid "Browse in Files"
 msgstr "Przeglądaj w Plikach"
 
+#: src/gui/context_menu.rs
+msgid "Open"
+msgstr "Otwórz"
+
+#: src/gui/header.rs
+msgid "Open JDownloader"
+msgstr "Otwórz JDownloader"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "gJDownloader will close, as both use the same downloads. Open it again once you have closed JDownloader."
+msgstr "gJDownloader zostanie zamknięty, ponieważ oba korzystają z tych samych pobrań. Otwórz go ponownie po zamknięciu JDownloadera."
+
+#: src/jd/process.rs
+msgid "JDownloader is open in its own window. Close it to use gJDownloader."
+msgstr "JDownloader jest otwarty we własnym oknie. Zamknij go, aby używać gJDownloadera."
+
+#: src/gui/components/settings/general.rs
+msgid "Speed limit while paused"
+msgstr "Limit prędkości podczas wstrzymania"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "Limit speed"
+msgstr "Ogranicz prędkość"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "Frequent values"
+msgstr "Częste wartości"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "While paused"
+msgstr "Podczas wstrzymania"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "In total"
+msgstr "Łącznie"
+
+#: src/gui/core_status.rs
+msgid "Restart JDownloader"
+msgstr "Uruchom ponownie JDownloader"
+
+#: src/gui/core_status.rs
+msgid "Restart gJDownloader"
+msgstr "Uruchom ponownie gJDownloader"
+
 #: src/gui/header.rs
 msgid "Speed limit"
 msgstr "Limit prędkości"

@@ -1610,6 +1610,50 @@ msgstr "ダウンロードフォルダーを開く"
 msgid "Browse in Files"
 msgstr "“ファイル”で表示"
 
+#: src/gui/context_menu.rs
+msgid "Open"
+msgstr "開く"
+
+#: src/gui/header.rs
+msgid "Open JDownloader"
+msgstr "JDownloader を開く"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "gJDownloader will close, as both use the same downloads. Open it again once you have closed JDownloader."
+msgstr "どちらも同じダウンロードを使用するため、gJDownloader は終了します。JDownloader を閉じてから、もう一度開いてください。"
+
+#: src/jd/process.rs
+msgid "JDownloader is open in its own window. Close it to use gJDownloader."
+msgstr "JDownloader が独自のウィンドウで開いています。gJDownloader を使用するには閉じてください。"
+
+#: src/gui/components/settings/general.rs
+msgid "Speed limit while paused"
+msgstr "一時停止中の速度制限"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "Limit speed"
+msgstr "速度を制限"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "Frequent values"
+msgstr "よく使う値"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "While paused"
+msgstr "一時停止中"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "In total"
+msgstr "合計"
+
+#: src/gui/core_status.rs
+msgid "Restart JDownloader"
+msgstr "JDownloader を再起動"
+
+#: src/gui/core_status.rs
+msgid "Restart gJDownloader"
+msgstr "gJDownloader を再起動"
+
 #: src/gui/header.rs
 msgid "Speed limit"
 msgstr "速度制限"

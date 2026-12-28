@@ -79,7 +79,7 @@ pub fn create_main_window(
     let window = adw::ApplicationWindow::builder()
         .application(app)
         .title("gJDownloader")
-        .default_width(1000)
+        .default_width(1100)
         .default_height(700)
         .width_request(500)
         .height_request(300)
@@ -211,7 +211,7 @@ pub fn setup_close_handler(
                 // It may be closed before JDownloader is up.
                 let exiting = api_thread.system_exit().is_ok();
                 if let Ok(mut p) = process_thread.lock() {
-                    let _ = p.stop(exiting);
+                    let _ = p.close(exiting);
                 }
                 let _ = tx.try_send(());
             });

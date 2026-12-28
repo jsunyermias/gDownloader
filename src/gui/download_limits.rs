@@ -16,6 +16,8 @@ pub struct DownloadLimits {
     pub speed_limit_enabled: bool,
     /// Bytes/s (JDownloader's own unit) — divide by 1024 for a KiB/s UI.
     pub speed_limit: i32,
+    /// The one while the downloads are paused, which JDownloader slows down.
+    pub pause_speed: i32,
 }
 
 struct Inner {
@@ -95,6 +97,7 @@ impl DownloadLimitsCache {
                 max_simultaneous_per_host: api.get_max_simultane_downloads_per_host().unwrap_or(1),
                 speed_limit_enabled: api.get_download_speed_limit_enabled().unwrap_or(false),
                 speed_limit: api.get_download_speed_limit().unwrap_or(50 * 1024),
+                pause_speed: api.get_pause_speed().unwrap_or(10 * 1024),
             };
             let _ = tx.try_send(state);
         });
@@ -169,6 +172,13 @@ impl DownloadLimitsCache {
             let api = api.clone();
             crate::gui::spawn::api_fire(move || {
                 let _ = api.set_download_speed_limit_enabled(v);
+            });
+        }
+        if old.pause_speed != new.pause_speed {
+            let v = new.pause_speed;
+            let api = api.clone();
+            crate::gui::spawn::api_fire(move || {
+                let _ = api.set_pause_speed(v);
             });
         }
         if old.speed_limit != new.speed_limit {

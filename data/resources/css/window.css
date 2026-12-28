@@ -56,13 +56,28 @@ columnview listview button.expander-button { min-width: 28px; min-height: 28px; 
     box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 8%, transparent), 0 1px 5px 1px rgb(0 0 0 / 9%),
         0 2px 14px 3px rgb(0 0 0 / 5%);
 }
+/* Its button has nothing of its own, but can be clicked up to the corner of the window. */
+.core-button > button { min-width: 0; min-height: 0; padding: 0; background: none; box-shadow: none; outline: none; }
+.core-button > button:hover .core-status:not(.selecting),
+.core-button > button:checked .core-status:not(.selecting) {
+    background-color: color-mix(in srgb, currentColor 22%, var(--window-bg-color));
+}
+.core-button > button:focus-visible .core-status { outline: 2px solid var(--accent-color); outline-offset: 1px; }
+/* As much space around as to the corner, for the arrow of the menu to point to the dot. */
+.core-button .core-status { margin: 7px; }
+/* Where it can't go past the edge, the arrow is where that corner would be round. */
+window.maximized popover.core-menu > contents { border-bottom-left-radius: 3px; }
+popover.core-menu modelbutton:last-child > image { opacity: 0.45; }
+/* As the items of a menu, in the color of the dot, but easier to read. */
+.core-menu-status { min-height: 32px; padding: 0 12px; color: color-mix(in srgb, var(--core-color) 80%, var(--popover-fg-color)); }
 .core-status label { margin: 0 8px 0 9px; font-size: 13px; }
 .core-dot { min-width: 8px; min-height: 8px; border-radius: 9999px; }
 /* Muted, as it is always there. */
-.core-dot.fine { background-color: #5f9e80; }
-.core-dot.changing { background-color: #5f87b5; }
-.core-dot.trouble { background-color: #c0a050; }
-.core-dot.down { background-color: #b5625f; }
+.core-dot { background-color: var(--core-color); }
+.core-dot.fine, .core-menu-status.fine { --core-color: #5f9e80; }
+.core-dot.changing, .core-menu-status.changing { --core-color: #5f87b5; }
+.core-dot.trouble, .core-menu-status.trouble { --core-color: #c0a050; }
+.core-dot.down, .core-menu-status.down { --core-color: #b5625f; }
 
 /* The text of several lines in a row, which already has a background. */
 textview.row-text, textview.row-text > text { background: none; }
@@ -72,5 +87,18 @@ textview.row-text, textview.row-text > text { background: none; }
 .pause-button:checked:hover { background-color: color-mix(in srgb, var(--accent-blue) 90%, white); }
 .pause-button:checked:active { background-color: color-mix(in srgb, var(--accent-blue) 80%, black); }
 
-/* The mark of an item of a menu that is on, after its text: in line with the arrows of the submenus. */
-popover.menu modelbutton > check.at-end { margin: 0 0 0 12px; }
+/* The mark of an item of a menu that is on, after its text: in line with the arrows of the
+ * submenus. It's the same one where only one of them can be. */
+popover.menu modelbutton > .at-end { margin: 0 0 0 12px; }
+popover.menu modelbutton > radio.at-end {
+    border: none;
+    background: none;
+    box-shadow: none;
+    -gtk-icon-source: none;
+}
+popover.menu modelbutton > radio.at-end:checked { -gtk-icon-source: -gtk-icontheme("object-select-symbolic"); }
+
+/* The windows of the limits. */
+.limits { margin: 6px 18px 24px 18px; }
+.frequent-value { min-height: 22px; padding: 5px 14px; border-radius: 9999px; font-weight: normal; }
+.frequent-value:checked { background-color: var(--accent-bg-color); color: var(--accent-fg-color); }

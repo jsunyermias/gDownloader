@@ -1615,6 +1615,50 @@ msgstr "Avaa latauskansio"
 msgid "Browse in Files"
 msgstr "Selaa Tiedostoissa"
 
+#: src/gui/context_menu.rs
+msgid "Open"
+msgstr "Avaa"
+
+#: src/gui/header.rs
+msgid "Open JDownloader"
+msgstr "Avaa JDownloader"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "gJDownloader will close, as both use the same downloads. Open it again once you have closed JDownloader."
+msgstr "gJDownloader sulkeutuu, koska molemmat käyttävät samoja latauksia. Avaa se uudelleen, kun olet sulkenut JDownloaderin."
+
+#: src/jd/process.rs
+msgid "JDownloader is open in its own window. Close it to use gJDownloader."
+msgstr "JDownloader on auki omassa ikkunassaan. Sulje se käyttääksesi gJDownloaderia."
+
+#: src/gui/components/settings/general.rs
+msgid "Speed limit while paused"
+msgstr "Nopeusrajoitus keskeytettynä"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "Limit speed"
+msgstr "Rajoita nopeutta"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "Frequent values"
+msgstr "Yleiset arvot"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "While paused"
+msgstr "Keskeytettynä"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "In total"
+msgstr "Yhteensä"
+
+#: src/gui/core_status.rs
+msgid "Restart JDownloader"
+msgstr "Käynnistä JDownloader uudelleen"
+
+#: src/gui/core_status.rs
+msgid "Restart gJDownloader"
+msgstr "Käynnistä gJDownloader uudelleen"
+
 #: src/gui/header.rs
 msgid "Speed limit"
 msgstr "Nopeusrajoitus"

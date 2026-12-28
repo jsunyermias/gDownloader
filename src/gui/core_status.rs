@@ -14,16 +14,18 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-//! A dot that tells how JDownloader itself is, whatever its downloads do.
+//! A dot that tells how JDownloader itself is, whatever its downloads do, with a menu to
+//! restart it.
 
 use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex, TryLockError};
 use std::time::{Duration, Instant};
 
-use gtk4::glib;
+use gtk4::{gio, glib};
 use gtk4::prelude::*;
 
+use crate::gui::context_menu::{set_icon, show_icons};
 use crate::jd::{JdApi, JdProcess};
 
 /// How often it's checked.
@@ -77,9 +79,13 @@ impl CoreStatus {
 
 #[derive(Clone)]
 pub struct CoreDot {
+    /// Its button, which opens the menu.
+    pub widget: gtk4::MenuButton,
     /// The circle around it.
-    pub widget: gtk4::Box,
+    circle: gtk4::Box,
     dot: gtk4::Box,
+    /// The same as the dot, in the menu.
+    status: gtk4::Label,
     /// With `selected`, it makes the circle a pill.
     revealer: gtk4::Revealer,
     /// How many rows are selected.
@@ -88,21 +94,28 @@ pub struct CoreDot {
 
 impl CoreDot {
     pub fn new() -> Self {
-        let widget = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
-        widget.set_halign(gtk4::Align::Start);
-        widget.set_valign(gtk4::Align::End);
-        widget.add_css_class("core-status");
+        let circle = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
+        circle.add_css_class("core-status");
         let dot = gtk4::Box::builder().accessible_role(gtk4::AccessibleRole::Img).build();
         dot.set_valign(gtk4::Align::Center);
-        widget.append(&dot);
+        circle.append(&dot);
         let selected = gtk4::Label::new(None);
         selected.add_css_class("numeric");
         let revealer = gtk4::Revealer::builder()
             .transition_type(gtk4::RevealerTransitionType::SlideRight)
             .child(&selected)
             .build();
-        widget.append(&revealer);
-        let dot = Self { widget, dot, revealer, selected };
+        circle.append(&revealer);
+        let status = gtk4::Label::builder().xalign(0.0).build();
+        let widget = gtk4::MenuButton::builder()
+            .child(&circle)
+            .popover(&menu(&status))
+            .direction(gtk4::ArrowType::Up)
+            .halign(gtk4::Align::Start)
+            .valign(gtk4::Align::End)
+            .css_classes(["core-button"])
+            .build();
+        let dot = Self { widget, circle, dot, status, revealer, selected };
         dot.show(CoreStatus::Changing);
         dot
     }
@@ -110,7 +123,9 @@ impl CoreDot {
     fn show(&self, status: CoreStatus) {
         let description = status.description();
         self.dot.set_css_classes(&["core-dot", status.css_class()]);
+        self.status.set_css_classes(&["core-menu-status", status.css_class()]);
         self.dot.update_property(&[gtk4::accessible::Property::Label(&description)]);
+        self.status.set_label(&description);
         self.widget.set_tooltip_text(Some(&description));
     }
 
@@ -130,10 +145,10 @@ impl CoreDot {
                 if let Some(selection) = selection {
                     let count = selection.selection().size();
                     this.selected.set_text(tr!("{n} selected" | "{n} selected" % count).as_ref());
-                    this.widget.add_css_class("selecting");
+                    this.circle.add_css_class("selecting");
                 } else {
                     // It keeps the text while it shrinks.
-                    this.widget.remove_css_class("selecting");
+                    this.circle.remove_css_class("selecting");
                 }
                 this.revealer.set_reveal_child(selection.is_some());
             }
@@ -183,6 +198,34 @@ impl CoreDot {
             }
         });
     }
+}
+
+/// What restarts JDownloader and the program, and how the former is.
+fn menu(status: &gtk4::Label) -> gtk4::PopoverMenu {
+    let (informs, restarts) = (gio::Menu::new(), gio::Menu::new());
+    let item = gio::MenuItem::new(None, None);
+    item.set_attribute_value("custom", Some(&"status".to_variant()));
+    informs.append_item(&item);
+    // The last one has a paler icon.
+    for (label, action) in [
+        (tr!("Restart JDownloader"), "win.restart-jdownloader"),
+        (tr!("Restart gJDownloader"), "win.restart"),
+    ] {
+        let item = gio::MenuItem::new(Some(label.as_ref()), Some(action));
+        set_icon(&item, "view-refresh-symbolic");
+        restarts.append_item(&item);
+    }
+    let model = gio::Menu::new();
+    model.append_section(None, &restarts);
+    model.append_section(None, &informs);
+    let popover = gtk4::PopoverMenu::from_model(Some(&model));
+    popover.add_child(status, "status");
+    popover.add_css_class("core-menu");
+    popover.connect_map(show_icons);
+    // For the arrow to reach the dot, past the round corner.
+    popover.set_halign(gtk4::Align::Start);
+    popover.set_offset(-10, 0);
+    popover
 }
 
 #[derive(Default)]

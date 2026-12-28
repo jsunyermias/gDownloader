@@ -1621,6 +1621,50 @@ msgstr "Letöltési mappa megnyitása"
 msgid "Browse in Files"
 msgstr "Tallózás a Fájlokban"
 
+#: src/gui/context_menu.rs
+msgid "Open"
+msgstr "Megnyitás"
+
+#: src/gui/header.rs
+msgid "Open JDownloader"
+msgstr "A JDownloader megnyitása"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "gJDownloader will close, as both use the same downloads. Open it again once you have closed JDownloader."
+msgstr "A gJDownloader bezárul, mert mindkettő ugyanazokat a letöltéseket használja. Nyissa meg újra, miután bezárta a JDownloadert."
+
+#: src/jd/process.rs
+msgid "JDownloader is open in its own window. Close it to use gJDownloader."
+msgstr "A JDownloader a saját ablakában van megnyitva. Zárja be a gJDownloader használatához."
+
+#: src/gui/components/settings/general.rs
+msgid "Speed limit while paused"
+msgstr "Sebességkorlát szüneteltetés közben"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "Limit speed"
+msgstr "Sebesség korlátozása"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "Frequent values"
+msgstr "Gyakori értékek"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "While paused"
+msgstr "Szüneteltetés közben"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "In total"
+msgstr "Összesen"
+
+#: src/gui/core_status.rs
+msgid "Restart JDownloader"
+msgstr "A JDownloader újraindítása"
+
+#: src/gui/core_status.rs
+msgid "Restart gJDownloader"
+msgstr "A gJDownloader újraindítása"
+
 #: src/gui/header.rs
 msgid "Speed limit"
 msgstr "Sebességkorlát"

@@ -92,3 +92,18 @@ pub fn confirm_reset(parent: &impl IsA<gtk4::Widget>, links: usize, on_confirm: 
     dialog.connect_response(Some("reset"), move |_, _| on_confirm());
     dialog.present(Some(parent));
 }
+
+/// Asks before closing the program to open JDownloader with its own window.
+pub fn confirm_open_jdownloader(parent: &impl IsA<gtk4::Widget>, on_confirm: impl Fn() + 'static) {
+    let body = tr!(
+        "gJDownloader will close, as both use the same downloads. Open it again once you have closed JDownloader."
+    );
+    let dialog = adw::AlertDialog::new(Some(tr!("Open JDownloader").as_ref()), Some(body.as_ref()));
+    dialog.add_response("cancel", tr!("Cancel").as_ref());
+    dialog.add_response("open", tr!("Open").as_ref());
+    dialog.set_response_appearance("open", adw::ResponseAppearance::Suggested);
+    dialog.set_default_response(Some("open"));
+    dialog.set_close_response("cancel");
+    dialog.connect_response(Some("open"), move |_, _| on_confirm());
+    dialog.present(Some(parent));
+}

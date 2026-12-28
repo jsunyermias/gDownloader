@@ -1624,6 +1624,50 @@ msgstr "Άνοιγμα φακέλου λήψεων"
 msgid "Browse in Files"
 msgstr "Περιήγηση στα Αρχεία"
 
+#: src/gui/context_menu.rs
+msgid "Open"
+msgstr "Άνοιγμα"
+
+#: src/gui/header.rs
+msgid "Open JDownloader"
+msgstr "Άνοιγμα του JDownloader"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "gJDownloader will close, as both use the same downloads. Open it again once you have closed JDownloader."
+msgstr "Το gJDownloader θα κλείσει, καθώς και τα δύο χρησιμοποιούν τις ίδιες λήψεις. Ανοίξτε το ξανά αφού κλείσετε το JDownloader."
+
+#: src/jd/process.rs
+msgid "JDownloader is open in its own window. Close it to use gJDownloader."
+msgstr "Το JDownloader είναι ανοιχτό στο δικό του παράθυρο. Κλείστε το για να χρησιμοποιήσετε το gJDownloader."
+
+#: src/gui/components/settings/general.rs
+msgid "Speed limit while paused"
+msgstr "Όριο ταχύτητας κατά την παύση"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "Limit speed"
+msgstr "Περιορισμός ταχύτητας"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "Frequent values"
+msgstr "Συχνές τιμές"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "While paused"
+msgstr "Κατά την παύση"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "In total"
+msgstr "Συνολικά"
+
+#: src/gui/core_status.rs
+msgid "Restart JDownloader"
+msgstr "Επανεκκίνηση του JDownloader"
+
+#: src/gui/core_status.rs
+msgid "Restart gJDownloader"
+msgstr "Επανεκκίνηση του gJDownloader"
+
 #: src/gui/header.rs
 msgid "Speed limit"
 msgstr "Όριο ταχύτητας"

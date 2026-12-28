@@ -1606,6 +1606,46 @@ msgid "Browse in Files"
 msgstr "Explorar en Archivos"
 
 #: src/gui/header.rs
+msgid "Open JDownloader"
+msgstr "Abrir JDownloader"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "gJDownloader will close, as both use the same downloads. Open it again once you have closed JDownloader."
+msgstr "gJDownloader se cerrará, porque los dos usan las mismas descargas. Vuelva a abrirlo cuando haya cerrado JDownloader."
+
+#: src/jd/process.rs
+msgid "JDownloader is open in its own window. Close it to use gJDownloader."
+msgstr "JDownloader está abierto en su propia ventana. Ciérrelo para usar gJDownloader."
+
+#: src/gui/components/settings/general.rs
+msgid "Speed limit while paused"
+msgstr "Límite de velocidad en modo pausado"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "Limit speed"
+msgstr "Limitar la velocidad"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "Frequent values"
+msgstr "Valores frecuentes"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "While paused"
+msgstr "En modo pausado"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "In total"
+msgstr "En total"
+
+#: src/gui/core_status.rs
+msgid "Restart JDownloader"
+msgstr "Reiniciar JDownloader"
+
+#: src/gui/core_status.rs
+msgid "Restart gJDownloader"
+msgstr "Reiniciar gJDownloader"
+
+#: src/gui/header.rs
 msgid "Options"
 msgstr "Opciones"
 

@@ -52,6 +52,17 @@ use crate::gui::header::{HeaderBar, PAGE_COLLECTOR, PAGE_DOWNLOADS};
 use crate::gui::link_grabber_panel::LinkGrabberPanel;
 use crate::gui::settings_panel::SettingsPanel;
 
+/// What takes the place of the program once it's closed.
+#[derive(Clone, Copy, Debug)]
+pub enum Next {
+    /// The program again.
+    Restart,
+    /// JDownloader, with its own window.
+    JDownloader,
+}
+
+pub static NEXT: Mutex<Option<Next>> = Mutex::new(None);
+
 pub fn build_ui(app: &adw::Application) {
     // Opening it again shows the window that there is already.
     if let Some(window) = app.windows().first() {
@@ -505,18 +516,57 @@ pub fn build_ui(app: &adw::Application) {
     // Until JDownloader is ready, the window only tells how the start goes.
     let (tx, rx) = async_channel::bounded::<JdMessage>(32);
     let launch = {
-        let process = Arc::clone(&process);
+        let (process, tx) = (Arc::clone(&process), tx.clone());
         move || launch_jd(Arc::clone(&process), tx.clone())
     };
-    let start_page = window::StartPage::build({
+    let start_page = Rc::new(window::StartPage::build({
         let launch = launch.clone();
         move || launch()
-    });
+    }));
     let content = gtk4::Stack::new();
     content.set_transition_type(gtk4::StackTransitionType::Crossfade);
     content.add_named(&start_page.widget, Some("start"));
     content.add_named(&toast_overlay, Some("main"));
     window.set_content(Some(&content));
+
+    add_action("restart-jdownloader", {
+        let (content, start_page) = (content.clone(), start_page.clone());
+        let (api, process) = (Arc::clone(&api), Arc::clone(&process));
+        Box::new(move || {
+            // As when the program starts, which also tells what may go wrong.
+            start_page.show_progress(tr!("Waiting for JDownloader to exit...").as_ref(), -1.0);
+            content.set_visible_child_name("start");
+            let (api, process, tx) = (Arc::clone(&api), Arc::clone(&process), tx.clone());
+            std::thread::spawn(move || {
+                spawn::wait_for_pending(Duration::from_secs(3));
+                let exiting = api.system_exit().is_ok();
+                if let Ok(mut process) = process.lock() {
+                    let _ = process.stop(exiting);
+                }
+                launch_jd(process, tx);
+            });
+        })
+    });
+    add_action("restart", {
+        let window = window.clone();
+        Box::new(move || {
+            *NEXT.lock().unwrap() = Some(Next::Restart);
+            window.close();
+        })
+    });
+    add_action("open-jdownloader", {
+        let window = window.clone();
+        Box::new(move || {
+            let on_confirm = {
+                let window = window.clone();
+                move || {
+                    *NEXT.lock().unwrap() = Some(Next::JDownloader);
+                    window.close();
+                }
+            };
+            dialogs::confirm_open_jdownloader(&window, on_confirm);
+        })
+    });
 
     glib::MainContext::default().spawn_local({
         let app = app.clone();

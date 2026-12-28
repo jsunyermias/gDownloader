@@ -1620,6 +1620,50 @@ msgstr "İndirme klasörünü aç"
 msgid "Browse in Files"
 msgstr "Dosyalar'da Göz At"
 
+#: src/gui/context_menu.rs
+msgid "Open"
+msgstr "Aç"
+
+#: src/gui/header.rs
+msgid "Open JDownloader"
+msgstr "JDownloader'ı aç"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "gJDownloader will close, as both use the same downloads. Open it again once you have closed JDownloader."
+msgstr "İkisi de aynı indirmeleri kullandığı için gJDownloader kapanacak. JDownloader'ı kapattıktan sonra yeniden açın."
+
+#: src/jd/process.rs
+msgid "JDownloader is open in its own window. Close it to use gJDownloader."
+msgstr "JDownloader kendi penceresinde açık. gJDownloader'ı kullanmak için onu kapatın."
+
+#: src/gui/components/settings/general.rs
+msgid "Speed limit while paused"
+msgstr "Duraklatılmışken hız sınırı"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "Limit speed"
+msgstr "Hızı sınırla"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "Frequent values"
+msgstr "Sık kullanılan değerler"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "While paused"
+msgstr "Duraklatılmışken"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "In total"
+msgstr "Toplam"
+
+#: src/gui/core_status.rs
+msgid "Restart JDownloader"
+msgstr "JDownloader uygulamasını yeniden başlat"
+
+#: src/gui/core_status.rs
+msgid "Restart gJDownloader"
+msgstr "gJDownloader uygulamasını yeniden başlat"
+
 #: src/gui/header.rs
 msgid "Speed limit"
 msgstr "Hız sınırı"

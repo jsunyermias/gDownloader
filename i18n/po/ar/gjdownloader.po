@@ -1625,6 +1625,50 @@ msgstr "افتح مجلد التنزيل"
 msgid "Browse in Files"
 msgstr "تصفح في «الملفات»"
 
+#: src/gui/context_menu.rs
+msgid "Open"
+msgstr "فتح"
+
+#: src/gui/header.rs
+msgid "Open JDownloader"
+msgstr "فتح JDownloader"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "gJDownloader will close, as both use the same downloads. Open it again once you have closed JDownloader."
+msgstr "سيُغلق gJDownloader لأن كليهما يستخدم التنزيلات نفسها. افتحه مجددًا بعد إغلاق JDownloader."
+
+#: src/jd/process.rs
+msgid "JDownloader is open in its own window. Close it to use gJDownloader."
+msgstr "JDownloader مفتوح في نافذته الخاصة. أغلقه لاستخدام gJDownloader."
+
+#: src/gui/components/settings/general.rs
+msgid "Speed limit while paused"
+msgstr "حد السرعة أثناء الإيقاف المؤقت"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "Limit speed"
+msgstr "تحديد السرعة"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "Frequent values"
+msgstr "قيم شائعة"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "While paused"
+msgstr "أثناء الإيقاف المؤقت"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "In total"
+msgstr "الإجمالي"
+
+#: src/gui/core_status.rs
+msgid "Restart JDownloader"
+msgstr "إعادة تشغيل JDownloader"
+
+#: src/gui/core_status.rs
+msgid "Restart gJDownloader"
+msgstr "إعادة تشغيل gJDownloader"
+
 #: src/gui/header.rs
 msgid "Speed limit"
 msgstr "حد السرعة"

@@ -1609,6 +1609,50 @@ msgstr "Buka folder unduhan"
 msgid "Browse in Files"
 msgstr "Jelajahi di Berkas"
 
+#: src/gui/context_menu.rs
+msgid "Open"
+msgstr "Buka"
+
+#: src/gui/header.rs
+msgid "Open JDownloader"
+msgstr "Buka JDownloader"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "gJDownloader will close, as both use the same downloads. Open it again once you have closed JDownloader."
+msgstr "gJDownloader akan ditutup karena keduanya memakai unduhan yang sama. Buka lagi setelah Anda menutup JDownloader."
+
+#: src/jd/process.rs
+msgid "JDownloader is open in its own window. Close it to use gJDownloader."
+msgstr "JDownloader terbuka di jendelanya sendiri. Tutup untuk memakai gJDownloader."
+
+#: src/gui/components/settings/general.rs
+msgid "Speed limit while paused"
+msgstr "Batas kecepatan saat dijeda"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "Limit speed"
+msgstr "Batasi kecepatan"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "Frequent values"
+msgstr "Nilai yang sering dipakai"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "While paused"
+msgstr "Saat dijeda"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "In total"
+msgstr "Total"
+
+#: src/gui/core_status.rs
+msgid "Restart JDownloader"
+msgstr "Mulai Ulang JDownloader"
+
+#: src/gui/core_status.rs
+msgid "Restart gJDownloader"
+msgstr "Mulai Ulang gJDownloader"
+
 #: src/gui/header.rs
 msgid "Speed limit"
 msgstr "Batas kecepatan"

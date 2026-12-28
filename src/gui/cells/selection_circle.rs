@@ -12,6 +12,8 @@ use std::rc::Rc;
 use adw::prelude::*;
 use gtk4::glib;
 
+use super::row_progress::SELECTING;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum State {
     Unselected,
@@ -24,8 +26,9 @@ enum State {
 type Circles = Rc<RefCell<HashMap<gtk4::ListItem, gtk4::CheckButton>>>;
 
 /// Adds a circle to the rows of `name_column`, which must have been built by
-/// `package_tree::build_name_column`.
+/// `package_tree::build_name_column`. They only show while `view` is [`SELECTING`].
 pub fn add_to(
+    view: &gtk4::ColumnView,
     selection: &gtk4::MultiSelection,
     name_column: &gtk4::ColumnViewColumn,
 ) {
@@ -34,8 +37,11 @@ pub fn add_to(
     };
     let circles = Circles::default();
     let update = {
-        let selection = selection.downgrade();
+        let (view, selection) = (view.downgrade(), selection.downgrade());
         move |list_item: &gtk4::ListItem, circle: &gtk4::CheckButton| {
+            if let Some((view, slot)) = view.upgrade().zip(circle.parent()) {
+                slot.set_visible(view.has_css_class(SELECTING));
+            }
             let row = list_item.item().and_downcast::<gtk4::TreeListRow>();
             let Some((selection, row)) = selection.upgrade().zip(row) else {
                 return;
@@ -87,8 +93,7 @@ pub fn add_to(
                     };
                     let row = list_item.item().and_downcast::<gtk4::TreeListRow>();
                     if let Some((selection, row)) = selection.upgrade().zip(row) {
-                        let select = row_state(&selection, &row) != State::Selected;
-                        select_row(&selection, &row, select);
+                        toggle(&selection, &row);
                         // For the shortcuts of the list, such as Delete.
                         if let Some(widget) = super::row_progress::row_widget(&list_item) {
                             widget.grab_focus();
@@ -144,7 +149,17 @@ pub fn add_to(
             });
         }
     });
-    selection.connect_selection_changed(move |_, _, _| update_all());
+    selection.connect_selection_changed({
+        let update_all = update_all.clone();
+        move |_, _, _| update_all()
+    });
+    view.connect_css_classes_notify(move |_| update_all());
+}
+
+/// Selects `row`, or unselects it if it was selected.
+pub fn toggle(selection: &gtk4::MultiSelection, row: &gtk4::TreeListRow) {
+    let select = row_state(selection, row) != State::Selected;
+    select_row(selection, row, select);
 }
 
 /// The circle that selects or unselects all the packages of `view`, to go above

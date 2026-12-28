@@ -1605,6 +1605,14 @@ msgstr "Abrir carpeta de descargas"
 msgid "Browse in Files"
 msgstr "Explorar en Archivos"
 
+#: src/gui/downloads_panel.rs
+msgid "Select"
+msgstr "Seleccionar"
+
+#: src/gui/mod.rs
+msgid "Close"
+msgstr "Cerrar"
+
 #: src/gui/package_info.rs
 msgid "Download Package"
 msgstr "Descargar paquete"

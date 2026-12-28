@@ -15,6 +15,8 @@ const STEPS: u32 = 1000;
 const CLASS_PREFIX: &str = "progress-";
 const VIEW_CSS_CLASS: &str = "progress-rows";
 
+/// Marks a view while its rows have the circles to select them.
+pub const SELECTING: &str = "selecting";
 /// The space for the circle that selects a row, before its card.
 pub const GUTTER: i32 = 34;
 
@@ -51,7 +53,7 @@ impl RowState {
 
 pub fn install_css() {
     let mut css = String::from(include_str!("../../../data/resources/css/row_progress.css"));
-    css.push_str(&format!(".progress-rows {{ --gutter: {GUTTER}px; }}\n"));
+    css.push_str(&format!(".progress-rows.{SELECTING} {{ --gutter: {GUTTER}px; }}\n"));
     for step in 1..=STEPS {
         css.push_str(&format!(
             ".progress-rows > listview > row.{} {{ --progress: {:.3}; }}\n",
@@ -91,24 +93,10 @@ pub fn setup_view(view: &gtk4::ColumnView) -> impl Fn(i32, i32) + 'static {
 
     let provider = gtk4::CssProvider::new();
     add_provider(&provider);
-    let view = view.downgrade();
     move |width, end| {
-        let Some(view) = view.upgrade() else {
-            return;
-        };
         provider.load_from_string(&format!(
             ".{own_class} {{ --bar-width: {width}px; --bar-end: {end}px; }}"
         ));
-        // The cells of the row at the end are hidden (see `package_info`), and
-        // so it doesn't notice that its columns changed. If they got narrower,
-        // it would keep the whole list as wide as they were.
-        let list = view.first_child().and_then(|header| header.next_sibling());
-        let rows = std::iter::successors(list.and_then(|list| list.first_child()), |row| {
-            row.next_sibling()
-        });
-        for row in rows.filter(|row| row.has_css_class("tail")) {
-            row.queue_resize();
-        }
     }
 }
 
@@ -129,8 +117,8 @@ pub fn row_widget(list_item: &gtk4::ListItem) -> Option<gtk4::Widget> {
 }
 
 /// Fills the bar of the row `list_item` is in up to `fraction` (0.0-1.0), in the color
-/// of `state`.
-pub fn set_row_progress(list_item: &gtk4::ListItem, fraction: f64, state: RowState) {
+/// of `state`, and marks the row if its details are shown.
+pub fn set_row_progress(list_item: &gtk4::ListItem, fraction: f64, state: RowState, is_shown: bool) {
     let Some(row) = row_widget(list_item) else {
         // Still being inserted: wait, but with a priority that beats the
         // row's first draw.
@@ -138,14 +126,17 @@ pub fn set_row_progress(list_item: &gtk4::ListItem, fraction: f64, state: RowSta
         let list_item = list_item.clone();
         glib::idle_add_local_full(glib::Priority::HIGH, move || {
             if row_widget(&list_item).is_some() && list_item.item() == item {
-                set_row_progress(&list_item, fraction, state);
+                set_row_progress(&list_item, fraction, state, is_shown);
             }
             glib::ControlFlow::Break
         });
         return;
     };
     let step = (fraction.clamp(0.0, 1.0) * f64::from(STEPS)).round() as u32;
-    let wanted = [step_class(step), state.css_class().to_string()];
+    let mut wanted = vec![step_class(step), state.css_class().to_string()];
+    if is_shown {
+        wanted.push(format!("{CLASS_PREFIX}shown"));
+    }
     for class in row.css_classes() {
         if class.starts_with(CLASS_PREFIX) && !wanted.iter().any(|w| w == class.as_str()) {
             row.remove_css_class(&class);

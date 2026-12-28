@@ -1625,6 +1625,14 @@ msgstr "افتح مجلد التنزيل"
 msgid "Browse in Files"
 msgstr "تصفح في «الملفات»"
 
+#: src/gui/downloads_panel.rs
+msgid "Select"
+msgstr "تحديد"
+
+#: src/gui/mod.rs
+msgid "Close"
+msgstr "إغلاق"
+
 #: src/gui/package_info.rs
 msgid "Download Package"
 msgstr "تنزيل الحزمة"

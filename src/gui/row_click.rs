@@ -10,7 +10,6 @@ use gtk4::glib;
 use gtk4::prelude::*;
 
 use super::cells::row_progress::row_widget;
-use super::package_tree::row_name;
 
 /// Finds the rows of a view by where they are.
 #[derive(Clone)]
@@ -130,9 +129,7 @@ pub fn enable(
             let Some(list_item) = rows.clickable(x, y) else {
                 return;
             };
-            // Collapsing a package while it's edited would hide the changes.
-            let editing = row_name(&list_item).is_some_and(|(_, entry)| entry.get_visible());
-            if !editing && list_item.item().and_downcast_ref() == Some(&row) {
+            if list_item.item().and_downcast_ref() == Some(&row) {
                 on_click(&row);
             }
         }

@@ -81,8 +81,7 @@ pub fn create_main_window(
         .title("gJDownloader")
         .default_width(1000)
         .default_height(700)
-        // The details of a package and the speed of its links just fit.
-        .width_request(940)
+        .width_request(460)
         .height_request(300)
         .build();
     if is_dev {

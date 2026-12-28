@@ -291,7 +291,7 @@ impl ListSearch {
             let search = Rc::downgrade(self);
             move |_, list_item| {
                 let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
-                if let Some((search, (label, _))) = search.upgrade().zip(row_name(list_item)) {
+                if let Some((search, label)) = search.upgrade().zip(row_name(list_item)) {
                     search.highlight(list_item, &label);
                     search.names.borrow_mut().insert(list_item.clone(), label);
                     // A new row isn't in the view yet, so its border has to wait. But

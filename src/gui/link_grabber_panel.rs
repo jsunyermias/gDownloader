@@ -21,14 +21,15 @@ use crate::gui::cells::variant_button;
 use crate::gui::core_status::CoreDot;
 use crate::gui::dialogs::links_dialog::Link;
 use crate::gui::downloads_panel::{
-    action, cleanup_button, cleanup_rows, enable_moving, format_size_jd, get_num_at,
-    get_str_at, hoster, link_availability, link_info, name_column, package_info, package_row_from_json,
+    action, availability, cleanup_button, cleanup_rows, enable_moving, find_row, format_size_jd, get_num_at,
+    get_str_at, id_of, open_details, hoster, link_availability, link_info, name_column, package_info, package_row_from_json,
     packages_heading, remove_link, remove_links, remove_package, row_from_json, row_size, selected_rows, text_column,
     set_link_tags, set_package_tags, with_no_results, ChildStores, DownloadRow, ListKind, PackageRow, Refresh, Removed, ShownRows, Variant,
 };
 use crate::gui::list_search::{Filters, ListSearch};
 use crate::gui::list_sort::{ListSort, Sorters};
-use crate::gui::package_info::{MediaButtons, PackageInfo, show_package_info, show_values, PackageActions, Source};
+use crate::gui::details_panel::{Details, Source};
+use crate::gui::package_info::{show_values, DetailValue, MediaButtons, PackageActions, PackageInfo};
 use crate::gui::package_tree::{append_expander_column, tree_item, LiveCells, PackageTree};
 use crate::gui::status_bar::StatusBar;
 use crate::jd::{AddLinksOptions, JdApi, LinkFilterSettings, LinkgrabberSettings};
@@ -38,6 +39,7 @@ const MAX_NAMES: usize = 3;
 const MAX_ICONS: usize = 12;
 
 pub struct LinkGrabberPanel {
+    pub details: Rc<Details>,
     pub widget: gtk4::Box,
     /// The options of this view, for the main menu.
     pub view_options: crate::gui::menus::Toggles,
@@ -199,35 +201,45 @@ fn link_ids<'a>(stores: impl Iterator<Item = &'a gio::ListStore>) -> Vec<i64> {
         .collect()
 }
 
-/// The rows already tell the hosters and, with their color, the availability.
-fn without_details(info: PackageInfo) -> PackageInfo {
-    PackageInfo { hosters: Vec::new(), details: Vec::new(), ..info }
+/// There's nothing downloaded yet to tell about.
+fn collected_info(info: PackageInfo, size: &str, availability: &str) -> PackageInfo {
+    PackageInfo { summary: size.to_string(), availability: availability.to_string(), progress: None, ..info }
 }
 
-/// Where the links come from, side by side.
-fn hosters_column(api: &Arc<JdApi>) -> (gtk4::ColumnViewColumn, LiveCells) {
+/// Where the links come from, side by side, and whether they are available. `room` is
+/// the width of the column.
+fn hosters_column(api: &Arc<JdApi>, room: &Rc<Cell<i32>>) -> (gtk4::ColumnViewColumn, LiveCells) {
     let live = LiveCells::default();
     let factory = gtk4::SignalListItemFactory::new();
     factory.connect_setup(|_, list_item| {
         let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
         let hosters = gtk4::Box::new(gtk4::Orientation::Horizontal, 8);
-        hosters.add_css_class("hosters");
-        list_item.set_child(Some(&hosters));
+        hosters.set_hexpand(true);
+        let text = gtk4::Label::new(None);
+        text.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+        let cell = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
+        cell.add_css_class("hosters");
+        cell.append(&hosters);
+        cell.append(&text);
+        cell.append(&gtk4::Image::new());
+        list_item.set_child(Some(&cell));
     });
     factory.connect_bind({
-        let (live, api) = (live.clone(), api.clone());
+        let (live, api, room) = (live.clone(), api.clone(), room.clone());
         move |_, list_item| {
             let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
             let hosters = list_item.child().and_downcast::<gtk4::Box>();
             let Some((hosters, (_, row))) = hosters.zip(tree_item(list_item)) else {
                 return;
             };
-            let api = api.clone();
+            let (api, room) = (api.clone(), room.clone());
             live.bind(list_item, row, move |row| {
                 if let Ok(pkg) = row.try_borrow::<PackageRow>() {
-                    show_hosters(&hosters, &api, &pkg.hosts, &pkg.status);
+                    let online = availability(pkg.online_count, pkg.offline_count, pkg.child_count);
+                    show_hosters(&hosters, &api, &pkg.hosts, (&online, &pkg.status), room.get());
                 } else if let Ok(link) = row.try_borrow::<DownloadRow>() {
-                    show_hosters(&hosters, &api, &[(link.host.clone(), 1)], &link.status);
+                    let online = link_availability(link.online);
+                    show_hosters(&hosters, &api, &[(link.host.clone(), 1)], (&online, &link.status), room.get());
                 }
             });
         }
@@ -239,18 +251,58 @@ fn hosters_column(api: &Arc<JdApi>) -> (gtk4::ColumnViewColumn, LiveCells) {
     (gtk4::ColumnViewColumn::new(Some(tr!("Hoster").as_ref()), Some(factory)), live)
 }
 
-/// Fills a cell of [`hosters_column`]. Its tooltip has `availability`, which otherwise
-/// only the color of the row tells, and the names of the hosters.
-fn show_hosters(cell: &gtk4::Box, api: &Arc<JdApi>, hosts: &[(String, usize)], availability: &str) {
+/// Fills a cell of [`hosters_column`], whose text is left out if all are online. Its
+/// tooltip has the whole `availability` and the names of the hosters, which only show if
+/// they fit in `room`.
+fn show_hosters(
+    cell: &gtk4::Box,
+    api: &Arc<JdApi>,
+    hosts: &[(String, usize)],
+    (online, availability): (&DetailValue, &str),
+    room: i32,
+) {
     let hosts: Vec<_> = hosts.iter().filter(|(host, _)| !host.is_empty()).collect();
+    let text: &str = online.icon.as_ref().filter(|(_, class)| *class != "success").map_or("", |_| &online.text);
+    // Roughly, as they are in a proportional font.
+    const CHAR: usize = 7;
+    /// What a hoster takes without its name, and how much more if it has a count.
+    const ICON: usize = 42;
+    const COUNT: usize = 26;
+    const STATE: usize = 40;
+    let room = (room.max(0) as usize).saturating_sub(STATE);
+    // The icon already tells the most of it.
+    let text = if ICON + COUNT + text.chars().count() * CHAR <= room { text } else { "" };
+    let room = room - text.chars().count() * CHAR;
+    let width = |(host, count): &(String, usize), named: bool| {
+        ICON + if *count > 1 { COUNT } else { 0 } + if named { host.chars().count() * CHAR + 6 } else { 0 }
+    };
+    let mut used = 0;
+    let fit = hosts.iter().take(MAX_ICONS).take_while(|host| {
+        used += width(host, false);
+        used <= room
+    });
+    // At least one, though it's cut.
+    let fit = fit.count().max(1);
     let mut hosters: Vec<_> =
-        hosts.iter().take(MAX_ICONS).map(|(host, count)| hoster(api, host, *count)).collect();
-    if hosts.len() > MAX_NAMES {
+        hosts.iter().take(fit).map(|(host, count)| hoster(api, host, *count)).collect();
+    if hosts.len() > MAX_NAMES || hosts.iter().map(|host| width(host, true)).sum::<usize>() > room {
         for hoster in &mut hosters {
             hoster.text.clear();
         }
     }
-    show_values(cell, &hosters);
+    let Some(hosters_box) = cell.first_child().and_downcast::<gtk4::Box>() else {
+        return;
+    };
+    show_values(&hosters_box, &hosters);
+    let label = hosters_box.next_sibling().and_downcast::<gtk4::Label>();
+    let image = cell.last_child().and_downcast::<gtk4::Image>();
+    if let Some(((label, image), (icon, class))) = label.zip(image).zip(online.icon.as_ref()) {
+        label.set_text(text);
+        label.set_visible(!text.is_empty());
+        label.set_css_classes(&["caption", class]);
+        image.set_from_gicon(icon);
+        image.set_css_classes(&[class]);
+    }
     let mut tooltip = vec![availability.to_string()];
     tooltip.extend(hosts.iter().map(|(host, count)| match count {
         1 => host.clone(),
@@ -291,33 +343,27 @@ impl LinkGrabberPanel {
                 }
             }
         };
-        let details = show_package_info(
-            &view,
-            &selection,
-            Source {
-                id_of: Box::new(|row| {
-                    if let Ok(pkg) = row.try_borrow::<PackageRow>() {
-                        return Some(pkg.uuid);
-                    }
-                    row.try_borrow::<DownloadRow>().ok()?.uuid.parse().ok()
-                }),
+        let details = Details::new(Source {
+                id_of,
+                find: find_row(&store, &child_stores),
                 package: {
                     let api = api.clone();
                     Box::new(move |row| {
                         let package = row.try_borrow::<PackageRow>().ok()?;
-                        let info = without_details(package_info(&api, &package));
-                        Some(PackageInfo { availability: package.status.clone(), ..info })
+                        Some(collected_info(package_info(&api, &package), &package.size_text, &package.status))
                     })
                 },
                 package_actions: package_actions(&api, &refresh, &child_stores, remove(remove_package)),
                 link: {
                     let api = api.clone();
-                    Box::new(move |row| Some(without_details(link_info(&api, &*row.try_borrow::<DownloadRow>().ok()?))))
+                    Box::new(move |row| {
+                        let link = row.try_borrow::<DownloadRow>().ok()?;
+                        Some(collected_info(link_info(&api, &link), &link.size_text, &link.status))
+                    })
                 },
                 link_actions: link_actions(&api, &refresh, remove(remove_link)),
                 list: ListKind::Collector,
-            },
-        );
+        });
 
         let (name_col, name_live) = name_column(
             &view,
@@ -330,9 +376,10 @@ impl LinkGrabberPanel {
         let (size_col, size_live) =
             text_column(|p| &p.size_text, |r| &r.size_text, gtk4::Align::End, tr!("Size").as_ref());
         view.append_column(&size_col);
-        let (hosters_col, hosters_live) = hosters_column(&api);
+        let room = Rc::new(Cell::new(0));
+        let (hosters_col, hosters_live) = hosters_column(&api, &room);
         view.append_column(&hosters_col);
-        let expander_col = append_expander_column(&view, &details.sections);
+        let expander_col = append_expander_column(&view);
 
         let table_scroll = gtk4::ScrolledWindow::builder().child(&view).vexpand(true).hexpand(true).build();
         let search = ListSearch::build(ListKind::Collector, &view, &name_col, &tree, filters, &sort);
@@ -345,14 +392,17 @@ impl LinkGrabberPanel {
                 status: hosters_col,
                 eta: None,
                 expander: expander_col,
-                least_details: |_| 0,
             },
             row_size,
             {
                 let set_bar = setup_view(&view);
                 let search = Rc::downgrade(&search);
+                let (room, hosters_live) = (room.clone(), hosters_live.clone());
                 move |widths| {
                     set_bar(widths.bar, widths.bar_end);
+                    if room.replace(widths.status) != widths.status {
+                        hosters_live.update_all();
+                    }
                     if let Some(search) = search.upgrade() {
                         search.set_width(widths.name);
                     }
@@ -399,7 +449,10 @@ impl LinkGrabberPanel {
         let page = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
         page.set_vexpand(true);
         page.set_hexpand(true);
-        page.append(&packages_heading(&view, &selection, &cleanup, &store, &search, &sort));
+        page.append(&packages_heading(&view, &selection, &cleanup, &store, &search, &sort, {
+            let fit_columns = fit_columns.clone();
+            move || fit_columns()
+        }));
         page.append(&crate::gui::package_tree::with_empty_state(
             &with_no_results(&table, &store, &tree.shown, &search),
             &store,
@@ -409,9 +462,7 @@ impl LinkGrabberPanel {
 
         let status_bar = Rc::new(StatusBar::new([
             tr!("Packages").to_string(),
-            tr!("Links").to_string(),
             tr!("Size").to_string(),
-            tr!("Online").to_string(),
             tr!("Offline").to_string(),
         ]));
         let (core_dot, my_jd_icon) = crate::gui::downloads_panel::footer_corner(&status_bar);
@@ -424,10 +475,10 @@ impl LinkGrabberPanel {
             child_stores: child_stores.clone(),
             live_cells: vec![name_live, size_live, hosters_live],
             on_changed: Rc::new({
-                let update_details = details.update.clone();
+                let details = details.clone();
                 move || {
                     fit_columns();
-                    update_details();
+                    details.update();
                 }
             }),
             search: search.clone(),
@@ -442,7 +493,7 @@ impl LinkGrabberPanel {
             }
         });
         let rows = crate::gui::row_click::RowFinder::new(&view, &name_col);
-        crate::gui::row_click::enable(&view, &rows, move |row| details.sections.toggle(row));
+        crate::gui::row_click::enable(&view, &rows, open_details(&view, &selection, &details));
         enable_paste(&view, &api);
         let confirm_actions = confirm_actions(&api, &refresh, &shown);
 
@@ -461,6 +512,7 @@ impl LinkGrabberPanel {
             status_bar,
             shown,
             refresh,
+            details,
         }
     }
 
@@ -668,21 +720,16 @@ pub(crate) fn paste_links(api: Arc<JdApi>, deep_decrypt: bool) {
 
 /// What the status bar tells: how many packages and links there are, their size, and
 /// how many links are online and offline.
-fn totals(packages: usize, links: &[Value]) -> [Option<String>; 5] {
+fn totals(packages: usize, links: &[Value]) -> [Option<String>; 3] {
     if links.is_empty() {
         return Default::default();
     }
     let size = links.iter().filter_map(|link| get_num_at(link, "bytesTotal")).sum();
-    let count = |online: bool| {
-        let count = links.iter().filter(|link| is_online(link) == Some(online)).count();
-        (count > 0).then(|| count.to_string())
-    };
+    let offline = links.iter().filter(|link| is_online(link) == Some(false)).count();
     [
         Some(packages.to_string()),
-        Some(links.len().to_string()),
         Some(format_size_jd(size)),
-        count(true),
-        count(false),
+        (offline > 0).then(|| offline.to_string()),
     ]
 }
 
@@ -814,9 +861,9 @@ mod tests {
     fn adds_up_the_links() {
         let link = |availability| serde_json::json!({"bytesTotal": 1024, "availability": availability});
         let links = [link("ONLINE"), link("ONLINE"), link("OFFLINE"), link("UNKNOWN")];
-        let expected = ["1", "4", "4 KiB", "2", "1"].map(|text| Some(text.to_string()));
+        let expected = ["1", "4 KiB", "1"].map(|text| Some(text.to_string()));
         assert_eq!(totals(1, &links), expected);
-        assert_eq!(totals(1, &links[3..])[3..], [None, None]);
-        assert_eq!(totals(0, &[]), [None, None, None, None, None]);
+        assert_eq!(totals(1, &links[3..])[2], None);
+        assert_eq!(totals(0, &[]), [None, None, None]);
     }
 }

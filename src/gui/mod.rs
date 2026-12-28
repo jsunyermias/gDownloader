@@ -5,6 +5,7 @@ pub mod components;
 pub mod core_status;
 pub mod spawn;
 pub mod status_bar;
+pub mod details_panel;
 pub mod dialogs;
 pub mod donate;
 pub mod download_limits;
@@ -13,7 +14,6 @@ pub mod header;
 pub mod downloads_panel;
 pub mod list_search;
 pub mod list_sort;
-pub mod fields;
 pub mod file_hash;
 pub mod jd_icon;
 pub mod icon_key;
@@ -476,13 +476,27 @@ pub fn build_ui(app: &adw::Application) {
     toolbar_view.add_top_bar(&header.widget);
     toolbar_view.set_content(Some(&stack));
     toolbar_view.add_bottom_bar(&switcher_bar);
+    let split = with_details(&toolbar_view, &stack, &header.details_btn, &downloads, &collector);
 
-    let narrow = adw::Breakpoint::new(adw::BreakpointCondition::new_length(
-        adw::BreakpointConditionLengthType::MaxWidth,
-        700.0,
-        adw::LengthUnit::Sp,
-    ));
+    // The details go over the list when there's no space for both and, in the narrowest
+    // windows, take all of it.
+    let collapse = |width: f64| {
+        let breakpoint = adw::Breakpoint::new(adw::BreakpointCondition::new_length(
+            adw::BreakpointConditionLengthType::MaxWidth,
+            width,
+            adw::LengthUnit::Sp,
+        ));
+        breakpoint.add_setter(&split, "collapsed", Some(&true.to_value()));
+        breakpoint
+    };
+    window.add_breakpoint(collapse(860.0));
+    let narrow = collapse(640.0);
+    narrow.add_setter(&split, "min-sidebar-width", Some(&360.0.to_value()));
+    narrow.add_setter(&split, "max-sidebar-width", Some(&640.0.to_value()));
+    narrow.add_setter(&split, "sidebar-width-fraction", Some(&1.0.to_value()));
     narrow.add_setter(&switcher_bar, "reveal", Some(&true.to_value()));
+    // There's no space for it, and a click on a row does the same.
+    narrow.add_setter(&header.details_btn, "visible", Some(&false.to_value()));
     narrow.add_setter(
         &header.widget,
         "title-widget",
@@ -490,7 +504,7 @@ pub fn build_ui(app: &adw::Application) {
     );
     window.add_breakpoint(narrow);
 
-    toast_overlay.set_child(Some(&toolbar_view));
+    toast_overlay.set_child(Some(&split));
 
     // Until JDownloader is ready, the window only tells how the start goes.
     let (tx, rx) = async_channel::bounded::<JdMessage>(32);
@@ -533,6 +547,100 @@ pub fn build_ui(app: &adw::Application) {
 
     launch();
     window.present();
+}
+
+/// `content` with the details of what's chosen in the current list at its side, which are
+/// shown when the user clicks on a row, and with `button`.
+fn with_details(
+    content: &adw::ToolbarView,
+    stack: &adw::ViewStack,
+    button: &gtk4::ToggleButton,
+    downloads: &Rc<DownloadsPanel>,
+    collector: &Rc<LinkGrabberPanel>,
+) -> adw::OverlaySplitView {
+    let details = [(PAGE_DOWNLOADS, downloads.details.clone()), (PAGE_COLLECTOR, collector.details.clone())];
+    let pages = gtk4::Stack::new();
+    for (name, details) in &details {
+        pages.add_named(&details.widget, Some(name));
+    }
+    let title = adw::WindowTitle::new(tr!("Properties").as_ref(), "");
+    let bar = adw::HeaderBar::builder().title_widget(&title).build();
+    let back = gtk4::Button::from_icon_name("go-previous-symbolic");
+    back.set_tooltip_text(Some(tr!("Close").as_ref()));
+    bar.pack_start(&back);
+    let panel = adw::ToolbarView::new();
+    panel.add_top_bar(&bar);
+    panel.set_content(Some(&pages));
+    let split = adw::OverlaySplitView::builder()
+        .content(content)
+        .sidebar(&panel)
+        .sidebar_position(gtk4::PackType::End)
+        .min_sidebar_width(320.0)
+        .max_sidebar_width(340.0)
+        .sidebar_width_fraction(0.34)
+        .pin_sidebar(true)
+        .show_sidebar(false)
+        .build();
+    split.bind_property("show-sidebar", button, "active").bidirectional().sync_create().build();
+    // Next to the list, there's already the other button.
+    split.bind_property("collapsed", &back, "visible").sync_create().build();
+    back.connect_clicked({
+        let split = split.downgrade();
+        move |_| {
+            if let Some(split) = split.upgrade() {
+                split.set_show_sidebar(false);
+            }
+        }
+    });
+
+    let current = {
+        let (stack, details) = (stack.downgrade(), details.clone());
+        move || {
+            let name = stack.upgrade()?.visible_child_name()?;
+            details.iter().find(|(page, _)| *page == name).map(|(_, details)| details.clone())
+        }
+    };
+    let has_details = {
+        let current = current.clone();
+        move || current().is_some_and(|details| details.shown().is_some())
+    };
+    for (name, details) in &details {
+        let name = *name;
+        details.connect_shown({
+            let (split, stack) = (split.downgrade(), stack.downgrade());
+            let (button, details) = (button.downgrade(), Rc::downgrade(details));
+            move || {
+                let (Some(split), Some(stack), Some(button), Some(details)) =
+                    (split.upgrade(), stack.upgrade(), button.upgrade(), details.upgrade())
+                else {
+                    return;
+                };
+                if stack.visible_child_name().as_deref() == Some(name) {
+                    let has_details = details.shown().is_some();
+                    button.set_sensitive(has_details);
+                    split.set_show_sidebar(has_details);
+                }
+            }
+        });
+    }
+    button.set_sensitive(false);
+    stack.connect_visible_child_name_notify({
+        let (split, pages, button) = (split.downgrade(), pages.downgrade(), button.downgrade());
+        move |stack| {
+            let (Some(split), Some(pages), Some(button)) = (split.upgrade(), pages.upgrade(), button.upgrade())
+            else {
+                return;
+            };
+            if let Some(name) = stack.visible_child_name() {
+                pages.set_visible_child_name(&name);
+            }
+            button.set_sensitive(has_details());
+            if !has_details() {
+                split.set_show_sidebar(false);
+            }
+        }
+    });
+    split
 }
 
 /// Opens `menu` with a secondary click on a row of a list, with that row selected

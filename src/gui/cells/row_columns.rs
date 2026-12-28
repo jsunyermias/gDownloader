@@ -2,7 +2,8 @@
 //!
 //! The size takes just what its longest value needs, and the time left and the
 //! button to expand a row have a fixed width. The name and the status share the
-//! rest, in the same proportion as long as the details fit below the name.
+//! rest. When there is little of it, the time left goes first and then the size, as
+//! both are in the details too.
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -10,7 +11,7 @@ use std::rc::Rc;
 
 use gtk4::prelude::*;
 
-use super::row_progress::GUTTER;
+use super::row_progress::{GUTTER, SELECTING};
 use gtk4::{glib, pango};
 
 /// Horizontal padding of a cell (both sides) in the Adwaita style sheet.
@@ -30,6 +31,10 @@ pub const PERCENT_CHARS: i32 = 5;
 const PERCENT_FRAME: i32 = 14;
 /// How many times as wide as the status the name is.
 const NAME_TO_STATUS: f64 = 1.6;
+/// The least that the name and the status share with the time left there, and with the
+/// size.
+const SHARED_WITH_ETA: i32 = 400;
+const SHARED_WITH_SIZE: i32 = 250;
 
 /// What the width of the size column depends on in a row.
 pub struct RowSize {
@@ -45,9 +50,6 @@ pub struct Columns {
     /// Without it, its space is for the status.
     pub eta: Option<gtk4::ColumnViewColumn>,
     pub expander: gtk4::ColumnViewColumn,
-    /// The least width of what the details of a package have before the progress bar,
-    /// from the edge of the card.
-    pub least_details: fn(&mut Measurer) -> i32,
 }
 
 /// Of a figure, whose digits are all as wide.
@@ -142,6 +144,8 @@ pub struct Widths {
     pub bar: i32,
     /// Of what follows the progress bar.
     pub bar_end: i32,
+    /// Of the status, with the space of the time left if there's no such column.
+    pub status: i32,
 }
 
 /// Keeps the widths of `columns` fitted to `view` and its rows, and calls
@@ -195,13 +199,14 @@ pub fn fit_columns(
             // The percentage always fits, even if the table has to scroll.
             let status_min = percent + PERCENT_FRAME + STATUS_PADDING;
             let expander = columns.expander.fixed_width();
-            let shared = available - GUTTER - size - eta - expander;
-            // The bar has to start where the details need it to, or it wouldn't be in
-            // line with them.
-            let least_details = (columns.least_details)(&mut measurer);
-            let status = status_width(shared).min(shared - least_details).max(status_min);
+            let gutter = if view.has_css_class(SELECTING) { GUTTER } else { 0 };
+            let without = |used: i32| available - gutter - expander - used;
+            let eta = if without(size + eta) >= SHARED_WITH_ETA { eta } else { 0 };
+            let size = if without(size + eta) >= SHARED_WITH_SIZE { size } else { 0 };
+            let shared = without(size + eta);
+            let status = status_width(shared).max(status_min);
             // Without the gutter, which the rows add on their own as a margin.
-            let name_min = ((f64::from(status_min) * NAME_TO_STATUS).round() as i32).max(least_details);
+            let name_min = (f64::from(status_min) * NAME_TO_STATUS).round() as i32;
 
             for (column, width) in [
                 (&columns.name, name_min),
@@ -211,13 +216,17 @@ pub fn fit_columns(
             .into_iter()
             .chain(columns.eta.as_ref().map(|column| (column, eta)))
             {
-                if column.fixed_width() != width {
+                if column.is_visible() != (width > 0) {
+                    column.set_visible(width > 0);
+                }
+                if width > 0 && column.fixed_width() != width {
                     column.set_fixed_width(width);
                 }
             }
             let bar = size + status + eta;
-            let name = (available - GUTTER - bar - expander).max(name_min);
-            let widths = Widths { name, bar, bar_end: expander };
+            let name = (available - gutter - bar - expander).max(name_min);
+            let status = if columns.eta.is_some() { status } else { status + eta };
+            let widths = Widths { name, bar, bar_end: expander, status };
             if last.replace(widths) != widths {
                 on_change(widths);
             }

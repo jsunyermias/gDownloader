@@ -14,8 +14,6 @@ use adw::prelude::*;
 use gtk4::gio;
 use gtk4::glib;
 
-use crate::gui::package_info::PackageSections;
-
 /// Returns the item at `list_item`'s position unwrapped from its
 /// `TreeListRow`, along with the row itself (for depth/expander access).
 pub(crate) fn tree_item(list_item: &gtk4::ListItem) -> Option<(gtk4::TreeListRow, glib::BoxedAnyObject)> {
@@ -295,16 +293,11 @@ fn expander_icon(expanded: bool) -> &'static str {
     if expanded { "pan-up-symbolic" } else { "pan-down-symbolic" }
 }
 
-/// Appends the column with the button that expands and collapses each package
-/// and link, at the end of its row. It also keeps the last title clear of the
-/// "choose visible columns" button.
-pub(crate) fn append_expander_column(
-    view: &gtk4::ColumnView,
-    sections: &PackageSections,
-) -> gtk4::ColumnViewColumn {
+/// Appends the column with the button that expands and collapses each package, at the
+/// end of its row.
+pub(crate) fn append_expander_column(view: &gtk4::ColumnView) -> gtk4::ColumnViewColumn {
     let factory = gtk4::SignalListItemFactory::new();
-    let toggled = sections.clone();
-    factory.connect_setup(move |_, list_item| {
+    factory.connect_setup(|_, list_item| {
         let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
         let button = gtk4::Button::new();
         button.add_css_class("flat");
@@ -314,52 +307,30 @@ pub(crate) fn append_expander_column(
         button.set_valign(gtk4::Align::Center);
         // The keyboard expands rows through the name column's `TreeExpander`.
         button.set_can_focus(false);
-        let (item, sections) = (list_item.downgrade(), toggled.clone());
+        let item = list_item.downgrade();
         button.connect_clicked(move |_| {
             let row = item.upgrade().and_then(|item| item.item()).and_downcast::<gtk4::TreeListRow>();
             if let Some(row) = row {
-                sections.toggle(&row);
+                row.set_expanded(!row.is_expanded());
             }
         });
         list_item.set_child(Some(&button));
     });
     // Keeps each bound button's icon in step with its row.
     let bindings: Rc<RefCell<HashMap<gtk4::ListItem, glib::Binding>>> = Rc::default();
-    // The same for the links.
-    let links: Rc<RefCell<HashMap<gtk4::ListItem, gtk4::Button>>> = Rc::default();
-    sections.connect_open_changed({
-        let (links, sections) = (links.clone(), sections.downgrade());
-        move || {
-            let Some(sections) = sections.upgrade() else {
-                return;
-            };
-            for (list_item, button) in links.borrow().iter() {
-                if let Some(row) = list_item.item().and_downcast::<gtk4::TreeListRow>() {
-                    button.set_icon_name(expander_icon(sections.is_open(&row)));
-                }
-            }
-        }
-    });
     factory.connect_bind({
-        let (bindings, links, sections) = (bindings.clone(), links.clone(), sections.clone());
+        let bindings = bindings.clone();
         move |_, list_item| {
             let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
-            let Some(button) = list_item.child().and_downcast::<gtk4::Button>() else {
+            let button = list_item.child().and_downcast::<gtk4::Button>();
+            let row = list_item.item().and_downcast::<gtk4::TreeListRow>();
+            let Some((button, row)) = button.zip(row) else {
                 return;
             };
-            let Some(row) = list_item.item().and_downcast::<gtk4::TreeListRow>() else {
-                return;
-            };
-            if row.depth() > 0 {
-                button.set_icon_name(expander_icon(sections.is_open(&row)));
-                links.borrow_mut().insert(list_item.clone(), button);
-                return;
-            }
+            button.set_visible(row.depth() == 0);
             let binding = row
                 .bind_property("expanded", &button, "icon-name")
-                .transform_to(|_, expanded: bool| {
-                    Some(expander_icon(expanded))
-                })
+                .transform_to(|_, expanded: bool| Some(expander_icon(expanded)))
                 .sync_create()
                 .build();
             if let Some(old) = bindings.borrow_mut().insert(list_item.clone(), binding) {
@@ -372,7 +343,6 @@ pub(crate) fn append_expander_column(
         if let Some(binding) = bindings.borrow_mut().remove(list_item) {
             binding.unbind();
         }
-        links.borrow_mut().remove(list_item);
     });
     let col = gtk4::ColumnViewColumn::new(None, Some(factory));
     col.set_fixed_width(44);
@@ -381,19 +351,20 @@ pub(crate) fn append_expander_column(
 }
 
 /// CSS classes for the place of a row in its block: a package and, while it's
-/// expanded, its links, which are followed by a footer (see `package_info`).
+/// expanded, its links, the last of which is also marked.
 const BLOCK_START: &str = "block-start";
 const BLOCK_MIDDLE: &str = "block-middle";
-/// For the row that isn't one, at the end of the table (see `package_info`).
-const TAIL: &str = "tail";
+const BLOCK_END: &str = "block-end";
 
-/// The `BLOCK_*` class of `row`, or `None` for a package on its own.
-fn block_class(row: &gtk4::TreeListRow) -> Option<&'static str> {
-    if row.depth() > 0 {
-        return Some(BLOCK_MIDDLE);
+/// The `BLOCK_*` classes of `row`, none for a package on its own.
+fn block_classes(row: &gtk4::TreeListRow) -> &'static [&'static str] {
+    if let Some(package) = row.parent() {
+        let links = package.children().map_or(0, |links| links.n_items());
+        let is_last = row.position() == package.position() + links;
+        return if is_last { &[BLOCK_MIDDLE, BLOCK_END] } else { &[BLOCK_MIDDLE] };
     }
     let has_links = row.children().is_some_and(|links| links.n_items() > 0);
-    (row.is_expanded() && has_links).then_some(BLOCK_START)
+    if row.is_expanded() && has_links { &[BLOCK_START] } else { &[] }
 }
 
 /// Keeps the rows of `view` marked with their `BLOCK_*` class, so that the
@@ -445,23 +416,10 @@ fn mark_block(list_item: &gtk4::ListItem) {
     let Some(widget) = crate::gui::cells::row_progress::row_widget(list_item) else {
         return;
     };
-    let item = list_item.item();
-    let class = match item.and_downcast::<gtk4::TreeListRow>() {
-        Some(row) => block_class(&row),
-        None => Some(TAIL),
-    };
-    // Otherwise they would give the row its height. The table itself only
-    // changes them along with the columns.
-    let is_tail = class == Some(TAIL);
-    if is_tail != widget.has_css_class(TAIL) {
-        let mut cell = widget.first_child();
-        while let Some(widget) = cell {
-            widget.set_visible(!is_tail);
-            cell = widget.next_sibling();
-        }
-    }
-    for candidate in [BLOCK_START, BLOCK_MIDDLE, TAIL] {
-        if class == Some(candidate) {
+    let row = list_item.item().and_downcast::<gtk4::TreeListRow>();
+    let classes = row.as_ref().map_or(&[][..], block_classes);
+    for candidate in [BLOCK_START, BLOCK_MIDDLE, BLOCK_END] {
+        if classes.contains(&candidate) {
             widget.add_css_class(candidate);
         } else {
             widget.remove_css_class(candidate);
@@ -517,12 +475,6 @@ pub(crate) fn build_name_column<P: 'static, C: 'static>(
         label.set_has_tooltip(true);
         hbox.append(&icon_overlay);
         hbox.append(&label);
-        // See `row_name`.
-        let entry = gtk4::Entry::new();
-        entry.set_hexpand(true);
-        entry.set_width_chars(1);
-        entry.set_visible(false);
-        hbox.append(&entry);
         // See `set_row_name`.
         let count = gtk4::Label::new(None);
         count.add_css_class("row-count");
@@ -637,25 +589,22 @@ pub(crate) fn row_emblem(list_item: &gtk4::ListItem) -> Option<gtk4::Image> {
     icon_overlay.child()?.next_sibling().and_downcast()
 }
 
-/// The name in a row of a column built by [`build_name_column`], and the entry to
-/// edit it, which is hidden unless shown by the caller.
-pub(crate) fn row_name(list_item: &gtk4::ListItem) -> Option<(gtk4::Label, gtk4::Entry)> {
+/// The name in a row of a column built by [`build_name_column`].
+pub(crate) fn row_name(list_item: &gtk4::ListItem) -> Option<gtk4::Label> {
     let expander = list_item.child().and_downcast::<gtk4::TreeExpander>()?;
-    let label = find_icon_overlay(&expander.child()?)?.next_sibling().and_downcast::<gtk4::Label>()?;
-    let entry = label.next_sibling().and_downcast()?;
-    Some((label, entry))
+    find_icon_overlay(&expander.child()?)?.next_sibling().and_downcast()
 }
 
 /// Changes the name shown in a row of a column built by [`build_name_column`],
 /// and, if it's a package, `files`, which tells how many it has, at the end of the
 /// column.
 pub(crate) fn set_row_name(list_item: &gtk4::ListItem, name: &str, files: Option<&str>) {
-    let Some((label, entry)) = row_name(list_item) else {
+    let Some(label) = row_name(list_item) else {
         return;
     };
     label.set_text(name);
     label.set_tooltip_text(Some(name));
-    if let Some(count) = entry.next_sibling().and_downcast::<gtk4::Label>() {
+    if let Some(count) = label.next_sibling().and_downcast::<gtk4::Label>() {
         count.set_visible(files.is_some());
         count.set_text(files.unwrap_or_default());
     }

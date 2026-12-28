@@ -7,14 +7,13 @@ All notable changes to gJDownloader are documented in this file.
 ### Changed
 - The Link Collector is now a list of cards like that of the downloads, with the same
   tools: search, filters, sorting, clean up, circles to select, dragging, and details
-  that can be edited, also to disable links and to set their passwords. The color of
-  each package or link tells whether it's online, next to its hosters. After the name of
-  each package there's how many of its links are online, and how many it has. Each package
-  has a button to download it, and the one to start them all is in the header bar.
+  that can be edited, also to set their passwords. After the name of each package there's
+  how many of its links are online, and how many it has. Each package has a button to
+  download it, and the one to start them all is in the header bar.
 - Each hoster has a frame, with how many links of the package come from it if there are
   several.
-- The icons of packages and links have the color of their state, and their emblem now
-  tells the priority, if it isn't the default one.
+- The emblem on the icons of packages and links now tells the priority, if it isn't the
+  default one.
 - There's a single window to add links, whatever they come from: they can be written,
   or taken from containers (DLC, CCF, RSDF, Metalink...) and text files, which can also
   be dropped on it. The links can get tags there too. The buttons of the Link Collector
@@ -25,6 +24,15 @@ All notable changes to gJDownloader are documented in this file.
   from their details. Those of a package tell how many of its links are in each state.
 - The details in the Link Collector have buttons to see the addresses of the links of a
   package, to open that of a link in the browser, and one to download each link.
+- The details of packages and links are in a panel at the side of the list, which opens
+  with a click on them, instead of in the list. There, each thing is edited on its own.
+- The window can be much narrower: the details go over the list then, and the views to
+  the bottom.
+- Only what is being downloaded and what fails have a color in the lists. The Link
+  Collector tells the availability at the end of each row.
+- The circles to select rows only show after pressing the new button to select.
+- There is a single menu, with the tools that were in the other one, and links can also
+  be added from the downloads. The line at the bottom has fewer figures.
 - The icons of the hosters are always those of JDownloader, which are no longer
   downloaded from their sites.
 - The details of videos and songs tell the format they are downloaded in. In the Link
@@ -32,10 +40,7 @@ All notable changes to gJDownloader are documented in this file.
 - The button to pause the downloads is blue while they are paused.
 - The details of a download, be it a package or a link, have a button to show it in the
   file manager. Those of links also tell their maximum of chunks.
-- The details of a download always have its dates and duration, with a dash if they are
-  still unknown.
-- Paused downloads are as blue as the active ones; yellow is for those that were
-  stopped halfway.
+- Paused downloads are as blue as the active ones.
 - The figures under the lists are in a status bar of just a line, for the lists to
   have more room, a dot that tells how JDownloader is, and an icon if there's
   a MyJDownloader account.

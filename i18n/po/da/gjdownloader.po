@@ -1611,6 +1611,14 @@ msgstr "Åbn downloadmappe"
 msgid "Browse in Files"
 msgstr "Gennemse i Filer"
 
+#: src/gui/downloads_panel.rs
+msgid "Select"
+msgstr "Vælg"
+
+#: src/gui/mod.rs
+msgid "Close"
+msgstr "Luk"
+
 #: src/gui/package_info.rs
 msgid "Download Package"
 msgstr "Hent pakke"

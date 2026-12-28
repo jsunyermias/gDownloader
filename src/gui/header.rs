@@ -29,6 +29,8 @@ pub const PAGE_COLLECTOR: &str = "collector";
 /// package" ones are in both lists' context menus (and on Alt+Up/Down/
 /// Home/End).
 pub struct HeaderBar {
+    /// Shows and hides the details.
+    pub details_btn: gtk4::ToggleButton,
     pub widget: adw::HeaderBar,
 
     start_btn: gtk4::Button,
@@ -83,53 +85,11 @@ fn icon_button(icon: &str, tooltip: &str) -> gtk4::Button {
     btn
 }
 
-/// Keeps the button of the main menu above one of those at the end of the heading of
-/// the downloads, whatever buttons the window has: the last one if there's just the
-/// one to close it, the one before that if there's also another, and so on.
-fn keep_above_list_buttons(header: &adw::HeaderBar, menu_btn: &gtk4::MenuButton) {
-    /// From the end of the window to the middle of the last one of them.
-    const LAST: i32 = 78;
-    /// Between two of them.
-    const STEP: i32 = 41;
-    /// From the buttons of the window to the middle of that of the menu, and from the
-    /// end of the window to its buttons.
-    const AROUND: i32 = 6 + 17 + 6;
-
-    fn window_controls(widget: &gtk4::Widget) -> Option<gtk4::WindowControls> {
-        if let Some(controls) = widget.downcast_ref::<gtk4::WindowControls>() {
-            return (controls.side() == gtk4::PackType::End).then(|| controls.clone());
-        }
-        std::iter::successors(widget.first_child(), |child| child.next_sibling())
-            .find_map(|child| window_controls(&child))
-    }
-
-    let update = {
-        let (header, menu_btn) = (header.downgrade(), menu_btn.downgrade());
-        move || {
-            let Some((header, menu_btn)) = header.upgrade().zip(menu_btn.upgrade()) else {
-                return;
-            };
-            let controls = window_controls(header.upcast_ref());
-            let controls = controls.map_or(0, |controls| controls.measure(gtk4::Orientation::Horizontal, -1).1);
-            let middle = AROUND + controls;
-            let above = (LAST..).step_by(STEP as usize).find(|above| *above >= middle);
-            menu_btn.set_margin_end(above.map_or(0, |above| above - middle));
-        }
-    };
-    menu_btn.connect_map({
-        let update = update.clone();
-        move |_| update()
-    });
-    menu_btn.settings().connect_gtk_decoration_layout_notify(move |_| {
-        // Once the buttons have changed.
-        glib::idle_add_local_once(update.clone());
-    });
-}
-
 /// The main menu. `view_options` is for the options of the current view.
 fn main_menu(view_options: &gio::Menu) -> gio::Menu {
     let menu = gio::Menu::new();
     menu.append_section(None, view_options);
+    menu.append_section(None, &tools_menu());
 
     let updates = gio::Menu::new();
     updates.append(Some(tr!("Check for updates").as_ref()), Some("win.check-updates"));
@@ -260,7 +220,7 @@ impl HeaderBar {
         confirm_btn.set_action_name(Some("confirm.start-all"));
         let add_btn = icon_button(icon_key::ICON_ADD, tr!("Add Links").as_ref());
         add_btn.set_action_name(Some("win.add-links"));
-        for button in [&confirm_btn, &add_btn] {
+        for button in [&add_btn, &confirm_btn] {
             widget.pack_start(button);
         }
 
@@ -289,13 +249,6 @@ impl HeaderBar {
         pause_btn.set_visible(false);
         playback.append(&pause_btn);
 
-        let tools_btn = gtk4::MenuButton::new();
-        tools_btn.set_icon_name("view-more-symbolic");
-        tools_btn.set_tooltip_text(Some(tr!("Tools").as_ref()));
-        widget.pack_start(&tools_btn);
-
-        tools_btn.set_menu_model(Some(&tools_menu()));
-
         // One for each list.
         let [downloads_search_btn, collector_search_btn] =
             [downloads_search, &collector.search.bar].map(|bar| {
@@ -321,7 +274,6 @@ impl HeaderBar {
                     view_options.append_section(None, &collector_options);
                 }
                 playback.set_visible(!collector);
-                add_btn.set_visible(collector);
                 confirm_btn.set_visible(collector);
                 let [downloads_search_btn, collector_search_btn] = &search_btns;
                 downloads_search_btn.set_visible(!collector);
@@ -337,7 +289,10 @@ impl HeaderBar {
         menu_btn.set_primary(true);
         menu_btn.set_menu_model(Some(&main_menu(&view_options)));
         widget.pack_end(&menu_btn);
-        keep_above_list_buttons(&widget, &menu_btn);
+        let details_btn = gtk4::ToggleButton::new();
+        details_btn.set_icon_name("sidebar-show-right-symbolic");
+        details_btn.set_tooltip_text(Some(tr!("Properties").as_ref()));
+        widget.pack_end(&details_btn);
         widget.pack_end(&downloads_search_btn);
         widget.pack_end(&collector_search_btn);
 
@@ -352,6 +307,7 @@ impl HeaderBar {
             stop_btn,
             pause_btn,
             update_btn,
+            details_btn,
             clipboard: toggle_action("clipboard-monitoring"),
             premium: toggle_action("use-premium"),
             silent_mode: toggle_action("silent-mode"),

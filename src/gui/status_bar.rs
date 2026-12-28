@@ -25,7 +25,7 @@ pub struct StatusBar {
 }
 
 impl StatusBar {
-    /// Without anything to show, until it's [`Self::set`].
+    /// Without anything to show, until it's [`Self::set`]. The last one is at the end.
     pub fn new<const N: usize>(names: [String; N]) -> Self {
         let widget = gtk4::Box::new(gtk4::Orientation::Horizontal, 18);
         widget.add_css_class("status-bar");
@@ -44,6 +44,11 @@ impl StatusBar {
             widget.append(&figure);
             (figure, value)
         });
+        if let Some((figure, value)) = figures.last() {
+            value.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+            figure.set_hexpand(true);
+            figure.set_halign(gtk4::Align::End);
+        }
         Self { widget, figures: figures.into() }
     }
 

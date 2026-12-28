@@ -1,0 +1,989 @@
+//! The details of a package or link, in a panel at the side of the list. What can be
+//! edited is saved as it's changed, or when confirmed if it's a text.
+
+use std::cell::{Cell, RefCell};
+use std::path::PathBuf;
+use std::rc::Rc;
+use std::time::{Duration, Instant};
+
+use adw::prelude::*;
+use gtk4::gio;
+use gtk4::glib;
+
+use crate::gui::cells::variant_button;
+use crate::gui::dialogs::links_dialog::show_links;
+use crate::gui::downloads_panel::{ListKind, Variant};
+use crate::gui::package_info::{
+    show_in_files, show_values, DetailValue, MediaButtons, PackageActions, PackageExtras, PackageInfo, SavedDetails,
+};
+use crate::gui::priority::{priority_name, PRIORITIES};
+use crate::gui::{file_hash, icon_key, jd_icon, media_format};
+
+/// How long what was saved is shown instead of what JDownloader says, which may
+/// not know about it yet.
+const SAVED_FOR: Duration = Duration::from_secs(5);
+/// How often what takes longer to find out is loaded again while in sight.
+const EXTRAS_INTERVAL: Duration = Duration::from_secs(5);
+
+/// Which package, or which link.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Item {
+    pub is_link: bool,
+    pub uuid: i64,
+}
+
+/// Reads a package or link.
+type ReadInfo = Box<dyn Fn(&glib::BoxedAnyObject) -> Option<PackageInfo>>;
+
+/// What the details of a list are.
+pub struct Source {
+    pub id_of: fn(&glib::BoxedAnyObject) -> Option<Item>,
+    /// Finds a package or link, if it's still there.
+    pub find: Box<dyn Fn(Item) -> Option<glib::BoxedAnyObject>>,
+    pub package: ReadInfo,
+    pub package_actions: PackageActions,
+    pub link: ReadInfo,
+    pub link_actions: PackageActions,
+    /// Those of the Link Collector have no archives, nor a file to check, but can be
+    /// started.
+    pub list: ListKind,
+}
+
+pub struct Details {
+    pub widget: gtk4::Stack,
+    id_of: fn(&glib::BoxedAnyObject) -> Option<Item>,
+    find: Box<dyn Fn(Item) -> Option<glib::BoxedAnyObject>>,
+    package: (ReadInfo, Rc<Pane>),
+    link: (ReadInfo, Rc<Pane>),
+    shown: Cell<Option<Item>>,
+    on_shown: RefCell<Vec<Rc<dyn Fn()>>>,
+}
+
+impl Details {
+    pub fn new(source: Source) -> Rc<Self> {
+        let Source { id_of, find, package, package_actions, link, link_actions, list } = source;
+        let package = (package, Pane::build(package_actions, false, list));
+        let link = (link, Pane::build(link_actions, true, list));
+        let widget = gtk4::Stack::new();
+        for (_, pane) in [&package, &link] {
+            widget.add_child(&pane.widget);
+        }
+        let details =
+            Rc::new(Self { widget, id_of, find, package, link, shown: Cell::new(None), on_shown: RefCell::default() });
+        details.widget.connect_map({
+            let details = Rc::downgrade(&details);
+            move |_| {
+                if let Some(details) = details.upgrade() {
+                    details.update();
+                    details.load_extras();
+                }
+            }
+        });
+        glib::timeout_add_local(EXTRAS_INTERVAL, {
+            let details = Rc::downgrade(&details);
+            move || {
+                let Some(details) = details.upgrade() else {
+                    return glib::ControlFlow::Break;
+                };
+                details.load_extras();
+                glib::ControlFlow::Continue
+            }
+        });
+        details
+    }
+
+    pub fn shown(&self) -> Option<Item> {
+        self.shown.get()
+    }
+
+    /// Calls `callback` when another package or link is shown, or none is any more. Also
+    /// when the user asks for the one that already was.
+    pub fn connect_shown(&self, callback: impl Fn() + 'static) {
+        self.on_shown.borrow_mut().push(Rc::new(callback));
+    }
+
+    /// Shows the package or link of `row`.
+    pub fn open(&self, row: &gtk4::TreeListRow) {
+        let item = row.item().and_downcast::<glib::BoxedAnyObject>();
+        if let Some(item) = item.and_then(|item| (self.id_of)(&item)) {
+            self.show(Some(item));
+        }
+    }
+
+    fn show(&self, item: Option<Item>) {
+        let is_another = self.shown.replace(item) != item;
+        if let Some(item) = item.filter(|_| is_another) {
+            let (_, pane) = self.pane(item);
+            pane.clear(item.uuid);
+            self.widget.set_visible_child(&pane.widget);
+            self.update();
+            pane.load_extras();
+        }
+        let callbacks = self.on_shown.borrow().clone();
+        for callback in callbacks {
+            callback();
+        }
+    }
+
+    fn pane(&self, item: Item) -> &(ReadInfo, Rc<Pane>) {
+        if item.is_link { &self.link } else { &self.package }
+    }
+
+    /// To call when the packages or links change.
+    pub fn update(&self) {
+        let Some(item) = self.shown.get() else {
+            return;
+        };
+        let (read, pane) = self.pane(item);
+        match (self.find)(item).and_then(|row| read(&row)) {
+            Some(info) => pane.set_info(&info),
+            // It's been removed, or downloaded if it was a collected one.
+            None => self.show(None),
+        }
+    }
+
+    fn load_extras(&self) {
+        if let Some(item) = self.shown.get().filter(|_| self.widget.is_mapped()) {
+            self.pane(item).1.load_extras();
+        }
+    }
+}
+
+/// What the user has just saved.
+struct Saved<T>(RefCell<Option<(T, Instant)>>);
+
+impl<T: Clone + PartialEq> Saved<T> {
+    fn new() -> Self {
+        Self(RefCell::new(None))
+    }
+
+    fn set(&self, value: T) {
+        self.0.replace(Some((value, Instant::now())));
+    }
+
+    fn forget(&self) {
+        self.0.take();
+    }
+
+    /// What to show when JDownloader says `value`.
+    fn or(&self, value: T) -> T {
+        let mut saved = self.0.borrow_mut();
+        if saved.as_ref().is_some_and(|(saved, when)| *saved == value || when.elapsed() > SAVED_FOR) {
+            saved.take();
+        }
+        saved.as_ref().map_or(value, |(saved, _)| saved.clone())
+    }
+}
+
+/// A row to edit a text, which is saved with Enter or its button.
+struct TextField {
+    row: adw::EntryRow,
+    /// Without what the user is writing.
+    text: RefCell<String>,
+    saved: Saved<String>,
+}
+
+impl TextField {
+    /// `save` gets the text and returns it as it was saved, or `None` if it can't be.
+    fn new(row: adw::EntryRow, title: &str, save: impl Fn(&str) -> Option<String> + 'static) -> Rc<Self> {
+        row.set_title(title);
+        row.set_show_apply_button(true);
+        let field = Rc::new(Self { row, text: RefCell::default(), saved: Saved::new() });
+        field.row.connect_apply({
+            let field = Rc::downgrade(&field);
+            move |row| {
+                let Some(field) = field.upgrade() else {
+                    return;
+                };
+                let text = row.text();
+                if text == field.text.borrow().as_str() {
+                    return;
+                }
+                if let Some(text) = save(&text) {
+                    field.saved.set(text.clone());
+                    field.text.replace(text.clone());
+                    field.set_text(&text);
+                } else {
+                    field.revert();
+                }
+            }
+        });
+        let keys = gtk4::EventControllerKey::new();
+        keys.set_propagation_phase(gtk4::PropagationPhase::Capture);
+        keys.connect_key_pressed({
+            let field = Rc::downgrade(&field);
+            move |_, key, _, _| match field.upgrade() {
+                Some(field) if key == gtk4::gdk::Key::Escape && field.is_being_edited() => {
+                    field.revert();
+                    glib::Propagation::Stop
+                }
+                _ => glib::Propagation::Proceed,
+            }
+        });
+        field.row.add_controller(keys);
+        field
+    }
+
+    fn is_being_edited(&self) -> bool {
+        self.row.text() != self.text.borrow().as_str()
+    }
+
+    fn revert(&self) {
+        let text = self.text.borrow().clone();
+        self.set_text(&text);
+    }
+
+    /// Without the button to save it, as it isn't the user who writes it.
+    fn set_text(&self, text: &str) {
+        self.row.set_show_apply_button(false);
+        if self.row.text() != text {
+            self.row.set_text(text);
+        }
+        self.row.set_show_apply_button(true);
+    }
+
+    /// Unless the user is changing it.
+    fn show(&self, text: &str) {
+        let text = self.saved.or(text.to_string());
+        if *self.text.borrow() == text {
+            return;
+        }
+        let is_being_edited = self.is_being_edited();
+        self.text.replace(text.clone());
+        if !is_being_edited {
+            self.set_text(&text);
+        }
+    }
+
+    fn clear(&self) {
+        self.saved.forget();
+        self.text.take();
+        self.set_text("");
+    }
+}
+
+/// A row with something that can't be edited, hidden while there's nothing to tell.
+fn property(title: &str) -> adw::ActionRow {
+    let row = adw::ActionRow::builder().title(title).use_markup(false).subtitle_selectable(true).build();
+    row.add_css_class("property");
+    row.set_visible(false);
+    row
+}
+
+fn show_property(row: &adw::ActionRow, text: &str) {
+    if row.subtitle().is_none_or(|shown| shown != text) {
+        row.set_subtitle(text);
+    }
+    row.set_visible(!text.is_empty());
+}
+
+fn icon_button(icon: &str, tooltip: &str) -> gtk4::Button {
+    let button = gtk4::Button::new();
+    button.set_child(Some(&gtk4::Image::from_gicon(&jd_icon::resolve(icon))));
+    button.set_tooltip_text(Some(tooltip));
+    button.set_valign(gtk4::Align::Center);
+    button
+}
+
+fn text_button(icon: &str, text: &str) -> gtk4::Button {
+    let content = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
+    content.append(&gtk4::Image::from_gicon(&jd_icon::resolve(icon)));
+    let label = gtk4::Label::new(Some(text));
+    label.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+    content.append(&label);
+    let button = gtk4::Button::new();
+    button.set_child(Some(&content));
+    button
+}
+
+fn toast(widget: &impl IsA<gtk4::Widget>, message: &str) {
+    let overlay = widget.as_ref().ancestor(adw::ToastOverlay::static_type()).and_downcast::<adw::ToastOverlay>();
+    if let Some(overlay) = overlay {
+        overlay.add_toast(adw::Toast::new(message));
+    }
+}
+
+/// A group of rows, hidden while none of them is shown.
+fn group(title: Option<&str>, rows: &[&gtk4::Widget]) -> adw::PreferencesGroup {
+    let group = adw::PreferencesGroup::new();
+    if let Some(title) = title {
+        group.set_title(title);
+    }
+    let update = {
+        let (group, rows) = (group.downgrade(), rows.iter().map(|row| row.downgrade()).collect::<Vec<_>>());
+        Rc::new(move || {
+            if let Some(group) = group.upgrade() {
+                group.set_visible(rows.iter().any(|row| row.upgrade().is_some_and(|row| row.get_visible())));
+            }
+        })
+    };
+    for row in rows {
+        group.add(*row);
+        let update = update.clone();
+        row.connect_visible_notify(move |_| update());
+    }
+    update();
+    group
+}
+
+/// The details of a package, or those of a link.
+struct Pane {
+    widget: gtk4::ScrolledWindow,
+    actions: Rc<PackageActions>,
+    is_link: bool,
+    is_download: bool,
+    uuid: Rc<Cell<i64>>,
+    /// See [`PackageInfo::path`].
+    path: RefCell<PathBuf>,
+    title: gtk4::Label,
+    summary: gtk4::Label,
+    progress: gtk4::ProgressBar,
+    name: Rc<TextField>,
+    save_to: Rc<TextField>,
+    /// The same in a collected link, which can't have one of its own.
+    folder: adw::ActionRow,
+    priority: adw::ComboRow,
+    saved_priority: Saved<u32>,
+    enabled: adw::SwitchRow,
+    saved_enabled: Saved<bool>,
+    format: adw::ActionRow,
+    /// To change the format, only in a collected link.
+    choose_format: Option<gtk4::MenuButton>,
+    media_link: Rc<RefCell<Option<variant_button::Current>>>,
+    auto_extract: adw::SwitchRow,
+    saved_auto_extract: Saved<bool>,
+    archive: adw::PreferencesGroup,
+    archive_password: Rc<TextField>,
+    availability: adw::ActionRow,
+    url: adw::ActionRow,
+    /// Off if the address isn't one for a browser.
+    browser: gtk4::Button,
+    hosters: adw::PreferencesRow,
+    hoster_list: adw::WrapBox,
+    hash: Rc<TextField>,
+    hash_status: gtk4::Image,
+    tags: Rc<TextField>,
+    comment: Rc<TextField>,
+    download_password: Rc<TextField>,
+    added: adw::ActionRow,
+    modified: adw::ActionRow,
+    finished: adw::ActionRow,
+    duration: adw::ActionRow,
+    max_chunks: adw::ActionRow,
+    /// Set while the rows are changed from here rather than by the user.
+    loading: Cell<bool>,
+}
+
+impl Pane {
+    fn build(actions: PackageActions, is_link: bool, list: ListKind) -> Rc<Self> {
+        let actions = Rc::new(actions);
+        let is_download = list == ListKind::Downloads;
+        let uuid = Rc::new(Cell::new(0));
+
+        // A field saved with one of the actions.
+        type Set = fn(&PackageActions) -> &dyn Fn(i64, String);
+        let text_field = |row: adw::EntryRow, title: &str, set: Set, tidy: fn(&str) -> Option<String>| {
+            let (actions, uuid) = (actions.clone(), uuid.clone());
+            TextField::new(row, title, move |text| {
+                let text = tidy(text)?;
+                set(&actions)(uuid.get(), text.clone());
+                Some(text)
+            })
+        };
+        let any = |text: &str| Some(text.to_string());
+        let not_empty = |text: &str| (!text.trim().is_empty()).then(|| text.to_string());
+        let name = text_field(adw::EntryRow::new(), tr!("Name").as_ref(), |a| &a.set_name, not_empty);
+        let save_to = text_field(adw::EntryRow::new(), tr!("Save To").as_ref(), |a| &a.set_directory, not_empty);
+        let comment = text_field(adw::EntryRow::new(), tr!("Comment").as_ref(), |a| &a.set_comment, any);
+        let tags = text_field(adw::EntryRow::new(), tr!("Tags").as_ref(), |a| &a.set_tags, |tags| {
+            Some(crate::gui::link_tags::tidy(tags))
+        });
+        let password_row = || adw::PasswordEntryRow::new().upcast::<adw::EntryRow>();
+        let download_password =
+            text_field(password_row(), tr!("Download Password").as_ref(), |a| &a.set_download_password, any);
+        let hash = text_field(adw::EntryRow::new(), "Hash", |a| &a.set_hash, |hash| match hash.trim() {
+            "" => Some(String::new()),
+            hash => file_hash::parse(hash).map(|(_, hash)| hash),
+        });
+        hash.row.set_tooltip_text(Some("CRC32, MD5, SHA-1, SHA-256, SHA-512"));
+        hash.row.connect_changed(|row| {
+            let text = row.text();
+            let kind = file_hash::parse(&text).map(|(kind, _)| kind.name());
+            row.set_title(&kind.map_or("Hash".to_string(), |kind| format!("Hash ({kind})")));
+            if text.trim().is_empty() || kind.is_some() {
+                row.remove_css_class("error");
+            } else {
+                row.add_css_class("error");
+            }
+        });
+        let hash_status = gtk4::Image::new();
+        hash_status.set_visible(false);
+        hash.row.add_suffix(&hash_status);
+
+        let browse = icon_button(icon_key::ICON_FOLDER_OPEN, tr!("Browse…").as_ref());
+        browse.add_css_class("flat");
+        save_to.row.add_suffix(&browse);
+        let folder = property(tr!("Save To").as_ref());
+
+        let priorities = gtk4::StringList::new(&[]);
+        for key in PRIORITIES {
+            priorities.append(&priority_name(key));
+        }
+        let priority = adw::ComboRow::builder().title(tr!("Priority").to_string()).model(&priorities).build();
+        let enabled = adw::SwitchRow::builder().title(tr!("Active").to_string()).build();
+        enabled.set_visible(actions.set_enabled.is_some());
+
+        let media_link: Rc<RefCell<Option<variant_button::Current>>> = Rc::default();
+        let format = property(tr!("Format").as_ref());
+        let mut add_format = None;
+        let choose_format = actions.media_buttons.as_ref().map(|build| {
+            let current = media_link.clone();
+            let MediaButtons { choose, add } = build(Rc::new(move || current.borrow().clone()));
+            choose.set_tooltip_text(Some(tr!("Format").as_ref()));
+            format.remove_css_class("property");
+            format.add_suffix(&choose);
+            let row = adw::ActionRow::builder().title(tr!("Add Format").to_string()).build();
+            row.set_tooltip_text(Some(tr!("Download it in another format too").as_ref()));
+            add.set_child(Some(&gtk4::Image::from_gicon(&jd_icon::resolve(icon_key::ICON_ADD))));
+            add.add_css_class("flat");
+            row.add_suffix(&add);
+            row.set_activatable_widget(Some(&add));
+            format.bind_property("visible", &row, "visible").sync_create().build();
+            add_format = Some(row);
+            choose
+        });
+
+        let auto_extract = adw::SwitchRow::builder().title(tr!("Auto Extract").to_string()).build();
+        let archive_password = {
+            let (actions, uuid) = (actions.clone(), uuid.clone());
+            TextField::new(password_row(), tr!("Extraction Password").as_ref(), move |password| {
+                (actions.set_archive)(uuid.get(), Some(password.to_string()), None);
+                Some(password.to_string())
+            })
+        };
+        let extract = icon_button(icon_key::ICON_EXTRACT, tr!("Extract Now").as_ref());
+        extract.add_css_class("flat");
+        let extract_row = adw::ActionRow::builder().title(tr!("Extract Now").to_string()).build();
+        extract_row.add_suffix(&extract);
+        extract_row.set_activatable_widget(Some(&extract));
+
+        let availability = property(tr!("Availability").as_ref());
+        if actions.check.is_some() {
+            availability.add_suffix(&check_button(&actions, &uuid));
+        }
+        let url = property(tr!("Source").as_ref());
+        let copy = gtk4::Button::from_icon_name("edit-copy-symbolic");
+        copy.set_tooltip_text(Some(tr!("Copy").as_ref()));
+        copy.set_valign(gtk4::Align::Center);
+        let browser = icon_button(icon_key::ICON_BROWSE, tr!("Open in Browser").as_ref());
+        for button in [&copy, &browser] {
+            button.add_css_class("flat");
+            url.add_suffix(button);
+        }
+        url.set_subtitle_lines(2);
+        copy.connect_clicked({
+            let url = url.downgrade();
+            move |button| {
+                if let Some(address) = url.upgrade().and_then(|url| url.subtitle()) {
+                    button.clipboard().set_text(&address);
+                }
+            }
+        });
+        browser.connect_clicked({
+            let url = url.downgrade();
+            move |button| {
+                let Some(address) = url.upgrade().and_then(|url| url.subtitle()) else {
+                    return;
+                };
+                let window = button.root().and_downcast::<gtk4::Window>();
+                gtk4::UriLauncher::new(&address).launch(window.as_ref(), gio::Cancellable::NONE, |result| {
+                    if let Err(e) = result {
+                        log::warn!("opening the address of a link: {}", e);
+                    }
+                });
+            }
+        });
+
+        // They have their icons, so they can't be a subtitle.
+        let hoster_list = adw::WrapBox::builder().child_spacing(6).line_spacing(6).build();
+        let hoster_title = gtk4::Label::new(Some(tr!("Hoster").as_ref()));
+        hoster_title.set_xalign(0.0);
+        hoster_title.add_css_class("caption");
+        hoster_title.add_css_class("dimmed");
+        let hoster_box = gtk4::Box::new(gtk4::Orientation::Vertical, 6);
+        hoster_box.add_css_class("hosters-row");
+        hoster_box.append(&hoster_title);
+        hoster_box.append(&hoster_list);
+        let hosters = adw::PreferencesRow::builder().activatable(false).focusable(false).child(&hoster_box).build();
+
+        let added = property(tr!("Added").as_ref());
+        let modified = property(tr!("Modified").as_ref());
+        let finished = property(tr!("Finished").as_ref());
+        let duration = property(tr!("Duration").as_ref());
+        let max_chunks = property(tr!("Max. Chunks per Download").as_ref());
+
+        // The rows that don't apply are left out.
+        save_to.row.set_visible(!is_link);
+        hash.row.set_visible(is_link && is_download);
+        let basics = group(
+            None,
+            &[
+                name.row.upcast_ref(),
+                save_to.row.upcast_ref(),
+                folder.upcast_ref(),
+                priority.upcast_ref(),
+                enabled.upcast_ref(),
+            ],
+        );
+        let mut media_rows: Vec<&gtk4::Widget> = vec![format.upcast_ref()];
+        media_rows.extend(add_format.as_ref().map(|row| row.upcast_ref::<gtk4::Widget>()));
+        let media = group(Some(tr!("Multimedia").as_ref()), &media_rows);
+        let archive = adw::PreferencesGroup::builder().title(tr!("Extraction").to_string()).visible(false).build();
+        archive.add(&auto_extract);
+        archive.add(&archive_password.row);
+        archive.add(&extract_row);
+        let origin = group(None, &[availability.upcast_ref(), url.upcast_ref(), hosters.upcast_ref()]);
+        let notes = group(
+            None,
+            &[
+                tags.row.upcast_ref(),
+                comment.row.upcast_ref(),
+                download_password.row.upcast_ref(),
+                hash.row.upcast_ref(),
+            ],
+        );
+        let dates = group(
+            None,
+            &[
+                added.upcast_ref(),
+                modified.upcast_ref(),
+                finished.upcast_ref(),
+                duration.upcast_ref(),
+                max_chunks.upcast_ref(),
+            ],
+        );
+
+        let title = gtk4::Label::new(None);
+        title.add_css_class("title-3");
+        title.set_wrap(true);
+        title.set_wrap_mode(gtk4::pango::WrapMode::WordChar);
+        title.set_lines(3);
+        title.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+        title.set_justify(gtk4::Justification::Center);
+        let summary = gtk4::Label::new(None);
+        summary.add_css_class("dimmed");
+        summary.add_css_class("numeric");
+        summary.set_wrap(true);
+        summary.set_justify(gtk4::Justification::Center);
+        let progress = gtk4::ProgressBar::new();
+        let (buttons, open_folder, links) = head_buttons(&actions, &uuid, is_link, is_download);
+        let head = gtk4::Box::new(gtk4::Orientation::Vertical, 8);
+        for widget in [title.upcast_ref::<gtk4::Widget>(), summary.upcast_ref(), progress.upcast_ref(), buttons.upcast_ref()] {
+            head.append(widget);
+        }
+
+        let content = gtk4::Box::new(gtk4::Orientation::Vertical, 18);
+        content.add_css_class("details-content");
+        content.append(&head);
+        for group in [&basics, &media, &archive, &origin, &notes, &dates] {
+            content.append(group);
+        }
+        let clamp = adw::Clamp::builder().maximum_size(600).child(&content).build();
+        let widget = gtk4::ScrolledWindow::builder()
+            .hscrollbar_policy(gtk4::PolicyType::Never)
+            .vexpand(true)
+            .child(&clamp)
+            .build();
+
+        let pane = Rc::new(Self {
+            widget,
+            actions,
+            is_link,
+            is_download,
+            uuid,
+            path: RefCell::default(),
+            title,
+            summary,
+            progress,
+            name,
+            save_to,
+            folder,
+            priority,
+            saved_priority: Saved::new(),
+            enabled,
+            saved_enabled: Saved::new(),
+            format,
+            choose_format,
+            media_link,
+            auto_extract,
+            saved_auto_extract: Saved::new(),
+            archive,
+            archive_password,
+            availability,
+            url,
+            browser,
+            hosters,
+            hoster_list,
+            hash,
+            hash_status,
+            tags,
+            comment,
+            download_password,
+            added,
+            modified,
+            finished,
+            duration,
+            max_chunks,
+            loading: Cell::new(false),
+        });
+        pane.connect_rows();
+        open_folder.connect_clicked({
+            let pane = Rc::downgrade(&pane);
+            move |button| {
+                if let Some(pane) = pane.upgrade() {
+                    show_in_files(button, pane.path.borrow().clone());
+                }
+            }
+        });
+        links.connect_clicked({
+            let pane = Rc::downgrade(&pane);
+            move |button| {
+                let Some(pane) = pane.upgrade() else {
+                    return;
+                };
+                if let Some(links) = &pane.actions.links {
+                    show_links(button, &pane.title.text(), &links(pane.uuid.get()));
+                }
+            }
+        });
+        browse.connect_clicked({
+            let pane = Rc::downgrade(&pane);
+            move |_| {
+                if let Some(pane) = pane.upgrade() {
+                    pane.choose_folder();
+                }
+            }
+        });
+        extract.connect_clicked({
+            let pane = Rc::downgrade(&pane);
+            move |button| {
+                let Some(pane) = pane.upgrade() else {
+                    return;
+                };
+                // It may have a new password.
+                if pane.archive_password.is_being_edited() {
+                    pane.archive_password.row.emit_by_name::<()>("apply", &[]);
+                }
+                let button = button.downgrade();
+                let on_started = move |started: bool| {
+                    if let Some(button) = button.upgrade().filter(|_| !started) {
+                        toast(&button, tr!("There is no complete archive to extract").as_ref());
+                    }
+                };
+                (pane.actions.extract)(pane.uuid.get(), Box::new(on_started));
+            }
+        });
+        pane
+    }
+
+    /// Saves what isn't a text as soon as the user changes it.
+    fn connect_rows(self: &Rc<Self>) {
+        let by_user = |change: fn(&Self)| {
+            let pane = Rc::downgrade(self);
+            move || {
+                if let Some(pane) = pane.upgrade().filter(|pane| !pane.loading.get()) {
+                    change(&pane);
+                }
+            }
+        };
+        let change = by_user(|pane| {
+            let selected = pane.priority.selected();
+            if let Some(key) = PRIORITIES.get(selected as usize) {
+                pane.saved_priority.set(selected);
+                (pane.actions.set_priority)(pane.uuid.get(), key.to_string());
+            }
+        });
+        self.priority.connect_selected_notify(move |_| change());
+        let change = by_user(|pane| {
+            if let Some(set_enabled) = &pane.actions.set_enabled {
+                let enabled = pane.enabled.is_active();
+                pane.saved_enabled.set(enabled);
+                set_enabled(pane.uuid.get(), enabled);
+            }
+        });
+        self.enabled.connect_active_notify(move |_| change());
+        let change = by_user(|pane| {
+            let auto_extract = pane.auto_extract.is_active();
+            pane.saved_auto_extract.set(auto_extract);
+            (pane.actions.set_archive)(pane.uuid.get(), None, Some(auto_extract));
+        });
+        self.auto_extract.connect_active_notify(move |_| change());
+    }
+
+    fn fields(&self) -> [&Rc<TextField>; 7] {
+        [
+            &self.name,
+            &self.save_to,
+            &self.archive_password,
+            &self.hash,
+            &self.tags,
+            &self.comment,
+            &self.download_password,
+        ]
+    }
+
+    /// To show the package or link `uuid` from now on.
+    fn clear(&self, uuid: i64) {
+        self.uuid.set(uuid);
+        for field in self.fields() {
+            field.clear();
+        }
+        self.saved_priority.forget();
+        self.saved_enabled.forget();
+        self.saved_auto_extract.forget();
+        self.set_extras(&PackageExtras::default());
+        self.set_saved(&SavedDetails::default());
+        self.widget.vadjustment().set_value(0.0);
+    }
+
+    fn set_info(&self, info: &PackageInfo) {
+        self.summary.set_text(&info.summary);
+        self.summary.set_visible(!info.summary.is_empty());
+        self.progress.set_visible(info.progress.is_some());
+        self.progress.set_fraction(info.progress.unwrap_or(0.0).clamp(0.0, 1.0));
+        self.path.replace(info.path.clone());
+
+        self.name.show(&info.name);
+        // It may have just been changed.
+        let name = self.name.text.borrow().clone();
+        self.title.set_text(&name);
+        self.title.set_tooltip_text(Some(&name));
+        self.save_to.show(&info.save_to);
+        if self.is_link && !self.is_download {
+            show_property(&self.folder, &info.save_to);
+        }
+        self.comment.show(&info.comment);
+        self.tags.show(&info.tags);
+        self.download_password.show(&info.download_password);
+        let title =
+            if info.several_passwords { tr!("Several passwords") } else { tr!("Download Password") };
+        self.download_password.row.set_title(title.as_ref());
+
+        let position = |wanted: &str| PRIORITIES.iter().position(|key| *key == wanted);
+        // JDownloader leaves it out when it's the default one.
+        let priority = position(&info.priority).or_else(|| position("DEFAULT")).unwrap_or(0) as u32;
+        self.loading.set(true);
+        self.priority.set_selected(self.saved_priority.or(priority));
+        self.enabled.set_active(self.saved_enabled.or(info.enabled));
+        self.loading.set(false);
+
+        show_property(&self.availability, &info.availability);
+        show_property(&self.url, &info.url);
+        self.browser.set_sensitive(info.url.starts_with("http://") || info.url.starts_with("https://"));
+        self.show_hosters(&info.hosters);
+        self.hash.show(&info.hash);
+        self.show_hash_status(&info.hash_status);
+        show_property(&self.added, &info.added);
+        show_property(&self.finished, &info.finished);
+
+        if let Some(choose) = &self.choose_format {
+            let id = info.variant.as_ref().map(|variant| variant.id.clone()).unwrap_or_default();
+            // JDownloader's own name if it isn't a known one: it may also be an image or
+            // the language of the subtitles.
+            let variant = info.variant.as_ref().map(|variant| {
+                let name = media_format::parse(&id).map(|format| format.parts().collect::<Vec<_>>().join(" · "));
+                Variant { name: name.unwrap_or_else(|| variant.name.clone()), ..variant.clone() }
+            });
+            self.format.set_visible(!id.is_empty());
+            variant_button::show(choose, variant.as_ref());
+            let current = variant_button::Current { link: info.uuid, package: info.package, variant: id };
+            self.media_link.replace(Some(current));
+        }
+    }
+
+    fn show_hosters(&self, hosters: &[DetailValue]) {
+        self.hosters.set_visible(!hosters.is_empty());
+        let mut next = self.hoster_list.first_child();
+        for hoster in hosters {
+            let child = next.take().and_downcast::<gtk4::Box>().unwrap_or_else(|| {
+                let child = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
+                self.hoster_list.append(&child);
+                child
+            });
+            show_values(&child, std::slice::from_ref(hoster));
+            next = child.next_sibling();
+        }
+        while let Some(child) = next {
+            next = child.next_sibling();
+            self.hoster_list.remove(&child);
+        }
+    }
+
+    fn show_hash_status(&self, status: &file_hash::Status) {
+        use crate::gui::icon_key::{ICON_ERROR, ICON_OK, ICON_WAIT};
+        use file_hash::Status;
+
+        let (text, icon, class) = match status {
+            Status::None => (String::new(), "", ""),
+            Status::Waiting => (tr!("Will be checked once downloaded").to_string(), ICON_WAIT, "dimmed"),
+            Status::Checking => (tr!("Checking the file").to_string(), ICON_WAIT, "accent"),
+            Status::Matches => (tr!("The file is correct").to_string(), ICON_OK, "success"),
+            Status::Differs => (tr!("The file is not the expected one").to_string(), ICON_ERROR, "error"),
+            Status::Unreadable(e) => (e.clone(), ICON_ERROR, "warning"),
+        };
+        self.hash_status.set_visible(!text.is_empty());
+        if !text.is_empty() {
+            self.hash_status.set_from_gicon(&jd_icon::resolve(icon));
+            self.hash_status.set_css_classes(&[class]);
+            self.hash_status.set_tooltip_text(Some(&text));
+        }
+    }
+
+    fn load_extras(self: &Rc<Self>) {
+        let uuid = self.uuid.get();
+        let still_shown = move |pane: &std::rc::Weak<Self>| pane.upgrade().filter(|pane| pane.uuid.get() == uuid);
+        let pane = Rc::downgrade(self);
+        let on_loaded = move |extras: PackageExtras| {
+            if let Some(pane) = still_shown(&pane) {
+                pane.set_extras(&extras);
+            }
+        };
+        (self.actions.load_extras)(uuid, Box::new(on_loaded));
+        if !self.is_link {
+            let pane = Rc::downgrade(self);
+            let on_loaded = move |saved: SavedDetails| {
+                if let Some(pane) = still_shown(&pane) {
+                    pane.set_saved(&saved);
+                }
+            };
+            (self.actions.load_saved)(uuid, Box::new(on_loaded));
+        }
+    }
+
+    fn set_extras(&self, extras: &PackageExtras) {
+        self.archive.set_visible(extras.archive.is_some());
+        let archive = extras.archive.clone().unwrap_or_default();
+        self.archive_password.show(&archive.password);
+        self.loading.set(true);
+        self.auto_extract.set_active(self.saved_auto_extract.or(archive.auto_extract));
+        self.loading.set(false);
+        if self.choose_format.is_none() {
+            let format = media_format::parse(&extras.variant);
+            let format = format.map(|format| format.parts().collect::<Vec<_>>().join(" · "));
+            show_property(&self.format, &format.unwrap_or_default());
+        }
+        show_property(&self.max_chunks, &extras.max_chunks);
+        if self.is_link {
+            show_property(&self.duration, &extras.duration);
+        }
+    }
+
+    fn set_saved(&self, saved: &SavedDetails) {
+        if !self.is_link {
+            show_property(&self.modified, &saved.modified);
+            show_property(&self.duration, &saved.duration);
+        }
+    }
+
+    /// Lets the user choose the folder of the package.
+    fn choose_folder(self: &Rc<Self>) {
+        let dialog = gtk4::FileDialog::new();
+        dialog.set_title(tr!("Select Folder").as_ref());
+        let current = PathBuf::from(self.save_to.row.text());
+        if current.is_dir() {
+            dialog.set_initial_folder(Some(&gio::File::for_path(current)));
+        }
+        let window = self.widget.root().and_downcast::<gtk4::Window>();
+        let (pane, uuid) = (Rc::downgrade(self), self.uuid.get());
+        glib::MainContext::default().spawn_local(async move {
+            let Ok(folder) = dialog.select_folder_future(window.as_ref()).await else {
+                return;
+            };
+            // It may be showing another package by now.
+            let pane = pane.upgrade().filter(|pane| pane.uuid.get() == uuid);
+            if let Some((pane, path)) = pane.zip(folder.path()) {
+                pane.save_to.row.set_text(&path.to_string_lossy());
+                pane.save_to.row.emit_by_name::<()>("apply", &[]);
+            }
+        });
+    }
+}
+
+/// The button to check again whether a link, or those of a package, are online.
+fn check_button(actions: &Rc<PackageActions>, uuid: &Rc<Cell<i64>>) -> gtk4::Button {
+    let button = icon_button(icon_key::ICON_REFRESH, tr!("Check Availability").as_ref());
+    button.add_css_class("flat");
+    let (actions, uuid) = (actions.clone(), uuid.clone());
+    button.connect_clicked(move |button| {
+        let Some(check) = &actions.check else {
+            return;
+        };
+        button.set_sensitive(false);
+        let button = button.downgrade();
+        let on_started = move |started: bool| {
+            let Some(button) = button.upgrade() else {
+                return;
+            };
+            button.set_sensitive(true);
+            // The result is seen in the row, if it changes.
+            let message = if started {
+                tr!("Checking the availability")
+            } else {
+                tr!("Could not check the availability")
+            };
+            toast(&button, message.as_ref());
+        };
+        check(uuid.get(), Box::new(on_started));
+    });
+    button
+}
+
+/// What can be done with a package or link. Also returns the button to show it in the file
+/// manager, and the one for the list of links.
+fn head_buttons(
+    actions: &Rc<PackageActions>,
+    uuid: &Rc<Cell<i64>>,
+    is_link: bool,
+    is_download: bool,
+) -> (gtk4::Box, gtk4::Button, gtk4::Button) {
+    let buttons = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
+    buttons.add_css_class("details-buttons");
+    buttons.set_halign(gtk4::Align::Center);
+    let open_folder = text_button(icon_key::ICON_FOLDER_OPEN, tr!("Browse in Files").as_ref());
+    let links = icon_button(icon_key::ICON_LIST, tr!("View Link List").as_ref());
+    if is_download {
+        buttons.append(&open_folder);
+    } else {
+        let text = if is_link { tr!("Download Link") } else { tr!("Download Package") };
+        let start = text_button(icon_key::ICON_DOWNLOAD, text.as_ref());
+        start.add_css_class("suggested-action");
+        let add = icon_button(icon_key::ICON_ADD, tr!("Add to Download List").as_ref());
+        for (button, action) in [
+            (&start, (|a| a.start.as_deref()) as fn(&PackageActions) -> Option<&dyn Fn(i64)>),
+            (&add, |a| a.add.as_deref()),
+        ] {
+            let (actions, uuid) = (actions.clone(), uuid.clone());
+            button.connect_clicked(move |_| {
+                if let Some(action) = action(&actions) {
+                    action(uuid.get());
+                }
+            });
+            buttons.append(button);
+        }
+    }
+    if actions.links.is_some() {
+        buttons.append(&links);
+    }
+    if actions.remove.is_some() {
+        let remove = icon_button(icon_key::ICON_REMOVE, tr!("Delete").as_ref());
+        remove.add_css_class("remove-button");
+        let (actions, uuid) = (actions.clone(), uuid.clone());
+        remove.connect_clicked(move |_| {
+            if let Some(remove) = &actions.remove {
+                remove(uuid.get());
+            }
+        });
+        buttons.append(&remove);
+    }
+    (buttons, open_folder, links)
+}

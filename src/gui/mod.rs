@@ -2,9 +2,9 @@ pub mod archive_menu;
 pub mod cells;
 pub mod clipboard;
 pub mod components;
+pub mod context_menu;
 pub mod core_status;
 pub mod spawn;
-pub mod status_bar;
 pub mod details_panel;
 pub mod dialogs;
 pub mod donate;
@@ -182,7 +182,7 @@ pub fn build_ui(app: &adw::Application) {
     ));
     let collector = Rc::new(LinkGrabberPanel::build(Arc::clone(&api)));
     let settings =
-        SettingsPanel::build(Arc::clone(&process), jar_path.clone(), download_limits);
+        SettingsPanel::build(Arc::clone(&process), jar_path.clone(), download_limits.clone());
 
     // ── Views + header bar ───────────────────────────────────────────────────
     let stack = adw::ViewStack::new();
@@ -201,7 +201,7 @@ pub fn build_ui(app: &adw::Application) {
     add_page(
         &collector.widget,
         PAGE_COLLECTOR,
-        tr!("Link Collector").as_ref(),
+        tr!("Links").as_ref(),
         icon_key::ICON_LINKGRABBER,
     );
     let header = HeaderBar::build(
@@ -209,6 +209,7 @@ pub fn build_ui(app: &adw::Application) {
         &stack,
         &downloads.search.bar,
         &collector,
+        &download_limits,
     );
 
     // ── Window actions ───────────────────────────────────────────────────────
@@ -272,28 +273,23 @@ pub fn build_ui(app: &adw::Application) {
 
     collector.view.insert_action_group("linkgrabber", Some(&linkgrabber_actions));
 
-    let context_menu = gio::Menu::new();
-    header::append_move_section(&context_menu);
-    let linkgrabber_add_section = gio::Menu::new();
-    linkgrabber_add_section.append(Some(tr!("Add New Links").as_ref()), Some("win.add-links"));
-    linkgrabber_add_section
-        .append(Some(tr!("Start Downloads").as_ref()), Some("confirm.start-selected"));
-    linkgrabber_add_section
-        .append(Some(tr!("Add to Download List").as_ref()), Some("confirm.add-selected"));
-    linkgrabber_add_section
-        .append(Some(tr!("Start All Downloads").as_ref()), Some("confirm.start-all"));
-    context_menu.append_section(None, &linkgrabber_add_section);
-    let linkgrabber_delete_section = gio::Menu::new();
-    linkgrabber_delete_section
-        .append(Some(tr!("Delete").as_ref()), Some("linkgrabber.remove"));
-    context_menu.append_section(None, &linkgrabber_delete_section);
+    let context_menu = context_menu::build(
+        downloads_panel::ListKind::Collector,
+        &api,
+        &collector.shown,
+        &collector.rows,
+        &collector.details,
+        &collector.refresh,
+        None,
+        "linkgrabber.remove",
+    );
 
-    let context_popover = gtk4::PopoverMenu::from_model(Some(&context_menu));
+    let context_popover = gtk4::PopoverMenu::from_model_full(&context_menu.menu, gtk4::PopoverMenuFlags::NESTED);
     context_popover.set_has_arrow(false);
     context_popover.set_halign(gtk4::Align::Start);
     context_popover.set_parent(&collector.view);
 
-    open_on_rows(&context_popover, &collector.shown, &collector.rows, || {});
+    open_on_rows(&context_popover, &collector.shown, &collector.rows, context_menu.update);
 
     let collector_key_controller = gtk4::EventControllerKey::new();
     collector_key_controller.connect_key_pressed({
@@ -341,24 +337,25 @@ pub fn build_ui(app: &adw::Application) {
 
     downloads.view.insert_action_group("downloads", Some(&downloads_actions));
 
-    let downloads_context_menu = gio::Menu::new();
-    header::append_move_section(&downloads_context_menu);
     let downloads_archive_menu = archive_menu::ArchiveMenu::build(
         Arc::clone(&api),
         window.clone().upcast::<gtk4::Window>(),
         toast_overlay.clone(),
     );
     downloads.view.insert_action_group("archive", Some(&downloads_archive_menu.actions));
-    let downloads_link_section = gio::Menu::new();
-    downloads_link_section
-        .append_submenu(Some(tr!("Archive(s)").as_ref()), &downloads_archive_menu.menu);
-    downloads_context_menu.append_section(None, &downloads_link_section);
-    let downloads_delete_section = gio::Menu::new();
-    downloads_delete_section.append(Some(tr!("Delete").as_ref()), Some("downloads.remove"));
-    downloads_context_menu.append_section(None, &downloads_delete_section);
+    let downloads_context_menu = context_menu::build(
+        downloads_panel::ListKind::Downloads,
+        &api,
+        &downloads.shown,
+        &downloads.rows,
+        &downloads.details,
+        &downloads.refresh,
+        Some(downloads_archive_menu.menu.clone()),
+        "downloads.remove",
+    );
 
     let downloads_context_popover = gtk4::PopoverMenu::from_model_full(
-        &downloads_context_menu,
+        &downloads_context_menu.menu,
         gtk4::PopoverMenuFlags::NESTED,
     );
     downloads_context_popover.set_has_arrow(false);
@@ -367,6 +364,7 @@ pub fn build_ui(app: &adw::Application) {
     open_on_rows(&downloads_context_popover, &downloads.shown, &downloads.rows, {
         let (api, selection) = (Arc::clone(&api), downloads.selection.clone());
         move || {
+            (downloads_context_menu.update)();
             let (link_ids, package_ids) = downloads_panel::selected_archive_ids(&selection);
             downloads_archive_menu.refresh(&api, link_ids, package_ids);
         }
@@ -420,9 +418,15 @@ pub fn build_ui(app: &adw::Application) {
     );
     collector.start_refresh(Arc::clone(&api));
     pending_jd_dialogs::start(Arc::clone(&api), window.clone());
-    let dots = vec![downloads.core_dot.clone(), collector.core_dot.clone()];
-    core_status::CoreDot::watch(dots, Arc::clone(&api), Arc::clone(&process));
-    downloads.my_jd_icon.bind_property("visible", &collector.my_jd_icon, "visible").sync_create().build();
+    let core_dot = core_status::CoreDot::new();
+    core_dot.watch(Arc::clone(&api), Arc::clone(&process));
+    core_dot.count_selected(
+        &stack,
+        vec![
+            (PAGE_DOWNLOADS, downloads.select.clone(), downloads.selection.clone()),
+            (PAGE_COLLECTOR, collector.select.clone(), collector.selection.clone()),
+        ],
+    );
 
     // Force disabling JDownloader's own delayed (buffered) config
     // writes: running headless auto-enables them, but the only thing
@@ -467,15 +471,12 @@ pub fn build_ui(app: &adw::Application) {
         });
     }
 
-    // When the window is narrow for the size of the text, which takes large
-    // text, the view switcher moves from the header to a bar at the bottom.
-    let switcher_bar = adw::ViewSwitcherBar::new();
-    switcher_bar.set_stack(Some(&stack));
-
     let toolbar_view = adw::ToolbarView::new();
     toolbar_view.add_top_bar(&header.widget);
-    toolbar_view.set_content(Some(&stack));
-    toolbar_view.add_bottom_bar(&switcher_bar);
+    // Over the margin of the list.
+    let content = gtk4::Overlay::builder().child(&stack).build();
+    content.add_overlay(&core_dot.widget);
+    toolbar_view.set_content(Some(&content));
     let split = with_details(&toolbar_view, &stack, &header.details_btn, &downloads, &collector);
 
     // The details go over the list when there's no space for both and, in the narrowest
@@ -494,14 +495,9 @@ pub fn build_ui(app: &adw::Application) {
     narrow.add_setter(&split, "min-sidebar-width", Some(&360.0.to_value()));
     narrow.add_setter(&split, "max-sidebar-width", Some(&640.0.to_value()));
     narrow.add_setter(&split, "sidebar-width-fraction", Some(&1.0.to_value()));
-    narrow.add_setter(&switcher_bar, "reveal", Some(&true.to_value()));
+    narrow.add_setter(&header.widget, "title-widget", Some(&view_menu(&stack).to_value()));
     // There's no space for it, and a click on a row does the same.
     narrow.add_setter(&header.details_btn, "visible", Some(&false.to_value()));
-    narrow.add_setter(
-        &header.widget,
-        "title-widget",
-        Some(&adw::WindowTitle::new("gJDownloader", "").to_value()),
-    );
     window.add_breakpoint(narrow);
 
     toast_overlay.set_child(Some(&split));
@@ -549,6 +545,96 @@ pub fn build_ui(app: &adw::Application) {
     window.present();
 }
 
+/// Chooses the view as the switcher of the header bar does, but in much less space: a box
+/// with the icon and the name of the current one, which grows to have the other one below.
+fn view_menu(stack: &adw::ViewStack) -> gtk4::MenuButton {
+    // Of `stack`'s current view or, if `other`, of the one that isn't.
+    let name_of_view = |other: bool| {
+        let names = gtk4::Stack::new();
+        for (page, icon, name) in [
+            (PAGE_DOWNLOADS, icon_key::ICON_DOWNLOAD, tr!("Download")),
+            (PAGE_COLLECTOR, icon_key::ICON_LINKGRABBER, tr!("Links")),
+        ] {
+            let row = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
+            let image = gtk4::Image::new();
+            image.set_icon_name(jd_icon::symbolic_name(icon));
+            row.append(&image);
+            let label = gtk4::Label::builder().label(name.to_string()).xalign(0.0).hexpand(true).build();
+            label.add_css_class("heading");
+            row.append(&label);
+            let arrow = gtk4::Image::from_icon_name("pan-down-symbolic");
+            // Only its space, for both to be as wide.
+            arrow.set_opacity(if other { 0.0 } else { 1.0 });
+            row.append(&arrow);
+            names.add_named(&row, Some(page));
+        }
+        stack
+            .bind_property("visible-child-name", &names, "visible-child-name")
+            .transform_to(move |_, page: Option<String>| {
+                let is_collector = page? == PAGE_COLLECTOR;
+                Some(if is_collector != other { PAGE_COLLECTOR } else { PAGE_DOWNLOADS })
+            })
+            .sync_create()
+            .build();
+        names
+    };
+    let button = |names: &gtk4::Stack| gtk4::Button::builder().child(names).css_classes(["flat"]).build();
+    let (current, other) = (button(&name_of_view(false)), button(&name_of_view(true)));
+    let growing = gtk4::Revealer::builder().child(&other).transition_duration(150).build();
+    let both = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+    both.append(&current);
+    both.append(&growing);
+
+    // Exactly over the button.
+    let popover = gtk4::Popover::builder().child(&both).has_arrow(false).build();
+    popover.add_css_class("view-menu");
+    let menu = gtk4::MenuButton::builder()
+        .child(&name_of_view(false))
+        .popover(&popover)
+        .valign(gtk4::Align::Center)
+        .css_classes(["flat", "view-menu-button"])
+        .build();
+    menu.set_create_popup_func({
+        let (popover, both) = (popover.downgrade(), both.downgrade());
+        move |menu| {
+            if let Some((popover, both)) = popover.upgrade().zip(both.upgrade()) {
+                // GTK leaves a pixel between them.
+                popover.set_offset(0, -menu.height() - 1);
+                both.set_size_request(menu.width(), -1);
+            }
+        }
+    });
+    popover.connect_map({
+        let growing = growing.downgrade();
+        move |_| {
+            if let Some(growing) = growing.upgrade() {
+                growing.set_reveal_child(true);
+            }
+        }
+    });
+    popover.connect_closed(move |_| growing.set_reveal_child(false));
+    current.connect_clicked({
+        let popover = popover.downgrade();
+        move |_| {
+            if let Some(popover) = popover.upgrade() {
+                popover.popdown();
+            }
+        }
+    });
+    other.connect_clicked({
+        let (popover, stack) = (popover.downgrade(), stack.downgrade());
+        move |_| {
+            let Some((popover, stack)) = popover.upgrade().zip(stack.upgrade()) else {
+                return;
+            };
+            popover.popdown();
+            let is_collector = stack.visible_child_name().as_deref() == Some(PAGE_COLLECTOR);
+            stack.set_visible_child_name(if is_collector { PAGE_DOWNLOADS } else { PAGE_COLLECTOR });
+        }
+    });
+    menu
+}
+
 /// `content` with the details of what's chosen in the current list at its side, which are
 /// shown when the user clicks on a row, and with `button`.
 fn with_details(
@@ -576,7 +662,7 @@ fn with_details(
         .sidebar(&panel)
         .sidebar_position(gtk4::PackType::End)
         .min_sidebar_width(320.0)
-        .max_sidebar_width(340.0)
+        .max_sidebar_width(460.0)
         .sidebar_width_fraction(0.34)
         .pin_sidebar(true)
         .show_sidebar(false)
@@ -643,8 +729,9 @@ fn with_details(
     split
 }
 
-/// Opens `menu` with a secondary click on a row of a list, with that row selected
-/// until it closes, unless it already was. `on_open` is called before.
+/// Opens `menu` with a secondary click on a row of a list, by holding the primary one, or
+/// with the menu key, with that row selected until it closes, unless it already was.
+/// `on_open` is called before.
 fn open_on_rows(
     menu: &gtk4::PopoverMenu,
     list: &Rc<downloads_panel::ShownRows>,
@@ -669,11 +756,9 @@ fn open_on_rows(
             });
         }
     });
-    let gesture = gtk4::GestureClick::new();
-    gesture.set_button(gtk4::gdk::BUTTON_SECONDARY);
-    gesture.connect_pressed({
+    let open_at: Rc<dyn Fn(f64, f64)> = Rc::new({
         let (menu, rows, selection) = (menu.clone(), rows.clone(), list.selection.clone());
-        move |_, _, x, y| {
+        move |x, y| {
             if let Some(restore) = restore_selection.take() {
                 restore();
             }
@@ -681,10 +766,48 @@ fn open_on_rows(
             restore_selection.replace(restore.map(|restore| Box::new(restore) as Box<dyn Fn()>));
             on_open();
             menu.set_pointing_to(Some(&gtk4::gdk::Rectangle::new(x as i32, y as i32, 1, 1)));
-            menu.popup();
+            // Once GTK has put the separators of what has changed, or it would be too short.
+            let menu = menu.clone();
+            glib::idle_add_local_once(move || {
+                context_menu::show_icons(&menu);
+                menu.popup();
+            });
         }
     });
-    list.view.add_controller(gesture);
+    let click = gtk4::GestureClick::new();
+    click.set_button(gtk4::gdk::BUTTON_SECONDARY);
+    click.connect_pressed({
+        let open_at = open_at.clone();
+        move |_, _, x, y| open_at(x, y)
+    });
+    list.view.add_controller(click);
+    let key = gtk4::EventControllerKey::new();
+    key.connect_key_pressed({
+        let (open_at, view) = (open_at.clone(), list.view.clone());
+        move |_, key, _, modifiers| {
+            use gtk4::gdk::{Key, ModifierType};
+            let is_menu = key == Key::Menu || key == Key::F10 && modifiers.contains(ModifierType::SHIFT_MASK);
+            let Some((x, y)) = context_menu::focused_point(&view).filter(|_| is_menu) else {
+                return glib::Propagation::Proceed;
+            };
+            open_at(x, y);
+            glib::Propagation::Stop
+        }
+    });
+    list.view.add_controller(key);
+    let hold = gtk4::GestureLongPress::new();
+    // Before the row, which would select itself when it's released.
+    hold.set_propagation_phase(gtk4::PropagationPhase::Capture);
+    hold.connect_pressed({
+        let rows = rows.clone();
+        move |hold, x, y| {
+            if rows.clickable(x, y).is_some() {
+                hold.set_state(gtk4::EventSequenceState::Claimed);
+                open_at(x, y);
+            }
+        }
+    });
+    list.view.add_controller(hold);
 }
 
 /// Starts JDownloader, downloading it first if it's not there.

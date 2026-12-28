@@ -11,7 +11,7 @@ use gtk4::glib;
 use serde_json::Value;
 
 use crate::gui::cells::row_columns::{
-    fit_columns, Columns, RowSize, PERCENT_CHARS, STATUS_SPACING,
+    fit_columns, Columns, ALL_FIGURES,
 };
 use crate::gui::cells::row_progress::{set_row_progress, setup_view, RowState, SELECTING};
 use crate::gui::file_hash;
@@ -28,9 +28,7 @@ use crate::gui::package_tree::{
     append_expander_column, build_name_column, mark_blocks, row_emblem, set_row_name, sync_store_keep_expanded, LiveCells,
     tree_item, PackageTree,
 };
-use crate::gui::core_status::CoreDot;
-use crate::gui::status_bar::StatusBar;
-use crate::jd::{GeneralSettings, JdApi, LinkgrabberSettings, MyJDownloaderSettings};
+use crate::jd::{GeneralSettings, JdApi, LinkgrabberSettings};
 
 /// Which of the two lists of packages something is for. Both have the same rows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -189,7 +187,6 @@ pub struct PackageRow {
     /// That of its links, `None` if they have different ones.
     pub download_password: Option<String>,
     pub priority: String,
-    pub running_count: i64,
     /// Without mirrors.
     pub finished_file_count: i64,
     pub file_count: i64,
@@ -250,7 +247,6 @@ impl PartialEq for PackageRow {
             && self.comment == other.comment
             && self.hosts == other.hosts
             && self.priority == other.priority
-            && self.running_count == other.running_count
             && self.finished_file_count == other.finished_file_count
             && self.file_count == other.file_count
             && self.online_count == other.online_count
@@ -272,19 +268,17 @@ pub struct DownloadsPanel {
     pub store: gio::ListStore,
     pub child_stores: Rc<RefCell<HashMap<i64, gio::ListStore>>>,
     pub selection: gtk4::MultiSelection,
+    /// Shows the circles to select rows.
+    pub select: gtk4::ToggleButton,
     pub search: Rc<ListSearch>,
     pub rows: crate::gui::row_click::RowFinder,
     pub view: gtk4::ColumnView,
-    status_bar: Rc<StatusBar>,
-    pub core_dot: CoreDot,
-    /// Shown if there's an account of it.
-    pub my_jd_icon: gtk4::Image,
     pub(crate) shown: Rc<ShownRows>,
     /// Whether JDownloader's global download speed cap is on — read by the
     /// Speed column to color its text red, mirroring `SpeedColumn`. Updated
     /// by `start_refresh`'s poll.
     speed_limited: Rc<Cell<bool>>,
-    refresh: Refresh,
+    pub(crate) refresh: Refresh,
 }
 
 /// The links of each package.
@@ -317,13 +311,49 @@ fn progress_of(extraction: Option<(i64, i64)>, bytes_total: i64, bytes_loaded: i
 }
 
 /// What the Size column shows: downloaded / total.
-fn loaded_of_total(bytes_loaded: i64, bytes_total: i64) -> String {
-    format!("{} / {}", format_size_jd(bytes_loaded), format_size_jd(bytes_total))
+/// How much of a download there is, or just its size if it isn't halfway nor `running`.
+fn loaded_of_total(loaded: i64, total: i64, running: bool) -> String {
+    let is_whole = loaded >= total || loaded == 0 && !running;
+    if is_whole && total > 0 {
+        return short_size(total);
+    }
+    let (divisor, unit) = size_unit(total.max(loaded));
+    let decimals = short_decimals(total.max(loaded) as f64 / divisor, unit);
+    // Always with as many decimals, for it to be steady.
+    let amount = match loaded {
+        0 => "0".to_string(),
+        loaded => localized(&format!("{:.decimals$}", loaded as f64 / divisor)),
+    };
+    tr!("{} of {}", amount, short_size(total)).to_string()
+}
+
+/// With a single decimal at most, for the figures that change all the time.
+fn short_size(bytes: i64) -> String {
+    let (divisor, unit) = size_unit(bytes);
+    let value = bytes as f64 / divisor;
+    let text = format!("{:.*}", short_decimals(value, unit), value);
+    format!("{} {unit}", localized(text.trim_end_matches(".0")))
+}
+
+fn short_decimals(value: f64, unit: &str) -> usize {
+    usize::from(unit != "B" && (value < 10.0 || value < 100.0 && matches!(unit, "GiB" | "TiB")))
+}
+
+/// How long is left, in its two largest units at most.
+fn time_left(seconds: i64) -> String {
+    let (minutes, hours) = (seconds / 60, seconds / 3600);
+    match seconds {
+        ..0 => String::new(),
+        0..60 => tr!("{} s", seconds).to_string(),
+        60..3600 => tr!("{} min", minutes).to_string(),
+        3600..86400 => tr!("{} h {} min", hours, minutes % 60).to_string(),
+        _ => tr!("{} d {} h", hours / 24, hours % 24).to_string(),
+    }
 }
 
 fn percent_text(fraction: f64) -> String {
     // Rounded down, as 100% means finished.
-    format!("{}%", (fraction * 100.0 + 1e-9).floor())
+    tr!("{}%", (fraction * 100.0 + 1e-9).floor()).to_string()
 }
 
 /// `paused` is whether JDownloader as a whole is paused, which keeps its
@@ -355,26 +385,6 @@ fn show_hash(link: &mut DownloadRow) {
         link.state = RowState::Failed;
         link.status = tr!("Wrong hash").to_string();
     }
-}
-
-/// What the status bar tells: how many packages and links there are and how many of
-/// them are running, how much was downloaded, its speed, and how long the rest will
-/// take.
-fn totals(links: &[Value], paused: bool) -> [Option<String>; 3] {
-    if links.is_empty() {
-        return Default::default();
-    }
-    let sum = |key: &str| links.iter().filter_map(|link| get_num_at(link, key)).sum::<i64>();
-    let running = links.iter().filter(|link| get_bool_at(link, "running"));
-    let speed: i64 = running.clone().filter_map(|link| get_num_at(link, "speed")).sum();
-    let remaining = (sum("bytesTotal") - sum("bytesLoaded")).max(0);
-    // While paused they still have some speed, but not to finish at.
-    let eta = (speed > 0 && !paused).then(|| format_seconds(remaining / speed));
-    [
-        Some(format!("{}/s", format_size_jd(speed))),
-        eta,
-        Some(tr!("{} ({} downloading)", links.len(), running.count()).to_string()),
-    ]
 }
 
 /// A package's state from its links': any failure shows, then any activity. The
@@ -505,8 +515,10 @@ pub(crate) fn package_info(api: &Arc<JdApi>, pkg: &PackageRow) -> PackageInfo {
     }
 }
 
-fn archive_ids(api: &JdApi, package: i64) -> anyhow::Result<Vec<String>> {
-    let archives = api.get_archive_info(&[], &[package])?;
+/// Those in a package, or that a link is part of.
+fn archive_ids(api: &JdApi, item: Item) -> anyhow::Result<Vec<String>> {
+    let (links, packages) = item.ids();
+    let archives = api.get_archive_info(&links, &packages)?;
     Ok(archives.iter().map(|archive| get_str_at(archive, "archiveId")).collect())
 }
 
@@ -519,10 +531,10 @@ fn archive_passwords(settings: &Value) -> Vec<String> {
     passwords.into_iter().flatten().filter_map(Value::as_str).map(String::from).collect()
 }
 
-/// Blocking.
-fn package_extras(api: &Arc<JdApi>, package: i64) -> PackageExtras {
+/// How the archives of a package or link are extracted, `None` if it has none. Blocking.
+pub(crate) fn archive_options(api: &Arc<JdApi>, item: Item) -> Option<ArchiveOptions> {
     let archive = || -> anyhow::Result<Option<ArchiveOptions>> {
-        let mut ids = archive_ids(api, package)?;
+        let mut ids = archive_ids(api, item)?;
         if ids.is_empty() {
             return Ok(None);
         }
@@ -548,29 +560,53 @@ fn package_extras(api: &Arc<JdApi>, package: i64) -> PackageExtras {
         };
         Ok(Some(ArchiveOptions { password: password.unwrap_or_default(), auto_extract }))
     };
-    let archive = archive().unwrap_or_else(|e| {
-        log::debug!("reading the archives of package {}: {}", package, e);
+    archive().unwrap_or_else(|e| {
+        log::debug!("reading the archives of {:?}: {}", item, e);
         None
-    });
-    let saved = crate::jd::saved_downloads::saved_package(package).unwrap_or_default();
-    PackageExtras { archive, max_chunks: chunks_text(api, saved.max_chunks.into_iter()), ..Default::default() }
+    })
 }
 
-/// Those of links, given the ones they have of their own. Blocking.
-fn chunks_text(api: &Arc<JdApi>, own: impl Iterator<Item = Option<i64>>) -> String {
-    let chunks: Vec<i64> = own
-        .filter_map(|own| {
-            own.or_else(|| {
-                let general = GeneralSettings::new(api.clone()).get_max_chunks_per_file();
-                general.ok().map(i64::from)
-            })
-        })
-        .collect();
-    match (chunks.iter().min(), chunks.iter().max()) {
-        (Some(min), Some(max)) if min == max => max.to_string(),
-        (Some(min), Some(max)) => format!("{min}–{max}"),
-        _ => String::new(),
-    }
+/// Blocking.
+fn package_extras(api: &Arc<JdApi>, package: i64, links: &[i64]) -> PackageExtras {
+    let archive = archive_options(api, Item { is_link: false, uuid: package });
+    PackageExtras { archive, max_chunks: chunk_limits(api, links), ..Default::default() }
+}
+
+/// The lowest and highest chunk limits of `links`. Blocking.
+fn chunk_limits(api: &Arc<JdApi>, links: &[i64]) -> Option<(i64, i64)> {
+    let own = crate::jd::saved_downloads::max_chunks(links);
+    let general = || GeneralSettings::new(api.clone()).get_max_chunks_per_file().ok().map(i64::from);
+    let limits: Vec<i64> = own.into_iter().filter_map(|own| own.or_else(general)).collect();
+    limits.iter().min().copied().zip(limits.iter().max().copied())
+}
+
+/// For [`PackageActions::set_max_chunks`]. `links_of` tells which links change.
+fn max_chunks_action(
+    api: &Arc<JdApi>,
+    is_link: bool,
+    links_of: impl Fn(i64) -> Vec<i64> + 'static,
+) -> Option<Box<dyn Fn(i64, i64, Box<dyn FnOnce(bool)>)>> {
+    let api = api.clone();
+    Some(Box::new(move |uuid, chunks, on_set| {
+        let (api, links) = (api.clone(), links_of(uuid));
+        let set = move || {
+            // With the same as the general setting, they follow it.
+            let general = GeneralSettings::new(api.clone()).get_max_chunks_per_file()?;
+            let own = Some(chunks).filter(|chunks| *chunks != i64::from(general));
+            crate::jd::max_chunks::set_max_chunks(&api, is_link, uuid, own.unwrap_or(0))?;
+            crate::jd::saved_downloads::chunks_changed(&links, own);
+            anyhow::Ok(())
+        };
+        let set = move || set().inspect_err(|e| log::warn!("setting the chunks of {}: {:#}", uuid, e)).is_ok();
+        crate::gui::spawn::api_call(set, on_set);
+    }))
+}
+
+/// The ids of the links of a package, also of those that the filter hides.
+fn link_ids(child_stores: &ChildStores, package: i64) -> Vec<i64> {
+    let links = child_stores.borrow().get(&package).cloned();
+    let links = links.iter().flat_map(|links| links.iter::<glib::BoxedAnyObject>().flatten());
+    links.filter_map(|link| link.borrow::<DownloadRow>().uuid.parse().ok()).collect()
 }
 
 /// Blocking.
@@ -591,11 +627,11 @@ fn duration_text(ms: Option<i64>) -> String {
 /// See [`PackageActions::set_archive`]. Blocking.
 fn set_archive(
     api: &JdApi,
-    package: i64,
+    item: Item,
     password: Option<String>,
     auto_extract: Option<bool>,
 ) -> anyhow::Result<()> {
-    for id in archive_ids(api, package)? {
+    for id in archive_ids(api, item)? {
         let mut settings = serde_json::Map::new();
         if let Some(password) = &password {
             // JDownloader tries several, and may have others of its own.
@@ -613,6 +649,59 @@ fn set_archive(
         api.set_archive_settings(&id, settings.into())?;
     }
     Ok(())
+}
+
+/// Those of [`PackageActions`] about the archives.
+pub(crate) struct ArchiveActions {
+    pub set_archive: Box<dyn Fn(i64, Option<String>, Option<bool>)>,
+    pub extract: Box<dyn Fn(i64, Box<dyn FnOnce(bool)>)>,
+}
+
+/// For links if `is_link`, or else for packages.
+pub(crate) fn archive_actions(api: &Arc<JdApi>, refresh: &Refresh, is_link: bool) -> ArchiveActions {
+    // How many changes to the archives are yet to reach JDownloader.
+    let saving = Arc::new(AtomicUsize::new(0));
+    ArchiveActions {
+        set_archive: {
+            let (api, saving) = (api.clone(), saving.clone());
+            Box::new(move |uuid, password, auto_extract| {
+                let (api, saving) = (api.clone(), saving.clone());
+                saving.fetch_add(1, Ordering::SeqCst);
+                crate::gui::spawn::api_fire(move || {
+                    let item = Item { is_link, uuid };
+                    if let Err(e) = set_archive(&api, item, password, auto_extract) {
+                        log::warn!("editing the archives of {:?}: {}", item, e);
+                    }
+                    saving.fetch_sub(1, Ordering::SeqCst);
+                });
+            })
+        },
+        extract: {
+            let (api, refresh) = (api.clone(), refresh.clone());
+            Box::new(move |uuid, on_started| {
+                let (api, refresh, saving) = (api.clone(), refresh.clone(), saving.clone());
+                crate::gui::spawn::api_call(
+                    move || {
+                        // To use the password that has just been written.
+                        let start = Instant::now();
+                        while saving.load(Ordering::SeqCst) > 0 && start.elapsed() < Duration::from_secs(10) {
+                            std::thread::sleep(Duration::from_millis(50));
+                        }
+                        let item = Item { is_link, uuid };
+                        let (links, packages) = item.ids();
+                        api.start_extraction_now(&links, &packages).unwrap_or_else(|e| {
+                            log::warn!("extracting {:?}: {}", item, e);
+                            false
+                        })
+                    },
+                    move |started| {
+                        refresh.now();
+                        on_started(started);
+                    },
+                );
+            })
+        },
+    }
 }
 
 /// Edits a package or link, given its id and the new value.
@@ -652,21 +741,25 @@ pub(crate) fn enable_action(
 }
 
 fn link_actions(api: &Arc<JdApi>, refresh: &Refresh, remove: impl Fn(i64) + 'static) -> PackageActions {
+    let ArchiveActions { set_archive, extract } = archive_actions(api, refresh, true);
     PackageActions {
+        set_archive,
+        extract,
         set_enabled: enable_action(api, refresh, |api, enabled, link| {
             api.set_downloads_enabled(enabled, &[link], &[])
         }),
+        set_max_chunks: max_chunks_action(api, true, |link| vec![link]),
         remove: Some(Box::new(remove)),
         load_extras: {
             let api = api.clone();
             Box::new(move |link, on_loaded| {
                 let api = api.clone();
                 let load = move || {
-                    let Some(saved) = crate::jd::saved_downloads::saved_link(link) else {
-                        return PackageExtras::default();
-                    };
+                    let archive = archive_options(&api, Item { is_link: true, uuid: link });
+                    let saved = crate::jd::saved_downloads::saved_link(link).unwrap_or_default();
                     PackageExtras {
-                        max_chunks: chunks_text(&api, std::iter::once(saved.max_chunks)),
+                        archive,
+                        max_chunks: chunk_limits(&api, &[link]),
                         duration: duration_text(saved.duration),
                         variant: saved.variant.unwrap_or_default(),
                         ..Default::default()
@@ -727,8 +820,7 @@ fn package_actions(
     child_stores: &ChildStores,
     remove: impl Fn(i64) + 'static,
 ) -> PackageActions {
-    // How many changes to the archives are yet to reach JDownloader.
-    let saving = Arc::new(AtomicUsize::new(0));
+    let ArchiveActions { set_archive, extract } = archive_actions(api, refresh, false);
     PackageActions {
         media_buttons: None,
         add: None,
@@ -739,55 +831,25 @@ fn package_actions(
         set_priority: action(api, |api, package, priority| {
             api.set_download_priority(&[], &[package], priority)
         }),
-        set_archive: {
-            let (api, saving) = (api.clone(), saving.clone());
-            Box::new(move |package, password, auto_extract| {
-                let (api, saving) = (api.clone(), saving.clone());
-                saving.fetch_add(1, Ordering::SeqCst);
-                crate::gui::spawn::api_fire(move || {
-                    if let Err(e) = set_archive(&api, package, password, auto_extract) {
-                        log::warn!("editing the archives of package {}: {}", package, e);
-                    }
-                    saving.fetch_sub(1, Ordering::SeqCst);
-                });
-            })
-        },
-        extract: {
-            let (api, refresh) = (api.clone(), refresh.clone());
-            Box::new(move |package, on_started| {
-                let (api, refresh, saving) = (api.clone(), refresh.clone(), saving.clone());
-                crate::gui::spawn::api_call(
-                    move || {
-                        // To use the password that has just been written.
-                        let start = Instant::now();
-                        while saving.load(Ordering::SeqCst) > 0 && start.elapsed() < Duration::from_secs(10) {
-                            std::thread::sleep(Duration::from_millis(50));
-                        }
-                        api.start_extraction_now(&[], &[package]).unwrap_or_else(|e| {
-                            log::warn!("extracting package {}: {}", package, e);
-                            false
-                        })
-                    },
-                    move |started| {
-                        refresh.now();
-                        on_started(started);
-                    },
-                );
-            })
-        },
+        set_archive,
+        extract,
         set_enabled: enable_action(api, refresh, |api, enabled, package| {
             api.set_downloads_enabled(enabled, &[], &[package])
         }),
+        set_max_chunks: {
+            let child_stores = child_stores.clone();
+            max_chunks_action(api, false, move |package| link_ids(&child_stores, package))
+        },
         start: None,
         remove: Some(Box::new(remove)),
         load_saved: Box::new(|package, on_loaded| {
             crate::gui::spawn::api_call(move || saved_details(package), on_loaded);
         }),
         load_extras: {
-            let api = api.clone();
+            let (api, child_stores) = (api.clone(), child_stores.clone());
             Box::new(move |package, on_loaded| {
-                let api = api.clone();
-                crate::gui::spawn::api_call(move || package_extras(&api, package), on_loaded);
+                let (api, links) = (api.clone(), link_ids(&child_stores, package));
+                crate::gui::spawn::api_call(move || package_extras(&api, package, &links), on_loaded);
             })
         },
         set_comment: action(api, |api, package, comment| {
@@ -824,25 +886,70 @@ pub(crate) fn find_row(
     })
 }
 
-/// What a click on a row does: it shows its details or, while selecting, selects it.
-pub(crate) fn open_details(
+/// What clicks on the rows of `view` do. One shows the details of the row or, while
+/// selecting, selects it. Two select it, and start selecting through `select`.
+pub(crate) fn enable_clicks(
     view: &gtk4::ColumnView,
+    rows: &crate::gui::row_click::RowFinder,
     selection: &gtk4::MultiSelection,
     details: &Rc<Details>,
-) -> impl Fn(&gtk4::TreeListRow) + 'static {
-    let (view, selection, details) = (view.downgrade(), selection.clone(), details.clone());
-    move |row| {
-        if view.upgrade().is_some_and(|view| view.has_css_class(SELECTING)) {
-            crate::gui::cells::selection_circle::toggle(&selection, row);
-        } else {
-            details.open(row);
+    select: &gtk4::ToggleButton,
+) {
+    /// How long to wait for a second click before the details move the list.
+    const WAIT: std::time::Duration = std::time::Duration::from_millis(250);
+    let waiting: Rc<RefCell<Option<glib::SourceId>>> = Rc::default();
+    // What a second click goes back to.
+    let shown_before: Rc<Cell<Option<Item>>> = Rc::default();
+    let toggle = {
+        let selection = selection.clone();
+        move |row: &gtk4::TreeListRow| crate::gui::cells::selection_circle::toggle(&selection, row)
+    };
+    let on_click = {
+        let (select, details, toggle) = (select.clone(), details.clone(), toggle.clone());
+        let (waiting, shown_before) = (waiting.clone(), shown_before.clone());
+        move |row: &gtk4::TreeListRow| {
+            if let Some(source) = waiting.take() {
+                source.remove();
+            }
+            if select.is_active() {
+                toggle(row);
+                return;
+            }
+            let are_visible = details.widget.is_mapped();
+            shown_before.set(details.shown().filter(|_| are_visible));
+            if are_visible {
+                details.open(row);
+                return;
+            }
+            let (row, details, done) = (row.clone(), details.clone(), waiting.clone());
+            waiting.replace(Some(glib::timeout_add_local_once(WAIT, move || {
+                done.take();
+                details.open(&row);
+            })));
         }
-    }
+    };
+    let on_double_click = {
+        let (select, details) = (select.clone(), details.clone());
+        move |row: &gtk4::TreeListRow| {
+            // The first click already did it.
+            if select.is_active() {
+                return;
+            }
+            match waiting.take() {
+                Some(source) => source.remove(),
+                None => details.show(shown_before.get()),
+            }
+            select.set_active(true);
+            toggle(row);
+        }
+    };
+    crate::gui::row_click::enable(view, rows, on_click, on_double_click);
 }
 
 /// The title of the list, with how many packages and links there are, including
 /// those that the filter hides, after what selects them all, and before the bar to
-/// search them, `cleanup` and the buttons to filter and sort them.
+/// search them, `select`, which shows the circles to select them, `cleanup` and the
+/// buttons to filter and sort them.
 pub(crate) fn packages_heading(
     view: &gtk4::ColumnView,
     selection: &gtk4::MultiSelection,
@@ -850,6 +957,7 @@ pub(crate) fn packages_heading(
     store: &gio::ListStore,
     search: &Rc<ListSearch>,
     sort: &ListSort,
+    select: &gtk4::ToggleButton,
     on_selecting: impl Fn() + 'static,
 ) -> gtk4::Box {
     let title = gtk4::Label::new(Some(tr!("Packages").as_ref()));
@@ -860,7 +968,6 @@ pub(crate) fn packages_heading(
     let select_all = crate::gui::cells::selection_circle::select_all(view, selection);
     select_all.set_visible(false);
     heading.append(&select_all);
-    let select = gtk4::ToggleButton::new();
     select.set_icon_name("selection-mode-symbolic");
     select.set_tooltip_text(Some(tr!("Select").as_ref()));
     select.add_css_class("flat");
@@ -886,7 +993,7 @@ pub(crate) fn packages_heading(
     // As apart as those of the header bar, which they are in line with.
     let buttons = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
     cleanup.set_valign(gtk4::Align::Center);
-    buttons.append(&select);
+    buttons.append(select);
     buttons.append(cleanup);
     buttons.append(&search.filter_button);
     buttons.append(&sort.button);
@@ -1087,6 +1194,152 @@ pub(crate) fn text_column(
     (col, live)
 }
 
+/// What's told of a download at the end of its row.
+struct Figures<'a> {
+    state: RowState,
+    progress: f64,
+    percent: &'a str,
+    size: &'a str,
+    /// The exact label that JDownloader's own column shows, for both links and packages.
+    status: &'a str,
+    /// Takes the place of the status, with the time left.
+    speed: Option<&'a str>,
+    eta: &'a str,
+}
+
+/// The widgets of a cell of [`figures_column`].
+#[derive(Clone)]
+struct FiguresCell {
+    failed: gtk4::Image,
+    text: gtk4::Label,
+    finished: gtk4::Image,
+    size: gtk4::Label,
+    percent: gtk4::Label,
+}
+
+impl FiguresCell {
+    fn build() -> (Self, gtk4::Box) {
+        let icon = |name: &str, class: &str| {
+            let icon = gtk4::Image::from_icon_name(name);
+            icon.add_css_class(class);
+            icon
+        };
+        let cell = Self {
+            failed: icon("dialog-warning-symbolic", "error"),
+            text: gtk4::Label::builder().ellipsize(gtk4::pango::EllipsizeMode::End).build(),
+            finished: icon("object-select-symbolic", "success"),
+            size: gtk4::Label::builder().css_classes(["numeric", "dimmed"]).build(),
+            // As wide as "100 %" in every row.
+            percent: gtk4::Label::builder()
+                .css_classes(["numeric", "progress-percent"])
+                .width_chars(5)
+                .xalign(1.0)
+                .build(),
+        };
+        let widget = gtk4::Box::new(gtk4::Orientation::Horizontal, 10);
+        widget.set_halign(gtk4::Align::End);
+        widget.append(&cell.failed);
+        widget.append(&cell.text);
+        widget.append(&cell.finished);
+        widget.append(&cell.size);
+        widget.append(&cell.percent);
+        (cell, widget)
+    }
+
+    fn of(list_item: &gtk4::ListItem) -> Option<Self> {
+        let failed = list_item.child()?.first_child().and_downcast::<gtk4::Image>()?;
+        let text = failed.next_sibling().and_downcast::<gtk4::Label>()?;
+        let finished = text.next_sibling().and_downcast::<gtk4::Image>()?;
+        let size = finished.next_sibling().and_downcast::<gtk4::Label>()?;
+        let percent = size.next_sibling().and_downcast::<gtk4::Label>()?;
+        Some(Self { failed, text, finished, size, percent })
+    }
+
+    /// `speed_limited` is whether there's a global limit, which turns the speed red
+    /// regardless of that of the row, as in JDownloader's own `SpeedColumn`.
+    fn show(&self, figures: &Figures, speed_limited: bool, room: i32) {
+        let (is_finished, has_failed) =
+            (figures.state == RowState::Finished, figures.state == RowState::Failed);
+        let is_disabled = figures.state == RowState::Disabled;
+        self.failed.set_visible(has_failed);
+        self.finished.set_visible(is_finished);
+        let text = match figures.speed {
+            Some(speed) => summary(&[speed, figures.eta]),
+            None if figures.status.is_empty() && is_disabled => tr!("Disabled").to_string(),
+            None => figures.status.to_string(),
+        };
+        self.text.set_text(&text);
+        self.text.set_visible(!text.is_empty());
+        self.text.set_tooltip_text(Some(figures.status).filter(|status| !status.is_empty()));
+        self.text.set_css_classes(match figures.speed {
+            Some(_) if speed_limited => &["numeric", "error"],
+            Some(_) => &["numeric"],
+            None if has_failed => &["caption", "error"],
+            None if is_finished || is_disabled => &["caption", "dimmed"],
+            None => &["caption"],
+        });
+        self.size.set_text(figures.size);
+        // The percentage tells more if there's no space for both.
+        let is_running = matches!(figures.state, RowState::Active | RowState::Paused);
+        let has_percent = !is_finished && (figures.progress > 0.0 || is_running);
+        self.size.set_visible(room >= ALL_FIGURES || !has_percent && text.is_empty());
+        self.percent.set_text(figures.percent);
+        self.percent.set_visible(has_percent);
+    }
+}
+
+/// The column with the [`Figures`] of each row. `room` is its width.
+fn figures_column(
+    speed_limited: &Rc<Cell<bool>>,
+    room: &Rc<Cell<i32>>,
+) -> (gtk4::ColumnViewColumn, LiveCells) {
+    let live = LiveCells::default();
+    let factory = gtk4::SignalListItemFactory::new();
+    factory.connect_setup(|_, list_item| {
+        let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
+        list_item.set_child(Some(&FiguresCell::build().1));
+    });
+    factory.connect_bind({
+        let (live, speed_limited, room) = (live.clone(), speed_limited.clone(), room.clone());
+        move |_, list_item| {
+            let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
+            let Some(((_, row), cell)) = tree_item(list_item).zip(FiguresCell::of(list_item)) else {
+                return;
+            };
+            let (speed_limited, room) = (speed_limited.clone(), room.clone());
+            live.bind(list_item, row, move |row| {
+                let show = |figures: Figures| cell.show(&figures, speed_limited.get(), room.get());
+                if let Ok(pkg) = row.try_borrow::<PackageRow>() {
+                    show(Figures {
+                        state: pkg.state,
+                        progress: pkg.progress,
+                        percent: &pkg.progress_text,
+                        size: &pkg.size_text,
+                        status: &pkg.status,
+                        speed: pkg.shown_speed(),
+                        eta: &pkg.eta_text,
+                    });
+                } else if let Ok(link) = row.try_borrow::<DownloadRow>() {
+                    show(Figures {
+                        state: link.state,
+                        progress: link.progress,
+                        percent: &link.progress_text,
+                        size: &link.size_text,
+                        status: &link.status,
+                        speed: link.shown_speed(),
+                        eta: &link.eta_text,
+                    });
+                }
+            });
+        }
+    });
+    factory.connect_unbind({
+        let live = live.clone();
+        move |_, list_item| live.unbind(list_item.downcast_ref().unwrap())
+    });
+    (gtk4::ColumnViewColumn::new(Some(tr!("Status").as_ref()), Some(factory)), live)
+}
+
 /// The first column: what selects each row, its icon and its name, and the progress
 /// bar behind the others. `count` gives what's after the name of a package.
 pub(crate) fn name_column(
@@ -1154,29 +1407,14 @@ pub(crate) fn name_column(
     (col, row_live)
 }
 
-/// Makes `status_bar` the footer of a list, with the state of JDownloader and the icon
-/// of MyJDownloader, hidden, in its corner.
-pub(crate) fn footer_corner(status_bar: &StatusBar) -> (CoreDot, gtk4::Image) {
-    status_bar.widget.add_css_class("list-footer");
-    let core_dot = CoreDot::new();
-    let my_jd_icon =
-        gtk4::Image::from_gicon(&crate::gui::jd_icon::resolve(crate::gui::icon_key::ICON_LOGO_MYJDOWNLOADER));
-    my_jd_icon.set_pixel_size(16);
-    my_jd_icon.set_tooltip_text(Some("MyJDownloader"));
-    my_jd_icon.set_visible(false);
-    // The line starts where the list does.
-    status_bar.add_to_corner(&[core_dot.widget.upcast_ref(), my_jd_icon.upcast_ref()], 28);
-    (core_dot, my_jd_icon)
-}
-
 /// For `fit_columns`.
-pub(crate) fn row_size(row: &gtk4::TreeListRow) -> Option<RowSize> {
+pub(crate) fn row_size(row: &gtk4::TreeListRow) -> Option<String> {
     let obj = row.item().and_downcast::<glib::BoxedAnyObject>()?;
     if let Ok(pkg) = obj.try_borrow::<PackageRow>() {
-        return Some(RowSize { text: pkg.size_text.clone(), downloading: pkg.downloading });
+        return Some(pkg.size_text.clone());
     }
     let link = obj.try_borrow::<DownloadRow>().ok()?;
-    Some(RowSize { text: link.size_text.clone(), downloading: link.downloading })
+    Some(link.size_text.clone())
 }
 
 /// Lets the user drag the rows of `view`, which is in `scroll`, unless the list is
@@ -1410,137 +1648,11 @@ impl DownloadsPanel {
         );
         live_cells.push(name_live);
 
-        let (size_col, size_live) = text_column(
-            |p| &p.size_text,
-            |r| &r.size_text,
-            gtk4::Align::End,
-            tr!("Size").as_ref(),
-        );
-        view.append_column(&size_col);
-        live_cells.push(size_live);
-
-        // Status: progress + text. `status` as returned by the API is already
-        // the exact label JDownloader's own column would show, for both links
-        // and packages. While downloading, the current
-        // speed takes the place of the text.
-        let status_col = {
-            let status_live = LiveCells::default();
-            // The speed turns red whenever a global speed limit is on,
-            // regardless of any row's actual speed, as in JDownloader's own
-            // `SpeedColumn`.
-            let speed_limited = speed_limited.clone();
-            let update = move |(percent, running, label, icon): &(gtk4::Label, gtk4::Label, gtk4::Label, gtk4::Image),
-                               state: RowState,
-                               progress: &str,
-                               running_count: i64,
-                               status: &str,
-                               speed: Option<&str>| {
-                fn set_class(widget: &impl IsA<gtk4::Widget>, class: &str, on: bool) {
-                    if on {
-                        widget.add_css_class(class);
-                    } else {
-                        widget.remove_css_class(class);
-                    }
-                }
-                // Only what's under way and what fails stand out.
-                let (is_finished, has_failed) = (state == RowState::Finished, state == RowState::Failed);
-                percent.set_visible(!is_finished);
-                percent.set_text(progress);
-                icon.set_visible(is_finished || has_failed);
-                let (name, class) = if has_failed {
-                    ("dialog-warning-symbolic", "error")
-                } else {
-                    ("object-select-symbolic", "success")
-                };
-                icon.set_icon_name(Some(name));
-                icon.set_css_classes(&[class]);
-                running.set_text(&format!("({running_count})"));
-                running.set_visible(running_count > 0);
-                label.set_text(speed.unwrap_or(status));
-                label.set_tooltip_text(Some(status));
-                set_class(label, "numeric", speed.is_some());
-                set_class(label, "error", has_failed || speed.is_some() && speed_limited.get());
-                set_class(label, "dimmed", is_finished);
-            };
-            let factory = gtk4::SignalListItemFactory::new();
-            factory.connect_setup(move |_, list_item| {
-                let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
-                let hbox = gtk4::Box::new(gtk4::Orientation::Horizontal, STATUS_SPACING);
-                let label = gtk4::Label::new(None);
-                label.set_xalign(0.0);
-                label.set_hexpand(true);
-                label.set_ellipsize(gtk4::pango::EllipsizeMode::End);
-                label.set_has_tooltip(true);
-                let percent = gtk4::Label::new(None);
-                percent.add_css_class("progress-percent");
-                percent.add_css_class("numeric");
-                percent.set_valign(gtk4::Align::Center);
-                // As wide as "100%" in every row.
-                percent.set_width_chars(PERCENT_CHARS);
-                // How many links of a package are being downloaded.
-                let running = gtk4::Label::new(None);
-                running.add_css_class("running-count");
-                running.add_css_class("numeric");
-                running.set_tooltip_text(Some(tr!("Running downloads").as_ref()));
-                running.set_visible(false);
-                hbox.append(&percent);
-                hbox.append(&running);
-                hbox.append(&gtk4::Image::new());
-                hbox.append(&label);
-                list_item.set_child(Some(&hbox));
-            });
-            factory.connect_bind({
-                let status_live = status_live.clone();
-                move |_, list_item| {
-                    let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
-                    let Some((_, row)) = tree_item(list_item) else {
-                        return;
-                    };
-                    let Some(hbox) = list_item.child().and_downcast::<gtk4::Box>() else {
-                        return;
-                    };
-                    let Some(percent) = hbox.first_child().and_downcast::<gtk4::Label>() else {
-                        return;
-                    };
-                    let Some(running) = percent.next_sibling().and_downcast::<gtk4::Label>() else {
-                        return;
-                    };
-                    let Some(icon) = running.next_sibling().and_downcast::<gtk4::Image>() else {
-                        return;
-                    };
-                    let Some(label) = icon.next_sibling().and_downcast::<gtk4::Label>() else {
-                        return;
-                    };
-                    let widgets = (percent, running, label, icon);
-                    let update = update.clone();
-                    status_live.bind(list_item, row, move |row| {
-                        if let Ok(pkg) = row.try_borrow::<PackageRow>() {
-                            update(&widgets, pkg.state, &pkg.progress_text, pkg.running_count, &pkg.status, pkg.shown_speed());
-                        } else if let Ok(link) = row.try_borrow::<DownloadRow>() {
-                            update(&widgets, link.state, &link.progress_text, 0, &link.status, link.shown_speed());
-                        }
-                    });
-                }
-            });
-            factory.connect_unbind({
-                let status_live = status_live.clone();
-                move |_, list_item| status_live.unbind(list_item.downcast_ref().unwrap())
-            });
-            let col = gtk4::ColumnViewColumn::new(Some(tr!("Status").as_ref()), Some(factory));
-            col.set_resizable(false);
-            view.append_column(&col);
-            live_cells.push(status_live);
-            col
-        };
-
-        let (eta_col, eta_live) = text_column(
-            |p| &p.eta_text,
-            |r| &r.eta_text,
-            gtk4::Align::Center,
-            tr!("ETA").as_ref(),
-        );
-        view.append_column(&eta_col);
-        live_cells.push(eta_live);
+        // The width of the figures, which not all may fit in.
+        let room = Rc::new(Cell::new(0));
+        let (status_col, status_live) = figures_column(&speed_limited, &room);
+        view.append_column(&status_col);
+        live_cells.push(status_live.clone());
         let expander_col = append_expander_column(&view);
 
         let table_scroll = gtk4::ScrolledWindow::builder()
@@ -1549,22 +1661,23 @@ impl DownloadsPanel {
             .hexpand(true)
             .build();
         let search = ListSearch::build(ListKind::Downloads, &view, &name_col, &tree, filters, &sort);
+        setup_view(&view);
         let fit_columns = fit_columns(
             &view,
             &table_scroll,
             Columns {
                 name: name_col.clone(),
-                size: size_col,
+                size: None,
                 status: status_col,
-                eta: Some(eta_col),
                 expander: expander_col,
             },
-            row_size,
+            |_| None,
             {
-                let set_bar = setup_view(&view);
                 let search = Rc::downgrade(&search);
                 move |widths| {
-                    set_bar(widths.bar, widths.bar_end);
+                    if room.replace(widths.status) != widths.status {
+                        status_live.update_all();
+                    }
                     if let Some(search) = search.upgrade() {
                         search.set_width(widths.name);
                     }
@@ -1617,7 +1730,8 @@ impl DownloadsPanel {
                 }
             },
         );
-        list.append(&packages_heading(&view, &tree.selection, &cleanup, &store, &search, &sort, move || fit_columns()));
+        let select = gtk4::ToggleButton::new();
+        list.append(&packages_heading(&view, &tree.selection, &cleanup, &store, &search, &sort, &select, move || fit_columns()));
         list.append(&crate::gui::package_tree::with_empty_state(
             &with_no_results(&table, &store, &tree.shown, &search),
             &store,
@@ -1627,15 +1741,7 @@ impl DownloadsPanel {
         page.append(&list);
 
         let rows = crate::gui::row_click::RowFinder::new(&view, &name_col);
-        crate::gui::row_click::enable(&view, &rows, open_details(&view, &selection, &details));
-
-        let status_bar = Rc::new(StatusBar::new([
-            tr!("Speed").to_string(),
-            tr!("Remaining").to_string(),
-            tr!("Links").to_string(),
-        ]));
-        let (core_dot, my_jd_icon) = footer_corner(&status_bar);
-        page.append(&status_bar.widget);
+        enable_clicks(&view, &rows, &selection, &details, &select);
 
         crate::gui::link_grabber_panel::enable_paste(&view, &api);
 
@@ -1663,12 +1769,10 @@ impl DownloadsPanel {
             store,
             child_stores,
             selection,
+            select,
             search,
             rows,
             view,
-            status_bar,
-            core_dot,
-            my_jd_icon,
             shown,
             speed_limited,
             refresh,
@@ -1688,8 +1792,6 @@ impl DownloadsPanel {
         toast_overlay: adw::ToastOverlay,
     ) {
         let rows = self.shown.clone();
-        let status_bar = self.status_bar.clone();
-        let my_jd_icon = self.my_jd_icon.clone();
         let speed_limited = self.speed_limited.clone();
         let completion = Rc::new(RefCell::new(CompletionWatch::default()));
 
@@ -1702,8 +1804,6 @@ impl DownloadsPanel {
             let shown = shown.clone();
             let api = api.clone();
             let rows = rows.clone();
-            let status_bar = status_bar.clone();
-            let my_jd_icon = my_jd_icon.clone();
             let speed_limited = speed_limited.clone();
             let completion = completion.clone();
             let window = window.clone();
@@ -1711,30 +1811,27 @@ impl DownloadsPanel {
             let toast_overlay = toast_overlay.clone();
             let refresh = after_check.clone();
 
-            let (tx, rx) = async_channel::bounded::<(Vec<Value>, Vec<Value>, bool, bool, bool, bool)>(1);
+            let (tx, rx) = async_channel::bounded::<(Vec<Value>, Vec<Value>, bool, bool, bool)>(1);
             let api_fetch = api.clone();
             std::thread::spawn(move || {
                 if let Ok((packages, links)) = api_fetch.query_downloads() {
                     let limit_enabled = GeneralSettings::new(api_fetch.clone())
                         .get_download_speed_limit_enabled()
                         .unwrap_or(false);
-                    let my_jd = MyJDownloaderSettings::new(api_fetch.clone()).has_account().unwrap_or(false);
                     let status = api_fetch.get_toolbar_status().ok();
                     let paused = status.as_ref().is_some_and(|status| status.pause);
                     let started = status.is_none_or(|status| status.running);
-                    let _ = tx.try_send((packages, links, limit_enabled, my_jd, paused, started));
+                    let _ = tx.try_send((packages, links, limit_enabled, paused, started));
                 }
             });
 
             glib::MainContext::default().spawn_local(async move {
-                if let Ok((packages_json, links_json, limit_enabled, my_jd, paused, started)) = rx.recv().await {
+                if let Ok((packages_json, links_json, limit_enabled, paused, started)) = rx.recv().await {
                     // They may take more or less.
                     if number < shown.replace(number.max(shown.get())) {
                         return;
                     }
                     speed_limited.set(limit_enabled);
-                    my_jd_icon.set_visible(my_jd);
-                    status_bar.set(totals(&links_json, paused));
                     let new_links: Vec<DownloadRow> = links_json
                         .iter()
                         .map(|link| row_from_json(link, link_state(link, paused)))
@@ -2448,14 +2545,14 @@ pub(crate) fn package_row_from_json(pkg: &Value, state: RowState) -> PackageRow 
     let status = get_str_at(pkg, "status");
     let speed_text = if running {
         // Unknown for a moment when a download starts.
-        format!("{}/s", format_size_jd(get_num_at(pkg, "speed").unwrap_or(0)))
+        format!("{}/s", short_size(get_num_at(pkg, "speed").unwrap_or(0)))
     } else {
         String::new()
     };
     let extraction_progress =
         get_num_at(pkg, "extractionCurrent").zip(get_num_at(pkg, "extractionTotal"));
     let progress = progress_of(extraction_progress, bytes_total, bytes_loaded);
-    let size_text = loaded_of_total(bytes_loaded, bytes_total);
+    let size_text = loaded_of_total(bytes_loaded, bytes_total, running);
     PackageRow {
         uuid,
         name,
@@ -2470,7 +2567,7 @@ pub(crate) fn package_row_from_json(pkg: &Value, state: RowState) -> PackageRow 
         status,
         downloading: running && get_bool_at(pkg, "downloading"),
         speed_text,
-        eta_text: get_num_at(pkg, "eta").map(format_seconds).unwrap_or_default(),
+        eta_text: get_num_at(pkg, "eta").map(time_left).unwrap_or_default(),
         enabled: get_bool_at(pkg, "enabled"),
         finished: get_bool_at(pkg, "finished"),
         running,
@@ -2479,7 +2576,6 @@ pub(crate) fn package_row_from_json(pkg: &Value, state: RowState) -> PackageRow 
         tags: String::new(),
         download_password: Some(String::new()),
         priority: get_str_at(pkg, "priority"),
-        running_count: get_num_at(pkg, "runningCount").unwrap_or(0),
         finished_file_count: get_num_at(pkg, "finishedFileCount").unwrap_or(0),
         file_count: get_num_at(pkg, "fileCount").unwrap_or(0),
         online_count: get_num_at(pkg, "onlineCount").unwrap_or(0),
@@ -2506,16 +2602,16 @@ pub(crate) fn row_from_json(link: &Value, state: RowState) -> DownloadRow {
     };
     let bytes_total = get_num("bytesTotal").unwrap_or(0);
     let bytes_loaded = get_num("bytesLoaded").unwrap_or(0);
-    let size_text = loaded_of_total(bytes_loaded, bytes_total);
     let status = get_str("status");
     let running = get_bool("running");
+    let size_text = loaded_of_total(bytes_loaded, bytes_total, running);
     let speed_text = if running {
         // Unknown for a moment when a download starts.
-        format!("{}/s", format_size_jd(get_num("speed").unwrap_or(0)))
+        format!("{}/s", short_size(get_num("speed").unwrap_or(0)))
     } else {
         String::new()
     };
-    let eta_text = get_num("eta").map(format_seconds).unwrap_or_default();
+    let eta_text = get_num("eta").map(time_left).unwrap_or_default();
     let save_to = get_str("downloadPath");
     let comment = get_str("comment");
     let skipped = get_bool("skipped");
@@ -2611,34 +2707,58 @@ pub(crate) fn row_from_json(link: &Value, state: RowState) -> DownloadRow {
     }
 }
 
-/// Formats a byte count the same way JDownloader's SizeFormatter does.
-pub(crate) fn format_size_jd(bytes: i64) -> String {
-    if bytes == 0 {
-        return "0 B".to_string();
+/// The unit of JDownloader's SizeFormatter for that many bytes, and how many it has.
+fn size_unit(bytes: i64) -> (f64, &'static str) {
+    match bytes.abs() {
+        abs if abs >= 1 << 40 => ((1i64 << 40) as f64, "TiB"),
+        abs if abs >= 1 << 30 => ((1i64 << 30) as f64, "GiB"),
+        abs if abs >= 1 << 20 => ((1i64 << 20) as f64, "MiB"),
+        abs if abs >= 1 << 10 => ((1i64 << 10) as f64, "KiB"),
+        _ => (1.0, "B"),
     }
-    let abs = bytes.abs();
-    let (value, unit) = if abs >= 1024i64.pow(4) {
-        (bytes as f64 / 1024f64.powi(4), "TiB")
-    } else if abs >= 1024i64.pow(3) {
-        (bytes as f64 / 1024f64.powi(3), "GiB")
-    } else if abs >= 1024i64.pow(2) {
-        (bytes as f64 / 1024f64.powi(2), "MiB")
-    } else if abs >= 1024 {
-        (bytes as f64 / 1024f64, "KiB")
-    } else {
-        return format!("{} B", bytes);
-    };
-    format!("{} {}", format_float(value), unit)
 }
 
-fn format_float(value: f64) -> String {
-    let s = format!("{:.2}", value);
-    s.trim_end_matches('0').trim_end_matches('.').to_string()
+/// Formats a byte count as JDownloader's SizeFormatter does, but with the decimal mark
+/// of the user's locale.
+pub(crate) fn format_size_jd(bytes: i64) -> String {
+    let (divisor, unit) = size_unit(bytes);
+    let amount = match unit {
+        "B" => bytes.to_string(),
+        _ => format!("{:.2}", bytes as f64 / divisor).trim_end_matches('0').trim_end_matches('.').to_string(),
+    };
+    format!("{} {unit}", localized(&amount))
+}
+
+/// `number` with the decimal mark of the user's locale.
+fn localized(number: &str) -> String {
+    static MARK: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    let mark = MARK.get_or_init(|| {
+        // Has a decimal: "1.5 kB".
+        let size = glib::format_size(1500);
+        size.chars().skip(1).take_while(|c| !c.is_numeric()).collect()
+    });
+    number.replace('.', mark)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn short_figures() {
+        const MIB: i64 = 1 << 20;
+        let size = |loaded, total, running| loaded_of_total(loaded, total, running).replace(',', ".");
+        assert_eq!(size(1950 * MIB, 3789 * MIB, true), tr!("{} of {}", "1.9", "3.7 GiB").to_string());
+        assert_eq!(size(60 * MIB, 420 * MIB, false), tr!("{} of {}", "60", "420 MiB").to_string());
+        assert_eq!(size(0, 420 * MIB, true), tr!("{} of {}", "0", "420 MiB").to_string());
+        assert_eq!(size(0, 420 * MIB, false), "420 MiB");
+        assert_eq!(size(1024, 1024, false), "1 KiB");
+        assert_eq!(size(0, 0, false), tr!("{} of {}", "0", "0 B").to_string());
+        assert_eq!(time_left(59), tr!("{} s", 59).to_string());
+        assert_eq!(time_left(210), tr!("{} min", 3).to_string());
+        assert_eq!(time_left(7500), tr!("{} h {} min", 2, 5).to_string());
+        assert_eq!(time_left(100_000), tr!("{} d {} h", 1, 3).to_string());
+    }
 
     #[test]
     fn tells_paused_from_stopped() {
@@ -2647,22 +2767,6 @@ mod tests {
         assert_eq!(link_state(&link(true, 5), true), RowState::Paused);
         assert_eq!(link_state(&link(false, 5), true), RowState::Stopped);
         assert_eq!(link_state(&link(false, 0), false), RowState::Waiting);
-    }
-
-    #[test]
-    fn adds_up_the_links() {
-        let link = |package, running, loaded| {
-            serde_json::json!({
-                "packageUUID": package, "running": running, "speed": 100, "bytesLoaded": loaded, "bytesTotal": 1000,
-            })
-        };
-        let links = [link(1, true, 500), link(1, true, 500), link(2, false, 0)];
-        let [speed, eta, count] = totals(&links, false);
-        assert_eq!(count.as_deref(), Some("3 (2 downloading)"));
-        assert_eq!(eta, Some(format_seconds(10)));
-        assert!(speed.is_some());
-        assert_eq!(totals(&links, true)[1], None);
-        assert_eq!(totals(&[], false), [None, None, None]);
     }
 
     #[test]

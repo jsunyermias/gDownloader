@@ -285,6 +285,25 @@ impl JdApi {
         Ok(())
     }
 
+    /// Moves links to a new package that downloads to `directory`, via
+    /// `/linkgrabberv2/movetoNewPackage`. Packages left empty are removed.
+    pub fn move_linkgrabber_to_new_package(&self, link_ids: &[i64], name: &str, directory: &str) -> Result<()> {
+        let link_ids_json = serde_json::to_string(link_ids)?;
+        let name_json = serde_json::to_string(name)?;
+        let directory_json = serde_json::to_string(directory)?;
+        self.call("linkgrabberv2/movetoNewPackage", &[&link_ids_json, "[]", &name_json, &directory_json])?;
+        Ok(())
+    }
+
+    /// Enables or disables the given links, and packages with all their links, via
+    /// `/linkgrabberv2/setEnabled`.
+    pub fn set_linkgrabber_enabled(&self, enabled: bool, link_ids: &[i64], package_ids: &[i64]) -> Result<()> {
+        let link_ids_json = serde_json::to_string(link_ids)?;
+        let package_ids_json = serde_json::to_string(package_ids)?;
+        self.call("linkgrabberv2/setEnabled", &[&enabled.to_string(), &link_ids_json, &package_ids_json])?;
+        Ok(())
+    }
+
     /// Sets the password to download the given links, and those of the packages, via
     /// `/linkgrabberv2/setDownloadPassword`.
     pub fn set_linkgrabber_password(&self, link_ids: &[i64], package_ids: &[i64], password: &str) -> Result<()> {

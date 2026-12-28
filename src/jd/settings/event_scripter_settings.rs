@@ -6,7 +6,7 @@ use serde_json::{Map, Value};
 
 use crate::jd::JdApi;
 
-const INTERFACE: &str = "org.jdownloader.extensions.eventscripter.EventScripterConfig";
+pub(crate) const INTERFACE: &str = "org.jdownloader.extensions.eventscripter.EventScripterConfig";
 /// `AbstractExtension.buildStore()` files an extension's config under
 /// `cfg/<extension classname>` rather than `cfg/<config interface name>`,
 /// which JDownloader's `StorageHandler` then registers under this (not
@@ -17,8 +17,8 @@ const INTERFACE: &str = "org.jdownloader.extensions.eventscripter.EventScripterC
 /// acts like the value/save never existed — which is what made scripts
 /// added via the Scripts page appear to load fine but never actually
 /// persist.
-const STORAGE: &str = "cfg/org.jdownloader.extensions.eventscripter.EventScripterExtension";
-const SCRIPTS_KEY: &str = "Scripts";
+pub(crate) const STORAGE: &str = "cfg/org.jdownloader.extensions.eventscripter.EventScripterExtension";
+pub(crate) const SCRIPTS_KEY: &str = "Scripts";
 const API_PANEL_VISIBLE_KEY: &str = "APIPanelVisible";
 
 fn now_millis() -> i64 {

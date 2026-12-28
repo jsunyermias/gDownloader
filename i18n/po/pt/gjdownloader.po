@@ -1618,6 +1618,136 @@ msgstr "Abrir pasta de transferências"
 msgid "Browse in Files"
 msgstr "Explorar em Ficheiros"
 
+#: src/gui/header.rs
+msgid "Speed limit"
+msgstr "Limite de velocidade"
+
+#: src/gui/header.rs
+msgid "Options"
+msgstr "Opções"
+
+#: src/gui/header.rs
+msgid "Other…"
+msgstr "Outro…"
+
+#: src/gui/context_menu.rs
+msgid "Rename"
+msgstr "Mudar o nome"
+
+#: src/gui/context_menu.rs
+msgid "Rename…"
+msgstr "Mudar o nome…"
+
+#: src/gui/context_menu.rs
+msgid "Move to New Package"
+msgstr "Mover para um novo pacote"
+
+#: src/gui/context_menu.rs
+msgid "Move to New Package…"
+msgstr "Mover para um novo pacote…"
+
+#: src/gui/context_menu.rs
+msgid "Move"
+msgstr "Mover"
+
+#: src/gui/context_menu.rs
+msgid "Reset…"
+msgstr "Repor…"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "Reset"
+msgstr "Repor"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "Reset Selected Downloads?"
+msgstr "Repor as transferências selecionadas?"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "What was downloaded of {n} link will be deleted from disk, to download it again from the start."
+msgid_plural "What was downloaded of {n} links will be deleted from disk, to download them again from the start."
+msgstr[0] "O que foi transferido de {n} ligação será eliminado do disco, para a transferir de novo desde o início."
+msgstr[1] "O que foi transferido de {n} ligações será eliminado do disco, para as transferir de novo desde o início."
+
+#: src/gui/context_menu.rs
+msgid "Copy Link"
+msgid_plural "Copy Links"
+msgstr[0] "Copiar link"
+msgstr[1] "Copiar links"
+
+#: src/gui/context_menu.rs
+msgid "Download Now"
+msgstr "Baixar agora"
+
+#: src/gui/context_menu.rs
+msgid "Delete…"
+msgstr "Excluir…"
+
+#: src/gui/details_panel.rs
+msgid "It counts from the next time the download starts"
+msgstr "Conta a partir da próxima vez que o download for iniciado"
+
+#: src/gui/details_panel.rs
+msgid "The maximum number of chunks could not be changed"
+msgstr "Não foi possível alterar o máximo de fragmentos"
+
+#: src/gui/core_status.rs
+msgid "{n} selected"
+msgid_plural "{n} selected"
+msgstr[0] "{n} selecionado"
+msgstr[1] "{n} selecionados"
+
+#: src/gui/details_panel.rs
+msgid "Enable Link"
+msgstr "Ativar link"
+
+#: src/gui/details_panel.rs
+msgid "Disable Link"
+msgstr "Desativar link"
+
+#: src/gui/details_panel.rs
+msgid "Enable Package"
+msgstr "Ativar pacote"
+
+#: src/gui/details_panel.rs
+msgid "Disable Package"
+msgstr "Desativar pacote"
+
+#: src/gui/details_panel.rs
+msgid "Hosters"
+msgstr "Servidores"
+
+#: src/gui/details_panel.rs
+msgid "Information"
+msgstr "Informações"
+
+#: src/gui/details_panel.rs
+msgid "For the whole archive, with all its parts"
+msgstr "Para todo o arquivo compactado, com todas as partes"
+
+#: src/gui/downloads_panel.rs
+msgid "{} of {}"
+msgstr "{} de {}"
+
+#: src/gui/downloads_panel.rs
+msgid "{} s"
+msgstr "{} s"
+
+#: src/gui/downloads_panel.rs
+msgid "{} min"
+msgstr "{} min"
+
+#: src/gui/downloads_panel.rs
+msgid "{} h {} min"
+msgstr "{} h {} min"
+
+#: src/gui/downloads_panel.rs
+msgid "{} d {} h"
+msgstr "{} d {} h"
+
+#: src/gui/downloads_panel.rs
+msgid "{}%"
+msgstr "{}%"
+
 #: src/gui/downloads_panel.rs
 msgid "Select"
 msgstr "Selecionar"
@@ -2119,9 +2249,6 @@ msgstr "Definir endereço de extração…"
 
 msgid "Set Archive Password…"
 msgstr "Definir senha do arquivo…"
-
-msgid "Active"
-msgstr "Ativado"
 
 msgid "Inactive"
 msgstr "Desativado"

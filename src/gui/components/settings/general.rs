@@ -10,7 +10,7 @@ use crate::gui::spawn::api_fire;
 
 use crate::gui::components::rows;
 use crate::gui::download_limits::{DownloadLimits, DownloadLimitsCache};
-use crate::jd::{GeneralSettings, JdApi, LinkgrabberSettings, INTERNAL_JD_PORT};
+use crate::jd::{GeneralSettings, JdApi, LinkgrabberSettings, SilentModeSettings, INTERNAL_JD_PORT};
 
 /// Every General setting *except* chunks/parallel downloads/parallel per
 /// host, which live in the shared [`DownloadLimitsCache`] instead (also
@@ -27,6 +27,7 @@ struct GeneralSettingsData {
     hash_check: bool,
     hash_retry: bool,
     open_container: bool,
+    silent_mode: bool,
 }
 
 impl Default for GeneralSettingsData {
@@ -42,6 +43,7 @@ impl Default for GeneralSettingsData {
             hash_check: true,
             hash_retry: false,
             open_container: false,
+            silent_mode: false,
         }
     }
 }
@@ -49,6 +51,7 @@ impl Default for GeneralSettingsData {
 fn load_settings_from_api(
     general: &GeneralSettings,
     linkgrabber: &LinkgrabberSettings,
+    silent_mode: &SilentModeSettings,
 ) -> Option<GeneralSettingsData> {
     let start = std::time::Instant::now();
     while start.elapsed() < Duration::from_secs(60) {
@@ -93,6 +96,9 @@ fn load_settings_from_api(
     if let Ok(v) = linkgrabber.get_various_package_enabled() {
         d.various_package = v;
     }
+    if let Ok(v) = silent_mode.get_manual_enabled() {
+        d.silent_mode = v;
+    }
 
     Some(d)
 }
@@ -116,6 +122,7 @@ impl GeneralSettingsPage {
         let api = Arc::new(JdApi::new(format!("http://localhost:{}", INTERNAL_JD_PORT)));
         let general = GeneralSettings::new(Arc::clone(&api));
         let linkgrabber = LinkgrabberSettings::new(Arc::clone(&api));
+        let silent_mode = SilentModeSettings::new(Arc::clone(&api));
 
         let download_folder = rows::folder_row(tr!("Download Folder").as_ref(), {
             let general = general.clone();
@@ -194,7 +201,7 @@ impl GeneralSettingsPage {
         let various_package = rows::switch_row(tr!("Group single files in a Various package").as_ref());
         let open_container = rows::switch_row(tr!("Auto open Link Containers (dlc,rsdf,...)").as_ref());
         let links_group = rows::group(
-            tr!("LinkGrabber").as_ref(),
+            tr!("Links").as_ref(),
             "",
             &[various_package.upcast_ref(), open_container.upcast_ref()],
         );
@@ -207,8 +214,17 @@ impl GeneralSettingsPage {
             &[auto_crc.upcast_ref(), restart_crc.upcast_ref()],
         );
 
-        let widget =
-            rows::page(&[&folder_group, &management_group, &autostart_group, &links_group, &writing_group]);
+        let silent = rows::switch_row(tr!("Silent mode").as_ref());
+        let silent_group = rows::group("", "", &[silent.upcast_ref()]);
+
+        let widget = rows::page(&[
+            &folder_group,
+            &management_group,
+            &autostart_group,
+            &links_group,
+            &writing_group,
+            &silent_group,
+        ]);
 
         // Each setting is saved as soon as it changes, except while they are
         // being shown: what's in the rows isn't the user's doing then.
@@ -304,6 +320,17 @@ impl GeneralSettingsPage {
                 }
             }
         });
+        silent.connect_active_notify({
+            let (silent_mode, loading) = (silent_mode.clone(), loading.clone());
+            move |row| {
+                if !loading.get() {
+                    let (silent_mode, active) = (silent_mode.clone(), row.is_active());
+                    api_fire(move || {
+                        let _ = silent_mode.set_manual_enabled(active);
+                    });
+                }
+            }
+        });
         countdown.connect_enable_expansion_notify({
             let (general, loading) = (general.clone(), loading.clone());
             move |row| {
@@ -337,7 +364,7 @@ impl GeneralSettingsPage {
         let general_for_load = general.clone();
         let linkgrabber_for_load = linkgrabber.clone();
         thread::spawn(move || {
-            if let Some(settings) = load_settings_from_api(&general_for_load, &linkgrabber_for_load) {
+            if let Some(settings) = load_settings_from_api(&general_for_load, &linkgrabber_for_load, &silent_mode) {
                 let _ = tx.try_send(settings);
             }
         });
@@ -354,6 +381,7 @@ impl GeneralSettingsPage {
                 auto_crc.set_active(settings.hash_check);
                 restart_crc.set_active(settings.hash_retry);
                 open_container.set_active(settings.open_container);
+                silent.set_active(settings.silent_mode);
                 loading.set(false);
             }
         });

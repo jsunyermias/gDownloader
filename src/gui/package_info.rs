@@ -90,8 +90,8 @@ pub struct SavedDetails {
 pub struct PackageExtras {
     /// `None` if there's nothing to extract in the package.
     pub archive: Option<ArchiveOptions>,
-    /// Empty if unknown.
-    pub max_chunks: String,
+    /// The lowest and highest chunk limits of the links. `None` if unknown.
+    pub max_chunks: Option<(i64, i64)>,
     /// Only of a link: that of a package is in [`SavedDetails`]. Empty if unknown.
     pub duration: String,
     /// The id of the variant that a link was downloaded with. Empty if it had just one.
@@ -129,6 +129,9 @@ pub struct PackageActions {
     pub check: Option<Box<dyn Fn(i64, Box<dyn FnOnce(bool)>)>>,
     /// Of the package and all its links. There's no button without it.
     pub set_enabled: Option<Box<dyn Fn(i64, bool)>>,
+    /// Sets the chunk limit of a link, or of all those of a package, and calls the
+    /// function with whether it could. They can't be edited without it.
+    pub set_max_chunks: Option<Box<dyn Fn(i64, i64, Box<dyn FnOnce(bool)>)>>,
     /// Downloads a package or link. There's no button without it.
     pub start: Option<Box<dyn Fn(i64)>>,
     /// Takes a collected package or link to the downloads, without starting it.
@@ -165,6 +168,7 @@ impl PackageActions {
             extract: Box::new(|_, on_started| on_started(false)),
             check: None,
             set_enabled: None,
+            set_max_chunks: None,
             start: None,
             add: None,
             links: None,

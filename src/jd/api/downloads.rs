@@ -268,12 +268,47 @@ impl JdApi {
         Ok(())
     }
 
+    /// Moves links to a new package that downloads to `directory`, via
+    /// `/downloadsV2/movetoNewPackage`. Packages left empty are removed.
+    pub fn move_downloads_to_new_package(&self, link_ids: &[i64], name: &str, directory: &str) -> Result<()> {
+        let link_ids_json = serde_json::to_string(link_ids)?;
+        let name_json = serde_json::to_string(name)?;
+        let directory_json = serde_json::to_string(directory)?;
+        self.call("downloadsV2/movetoNewPackage", &[&link_ids_json, "[]", &name_json, &directory_json])?;
+        Ok(())
+    }
+
+    /// Deletes what was downloaded of the given links, to download them again from the
+    /// start, via `/downloadsV2/resetLinks`.
+    pub fn reset_downloads(&self, link_ids: &[i64]) -> Result<()> {
+        let link_ids_json = serde_json::to_string(link_ids)?;
+        self.call("downloadsV2/resetLinks", &[&link_ids_json, "[]"])?;
+        Ok(())
+    }
+
+    /// Starts checking again whether links are online, via
+    /// `/downloadsV2/startOnlineStatusCheck`. It doesn't wait for the result.
+    pub fn check_downloads_availability(&self, link_ids: &[i64]) -> Result<()> {
+        let link_ids_json = serde_json::to_string(link_ids)?;
+        self.call("downloadsV2/startOnlineStatusCheck", &[&link_ids_json, "[]"])?;
+        Ok(())
+    }
+
     /// Enables or disables the given links, and packages with all their links, via
     /// `/downloadsV2/setEnabled`.
     pub fn set_downloads_enabled(&self, enabled: bool, link_ids: &[i64], package_ids: &[i64]) -> Result<()> {
         let link_ids_json = serde_json::to_string(link_ids)?;
         let package_ids_json = serde_json::to_string(package_ids)?;
         self.call("downloadsV2/setEnabled", &[&enabled.to_string(), &link_ids_json, &package_ids_json])?;
+        Ok(())
+    }
+
+    /// Downloads the given links, and those of the packages, right now, whatever the limit
+    /// of simultaneous downloads is, via `/downloadcontroller/forceDownload`.
+    pub fn force_downloads(&self, link_ids: &[i64], package_ids: &[i64]) -> Result<()> {
+        let link_ids_json = serde_json::to_string(link_ids)?;
+        let package_ids_json = serde_json::to_string(package_ids)?;
+        self.call("downloadcontroller/forceDownload", &[&link_ids_json, &package_ids_json])?;
         Ok(())
     }
 

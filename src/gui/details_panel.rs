@@ -32,6 +32,13 @@ pub struct Item {
     pub uuid: i64,
 }
 
+impl Item {
+    /// As JDownloader takes them: the links and then the packages.
+    pub fn ids(self) -> (Vec<i64>, Vec<i64>) {
+        if self.is_link { (vec![self.uuid], Vec::new()) } else { (Vec::new(), vec![self.uuid]) }
+    }
+}
+
 /// Reads a package or link.
 type ReadInfo = Box<dyn Fn(&glib::BoxedAnyObject) -> Option<PackageInfo>>;
 
@@ -110,7 +117,7 @@ impl Details {
         }
     }
 
-    fn show(&self, item: Option<Item>) {
+    pub fn show(&self, item: Option<Item>) {
         let is_another = self.shown.replace(item) != item;
         if let Some(item) = item.filter(|_| is_another) {
             let (_, pane) = self.pane(item);
@@ -331,7 +338,6 @@ struct Pane {
     widget: gtk4::ScrolledWindow,
     actions: Rc<PackageActions>,
     is_link: bool,
-    is_download: bool,
     uuid: Rc<Cell<i64>>,
     /// See [`PackageInfo::path`].
     path: RefCell<PathBuf>,
@@ -344,7 +350,7 @@ struct Pane {
     folder: adw::ActionRow,
     priority: adw::ComboRow,
     saved_priority: Saved<u32>,
-    enabled: adw::SwitchRow,
+    enabled: gtk4::Switch,
     saved_enabled: Saved<bool>,
     format: adw::ActionRow,
     /// To change the format, only in a collected link.
@@ -359,6 +365,7 @@ struct Pane {
     /// Off if the address isn't one for a browser.
     browser: gtk4::Button,
     hosters: adw::PreferencesRow,
+    hosters_title: gtk4::Label,
     hoster_list: adw::WrapBox,
     hash: Rc<TextField>,
     hash_status: gtk4::Image,
@@ -369,7 +376,10 @@ struct Pane {
     modified: adw::ActionRow,
     finished: adw::ActionRow,
     duration: adw::ActionRow,
-    max_chunks: adw::ActionRow,
+    max_chunks: adw::SpinRow,
+    saved_max_chunks: Saved<i64>,
+    /// To set those of a package or link once the user stops changing them.
+    setting_max_chunks: RefCell<Option<(i64, glib::SourceId)>>,
     /// Set while the rows are changed from here rather than by the user.
     loading: Cell<bool>,
 }
@@ -430,8 +440,20 @@ impl Pane {
             priorities.append(&priority_name(key));
         }
         let priority = adw::ComboRow::builder().title(tr!("Priority").to_string()).model(&priorities).build();
-        let enabled = adw::SwitchRow::builder().title(tr!("Active").to_string()).build();
-        enabled.set_visible(actions.set_enabled.is_some());
+        let enabled = gtk4::Switch::builder().valign(gtk4::Align::Center).margin_end(6).build();
+        let (enable, disable) = if is_link {
+            (tr!("Enable Link").to_string(), tr!("Disable Link").to_string())
+        } else {
+            (tr!("Enable Package").to_string(), tr!("Disable Package").to_string())
+        };
+        // Whether it's on is told apart from its name.
+        enabled.update_property(&[gtk4::accessible::Property::Label(&enable)]);
+        // What pressing it does.
+        let tell = move |switch: &gtk4::Switch| {
+            switch.set_tooltip_text(Some(if switch.is_active() { &disable } else { &enable }));
+        };
+        tell(&enabled);
+        enabled.connect_active_notify(tell);
 
         let media_link: Rc<RefCell<Option<variant_button::Current>>> = Rc::default();
         let format = property(tr!("Format").as_ref());
@@ -461,11 +483,9 @@ impl Pane {
                 Some(password.to_string())
             })
         };
-        let extract = icon_button(icon_key::ICON_EXTRACT, tr!("Extract Now").as_ref());
+        let extract = text_button(icon_key::ICON_EXTRACT, tr!("Extract Now").as_ref());
         extract.add_css_class("flat");
-        let extract_row = adw::ActionRow::builder().title(tr!("Extract Now").to_string()).build();
-        extract_row.add_suffix(&extract);
-        extract_row.set_activatable_widget(Some(&extract));
+        extract.set_valign(gtk4::Align::Center);
 
         let availability = property(tr!("Availability").as_ref());
         if actions.check.is_some() {
@@ -506,13 +526,13 @@ impl Pane {
 
         // They have their icons, so they can't be a subtitle.
         let hoster_list = adw::WrapBox::builder().child_spacing(6).line_spacing(6).build();
-        let hoster_title = gtk4::Label::new(Some(tr!("Hoster").as_ref()));
-        hoster_title.set_xalign(0.0);
-        hoster_title.add_css_class("caption");
-        hoster_title.add_css_class("dimmed");
+        let hosters_title = gtk4::Label::new(Some(tr!("Hoster").as_ref()));
+        hosters_title.set_xalign(0.0);
+        hosters_title.add_css_class("caption");
+        hosters_title.add_css_class("dimmed");
         let hoster_box = gtk4::Box::new(gtk4::Orientation::Vertical, 6);
         hoster_box.add_css_class("hosters-row");
-        hoster_box.append(&hoster_title);
+        hoster_box.append(&hosters_title);
         hoster_box.append(&hoster_list);
         let hosters = adw::PreferencesRow::builder().activatable(false).focusable(false).child(&hoster_box).build();
 
@@ -520,7 +540,9 @@ impl Pane {
         let modified = property(tr!("Modified").as_ref());
         let finished = property(tr!("Finished").as_ref());
         let duration = property(tr!("Duration").as_ref());
-        let max_chunks = property(tr!("Max. Chunks per Download").as_ref());
+        let max_chunks = adw::SpinRow::with_range(1.0, 20.0, 1.0);
+        max_chunks.set_title(tr!("Max. Chunks per Download").as_ref());
+        max_chunks.set_tooltip_text(Some(tr!("It counts from the next time the download starts").as_ref()));
 
         // The rows that don't apply are left out.
         save_to.row.set_visible(!is_link);
@@ -532,7 +554,6 @@ impl Pane {
                 save_to.row.upcast_ref(),
                 folder.upcast_ref(),
                 priority.upcast_ref(),
-                enabled.upcast_ref(),
             ],
         );
         let mut media_rows: Vec<&gtk4::Widget> = vec![format.upcast_ref()];
@@ -541,14 +562,28 @@ impl Pane {
         let archive = adw::PreferencesGroup::builder().title(tr!("Extraction").to_string()).visible(false).build();
         archive.add(&auto_extract);
         archive.add(&archive_password.row);
-        archive.add(&extract_row);
-        let origin = group(None, &[availability.upcast_ref(), url.upcast_ref(), hosters.upcast_ref()]);
-        let notes = group(
+        // In the Link Collector there's nothing downloaded yet.
+        if is_download {
+            archive.set_header_suffix(Some(&extract));
+        }
+        if is_link {
+            auto_extract.set_subtitle(tr!("For the whole archive, with all its parts").as_ref());
+        }
+        let origin = group(
             None,
+            &[
+                availability.upcast_ref(),
+                url.upcast_ref(),
+                hosters.upcast_ref(),
+                max_chunks.upcast_ref(),
+                download_password.row.upcast_ref(),
+            ],
+        );
+        let notes = group(
+            Some(tr!("Information").as_ref()),
             &[
                 tags.row.upcast_ref(),
                 comment.row.upcast_ref(),
-                download_password.row.upcast_ref(),
                 hash.row.upcast_ref(),
             ],
         );
@@ -559,7 +594,6 @@ impl Pane {
                 modified.upcast_ref(),
                 finished.upcast_ref(),
                 duration.upcast_ref(),
-                max_chunks.upcast_ref(),
             ],
         );
 
@@ -577,6 +611,9 @@ impl Pane {
         summary.set_justify(gtk4::Justification::Center);
         let progress = gtk4::ProgressBar::new();
         let (buttons, open_folder, links) = head_buttons(&actions, &uuid, is_link, is_download);
+        if actions.set_enabled.is_some() {
+            buttons.prepend(&enabled);
+        }
         let head = gtk4::Box::new(gtk4::Orientation::Vertical, 8);
         for widget in [title.upcast_ref::<gtk4::Widget>(), summary.upcast_ref(), progress.upcast_ref(), buttons.upcast_ref()] {
             head.append(widget);
@@ -585,7 +622,7 @@ impl Pane {
         let content = gtk4::Box::new(gtk4::Orientation::Vertical, 18);
         content.add_css_class("details-content");
         content.append(&head);
-        for group in [&basics, &media, &archive, &origin, &notes, &dates] {
+        for group in [&basics, &origin, &media, &archive, &notes, &dates] {
             content.append(group);
         }
         let clamp = adw::Clamp::builder().maximum_size(600).child(&content).build();
@@ -599,7 +636,6 @@ impl Pane {
             widget,
             actions,
             is_link,
-            is_download,
             uuid,
             path: RefCell::default(),
             title,
@@ -623,6 +659,7 @@ impl Pane {
             url,
             browser,
             hosters,
+            hosters_title,
             hoster_list,
             hash,
             hash_status,
@@ -634,6 +671,8 @@ impl Pane {
             finished,
             duration,
             max_chunks,
+            saved_max_chunks: Saved::new(),
+            setting_max_chunks: RefCell::default(),
             loading: Cell::new(false),
         });
         pane.connect_rows();
@@ -688,7 +727,7 @@ impl Pane {
 
     /// Saves what isn't a text as soon as the user changes it.
     fn connect_rows(self: &Rc<Self>) {
-        let by_user = |change: fn(&Self)| {
+        let by_user = |change: fn(&Rc<Self>)| {
             let pane = Rc::downgrade(self);
             move || {
                 if let Some(pane) = pane.upgrade().filter(|pane| !pane.loading.get()) {
@@ -718,6 +757,45 @@ impl Pane {
             (pane.actions.set_archive)(pane.uuid.get(), None, Some(auto_extract));
         });
         self.auto_extract.connect_active_notify(move |_| change());
+        let change = by_user(|pane| pane.max_chunks_changed());
+        self.max_chunks.connect_value_notify(move |_| change());
+    }
+
+    fn max_chunks_changed(self: &Rc<Self>) {
+        let (uuid, chunks) = (self.uuid.get(), self.max_chunks.value() as i64);
+        self.saved_max_chunks.set(chunks);
+        let pane = Rc::downgrade(self);
+        let set = move || {
+            let Some(pane) = pane.upgrade() else {
+                return;
+            };
+            // There's none waiting any more, unless it's of another.
+            pane.setting_max_chunks.borrow_mut().take_if(|(waiting, _)| *waiting == uuid);
+            let Some(set_max_chunks) = &pane.actions.set_max_chunks else {
+                return;
+            };
+            if pane.uuid.get() == uuid {
+                pane.saved_max_chunks.set(chunks);
+            }
+            let pane = Rc::downgrade(&pane);
+            let on_set = move |set: bool| {
+                let Some(pane) = pane.upgrade().filter(|_| !set) else {
+                    return;
+                };
+                toast(&pane.widget, tr!("The maximum number of chunks could not be changed").as_ref());
+                if pane.uuid.get() == uuid {
+                    pane.saved_max_chunks.forget();
+                    pane.load_extras();
+                }
+            };
+            set_max_chunks(uuid, chunks, Box::new(on_set));
+        };
+        let waiting = self.setting_max_chunks.take();
+        if let Some((_, source)) = waiting.filter(|(waiting, _)| *waiting == uuid) {
+            source.remove();
+        }
+        let source = glib::timeout_add_local_once(Duration::from_millis(700), set);
+        self.setting_max_chunks.replace(Some((uuid, source)));
     }
 
     fn fields(&self) -> [&Rc<TextField>; 7] {
@@ -741,6 +819,7 @@ impl Pane {
         self.saved_priority.forget();
         self.saved_enabled.forget();
         self.saved_auto_extract.forget();
+        self.saved_max_chunks.forget();
         self.set_extras(&PackageExtras::default());
         self.set_saved(&SavedDetails::default());
         self.widget.vadjustment().set_value(0.0);
@@ -759,7 +838,7 @@ impl Pane {
         self.title.set_text(&name);
         self.title.set_tooltip_text(Some(&name));
         self.save_to.show(&info.save_to);
-        if self.is_link && !self.is_download {
+        if self.is_link {
             show_property(&self.folder, &info.save_to);
         }
         self.comment.show(&info.comment);
@@ -803,6 +882,8 @@ impl Pane {
 
     fn show_hosters(&self, hosters: &[DetailValue]) {
         self.hosters.set_visible(!hosters.is_empty());
+        let title = if hosters.len() > 1 { tr!("Hosters") } else { tr!("Hoster") };
+        self.hosters_title.set_text(title.as_ref());
         let mut next = self.hoster_list.first_child();
         for hoster in hosters {
             let child = next.take().and_downcast::<gtk4::Box>().unwrap_or_else(|| {
@@ -866,13 +947,22 @@ impl Pane {
         self.archive_password.show(&archive.password);
         self.loading.set(true);
         self.auto_extract.set_active(self.saved_auto_extract.or(archive.auto_extract));
+        self.max_chunks.set_visible(extras.max_chunks.is_some() && self.actions.set_max_chunks.is_some());
+        if let Some((min, max)) = extras.max_chunks {
+            let chunks = self.saved_max_chunks.or(min);
+            // Not to lose what the user is writing.
+            if self.max_chunks.value() as i64 != chunks {
+                self.max_chunks.set_value(chunks as f64);
+            }
+            let range = if min == max || chunks != min { String::new() } else { format!("{min}–{max}") };
+            self.max_chunks.set_subtitle(&range);
+        }
         self.loading.set(false);
         if self.choose_format.is_none() {
             let format = media_format::parse(&extras.variant);
             let format = format.map(|format| format.parts().collect::<Vec<_>>().join(" · "));
             show_property(&self.format, &format.unwrap_or_default());
         }
-        show_property(&self.max_chunks, &extras.max_chunks);
         if self.is_link {
             show_property(&self.duration, &extras.duration);
         }

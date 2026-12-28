@@ -31,6 +31,19 @@ fn name_of(id: &str) -> String {
     name.unwrap_or(id).to_string()
 }
 
+/// The name JDownloader gives to a variant, without the language it repeats in those with
+/// only audio, such as "Spanish (Original) 128 Spanish (Original) kbit/s.M4A".
+pub fn variant_name(name: &str) -> String {
+    let words: Vec<&str> = name.split(' ').collect();
+    let number = words.iter().position(|word| word.parse::<u32>().is_ok());
+    match number.map(|at| (&words[..at], &words[at], &words[at + 1..])) {
+        Some((language, number, rest)) if !language.is_empty() && rest.starts_with(language) => {
+            [language, &[*number], &rest[language.len()..]].concat().join(" ")
+        }
+        _ => name.to_string(),
+    }
+}
+
 /// `None` if the id isn't that of a known format.
 pub fn parse(id: &str) -> Option<MediaFormat> {
     let name = name_of(id);
@@ -87,6 +100,22 @@ mod tests {
         assert_eq!(text("DEMUX_MP3").as_deref(), Some("MP3"));
         assert_eq!(text("ORIGINAL"), None);
         assert_eq!(text("1"), None);
+    }
+
+    #[test]
+    fn names_the_language_once() {
+        let audio = "Spanish (United States) (Original) 128 Spanish (United States) (Original) kbit/s.M4A";
+        assert_eq!(variant_name(audio), "Spanish (United States) (Original) 128 kbit/s.M4A");
+        assert_eq!(variant_name("Arabic 48 Arabic kbit/s.OPUS"), "Arabic 48 kbit/s.OPUS");
+        for same in [
+            "Spanish (Original) 1440p 60fps-AV1-Video & AAC-Audio.MP4",
+            "128 kbit/s.M4A",
+            "Image: Best Quality Image",
+            "Subtitle: Arabic [Speech2Text]",
+            "",
+        ] {
+            assert_eq!(variant_name(same), same);
+        }
     }
 
     #[test]

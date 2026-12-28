@@ -16,18 +16,19 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-/* Under the list of downloads, and in line with it. */
-.list-footer {
-    min-height: 26px;
-    padding: 1px 29px 0 0;
-    /* A border like that of the packages, which is over the color of a card. */
-    background-image: image(var(--border-color)), image(var(--card-bg-color));
-    background-size: 100% 1px;
-    background-repeat: no-repeat;
-}
-
 /* Rows of hand-built popover menus: same text weight as native menu items. */
 popover button.flat { font-weight: normal; }
+
+/* The button to choose the view in a narrow window, and the same one when it grows to
+ * have the other view too. */
+.view-menu-button > button, popover.view-menu button { min-height: 24px; padding: 5px 10px; border-radius: 9px; }
+/* It's the box itself. */
+popover.view-menu box > button:first-child { background: none; }
+popover.view-menu > contents {
+    padding: 0;
+    border-radius: 9px;
+    background-color: color-mix(in srgb, currentColor 10%, var(--headerbar-bg-color));
+}
 
 /* In-cell buttons (variant chooser) must not make their row taller. */
 columnview listview button { min-height: 0; padding: 0 6px; font-weight: normal; }
@@ -35,9 +36,28 @@ columnview listview button { min-height: 0; padding: 0 6px; font-weight: normal;
 /* Expands and collapses a package, at the end of its row. */
 columnview listview button.expander-button { min-width: 28px; min-height: 28px; padding: 0; }
 
-/* How JDownloader is, by the corner of the window: as far from its side as from its
- * bottom. */
-.core-dot { min-width: 8px; min-height: 8px; margin: 0 1px 0 9px; border-radius: 9999px; }
+/* How JDownloader is, in a circle with the same center as the round corner of the window,
+ * whose radius, 15px, is that of the circle and its margin. It isn't `--window-radius` as
+ * it has none while maximized. */
+.core-status {
+    min-height: 16px;
+    padding: 0 4px;
+    margin: 0 0 7px 7px;
+    border-radius: 9999px;
+    background-color: color-mix(in srgb, currentColor 12%, var(--window-bg-color));
+    transition: min-height 250ms, padding 250ms, background-color 250ms, box-shadow 250ms;
+}
+/* It grows over the list then, and floats like a toast or a popover. */
+.core-status.selecting {
+    min-height: 32px;
+    padding: 0 8px 0 13px;
+    background-color: var(--popover-bg-color);
+    color: var(--popover-fg-color);
+    box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 8%, transparent), 0 1px 5px 1px rgb(0 0 0 / 9%),
+        0 2px 14px 3px rgb(0 0 0 / 5%);
+}
+.core-status label { margin: 0 8px 0 9px; font-size: 13px; }
+.core-dot { min-width: 8px; min-height: 8px; border-radius: 9999px; }
 /* Muted, as it is always there. */
 .core-dot.fine { background-color: #5f9e80; }
 .core-dot.changing { background-color: #5f87b5; }
@@ -51,3 +71,6 @@ textview.row-text, textview.row-text > text { background: none; }
 .pause-button:checked { background-color: var(--accent-blue); color: white; }
 .pause-button:checked:hover { background-color: color-mix(in srgb, var(--accent-blue) 90%, white); }
 .pause-button:checked:active { background-color: color-mix(in srgb, var(--accent-blue) 80%, black); }
+
+/* The mark of an item of a menu that is on, after its text: in line with the arrows of the submenus. */
+popover.menu modelbutton > check.at-end { margin: 0 0 0 12px; }

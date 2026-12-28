@@ -1584,6 +1584,133 @@ msgstr "打开下载文件夹"
 msgid "Browse in Files"
 msgstr "在“文件”中浏览"
 
+#: src/gui/header.rs
+msgid "Speed limit"
+msgstr "速度限制"
+
+#: src/gui/header.rs
+msgid "Options"
+msgstr "选项"
+
+#: src/gui/header.rs
+msgid "Other…"
+msgstr "其他…"
+
+#: src/gui/context_menu.rs
+msgid "Rename"
+msgstr "重命名"
+
+#: src/gui/context_menu.rs
+msgid "Rename…"
+msgstr "重命名…"
+
+#: src/gui/context_menu.rs
+msgid "Move to New Package"
+msgstr "移动到新包"
+
+#: src/gui/context_menu.rs
+msgid "Move to New Package…"
+msgstr "移动到新包…"
+
+#: src/gui/context_menu.rs
+msgid "Move"
+msgstr "移动"
+
+#: src/gui/context_menu.rs
+msgid "Reset…"
+msgstr "重置…"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "Reset"
+msgstr "重置"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "Reset Selected Downloads?"
+msgstr "重置所选下载？"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "What was downloaded of {n} link will be deleted from disk, to download it again from the start."
+msgid_plural "What was downloaded of {n} links will be deleted from disk, to download them again from the start."
+msgstr[0] "将从磁盘删除 {n} 个链接已下载的内容，并从头重新下载。"
+
+#: src/gui/context_menu.rs
+msgid "Copy Link"
+msgid_plural "Copy Links"
+msgstr[0] "复制链接"
+
+#: src/gui/context_menu.rs
+msgid "Download Now"
+msgstr "立即下载"
+
+#: src/gui/context_menu.rs
+msgid "Delete…"
+msgstr "删除…"
+
+#: src/gui/details_panel.rs
+msgid "It counts from the next time the download starts"
+msgstr "从下次开始下载时生效"
+
+#: src/gui/details_panel.rs
+msgid "The maximum number of chunks could not be changed"
+msgstr "无法更改最大分块数"
+
+#: src/gui/core_status.rs
+msgid "{n} selected"
+msgid_plural "{n} selected"
+msgstr[0] "已选择 {n} 项"
+
+#: src/gui/details_panel.rs
+msgid "Enable Link"
+msgstr "启用链接"
+
+#: src/gui/details_panel.rs
+msgid "Disable Link"
+msgstr "禁用链接"
+
+#: src/gui/details_panel.rs
+msgid "Enable Package"
+msgstr "启用包"
+
+#: src/gui/details_panel.rs
+msgid "Disable Package"
+msgstr "禁用包"
+
+#: src/gui/details_panel.rs
+msgid "Hosters"
+msgstr "托管商"
+
+#: src/gui/details_panel.rs
+msgid "Information"
+msgstr "信息"
+
+#: src/gui/details_panel.rs
+msgid "For the whole archive, with all its parts"
+msgstr "适用于整个压缩包及其所有分卷"
+
+#: src/gui/downloads_panel.rs
+msgid "{} of {}"
+msgstr "{} / {}"
+
+#: src/gui/downloads_panel.rs
+msgid "{} s"
+msgstr "{} 秒"
+
+#: src/gui/downloads_panel.rs
+msgid "{} min"
+msgstr "{} 分钟"
+
+#: src/gui/downloads_panel.rs
+msgid "{} h {} min"
+msgstr "{} 小时 {} 分钟"
+
+#: src/gui/downloads_panel.rs
+msgid "{} d {} h"
+msgstr "{} 天 {} 小时"
+
+#: src/gui/downloads_panel.rs
+msgid "{}%"
+msgstr "{}%"
+
 #: src/gui/downloads_panel.rs
 msgid "Select"
 msgstr "选择"
@@ -2078,9 +2205,6 @@ msgstr "设置提取路径…"
 
 msgid "Set Archive Password…"
 msgstr "设置压缩文档密码…"
-
-msgid "Active"
-msgstr "已启用"
 
 msgid "Inactive"
 msgstr "已禁用"

@@ -16,11 +16,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-/* The downloads table: each row has a progress bar for a background, from the
- * column after the name to the one before the expand button, in a color that
- * tells the row's state. `gui::cells::row_progress` sets --bar-width and
- * --bar-end (the bar's distance to the end of the row) for the whole table,
- * and --progress (0-1) through a `progress-step-N` class in each row.
+/* The downloads table: each row has a progress bar for a background, in a color that
+ * tells its state. `gui::cells::row_progress` sets --progress (0-1) through a
+ * `progress-step-N` class in each row.
  *
  * The colors are the ones libadwaita has for each purpose, for them to follow
  * the light, dark and high contrast styles: cards on the window, like those of
@@ -43,24 +41,20 @@
 /* The space above the first one is all in the heading, for it not to change when
  * scrolling. So it makes up for the margin of the row. */
 .progress-rows > listview { margin-top: -3px; padding: 0 0 6px; }
+/* For the count of what is selected not to cover the last row. */
+.progress-rows.selecting > listview { padding-bottom: 46px; }
 .progress-rows > listview > row {
     --progress: 0;
     --row-fill: transparent;
-    --row-trough: color-mix(in srgb, currentColor 3%, transparent);
     min-height: 46px;
     margin: 3px 0 3px var(--gutter);
     border: none;
     border-radius: 12px;
     box-shadow: inset 0 0 0 1px var(--card-border);
     background-color: var(--card-bg-color);
-    background-image: image(var(--row-fill)), image(var(--row-trough));
+    background-image: image(var(--row-fill));
     background-repeat: no-repeat;
-    background-size:
-        calc(var(--bar-width) * var(--progress)) 100%,
-        var(--bar-width) 100%;
-    background-position:
-        calc(100% - var(--bar-end) - var(--bar-width) * (1 - var(--progress))) 0,
-        calc(100% - var(--bar-end)) 0;
+    background-size: calc(100% * var(--progress)) 100%;
     transition: none;
 }
 /* The card starts after the circle that selects it, though that's in the first
@@ -93,13 +87,11 @@
 /* Only what's being downloaded has a color. What failed tells it in its text. */
 .progress-rows > listview > row.progress-stopped,
 .progress-rows > listview > row.progress-failed { --row-fill: color-mix(in srgb, currentColor 9%, transparent); }
-.progress-rows > listview > row.progress-finished,
-.progress-rows > listview > row.progress-waiting { --row-trough: transparent; }
+.progress-rows > listview > row.progress-finished { --row-fill: transparent; }
 /* Disabled ones are all gray, and paler than the rest, other than the names that
  * are found by a search. */
 .progress-rows > listview > row.progress-disabled {
     --row-fill: color-mix(in srgb, currentColor 7%, transparent);
-    --row-trough: color-mix(in srgb, currentColor 2%, transparent);
 }
 .progress-rows > listview > row.progress-disabled > cell:not(:first-child):not(:last-child),
 .progress-rows > listview > row.progress-disabled treeexpander > box > :not(.selection-circle):not(.search-result) { opacity: var(--disabled-opacity); }
@@ -111,34 +103,22 @@
  * darker than that of the text, to be seen on white. */
 .progress-rows > listview > row.search-match { box-shadow: inset 0 0 0 2px var(--yellow-4); }
 .progress-rows > listview > row.search-match.current-match { box-shadow: inset 0 0 0 2px var(--orange-3); }
-.progress-rows .progress-percent {
-    padding: 3px 7px;
-    border-radius: 6px;
-    background-color: color-mix(in srgb, currentColor 10%, transparent);
-    font-weight: bold;
-}
+.progress-rows .progress-percent { font-weight: bold; }
 
 /* What belongs to an expanded package, rather than to its links, is a bit
  * darker: its row, its details and its footer. */
 .progress-rows { --package-shade: rgb(from var(--shade-color) r g b / calc(alpha * 0.7)); }
 .progress-rows > listview > row.block-start {
-    background-image: image(var(--row-fill)), image(var(--row-trough)), image(var(--package-shade));
-    background-size:
-        calc(var(--bar-width) * var(--progress)) 100%,
-        var(--bar-width) 100%,
-        100% 100%;
-    background-position:
-        calc(100% - var(--bar-end) - var(--bar-width) * (1 - var(--progress))) 0,
-        calc(100% - var(--bar-end)) 0,
-        0 0;
+    background-image: image(var(--row-fill)), image(var(--package-shade));
+    background-size: calc(100% * var(--progress)) 100%, 100% 100%;
 }
 
 /* The Link Collector has no progress to tell. */
-.progress-rows.whole-rows > listview > row { --row-fill: transparent; --row-trough: transparent; }
+.progress-rows.whole-rows > listview > row { --row-fill: transparent; }
 .whole-rows .hosters { margin-left: 8px; margin-right: 6px; }
 
-/* How many links of a package are being downloaded. Closer to the speed. */
-.progress-rows .running-count { margin-right: -4px; font-weight: bold; }
+/* The figures of a link go up to the edge of the card, as it has no button to expand it. */
+.progress-rows:not(.whole-rows) > listview > row.block-middle > cell:nth-child(2) { transform: translateX(calc(38px - var(--gutter))); }
 
 /* The row whose details are shown. */
 .progress-rows:not(.selecting) > listview > row.progress-shown { background-color: color-mix(in srgb, var(--accent-bg-color) 14%, var(--card-bg-color)); }

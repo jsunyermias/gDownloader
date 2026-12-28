@@ -6,27 +6,28 @@ use adw::prelude::*;
 use gtk4::gio;
 use gtk4::glib;
 
-use crate::gui::downloads_panel::DownloadsPanel;
+use crate::gui::context_menu::{set_icon, show_icons};
+use crate::gui::download_limits::{DownloadLimits, DownloadLimitsCache};
+use crate::gui::downloads_panel::{format_size_jd, DownloadsPanel};
 use crate::gui::icon_key;
 use crate::gui::jd_icon;
 use crate::gui::link_grabber_panel::LinkGrabberPanel;
 use crate::gui::spawn;
 use crate::jd::{
-    GeneralSettings, GraphicalUserInterfaceSettings, JdApi, ReconnectSettings, SilentModeSettings,
+    GeneralSettings, GraphicalUserInterfaceSettings, JdApi, ReconnectSettings,
 };
 
 /// Names of the two pages of the main `adw::ViewStack`.
 pub const PAGE_DOWNLOADS: &str = "downloads";
 pub const PAGE_COLLECTOR: &str = "collector";
 
-/// The window's single header bar: add links and download controls on the
-/// left, the view switcher in the middle, the tools menu and the main menu on
-/// the right.
+/// The window's single header bar: add links, download controls and the menu
+/// with the options of the current view on the left, the view switcher in the
+/// middle and the main menu on the right.
 ///
 /// JDownloader's remaining toolbar buttons live here as `win.*` actions
-/// instead: the on/off ones, reconnect and update check are in the tools
-/// menu, and the "move
-/// package" ones are in both lists' context menus (and on Alt+Up/Down/
+/// instead: the on/off ones and reconnect are in the menus of the views, the
+/// update check in the main one, and the "move package" ones are in both lists' context menus (and on Alt+Up/Down/
 /// Home/End).
 pub struct HeaderBar {
     /// Shows and hides the details.
@@ -40,7 +41,6 @@ pub struct HeaderBar {
 
     pub clipboard: gio::SimpleAction,
     premium: gio::SimpleAction,
-    silent_mode: gio::SimpleAction,
     auto_reconnect: gio::SimpleAction,
     reconnect: gio::SimpleAction,
     check_updates: gio::SimpleAction,
@@ -85,41 +85,231 @@ fn icon_button(icon: &str, tooltip: &str) -> gtk4::Button {
     btn
 }
 
-/// The main menu. `view_options` is for the options of the current view.
-fn main_menu(view_options: &gio::Menu) -> gio::Menu {
-    let menu = gio::Menu::new();
-    menu.append_section(None, view_options);
-    menu.append_section(None, &tools_menu());
-
+/// The main menu, the same in both views.
+fn main_menu() -> gio::Menu {
     let updates = gio::Menu::new();
     updates.append(Some(tr!("Check for updates").as_ref()), Some("win.check-updates"));
     updates.append(Some(tr!("Donate").as_ref()), Some("win.donate"));
-    menu.append_section(None, &updates);
 
     let app = gio::Menu::new();
     app.append(Some(tr!("Settings").as_ref()), Some("win.settings"));
     app.append(Some(tr!("Keyboard Shortcuts").as_ref()), Some("win.show-help-overlay"));
     app.append(Some(tr!("About gJDownloader").as_ref()), Some("win.about"));
+
+    let menu = gio::Menu::new();
+    menu.append_section(None, &updates);
     menu.append_section(None, &app);
     menu
 }
 
-fn tools_menu() -> gio::Menu {
-    let toggles = gio::Menu::new();
-    for (label, action) in [
-        (tr!("Clipboard monitoring"), "win.clipboard-monitoring"),
-        (tr!("Use premium accounts"), "win.use-premium"),
-        (tr!("Silent mode"), "win.silent-mode"),
-        (tr!("Auto reconnect"), "win.auto-reconnect"),
-    ] {
-        toggles.append(Some(label.as_ref()), Some(action));
+/// A part of the menu of a view: the label, icon and action of each item.
+fn options_section(items: &[(&str, &str, &str)]) -> gio::Menu {
+    let section = gio::Menu::new();
+    for (label, icon, action) in items {
+        let item = gio::MenuItem::new(Some(label), Some(action));
+        set_icon(&item, icon);
+        section.append_item(&item);
     }
-    let reconnect = gio::Menu::new();
-    reconnect.append(Some(tr!("Reconnect").as_ref()), Some("win.reconnect"));
+    section
+}
+
+/// The options of the downloads. The actions of the limits are added to `window`.
+fn downloads_options(window: &adw::ApplicationWindow, limits: &DownloadLimitsCache) -> gio::Menu {
+    let section = gio::Menu::new();
+    let submenus = limit_submenus(window, limits);
+    let labels = [tr!("Speed limit"), tr!("Max. simultaneous downloads")];
+    for ((submenu, label), icon) in submenus.iter().zip(labels).zip(["gdl-speed-symbolic", "gdl-parallel-symbolic"]) {
+        let item = gio::MenuItem::new_submenu(Some(label.as_ref()), submenu);
+        set_icon(&item, icon);
+        section.append_item(&item);
+    }
     let menu = gio::Menu::new();
-    menu.append_section(None, &toggles);
-    menu.append_section(None, &reconnect);
+    menu.append_section(None, &section);
+    menu.append_section(
+        None,
+        &options_section(&[
+            (tr!("Use premium accounts").as_ref(), "starred-symbolic", "win.use-premium"),
+            (tr!("Auto reconnect").as_ref(), "gdl-auto-reconnect-symbolic", "win.auto-reconnect"),
+        ]),
+    );
+    menu.append_section(
+        None,
+        &options_section(&[(tr!("Reconnect").as_ref(), "gdl-reconnect-symbolic", "win.reconnect")]),
+    );
     menu
+}
+
+/// The options of the Link Collector: `own` are those of what it does with the links.
+fn collector_options(own: &gio::Menu) -> gio::Menu {
+    let menu = gio::Menu::new();
+    menu.append_section(
+        None,
+        &options_section(&[(
+            tr!("Clipboard monitoring").as_ref(),
+            "edit-paste-symbolic",
+            "win.clipboard-monitoring",
+        )]),
+    );
+    menu.append_section(None, own);
+    menu
+}
+
+/// The speeds to choose from, in bytes per second. Others are set in the settings.
+const SPEEDS: [i32; 7] = [512 << 10, 1 << 20, 2 << 20, 5 << 20, 10 << 20, 20 << 20, 50 << 20];
+const SIMULTANEOUS: [i32; 7] = [1, 2, 3, 4, 5, 10, 20];
+
+/// Those of `values`, in order, also with the current one.
+fn with_current(values: &[i32], current: i32) -> Vec<i32> {
+    let mut values = values.to_vec();
+    if current > 0 && !values.contains(&current) {
+        values.push(current);
+        values.sort_unstable();
+    }
+    values
+}
+
+/// The submenus to limit the speed and the simultaneous downloads.
+fn limit_submenus(window: &adw::ApplicationWindow, limits: &DownloadLimitsCache) -> [gio::Menu; 2] {
+    let actions = gio::SimpleActionGroup::new();
+    let choice = |name: &str, change: fn(&mut DownloadLimits, i32)| {
+        let action = gio::SimpleAction::new_stateful(name, Some(glib::VariantTy::INT32), &(-1i32).to_variant());
+        let limits = limits.clone();
+        action.connect_activate(move |_, value| {
+            if let Some(value) = value.and_then(|value| value.get::<i32>()) {
+                limits.update(|limits| change(limits, value));
+            }
+        });
+        actions.add_action(&action);
+        action
+    };
+    // Without a limit it's 0.
+    let speed = choice("speed", |limits, value| {
+        limits.speed_limit_enabled = value > 0;
+        if value > 0 {
+            limits.speed_limit = value;
+        }
+    });
+    let simultaneous = choice("simultaneous", |limits, value| limits.max_simultaneous = value);
+    // Its own action, for the menu not to show the shortcut of the settings.
+    let other = gio::SimpleAction::new("other", None);
+    other.connect_activate({
+        let window = window.downgrade();
+        move |_, _| {
+            if let Some(window) = window.upgrade() {
+                gio::prelude::ActionGroupExt::activate_action(&window, "settings", None);
+            }
+        }
+    });
+    actions.add_action(&other);
+    window.insert_action_group("limits", Some(&actions));
+
+    let build = |action: &'static str| {
+        let (menu, values, others) = (gio::Menu::new(), gio::Menu::new(), gio::Menu::new());
+        others.append(Some(tr!("Other…").as_ref()), Some("limits.other"));
+        menu.append_section(None, &values);
+        menu.append_section(None, &others);
+        let fill = move |choices: Vec<(String, i32)>| {
+            values.remove_all();
+            for (label, value) in choices {
+                let item = gio::MenuItem::new(Some(&label), None);
+                item.set_action_and_target_value(Some(action), Some(&value.to_variant()));
+                values.append_item(&item);
+            }
+        };
+        (menu, fill)
+    };
+    let (speed_menu, fill_speeds) = build("limits.speed");
+    let (simultaneous_menu, fill_simultaneous) = build("limits.simultaneous");
+    limits.subscribe(move |limits| {
+        let current = if limits.speed_limit_enabled { limits.speed_limit } else { 0 };
+        let speeds = with_current(&SPEEDS, current).into_iter();
+        let speeds = speeds.map(|speed| (format!("{}/s", format_size_jd(speed.into())), speed));
+        fill_speeds(std::iter::once((tr!("Unlimited").to_string(), 0)).chain(speeds).collect());
+        speed.set_state(&current.to_variant());
+        let numbers = with_current(&SIMULTANEOUS, limits.max_simultaneous).into_iter();
+        fill_simultaneous(numbers.map(|number| (number.to_string(), number)).collect());
+        simultaneous.set_state(&limits.max_simultaneous.to_variant());
+    });
+    [speed_menu, simultaneous_menu]
+}
+
+/// Keeps the button of the main menu above one of those at the end of the heading of
+/// the lists, whatever buttons the window has: the last one if there's just the
+/// one to close it, the one before that if there's also another, and so on.
+fn keep_above_list_buttons(header: &adw::HeaderBar, menu_btn: &gtk4::MenuButton) {
+    /// From the end of the window to the middle of the last one of them.
+    const LAST: i32 = 46;
+    /// Between two of them.
+    const STEP: i32 = 41;
+    /// From the buttons of the window to the middle of that of the menu, and from the
+    /// end of the window to its buttons.
+    const AROUND: i32 = 6 + 17 + 6;
+
+    fn window_controls(widget: &gtk4::Widget) -> Option<gtk4::WindowControls> {
+        if let Some(controls) = widget.downcast_ref::<gtk4::WindowControls>() {
+            return (controls.side() == gtk4::PackType::End).then(|| controls.clone());
+        }
+        std::iter::successors(widget.first_child(), |child| child.next_sibling())
+            .find_map(|child| window_controls(&child))
+    }
+
+    let update = {
+        let (header, menu_btn) = (header.downgrade(), menu_btn.downgrade());
+        move || {
+            let Some((header, menu_btn)) = header.upgrade().zip(menu_btn.upgrade()) else {
+                return;
+            };
+            let controls = window_controls(header.upcast_ref());
+            let controls = controls.map_or(0, |controls| controls.measure(gtk4::Orientation::Horizontal, -1).1);
+            let middle = AROUND + controls;
+            let above = (LAST..).step_by(STEP as usize).find(|above| *above >= middle);
+            menu_btn.set_margin_end(above.map_or(0, |above| above - middle));
+        }
+    };
+    menu_btn.connect_map({
+        let update = update.clone();
+        move |_| update()
+    });
+    menu_btn.settings().connect_gtk_decoration_layout_notify(move |_| {
+        // Once the buttons have changed.
+        glib::idle_add_local_once(update.clone());
+    });
+}
+
+/// Puts the marks of the items of a menu that are on after their text, as GTK has them
+/// before it, for the icons to be the only column there.
+fn marks_at_end(menu: &impl IsA<gtk4::Widget>) {
+    let children = || std::iter::successors(menu.as_ref().first_child(), |child| child.next_sibling());
+    if menu.as_ref().css_name() == "modelbutton" {
+        let text = children().find(|child| child.is::<gtk4::Label>());
+        let mark = children().filter_map(|child| child.first_child()).find(|mark| mark.css_name() == "check");
+        if let Some((mark, text)) = mark.zip(text) {
+            mark.unparent();
+            mark.insert_after(menu.as_ref(), Some(&text));
+            mark.add_css_class("at-end");
+        }
+        return;
+    }
+    // Not to change the list of children while going through it.
+    for child in children().collect::<Vec<_>>() {
+        marks_at_end(&child);
+    }
+}
+
+/// The button with the options of a view.
+fn options_button(menu: &gio::Menu) -> gtk4::MenuButton {
+    let popover = gtk4::PopoverMenu::from_model_full(menu, gtk4::PopoverMenuFlags::NESTED);
+    popover.connect_map(|popover| {
+        show_icons(popover);
+        marks_at_end(popover);
+    });
+    // Not to go past the edge of the window.
+    popover.set_halign(gtk4::Align::Start);
+    let button = gtk4::MenuButton::new();
+    button.set_icon_name("view-more-symbolic");
+    button.set_tooltip_text(Some(tr!("Options").as_ref()));
+    button.set_popover(Some(&popover));
+    button
 }
 
 /// The window with the keyboard shortcuts.
@@ -140,6 +330,9 @@ pub fn shortcuts_window() -> gtk4::ShortcutsWindow {
             &[
                 (tr!("Search"), "<Primary>F"),
                 (tr!("Open"), "Return"),
+                (tr!("Copy Link" | "Copy Links" % 2), "<Primary>C"),
+                (tr!("Rename"), "F2"),
+                (tr!("Properties"), "<Alt>Return"),
                 (tr!("Delete"), "Delete"),
                 (tr!("Move to top"), "<Alt>Home"),
                 (tr!("Move up"), "<Alt>Up"),
@@ -205,6 +398,7 @@ impl HeaderBar {
         stack: &adw::ViewStack,
         downloads_search: &gtk4::SearchBar,
         collector: &LinkGrabberPanel,
+        limits: &DownloadLimitsCache,
     ) -> Self {
         let widget = adw::HeaderBar::new();
 
@@ -259,20 +453,22 @@ impl HeaderBar {
                 button
             });
 
-        // The options of the Link Collector only show in the main menu while it is
-        // the current view, and only the buttons of this one in the header.
+        // Next to the buttons of its view.
         window.insert_action_group("collector-view", Some(&collector.view_options.actions));
-        let view_options = gio::Menu::new();
+        let options_btns =
+            [downloads_options(window, limits), collector_options(&collector.view_options.menu)].map(|menu| {
+                let button = options_button(&menu);
+                widget.pack_start(&button);
+                button
+            });
+        // Only the buttons of the current view show.
         let show_current = {
-            let view_options = view_options.clone();
-            let collector_options = collector.view_options.menu.clone();
             let search_btns = [downloads_search_btn.clone(), collector_search_btn.clone()];
             move |stack: &adw::ViewStack| {
                 let collector = stack.visible_child_name().as_deref() == Some(PAGE_COLLECTOR);
-                view_options.remove_all();
-                if collector {
-                    view_options.append_section(None, &collector_options);
-                }
+                let [downloads_options_btn, collector_options_btn] = &options_btns;
+                downloads_options_btn.set_visible(!collector);
+                collector_options_btn.set_visible(collector);
                 playback.set_visible(!collector);
                 confirm_btn.set_visible(collector);
                 let [downloads_search_btn, collector_search_btn] = &search_btns;
@@ -287,8 +483,12 @@ impl HeaderBar {
         menu_btn.set_icon_name("open-menu-symbolic");
         menu_btn.set_tooltip_text(Some(tr!("Main Menu").as_ref()));
         menu_btn.set_primary(true);
-        menu_btn.set_menu_model(Some(&main_menu(&view_options)));
+        menu_btn.set_menu_model(Some(&main_menu()));
+        if let Some(popover) = menu_btn.popover() {
+            popover.set_halign(gtk4::Align::End);
+        }
         widget.pack_end(&menu_btn);
+        keep_above_list_buttons(&widget, &menu_btn);
         let details_btn = gtk4::ToggleButton::new();
         details_btn.set_icon_name("sidebar-show-right-symbolic");
         details_btn.set_tooltip_text(Some(tr!("Properties").as_ref()));
@@ -310,7 +510,6 @@ impl HeaderBar {
             details_btn,
             clipboard: toggle_action("clipboard-monitoring"),
             premium: toggle_action("use-premium"),
-            silent_mode: toggle_action("silent-mode"),
             auto_reconnect: toggle_action("auto-reconnect"),
             reconnect: gio::SimpleAction::new("reconnect", None),
             check_updates: gio::SimpleAction::new("check-updates", None),
@@ -329,7 +528,6 @@ impl HeaderBar {
         for action in [
             &header.clipboard,
             &header.premium,
-            &header.silent_mode,
             &header.auto_reconnect,
             &header.reconnect,
             &header.check_updates,
@@ -355,7 +553,6 @@ impl HeaderBar {
     ) {
         let general_settings = GeneralSettings::new(Arc::clone(&api));
         let reconnect_settings = ReconnectSettings::new(Arc::clone(&api));
-        let silent_mode_settings = SilentModeSettings::new(Arc::clone(&api));
 
         // ── Start / Stop / Pause ────────────────────────────────────────────
         self.start_btn.connect_clicked({
@@ -411,15 +608,6 @@ impl HeaderBar {
                 let general_settings = general_settings.clone();
                 spawn::api_fire(move || {
                     let _ = general_settings.set_use_available_accounts(active);
-                });
-            })
-        });
-        connect_toggle(&self.silent_mode, {
-            let silent_mode_settings = silent_mode_settings.clone();
-            Rc::new(move |active| {
-                let silent_mode_settings = silent_mode_settings.clone();
-                spawn::api_fire(move || {
-                    let _ = silent_mode_settings.set_manual_enabled(active);
                 });
             })
         });
@@ -538,21 +726,18 @@ impl HeaderBar {
             let update_btn = self.update_btn.clone();
             let clipboard = self.clipboard.clone();
             let premium = self.premium.clone();
-            let silent_mode_action = self.silent_mode.clone();
             let auto_reconnect = self.auto_reconnect.clone();
             let reconnect = self.reconnect.clone();
 
             glib::source::timeout_add_local(Duration::from_secs(2), move || {
                 let api = api.clone();
                 let reconnect_settings = reconnect_settings.clone();
-                let silent_mode_settings = silent_mode_settings.clone();
                 let start_btn = start_btn.clone();
                 let stop_btn = stop_btn.clone();
                 let pause_btn = pause_btn.clone();
                 let update_btn = update_btn.clone();
                 let clipboard = clipboard.clone();
                 let premium = premium.clone();
-                let silent_mode_action = silent_mode_action.clone();
                 let auto_reconnect = auto_reconnect.clone();
                 let reconnect = reconnect.clone();
                 let tray_handle = tray_handle.clone();
@@ -565,10 +750,9 @@ impl HeaderBar {
                             .get_active_plugin_id()
                             .map(|id| id != crate::jd::settings::reconnect_settings::DUMMY_ROUTER_PLUGIN_ID)
                             .unwrap_or(false);
-                        let silent_mode = silent_mode_settings.get_manual_enabled().unwrap_or(false);
-                        (status, update_available, reconnect_configured, silent_mode)
+                        (status, update_available, reconnect_configured)
                     },
-                    move |(status, update_available, reconnect_configured, silent_mode)| {
+                    move |(status, update_available, reconnect_configured)| {
                         start_btn.set_visible(!status.running);
                         stop_btn.set_visible(status.running);
                         pause_btn.set_visible(status.running || status.pause);
@@ -589,7 +773,6 @@ impl HeaderBar {
 
                         clipboard.set_state(&status.clipboard_monitored.to_variant());
                         premium.set_state(&status.use_premium_accounts.to_variant());
-                        silent_mode_action.set_state(&silent_mode.to_variant());
                         auto_reconnect.set_state(&status.auto_reconnect.to_variant());
                         auto_reconnect.set_enabled(reconnect_configured);
                         reconnect.set_enabled(reconnect_configured);
@@ -630,5 +813,17 @@ fn move_after_id(all: &[i64], selected: &[i64], dir: MoveDir) -> Option<i64> {
             Some(all[target])
         }
         MoveDir::Bottom => all.last().copied(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn current_limit_can_be_chosen() {
+        assert_eq!(with_current(&[1, 5], 3), [1, 3, 5]);
+        assert_eq!(with_current(&[1, 5], 5), [1, 5]);
+        assert_eq!(with_current(&[1, 5], 0), [1, 5]);
     }
 }

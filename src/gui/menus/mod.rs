@@ -18,12 +18,14 @@ impl Toggles {
     /// Adds an item to `menu`, which is this one's or a part of it. The button
     /// that's returned isn't shown: it holds whether the item is on, for the
     /// menu to follow it, and the other way around.
-    pub fn add(&self, menu: &gio::Menu, name: &str, label: &str) -> gtk4::CheckButton {
+    pub fn add(&self, menu: &gio::Menu, name: &str, label: &str, icon: &str) -> gtk4::CheckButton {
         // Not all characters are valid in the name of an action.
         let name = name.replace(|c: char| !c.is_ascii_alphanumeric(), "-");
         let check = gtk4::CheckButton::new();
         self.actions.add_action(&gio::PropertyAction::new(&name, &check, "active"));
-        menu.append(Some(label), Some(&format!("{}.{}", self.prefix, name)));
+        let item = gio::MenuItem::new(Some(label), Some(&format!("{}.{}", self.prefix, name)));
+        crate::gui::context_menu::set_icon(&item, icon);
+        menu.append_item(&item);
         check
     }
 }

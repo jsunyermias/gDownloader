@@ -1487,7 +1487,7 @@ msgstr "Iniciar descargas"
 
 #: src/gui/main_tool_bar.rs:131 src/gui/tray.rs:159
 msgid "Pause downloads"
-msgstr "Pausar descargas"
+msgstr "Modo pausado"
 
 #: src/gui/main_tool_bar.rs:140 src/gui/tray.rs:151
 msgid "Stop downloads"
@@ -1604,6 +1604,132 @@ msgstr "Abrir carpeta de descargas"
 #: src/gui/package_info.rs
 msgid "Browse in Files"
 msgstr "Explorar en Archivos"
+
+#: src/gui/header.rs
+msgid "Options"
+msgstr "Opciones"
+
+#: src/gui/header.rs
+msgid "Other…"
+msgstr "Otro…"
+
+#: src/gui/context_menu.rs
+msgid "Rename"
+msgstr "Cambiar nombre"
+
+#: src/gui/context_menu.rs
+msgid "Rename…"
+msgstr "Cambiar nombre…"
+
+#: src/gui/context_menu.rs
+msgid "Move to New Package"
+msgstr "Mover a un paquete nuevo"
+
+#: src/gui/context_menu.rs
+msgid "Move to New Package…"
+msgstr "Mover a un paquete nuevo…"
+
+#: src/gui/context_menu.rs
+msgid "Move"
+msgstr "Mover"
+
+#: src/gui/context_menu.rs
+msgid "Reset…"
+msgstr "Restablecer…"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "Reset"
+msgstr "Restablecer"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "Reset Selected Downloads?"
+msgstr "¿Restablecer las descargas seleccionadas?"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "What was downloaded of {n} link will be deleted from disk, to download it again from the start."
+msgid_plural "What was downloaded of {n} links will be deleted from disk, to download them again from the start."
+msgstr[0] "Se eliminará del disco lo descargado de {n} enlace, para volver a descargarlo desde el principio."
+msgstr[1] "Se eliminará del disco lo descargado de {n} enlaces, para volver a descargarlos desde el principio."
+
+#: src/gui/context_menu.rs
+msgid "Copy Link"
+msgid_plural "Copy Links"
+msgstr[0] "Copiar enlace"
+msgstr[1] "Copiar enlaces"
+
+#: src/gui/context_menu.rs
+msgid "Download Now"
+msgstr "Descargar ahora"
+
+#: src/gui/context_menu.rs
+msgid "Delete…"
+msgstr "Eliminar…"
+
+#: src/gui/details_panel.rs
+msgid "It counts from the next time the download starts"
+msgstr "Cuenta a partir de la próxima vez que se inicie la descarga"
+
+#: src/gui/details_panel.rs
+msgid "The maximum number of chunks could not be changed"
+msgstr "No se pudo cambiar el máximo de fragmentos"
+
+#: src/gui/core_status.rs
+msgid "{n} selected"
+msgid_plural "{n} selected"
+msgstr[0] "{n} seleccionado"
+msgstr[1] "{n} seleccionados"
+
+#: src/gui/details_panel.rs
+msgid "Enable Link"
+msgstr "Habilitar enlace"
+
+#: src/gui/details_panel.rs
+msgid "Disable Link"
+msgstr "Deshabilitar enlace"
+
+#: src/gui/details_panel.rs
+msgid "Enable Package"
+msgstr "Habilitar paquete"
+
+#: src/gui/details_panel.rs
+msgid "Disable Package"
+msgstr "Deshabilitar paquete"
+
+#: src/gui/details_panel.rs
+msgid "Hosters"
+msgstr "Proveedores"
+
+#: src/gui/details_panel.rs
+msgid "Information"
+msgstr "Información"
+
+#: src/gui/details_panel.rs
+msgid "For the whole archive, with all its parts"
+msgstr "Para todo el archivo comprimido, con todas sus partes"
+
+#: src/gui/downloads_panel.rs
+msgid "{} of {}"
+msgstr "{} de {}"
+
+#: src/gui/downloads_panel.rs
+msgid "{} s"
+msgstr "{} s"
+
+#: src/gui/downloads_panel.rs
+msgid "{} min"
+msgstr "{} min"
+
+#: src/gui/downloads_panel.rs
+msgid "{} h {} min"
+msgstr "{} h {} min"
+
+#: src/gui/downloads_panel.rs
+msgid "{} d {} h"
+msgstr "{} d {} h"
+
+#: src/gui/downloads_panel.rs
+msgid "{}%"
+msgstr "{} %"
 
 #: src/gui/downloads_panel.rs
 msgid "Select"
@@ -1912,7 +2038,7 @@ msgstr "Botón del menú contextual de la lista de descargas pulsado"
 
 #: src/jd/settings/event_scripter_settings.rs:160
 msgid "Linkgrabber Contextmenu Button Pressed"
-msgstr "Botón del menú contextual del recolector de enlaces pulsado"
+msgstr "Botón del menú contextual de Enlaces pulsado"
 
 #: src/jd/settings/event_scripter_settings.rs:163
 msgid "Downloadlist Bottombar Button Pressed"
@@ -1920,7 +2046,7 @@ msgstr "Botón de la barra inferior de la lista de descargas pulsado"
 
 #: src/jd/settings/event_scripter_settings.rs:166
 msgid "Linkgrabber Bottombar Button Pressed"
-msgstr "Botón de la barra inferior del recolector de enlaces pulsado"
+msgstr "Botón de la barra inferior de Enlaces pulsado"
 
 #: src/jd/settings/event_scripter_settings.rs:168
 msgid "Traymenu Button Pressed"
@@ -2180,9 +2306,6 @@ msgstr "Mostrar cuenta atrás"
 
 msgid "No Results Found"
 msgstr "Sin resultados"
-
-msgid "Active"
-msgstr "Activo"
 
 msgid "Inactive"
 msgstr "Inactivo"

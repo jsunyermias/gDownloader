@@ -1,11 +1,8 @@
 //! Gives the rows of a `GtkColumnView` a progress bar for a background,
-//! underneath all columns but the first (the name) and the last (the button to
-//! expand it).
+//! underneath all columns.
 //!
 //! GTK has no API to draw on a row, and style sheets can't take a value from
 //! code, so the progress is one CSS class per step.
-
-use std::sync::atomic::{AtomicUsize, Ordering};
 
 use gtk4::glib;
 use gtk4::prelude::*;
@@ -74,29 +71,13 @@ fn add_provider(provider: &gtk4::CssProvider) {
     );
 }
 
-/// Gives `view`'s rows a progress bar, to be filled by [`set_row_progress`],
-/// and hides the column titles.
-///
-/// Returns a function to place the bar, given its width and its distance to
-/// the end of the row.
-pub fn setup_view(view: &gtk4::ColumnView) -> impl Fn(i32, i32) + 'static {
-    static VIEWS: AtomicUsize = AtomicUsize::new(0);
-
+/// Gives `view`'s rows a progress bar, to be filled by [`set_row_progress`], and hides
+/// the column titles.
+pub fn setup_view(view: &gtk4::ColumnView) {
     view.add_css_class(VIEW_CSS_CLASS);
-    // The style sheets are for the whole application, and each view has its own widths.
-    let own_class = format!("{VIEW_CSS_CLASS}-{}", VIEWS.fetch_add(1, Ordering::Relaxed));
-    view.add_css_class(&own_class);
     // `GtkColumnView` has no property for this.
     if let Some(header) = view.first_child() {
         header.set_visible(false);
-    }
-
-    let provider = gtk4::CssProvider::new();
-    add_provider(&provider);
-    move |width, end| {
-        provider.load_from_string(&format!(
-            ".{own_class} {{ --bar-width: {width}px; --bar-end: {end}px; }}"
-        ));
     }
 }
 

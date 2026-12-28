@@ -1,5 +1,5 @@
-//! What a click on a row does, which isn't selecting it: that's what its circle
-//! is for (see `cells::selection_circle`), or clicking with Ctrl or Shift.
+//! What clicks on a row do. A single one doesn't select it: that's what a double one is
+//! for, or its circle (see `cells::selection_circle`), or clicking with Ctrl or Shift.
 
 use std::cell::RefCell;
 use std::collections::HashSet;
@@ -62,7 +62,7 @@ impl RowFinder {
 
     /// The row at a point of the view, unless there's something in it that takes
     /// the clicks itself, such as a button.
-    fn clickable(&self, x: f64, y: f64) -> Option<gtk4::ListItem> {
+    pub fn clickable(&self, x: f64, y: f64) -> Option<gtk4::ListItem> {
         let (list_item, inside) = self.find(x, y)?;
         let taken = inside.iter().any(|widget| {
             widget.is::<gtk4::Button>()
@@ -75,11 +75,12 @@ impl RowFinder {
 }
 
 /// Calls `on_click` when a row of `view` is clicked, or Enter is pressed on it,
-/// instead of selecting it.
+/// instead of selecting it, and then `on_double_click` if it's clicked again at once.
 pub fn enable(
     view: &gtk4::ColumnView,
     rows: &RowFinder,
     on_click: impl Fn(&gtk4::TreeListRow) + 'static,
+    on_double_click: impl Fn(&gtk4::TreeListRow) + 'static,
 ) {
     let on_click = Rc::new(on_click);
     view.connect_activate({
@@ -112,8 +113,11 @@ pub fn enable(
                 return;
             };
             if times > 1 {
-                // A double click does the same as one, rather than undoing it.
                 click.set_state(gtk4::EventSequenceState::Claimed);
+                let row = list_item.item().and_downcast::<gtk4::TreeListRow>();
+                if let Some(row) = row.filter(|_| times == 2) {
+                    on_double_click(&row);
+                }
                 return;
             }
             pressed.replace(list_item.item().and_downcast());

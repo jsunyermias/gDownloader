@@ -1621,6 +1621,136 @@ msgstr "Letöltési mappa megnyitása"
 msgid "Browse in Files"
 msgstr "Tallózás a Fájlokban"
 
+#: src/gui/header.rs
+msgid "Speed limit"
+msgstr "Sebességkorlát"
+
+#: src/gui/header.rs
+msgid "Options"
+msgstr "Beállítások"
+
+#: src/gui/header.rs
+msgid "Other…"
+msgstr "Egyéb…"
+
+#: src/gui/context_menu.rs
+msgid "Rename"
+msgstr "Átnevezés"
+
+#: src/gui/context_menu.rs
+msgid "Rename…"
+msgstr "Átnevezés…"
+
+#: src/gui/context_menu.rs
+msgid "Move to New Package"
+msgstr "Áthelyezés új csomagba"
+
+#: src/gui/context_menu.rs
+msgid "Move to New Package…"
+msgstr "Áthelyezés új csomagba…"
+
+#: src/gui/context_menu.rs
+msgid "Move"
+msgstr "Áthelyezés"
+
+#: src/gui/context_menu.rs
+msgid "Reset…"
+msgstr "Visszaállítás…"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "Reset"
+msgstr "Visszaállítás"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "Reset Selected Downloads?"
+msgstr "Visszaállítja a kijelölt letöltéseket?"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "What was downloaded of {n} link will be deleted from disk, to download it again from the start."
+msgid_plural "What was downloaded of {n} links will be deleted from disk, to download them again from the start."
+msgstr[0] "{n} hivatkozás letöltött adatai törlődnek a lemezről, és a letöltés elölről kezdődik."
+msgstr[1] "{n} hivatkozás letöltött adatai törlődnek a lemezről, és a letöltésük elölről kezdődik."
+
+#: src/gui/context_menu.rs
+msgid "Copy Link"
+msgid_plural "Copy Links"
+msgstr[0] "Hivatkozás másolása"
+msgstr[1] "Hivatkozások másolása"
+
+#: src/gui/context_menu.rs
+msgid "Download Now"
+msgstr "Letöltés most"
+
+#: src/gui/context_menu.rs
+msgid "Delete…"
+msgstr "Törlés…"
+
+#: src/gui/details_panel.rs
+msgid "It counts from the next time the download starts"
+msgstr "A letöltés következő indításától érvényes"
+
+#: src/gui/details_panel.rs
+msgid "The maximum number of chunks could not be changed"
+msgstr "A részek maximális számát nem sikerült módosítani"
+
+#: src/gui/core_status.rs
+msgid "{n} selected"
+msgid_plural "{n} selected"
+msgstr[0] "{n} kijelölve"
+msgstr[1] "{n} kijelölve"
+
+#: src/gui/details_panel.rs
+msgid "Enable Link"
+msgstr "Hivatkozás engedélyezése"
+
+#: src/gui/details_panel.rs
+msgid "Disable Link"
+msgstr "Hivatkozás letiltása"
+
+#: src/gui/details_panel.rs
+msgid "Enable Package"
+msgstr "Csomag engedélyezése"
+
+#: src/gui/details_panel.rs
+msgid "Disable Package"
+msgstr "Csomag letiltása"
+
+#: src/gui/details_panel.rs
+msgid "Hosters"
+msgstr "Hosterek"
+
+#: src/gui/details_panel.rs
+msgid "Information"
+msgstr "Információ"
+
+#: src/gui/details_panel.rs
+msgid "For the whole archive, with all its parts"
+msgstr "A teljes archívumra, minden részével"
+
+#: src/gui/downloads_panel.rs
+msgid "{} of {}"
+msgstr "{} / {}"
+
+#: src/gui/downloads_panel.rs
+msgid "{} s"
+msgstr "{} mp"
+
+#: src/gui/downloads_panel.rs
+msgid "{} min"
+msgstr "{} perc"
+
+#: src/gui/downloads_panel.rs
+msgid "{} h {} min"
+msgstr "{} ó {} perc"
+
+#: src/gui/downloads_panel.rs
+msgid "{} d {} h"
+msgstr "{} nap {} ó"
+
+#: src/gui/downloads_panel.rs
+msgid "{}%"
+msgstr "{}%"
+
 #: src/gui/downloads_panel.rs
 msgid "Select"
 msgstr "Kijelölés"
@@ -2123,9 +2253,6 @@ msgstr "Kicsomagolási könyvtár beállítása…"
 
 msgid "Set Archive Password…"
 msgstr "Archívum jelszavának megadása…"
-
-msgid "Active"
-msgstr "Engedélyezve"
 
 msgid "Inactive"
 msgstr "Letiltva"

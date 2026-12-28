@@ -2,11 +2,12 @@ use adw::prelude::*;
 use gtk4::glib;
 use serde_json::Value;
 use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::rc::Rc;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use crate::jd::{FileExistsAction, JdApi, JdDialogs, PendingDialogInfo};
+use crate::jd::{DialogAnswer, FileExistsAction, JdApi, JdDialogs, PendingDialogInfo};
 
 /// A dialog currently shown by [`start`], along with its own
 /// answered-guard — see [`show_generic`]/[`show_file_exists`] — so a later
@@ -18,107 +19,125 @@ struct ShownDialog {
     answered: Rc<Cell<bool>>,
 }
 
+/// The answers that JDownloader hasn't taken yet, by the id of their dialog.
+type Answers = Arc<Mutex<HashMap<i64, DialogAnswer>>>;
+
+/// The notices the user doesn't want to see again, with their answer. It's JDownloader who
+/// remembers it, but there may already be more like them waiting.
+type Silenced = Arc<Mutex<Vec<(PendingDialogInfo, DialogAnswer)>>>;
+
+/// What a check of the pending dialogs finds.
+struct Pending {
+    ids: Vec<i64>,
+    /// The one to answer now, if there's any and it isn't the one being shown.
+    next: Option<(i64, PendingDialogInfo, FileExistsDetails)>,
+}
+
+/// Sends the answers there are, in the order JDownloader takes them, until it finds a
+/// dialog without any. Blocking.
+fn check(api: &JdApi, dialogs: &JdDialogs, answers: &Answers, silenced: &Silenced, shown: Option<i64>) -> Option<Pending> {
+    let ids = dialogs.list().ok()?;
+    answers.lock().unwrap().retain(|id, _| ids.contains(id));
+    let mut next = None;
+    for &id in &ids {
+        let known = answers.lock().unwrap().get(&id).copied();
+        let answer = match known {
+            Some(answer) => answer,
+            None if shown == Some(id) => break,
+            None => {
+                let Ok(info) = dialogs.get(id) else {
+                    break;
+                };
+                let same = silenced.lock().unwrap().iter().find(|(other, _)| other.is_like(&info)).map(|(_, answer)| *answer);
+                let Some(answer) = same else {
+                    let details =
+                        if info.is_file_exists() { FileExistsDetails::lookup(api, &info) } else { Default::default() };
+                    next = Some((id, info, details));
+                    break;
+                };
+                answers.lock().unwrap().insert(id, answer);
+                answer
+            }
+        };
+        if let Err(e) = dialogs.answer(id, &answer) {
+            // Perhaps there's a newer one since the list was made. It's tried again later.
+            log::info!("JDownloader dialog {} not answered yet: {}", id, e);
+            break;
+        }
+    }
+    Some(Pending { ids, next })
+}
+
 /// Polls JDownloader's `dialogs` RemoteAPI for dialogs it can't show
 /// locally — it runs headless (no Swing/AWT display), since gDownloader
 /// provides the GTK UI instead — and shows them as native dialogs,
-/// answering back through the same API. Currently the only known source is
-/// EventScripter's "allow this script to run a program?" prompt, but the
-/// mechanism is generic to any headless-blocked JDownloader dialog.
+/// answering back through the same API. They are EventScripter's "allow this
+/// script to run a program?" prompt, notices such as that of a captcha it can't solve,
+/// and files that already exist, but the mechanism is generic to any
+/// headless-blocked JDownloader dialog.
+///
+/// Only one is shown at a time. As JDownloader only takes the answer to the newest one,
+/// what the user answers is kept until it does.
 pub fn start(api: Arc<JdApi>, window: adw::ApplicationWindow) {
     let dialogs = JdDialogs::new(api.clone());
-    // Only one dialog is ever shown at a time (JDownloader itself requires
-    // dialogs to be answered oldest-first), so skip fetching a new one while
-    // one is up rather than racing a second fetch against it.
-    let showing = Rc::new(Cell::new(false));
-    // The id/window currently shown, if any — kept so a poll tick while
-    // `showing` can check whether JDownloader still lists that id at all.
-    // A dialog can be resolved server-side without ever going through our
-    // own answer (e.g. the download or extraction it was blocking on got
-    // cancelled, or otherwise completed, while the user was still deciding)
-    // — answering it afterwards fails with a 400 "Invalid ID" from
-    // `dialogs/answer`, so this dismisses it locally instead of waiting for
-    // that error.
-    let current: Rc<RefCell<Option<(i64, ShownDialog)>>> = Rc::new(RefCell::new(None));
+    let (answers, silenced) = (Answers::default(), Silenced::default());
+    // The one currently shown, if any. A dialog can be resolved server-side
+    // without ever going through our own answer (e.g. the download or
+    // extraction it was blocking on got cancelled, or otherwise completed, while
+    // the user was still deciding), so it's dismissed once it's no longer listed.
+    let current: Rc<RefCell<Option<(i64, ShownDialog)>>> = Rc::default();
+    let checking = Rc::new(Cell::new(false));
 
     glib::source::timeout_add_local(Duration::from_millis(1500), move || {
-        if showing.get() {
-            let dialogs_fetch = dialogs.clone();
-            let (tx, rx) = async_channel::bounded::<Vec<i64>>(1);
-            std::thread::spawn(move || {
-                let _ = tx.try_send(dialogs_fetch.list().unwrap_or_default());
-            });
-
-            let showing_c = showing.clone();
-            let current_c = current.clone();
-            glib::MainContext::default().spawn_local(async move {
-                let Ok(ids) = rx.recv().await else {
-                    return;
-                };
-                if !showing_c.get() {
-                    // The user already answered it themselves while this
-                    // `list()` fetch was in flight — nothing to dismiss.
-                    return;
-                }
-                let stale = current_c
-                    .borrow()
-                    .as_ref()
-                    .is_some_and(|(id, _)| !ids.contains(id));
-                if stale {
-                    if let Some((id, shown)) = current_c.borrow_mut().take() {
-                        log::info!(
-                            "JDownloader dialog {} resolved itself before it was answered; dismissing",
-                            id
-                        );
-                        // Marked answered *before* closing so the
-                        // close-request handling in show_generic/
-                        // show_file_exists doesn't also try to answer an id
-                        // JDownloader has already forgotten about.
-                        shown.answered.set(true);
-                        shown.dialog.force_close();
-                    }
-                    showing_c.set(false);
-                }
-            });
+        if checking.replace(true) {
             return glib::ControlFlow::Continue;
         }
-
-        let (tx, rx) =
-            async_channel::bounded::<Option<(i64, PendingDialogInfo, FileExistsDetails)>>(1);
-        let dialogs_fetch = dialogs.clone();
-        let api_fetch = api.clone();
-        std::thread::spawn(move || {
-            let next = dialogs_fetch
-                .list()
-                .ok()
-                .and_then(|ids| ids.into_iter().next())
-                .and_then(|id| dialogs_fetch.get(id).ok().map(|info| (id, info)));
-            let next = next.map(|(id, info)| {
-                let details = if info.is_file_exists() {
-                    FileExistsDetails::lookup(&api_fetch, &info)
-                } else {
-                    FileExistsDetails::default()
+        let shown = current.borrow().as_ref().filter(|(_, shown)| !shown.answered.get()).map(|(id, _)| *id);
+        let (api, dialogs) = (api.clone(), dialogs.clone());
+        let (current, checking, window) = (current.clone(), checking.clone(), window.clone());
+        let (on_answers, on_silenced) = (answers.clone(), silenced.clone());
+        let (answers, silenced) = (answers.clone(), silenced.clone());
+        crate::gui::spawn::api_call(
+            move || check(&api, &dialogs, &answers, &silenced, shown),
+            move |pending| {
+                checking.set(false);
+                let Some(Pending { ids, next }) = pending else {
+                    return;
                 };
-                (id, info, details)
-            });
-            let _ = tx.try_send(next);
-        });
-
-        let showing_c = showing.clone();
-        let current_c = current.clone();
-        let dialogs_c = dialogs.clone();
-        let window_c = window.clone();
-        glib::MainContext::default().spawn_local(async move {
-            if let Ok(Some((id, info, details))) = rx.recv().await {
-                showing_c.set(true);
+                let stale = current.borrow().as_ref().is_some_and(|(id, _)| !ids.contains(id));
+                let old = if stale { current.take() } else { None };
+                if let Some((id, shown)) = old.filter(|(_, shown)| !shown.answered.get()) {
+                    log::info!("JDownloader dialog {} resolved itself before it was answered; dismissing", id);
+                    // Marked answered *before* closing so that it isn't also
+                    // answered, as JDownloader has already forgotten about it.
+                    shown.answered.set(true);
+                    shown.dialog.force_close();
+                }
+                let is_showing = current.borrow().as_ref().is_some_and(|(_, shown)| !shown.answered.get());
+                let Some((id, info, details)) = next.filter(|_| !is_showing) else {
+                    return;
+                };
+                // Answered while this was being checked.
+                if on_answers.lock().unwrap().contains_key(&id) {
+                    return;
+                }
+                let on_answer = {
+                    let info = info.clone();
+                    move |answer: DialogAnswer| {
+                        if info.is_notice() && answer.dont_show_again {
+                            on_silenced.lock().unwrap().push((info.clone(), answer));
+                        }
+                        on_answers.lock().unwrap().insert(id, answer);
+                    }
+                };
                 let shown = if info.is_file_exists() {
-                    show_file_exists(&window_c, id, &info, details, dialogs_c, showing_c)
+                    show_file_exists(&window, &info, details, on_answer)
                 } else {
-                    show_generic(&window_c, id, &info, dialogs_c, showing_c)
+                    show_generic(&window, &info, on_answer)
                 };
-                *current_c.borrow_mut() = Some((id, shown));
-            }
-        });
-
+                current.replace(Some((id, shown)));
+            },
+        );
         glib::ControlFlow::Continue
     });
 }
@@ -289,27 +308,72 @@ fn question(title: &str, message: &str, cancel: &str, accept: &str) -> adw::Aler
     dialog
 }
 
-/// Shows the generic Allow/Deny prompt used for every dialog type except
-/// [`PendingDialogInfo::is_file_exists`] (see [`show_file_exists`]).
+/// The text of a dialog as markup. That of some is HTML, of which it keeps the links.
+fn message_markup(message: &str) -> String {
+    let Some(html) = message.trim().strip_prefix("<html>") else {
+        return glib::markup_escape_text(message.trim()).to_string();
+    };
+    let text = |text: &str| {
+        let plain = [("&nbsp;", " "), ("&lt;", "<"), ("&gt;", ">"), ("&quot;", "\""), ("&#39;", "'"), ("&amp;", "&")]
+            .iter()
+            .fold(text.to_string(), |text, (entity, char)| text.replace(entity, char));
+        glib::markup_escape_text(&plain).to_string()
+    };
+    let mut pieces = html.split('<');
+    let mut markup = text(pieces.next().unwrap_or_default());
+    let mut in_link = false;
+    for piece in pieces {
+        let (tag, rest) = piece.split_once('>').unwrap_or(("", piece));
+        let href = tag.strip_prefix("a ").and_then(|tag| tag.split("href=\"").nth(1)?.split('"').next());
+        if let Some(href) = href.filter(|href| href.starts_with("https://") && !in_link) {
+            markup += &format!("<a href=\"{}\">", text(href));
+            in_link = true;
+        } else if tag == "/a" && in_link {
+            markup += "</a>";
+            in_link = false;
+        } else if matches!(tag.trim_end_matches(['/', ' ']), "br" | "p" | "/p") {
+            markup.push('\n');
+        }
+        markup += &text(rest);
+    }
+    if in_link {
+        markup += "</a>";
+    }
+    markup.trim().to_string()
+}
+
+/// Shows any dialog except [`PendingDialogInfo::is_file_exists`] (see
+/// [`show_file_exists`]): an Allow/Deny prompt or, if it's a notice, just its text.
 fn show_generic(
     parent: &adw::ApplicationWindow,
-    id: i64,
     info: &PendingDialogInfo,
-    dialogs: JdDialogs,
-    showing: Rc<Cell<bool>>,
+    on_answer: impl Fn(DialogAnswer) + 'static,
 ) -> ShownDialog {
     let title = if info.title().is_empty() {
         tr!("JDownloader").to_string()
     } else {
         info.title().to_string()
     };
-    let dialog = question(&title, info.message(), tr!("Deny").as_ref(), tr!("Allow").as_ref());
+    let message = message_markup(info.message());
+    let is_notice = info.is_notice();
+    let (dialog, dont_show_again) = if is_notice {
+        let dialog = adw::AlertDialog::new(Some(&title), Some(&message));
+        dialog.add_response("close", tr!("Close").as_ref());
+        dialog.set_close_response("close");
+        (dialog, tr!("Don't show this again"))
+    } else {
+        let dialog = question(&title, &message, tr!("Deny").as_ref(), tr!("Allow").as_ref());
+        (dialog, tr!("Don't ask again for this"))
+    };
+    dialog.set_body_use_markup(true);
 
-    let dont_show_again = gtk4::CheckButton::with_label(tr!("Don't ask again for this").as_ref());
+    let dont_show_again = gtk4::CheckButton::with_label(dont_show_again.as_ref());
     let answered = Rc::new(Cell::new(false));
     let extra = gtk4::Box::new(gtk4::Orientation::Vertical, 18);
     extra.append(&dont_show_again);
-    extra.append(&countdown_bar(&answered));
+    if !is_notice {
+        extra.append(&countdown_bar(&answered));
+    }
     dialog.set_extra_child(Some(&extra));
 
     dialog.connect_response(None, {
@@ -318,14 +382,11 @@ fn show_generic(
             if answered.replace(true) {
                 return;
             }
-            let (dialogs, allow) = (dialogs.clone(), response == "accept");
-            let dont_show = dont_show_again.is_active();
-            std::thread::spawn(move || {
-                if let Err(e) = dialogs.answer(id, allow, dont_show) {
-                    log::warn!("failed to answer JDownloader dialog {}: {}", id, e);
-                }
+            on_answer(DialogAnswer {
+                allow: is_notice || response == "accept",
+                dont_show_again: dont_show_again.is_active(),
+                action: None,
             });
-            showing.set(false);
         }
     });
     dialog.present(Some(parent));
@@ -335,17 +396,15 @@ fn show_generic(
 /// Shows JDownloader's "file already exists" dialog, mirroring the real
 /// client's `IfFileExistsDialog` (skip/overwrite/auto-rename radio buttons).
 /// Answering this one needs an `action` alongside `closereason`/
-/// `dontshowagainselected` — see [`JdDialogs::answer_file_exists`] — which
+/// `dontshowagainselected` — see [`DialogAnswer::action`] — which
 /// the generic Allow/Deny prompt used for every other dialog type has no way
 /// to provide, so without this JDownloader silently falls back to skipping
 /// the file no matter which button was clicked.
 fn show_file_exists(
     parent: &adw::ApplicationWindow,
-    id: i64,
     info: &PendingDialogInfo,
     details: FileExistsDetails,
-    dialogs: JdDialogs,
-    showing: Rc<Cell<bool>>,
+    on_answer: impl Fn(DialogAnswer) + 'static,
 ) -> ShownDialog {
     // Two different JDownloader Swing dialogs share this exact same
     // RemoteAPI type/contract (`jd.controlling.downloadcontroller.
@@ -461,7 +520,7 @@ fn show_file_exists(
             // JDownloader itself never reads `action` when the dialog is
             // cancelled — `throwCloseExceptions()` throws before its own
             // watchdog ever calls `getAction()`, so this only matters when
-            // `allow` is true (see `JdDialogs::answer_file_exists`).
+            // `allow` is true (see `DialogAnswer::allow`).
             let allow = response == "accept";
             let action = if allow && overwrite.is_active() {
                 FileExistsAction::Overwrite
@@ -470,14 +529,7 @@ fn show_file_exists(
             } else {
                 FileExistsAction::Skip
             };
-            let dialogs = dialogs.clone();
-            let dont_show = dont_show_again.is_active();
-            std::thread::spawn(move || {
-                if let Err(e) = dialogs.answer_file_exists(id, allow, action, dont_show) {
-                    log::warn!("failed to answer JDownloader dialog {}: {}", id, e);
-                }
-            });
-            showing.set(false);
+            on_answer(DialogAnswer { allow, dont_show_again: dont_show_again.is_active(), action: Some(action) });
         }
     });
     dialog.present(Some(parent));
@@ -506,4 +558,30 @@ fn choice_row(
     row.set_activatable_widget(Some(&radio));
     list.append(&row);
     radio
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn keeps_the_links_of_a_message() {
+        let html = "<html>It 'can't' be solved &amp; so on.<br><br>See:<br><a href=\"https://a.org/b?c&d\">https://a.org/b</a></html>";
+        let expected = "It &apos;can&apos;t&apos; be solved &amp; so on.\n\nSee:\n<a href=\"https://a.org/b?c&amp;d\">https://a.org/b</a>";
+        assert_eq!(message_markup(html), expected);
+        assert_eq!(message_markup("Run a < b & c?"), "Run a &lt; b &amp; c?");
+        assert_eq!(message_markup("<html><b>x<a href=\"file:///y\">y</a>"), "xy");
+    }
+
+    #[test]
+    fn tells_notices_from_questions() {
+        let info = |flags: &str| PendingDialogInfo {
+            properties: [("flags".to_string(), flags.to_string())].into(),
+            ..Default::default()
+        };
+        assert!(info("180").is_notice());
+        assert!(info("48").is_notice());
+        assert!(!info("36").is_notice());
+        assert!(!PendingDialogInfo::default().is_notice());
+    }
 }

@@ -1,0 +1,499 @@
+// gDownloader
+// Copyright (c) 2026. Xavier Fuentes <xfuentes-dev@serviam.cc>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+//! The menu of the packages and links of a list, about those that are selected.
+
+use std::cell::RefCell;
+use std::path::PathBuf;
+use std::rc::Rc;
+use std::sync::Arc;
+
+use gtk4::prelude::*;
+use gtk4::{gio, glib};
+
+use crate::gui::details_panel::{Details, Item};
+use crate::gui::dialogs;
+use crate::gui::downloads_panel::{id_of, DownloadRow, ListKind, PackageRow, Refresh, ShownRows};
+use crate::gui::package_info::show_in_files;
+use crate::gui::priority::{priority_icons, priority_name, PRIORITIES};
+use crate::gui::row_click::RowFinder;
+use crate::jd::JdApi;
+
+/// Does something with what was chosen.
+type Activate = Rc<dyn Fn(&Chosen)>;
+
+/// The shortcuts of the actions, other than the one that removes, which are also those that
+/// the menu shows.
+const SHORTCUTS: [(&str, &str); 3] =
+    [("properties", "<Alt>Return"), ("copy", "<Control>c"), ("rename", "F2")];
+
+/// What the menu, or a shortcut, is about.
+#[derive(Clone, Default)]
+struct Chosen {
+    links: Vec<i64>,
+    packages: Vec<i64>,
+    /// The one there is, if it's just one.
+    only: Option<Item>,
+    /// The name of the first one.
+    name: String,
+    /// Where the only one is.
+    path: PathBuf,
+    /// The folder of the first one.
+    folder: String,
+    /// The links, also those in the packages, other than the ones that the filter hides.
+    all_links: Vec<i64>,
+    /// Those of the links, also of the ones in the packages.
+    urls: Vec<String>,
+    /// If they all have the same.
+    priority: Option<String>,
+    some_enabled: bool,
+    some_disabled: bool,
+    /// Some is still to download.
+    unfinished: bool,
+    /// They all are downloaded.
+    finished: bool,
+    /// Some has something to download again.
+    resettable: bool,
+    has_archives: bool,
+}
+
+impl Chosen {
+    fn selected(rows: &ShownRows) -> Self {
+        let selected = rows.selection.selection();
+        let row = |i| rows.selection.item(selected.nth(i as u32)).and_downcast::<gtk4::TreeListRow>();
+        Self::read(rows, &(0..selected.size()).filter_map(row).collect::<Vec<_>>())
+    }
+
+    /// `chosen_rows` are in the order of the list.
+    fn read(rows: &ShownRows, chosen_rows: &[gtk4::TreeListRow]) -> Self {
+        let mut chosen = Self::default();
+        let mut priorities = Vec::new();
+        let mut links: Vec<glib::BoxedAnyObject> = Vec::new();
+        for row in chosen_rows {
+            let Some(row) = row.item().and_downcast::<glib::BoxedAnyObject>() else {
+                continue;
+            };
+            let Some(item) = id_of(&row) else {
+                continue;
+            };
+            chosen.only = (chosen_rows.len() == 1).then_some(item);
+            let (name, save_to);
+            if let Ok(package) = row.try_borrow::<PackageRow>() {
+                chosen.packages.push(item.uuid);
+                priorities.push(package.priority.clone());
+                (name, save_to) = (package.name.clone(), package.save_to.clone());
+                chosen.path = PathBuf::from(&save_to);
+                let children = rows.child_stores.borrow().get(&item.uuid).cloned();
+                let children = children.iter().flat_map(|links| links.iter::<glib::BoxedAnyObject>().flatten());
+                links.extend(children.filter(|link| rows.search.is_shown(link)));
+            } else if let Ok(link) = row.try_borrow::<DownloadRow>() {
+                chosen.links.push(item.uuid);
+                priorities.push(link.priority.clone());
+                (name, save_to) = (link.name.clone(), link.save_to.clone());
+                chosen.path = PathBuf::from(&save_to).join(&name);
+                links.push(row.clone());
+            } else {
+                continue;
+            }
+            if chosen.folder.is_empty() {
+                (chosen.name, chosen.folder) = (name, save_to);
+            }
+        }
+        priorities.dedup();
+        chosen.priority = priorities.pop().filter(|_| priorities.is_empty());
+
+        chosen.finished = !links.is_empty();
+        for link in links {
+            let link = link.borrow::<DownloadRow>();
+            // The links of a package may be selected along with it.
+            let Some(uuid) = link.uuid.parse().ok().filter(|uuid| !chosen.all_links.contains(uuid)) else {
+                continue;
+            };
+            chosen.all_links.push(uuid);
+            if !link.url.is_empty() {
+                chosen.urls.push(link.url.clone());
+            }
+            chosen.some_enabled |= link.enabled;
+            chosen.some_disabled |= !link.enabled;
+            chosen.unfinished |= link.enabled && !link.finished;
+            chosen.finished &= link.finished;
+            chosen.resettable |= link.finished || link.skipped || link.bytes_loaded > 0;
+            chosen.has_archives |= is_archive(&link.name);
+        }
+        chosen
+    }
+}
+
+/// By its name, also if it's a part of one.
+fn is_archive(name: &str) -> bool {
+    let Some((_, extension)) = name.rsplit_once('.') else {
+        return false;
+    };
+    let extension = extension.to_lowercase();
+    let is_number = |text: &str| !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit());
+    let kinds = ["rar", "zip", "7z", "tar", "gz", "bz2", "xz", "tgz", "tbz", "lz"];
+    kinds.contains(&extension.as_str())
+        || extension.len() == 3 && (is_number(&extension) || extension.strip_prefix(['r', 'z']).is_some_and(is_number))
+}
+
+/// The menu of a list, and what to call before it opens.
+pub(crate) struct ContextMenu {
+    pub menu: gio::Menu,
+    pub update: Box<dyn Fn()>,
+}
+
+/// `archives` is the submenu about them, only in the downloads. The actions of the menu are
+/// added to the view of the list, other than `remove`, which is the name of the one that
+/// removes what's selected.
+pub(crate) fn build(
+    list: ListKind,
+    api: &Arc<JdApi>,
+    rows: &Rc<ShownRows>,
+    finder: &RowFinder,
+    details: &Rc<Details>,
+    refresh: &Refresh,
+    archives: Option<gio::Menu>,
+    remove: &'static str,
+) -> ContextMenu {
+    let chosen: Rc<RefCell<Chosen>> = Rc::default();
+    let actions = gio::SimpleActionGroup::new();
+    let shortcuts: Rc<RefCell<Vec<(&'static str, Activate)>>> = Rc::default();
+    let is_download = list == ListKind::Downloads;
+
+    let add = |name: &'static str, activate: Box<dyn Fn(&Chosen)>| {
+        let activate: Activate = activate.into();
+        shortcuts.borrow_mut().push((name, activate.clone()));
+        let action = gio::SimpleAction::new(name, None);
+        let chosen = chosen.clone();
+        action.connect_activate(move |_, _| {
+            let chosen = chosen.borrow().clone();
+            activate(&chosen);
+        });
+        actions.add_action(&action);
+        action
+    };
+    // One that JDownloader does.
+    type Call = fn(&JdApi, &[i64], &[i64]) -> anyhow::Result<()>;
+    let ask = |call: Call| -> Box<dyn Fn(&Chosen)> {
+        let (api, refresh) = (api.clone(), refresh.clone());
+        Box::new(move |chosen| run(&api, &refresh, chosen, call))
+    };
+    add("properties", {
+        let details = details.clone();
+        Box::new(move |chosen| details.show(chosen.only))
+    });
+    add("browse", {
+        let view = rows.view.clone();
+        Box::new(move |chosen| show_in_files(&view, chosen.path.clone()))
+    });
+    add("copy", {
+        let view = rows.view.clone();
+        Box::new(move |chosen| view.clipboard().set_text(&chosen.urls.join("\n")))
+    });
+    let open = add("open", {
+        let view = rows.view.clone();
+        Box::new(move |chosen| open_file(&view, &chosen.path))
+    });
+    add("rename", {
+        let (view, api, refresh) = (rows.view.clone(), api.clone(), refresh.clone());
+        Box::new(move |chosen| {
+            let Some(item) = chosen.only else {
+                return;
+            };
+            let (api, refresh, chosen) = (api.clone(), refresh.clone(), chosen.clone());
+            let (heading, accept, name) = (tr!("Rename"), tr!("Rename"), chosen.name.clone());
+            dialogs::ask_name(&view, heading.as_ref(), accept.as_ref(), &name, item.is_link, move |name| {
+                run(&api, &refresh, &chosen, move |api, _, _| match (is_download, item.is_link) {
+                    (true, true) => api.rename_download_link(item.uuid, &name),
+                    (true, false) => api.rename_download_package(item.uuid, &name),
+                    (false, true) => api.rename_linkgrabber_link(item.uuid, &name),
+                    (false, false) => api.rename_linkgrabber_package(item.uuid, &name),
+                });
+            });
+        })
+    });
+    add("new-package", {
+        let (view, api, refresh) = (rows.view.clone(), api.clone(), refresh.clone());
+        Box::new(move |chosen| {
+            let (api, refresh, chosen) = (api.clone(), refresh.clone(), chosen.clone());
+            let (heading, accept) = (tr!("Move to New Package"), tr!("Move"));
+            // That of a file would have its extension.
+            let name = if chosen.packages.is_empty() { String::new() } else { chosen.name.clone() };
+            dialogs::ask_name(&view, heading.as_ref(), accept.as_ref(), &name, false, move |name| {
+                let (links, folder) = (chosen.all_links.clone(), chosen.folder.clone());
+                run(&api, &refresh, &chosen, move |api, _, _| {
+                    if is_download {
+                        api.move_downloads_to_new_package(&links, &name, &folder)
+                    } else {
+                        api.move_linkgrabber_to_new_package(&links, &name, &folder)
+                    }
+                });
+            });
+        })
+    });
+    if is_download {
+        add("reset", {
+            let (view, api, refresh) = (rows.view.clone(), api.clone(), refresh.clone());
+            Box::new(move |chosen| {
+                let (api, refresh, chosen) = (api.clone(), refresh.clone(), chosen.clone());
+                dialogs::confirm_reset(&view, chosen.all_links.len(), move || {
+                    let links = chosen.all_links.clone();
+                    run(&api, &refresh, &chosen, move |api, _, _| api.reset_downloads(&links));
+                });
+            })
+        });
+        add("check", {
+            let (api, refresh) = (api.clone(), refresh.clone());
+            Box::new(move |chosen| {
+                let links = chosen.all_links.clone();
+                run(&api, &refresh, chosen, move |api, _, _| api.check_downloads_availability(&links));
+            })
+        });
+        add("force", ask(|api, links, packages| api.force_downloads(links, packages)));
+        add("enable", ask(|api, links, packages| api.set_downloads_enabled(true, links, packages)));
+        add("disable", ask(|api, links, packages| api.set_downloads_enabled(false, links, packages)));
+    } else {
+        add("check", ask(|api, links, packages| api.check_linkgrabber_availability(links, packages)));
+        add("enable", ask(|api, links, packages| api.set_linkgrabber_enabled(true, links, packages)));
+        add("disable", ask(|api, links, packages| api.set_linkgrabber_enabled(false, links, packages)));
+    }
+    let priority = gio::SimpleAction::new_stateful("priority", Some(glib::VariantTy::STRING), &"".to_variant());
+    priority.connect_activate({
+        let (api, refresh, chosen) = (api.clone(), refresh.clone(), chosen.clone());
+        move |_, key| {
+            let Some(key) = key.and_then(|key| key.get::<String>()) else {
+                return;
+            };
+            run(&api, &refresh, &chosen.borrow(), move |api, links, packages| {
+                if is_download {
+                    api.set_download_priority(links, packages, &key)
+                } else {
+                    api.set_linkgrabber_priority(links, packages, &key)
+                }
+            });
+        }
+    });
+    actions.add_action(&priority);
+    rows.view.insert_action_group("rows", Some(&actions));
+
+    connect_shortcuts(rows, finder, shortcuts.take());
+
+    let priorities = gio::Menu::new();
+    for key in PRIORITIES {
+        let item = gio::MenuItem::new(Some(&priority_name(key)), None);
+        item.set_action_and_target_value(Some("rows.priority"), Some(&key.to_variant()));
+        set_icon(&item, priority_symbol(key));
+        priorities.append_item(&item);
+    }
+
+    let menu = gio::Menu::new();
+    let update = {
+        let (menu, rows) = (menu.clone(), rows.clone());
+        move || {
+            let now = Chosen::selected(&rows);
+            priority.set_state(&now.priority.as_deref().unwrap_or_default().to_variant());
+
+            menu.remove_all();
+            // Links aren't moved from here.
+            if !now.packages.is_empty() {
+                crate::gui::header::append_move_section(&menu);
+            }
+            let section = |items: &[(bool, &str, &str, &str)]| {
+                let section = gio::Menu::new();
+                for (_, label, icon, action) in items.iter().filter(|(applies, ..)| *applies) {
+                    let item = gio::MenuItem::new(Some(label), Some(action));
+                    set_icon(&item, icon);
+                    let shortcut = SHORTCUTS.iter().find(|(name, _)| action.strip_prefix("rows.") == Some(*name));
+                    let shortcut = shortcut.map(|(_, keys)| *keys).or((*action == remove).then_some("Delete"));
+                    if let Some(keys) = shortcut {
+                        item.set_attribute_value("accel", Some(&keys.to_variant()));
+                    }
+                    section.append_item(&item);
+                }
+                section
+            };
+            let is_one = now.only.is_some();
+            let is_file = is_download && now.finished && now.only.is_some_and(|item| item.is_link);
+            if is_file {
+                // It may have been deleted, or be in a slow disk.
+                open.set_enabled(false);
+                let (path, open) = (now.path.clone(), open.clone());
+                crate::gui::spawn::api_call(move || path.is_file(), move |exists| open.set_enabled(exists));
+            }
+            menu.append_section(
+                None,
+                &section(&[
+                    (is_file, tr!("Open").as_ref(), "adw-external-link-symbolic", "rows.open"),
+                    (!is_download, tr!("Start Downloads").as_ref(), "media-playback-start-symbolic", "confirm.start-selected"),
+                    (!is_download, tr!("Add to Download List").as_ref(), "list-add-symbolic", "confirm.add-selected"),
+                    (is_one, tr!("Browse in Files").as_ref(), "folder-open-symbolic", "rows.browse"),
+                ]),
+            );
+            let change = section(&[
+                (is_download && now.unfinished, tr!("Download Now").as_ref(), "media-seek-forward-symbolic", "rows.force"),
+                (now.some_disabled, tr!("Enable").as_ref(), "gdl-status-ok-symbolic", "rows.enable"),
+                (now.some_enabled, tr!("Disable").as_ref(), "action-unavailable-symbolic", "rows.disable"),
+                (!is_download || now.unfinished, tr!("Check Availability").as_ref(), "view-refresh-symbolic", "rows.check"),
+            ]);
+            // That of the priority they have.
+            let key = now.priority.as_deref().unwrap_or("DEFAULT");
+            let submenu = gio::MenuItem::new_submenu(Some(tr!("Priority").as_ref()), &priorities);
+            set_icon(&submenu, priority_symbol(key));
+            change.append_item(&submenu);
+            if let Some(archives) = archives.as_ref().filter(|_| now.has_archives) {
+                let submenu = gio::MenuItem::new_submenu(Some(tr!("Extraction").as_ref()), archives);
+                set_icon(&submenu, "gdl-archive-symbolic");
+                change.append_item(&submenu);
+            }
+            menu.append_section(None, &change);
+            let links = now.urls.len();
+            menu.append_section(
+                None,
+                &section(&[
+                    (links > 0, tr!("Copy Link" | "Copy Links" % links).as_ref(), "edit-copy-symbolic", "rows.copy"),
+                    (is_one, tr!("Rename…").as_ref(), "document-edit-symbolic", "rows.rename"),
+                    (!now.all_links.is_empty(), tr!("Move to New Package…").as_ref(), "folder-new-symbolic", "rows.new-package"),
+                ]),
+            );
+            menu.append_section(
+                None,
+                &section(&[
+                    (is_download && now.resettable, tr!("Reset…").as_ref(), "edit-undo-symbolic", "rows.reset"),
+                    (true, tr!("Delete…").as_ref(), "user-trash-symbolic", remove),
+                ]),
+            );
+            menu.append_section(None, &section(&[(is_one, tr!("Properties").as_ref(), "help-about-symbolic", "rows.properties")]));
+            chosen.replace(now);
+        }
+    };
+    ContextMenu { menu, update: Box::new(update) }
+}
+
+fn priority_symbol(key: &str) -> &'static str {
+    let icon = PRIORITIES.iter().zip(priority_icons()).find(|(priority, _)| **priority == key);
+    icon.and_then(|(_, icon)| crate::gui::jd_icon::symbolic_name(icon)).unwrap_or("gdl-prio-default-symbolic")
+}
+
+/// It's only seen after [`show_icons`].
+pub(crate) fn set_icon(item: &gio::MenuItem, name: &str) {
+    item.set_icon(&gio::ThemedIcon::new(name));
+}
+
+/// Shows the icons of the items of a menu, and of its submenus, along with their text: GTK
+/// only does it with one or the other. To call each time that the menu changes.
+pub(crate) fn show_icons(menu: &impl IsA<gtk4::Widget>) {
+    let children = || std::iter::successors(menu.as_ref().first_child(), |child| child.next_sibling());
+    if menu.as_ref().css_name() == "modelbutton" {
+        let text = children().find(|child| child.is::<gtk4::Label>() && child.get_visible());
+        let icon = children().find(|child| child.is::<gtk4::Image>()).and_downcast::<gtk4::Image>();
+        let icon = icon.filter(|icon| icon.storage_type() != gtk4::ImageType::Empty);
+        if let Some((icon, text)) = icon.zip(text) {
+            // Apart from the mark of those that are chosen.
+            let is_radio = |widget: &gtk4::Widget| widget.css_name() == "radio";
+            let has_radio = children().any(|child| is_radio(&child) || child.first_child().is_some_and(|mark| is_radio(&mark)));
+            icon.set_margin_start(if has_radio { 6 } else { 0 });
+            icon.set_margin_end(10);
+            icon.set_visible(true);
+            // The arrow of a submenu goes at the end.
+            text.set_hexpand(true);
+            text.set_halign(gtk4::Align::Start);
+        }
+    }
+    for child in children() {
+        show_icons(&child);
+    }
+}
+
+/// They are about what's selected or, if there's nothing, the row with the focus.
+fn connect_shortcuts(rows: &Rc<ShownRows>, finder: &RowFinder, actions: Vec<(&'static str, Activate)>) {
+    let shortcuts = gtk4::ShortcutController::new();
+    for (name, activate) in actions {
+        let Some((_, keys)) = SHORTCUTS.iter().find(|(action, _)| *action == name) else {
+            continue;
+        };
+        // The view has the controller.
+        let (rows, finder) = (Rc::downgrade(rows), finder.clone());
+        let action = gtk4::CallbackAction::new(move |_, _| {
+            let Some(rows) = rows.upgrade() else {
+                return glib::Propagation::Proceed;
+            };
+            let mut chosen = Chosen::selected(&rows);
+            if chosen.all_links.is_empty() {
+                let focused = focused_point(&rows.view).and_then(|(x, y)| finder.row_at(x, y));
+                chosen = Chosen::read(&rows, focused.as_slice());
+            }
+            let applies = if name == "copy" { !chosen.urls.is_empty() } else { chosen.only.is_some() };
+            if !applies {
+                return glib::Propagation::Proceed;
+            }
+            activate(&chosen);
+            glib::Propagation::Stop
+        });
+        shortcuts.add_shortcut(gtk4::Shortcut::new(gtk4::ShortcutTrigger::parse_string(keys), Some(action)));
+    }
+    rows.view.add_controller(shortcuts);
+}
+
+/// The middle of the row with the focus.
+pub(crate) fn focused_point(view: &gtk4::ColumnView) -> Option<(f64, f64)> {
+    let row = view.root()?.focus().filter(|row| row.is_ancestor(view))?;
+    let middle = gtk4::graphene::Point::new(row.width() as f32 / 2.0, row.height() as f32 / 2.0);
+    let point = row.compute_point(view, &middle)?;
+    Some((point.x().into(), point.y().into()))
+}
+
+/// With the app it's usually opened with.
+fn open_file(view: &gtk4::ColumnView, path: &std::path::Path) {
+    let window = view.root().and_downcast::<gtk4::Window>();
+    let path = path.to_path_buf();
+    let launcher = gtk4::FileLauncher::new(Some(&gio::File::for_path(&path)));
+    launcher.launch(window.as_ref(), gio::Cancellable::NONE, move |result| {
+        if let Err(e) = result {
+            log::warn!("opening {}: {}", path.display(), e);
+        }
+    });
+}
+
+fn run(
+    api: &Arc<JdApi>,
+    refresh: &Refresh,
+    chosen: &Chosen,
+    call: impl FnOnce(&JdApi, &[i64], &[i64]) -> anyhow::Result<()> + Send + 'static,
+) {
+    let (api, refresh) = (api.clone(), refresh.clone());
+    let (links, packages) = (chosen.links.clone(), chosen.packages.clone());
+    let work = move || {
+        if let Err(e) = call(&api, &links, &packages) {
+            log::warn!("from the menu, with links {:?} and packages {:?}: {}", links, packages, e);
+        }
+    };
+    crate::gui::spawn::api_call(work, move |()| refresh.now());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parts_are_archives() {
+        for name in ["a.rar", "a.part1.RAR", "a.r00", "a.z01", "a.7z.001", "a.tar.gz"] {
+            assert!(is_archive(name), "{name}");
+        }
+        for name in ["a.mkv", "a.srt", "a", "a.2026", "a.raw"] {
+            assert!(!is_archive(name), "{name}");
+        }
+    }
+}

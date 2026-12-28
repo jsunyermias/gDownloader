@@ -470,7 +470,6 @@ pub(crate) fn build_name_column<P: 'static, C: 'static>(
         let label = gtk4::Label::new(None);
         label.set_halign(gtk4::Align::Fill);
         label.set_xalign(0.0);
-        label.set_hexpand(true);
         label.set_ellipsize(gtk4::pango::EllipsizeMode::End);
         label.set_has_tooltip(true);
         hbox.append(&icon_overlay);

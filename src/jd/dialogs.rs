@@ -49,6 +49,21 @@ impl PendingDialogInfo {
             .unwrap_or_default()
     }
 
+    /// Whether it says the same as another one. There's more in them, such as the time
+    /// that's left.
+    pub fn is_like(&self, other: &Self) -> bool {
+        let text = |info: &Self| (info.type_name.clone(), info.title().to_string(), info.message().to_string());
+        text(self) == text(other)
+    }
+
+    /// Whether there's nothing to decide, just to read: it's one without the button to
+    /// cancel.
+    pub fn is_notice(&self) -> bool {
+        const BUTTONS_HIDE_CANCEL: i64 = 1 << 4;
+        let flags = self.properties.get("flags").and_then(|flags| flags.parse::<i64>().ok());
+        flags.is_some_and(|flags| flags & BUTTONS_HIDE_CANCEL != 0)
+    }
+
     pub fn is_file_exists(&self) -> bool {
         self.type_name == IF_FILE_EXISTS_TYPE
     }
@@ -104,6 +119,19 @@ impl FileExistsAction {
     }
 }
 
+/// What the user chose in a dialog.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DialogAnswer {
+    /// `false` for the dialog's Cancel button, or closing it any other way. It makes
+    /// JDownloader throw a `DialogCanceledException` client-side *before* it ever reads
+    /// `action` — its own watchdog catches that and falls back to
+    /// [`FileExistsAction::Skip`] (see `DownloadWatchDog.fileAlreadyExistsHandling`).
+    pub allow: bool,
+    pub dont_show_again: bool,
+    /// Only of a [`PendingDialogInfo::is_file_exists`] dialog.
+    pub action: Option<FileExistsAction>,
+}
+
 /// Accessor for JDownloader's `dialogs` RemoteAPI — the mechanism that lets
 /// a headless JDownloader instance surface dialogs (e.g. the EventScripter
 /// "allow this script to run a program?" prompt) for a client to answer
@@ -118,13 +146,13 @@ impl JdDialogs {
         Self { api }
     }
 
-    /// IDs of dialogs currently waiting for an answer, oldest first.
+    /// IDs of dialogs currently waiting for an answer, newest first.
     /// JDownloader requires dialogs to be answered in this order — see
     /// [`Self::answer`].
     pub fn list(&self) -> Result<Vec<i64>> {
         let value = self.api.call("dialogs/list", &[])?;
         let mut ids: Vec<i64> = serde_json::from_value(value).unwrap_or_default();
-        ids.sort_unstable();
+        ids.sort_unstable_by(|a, b| b.cmp(a));
         Ok(ids)
     }
 
@@ -135,41 +163,18 @@ impl JdDialogs {
         Ok(serde_json::from_value(value)?)
     }
 
-    /// Answers a pending dialog. JDownloader rejects answering a dialog
-    /// while an older one (lower id) is still pending, so callers must
-    /// process [`Self::list`]'s ids in order.
-    pub fn answer(&self, id: i64, allow: bool, dont_show_again: bool) -> Result<()> {
-        let data = serde_json::json!({
-            "closereason": if allow { "OK" } else { "CANCEL" },
-            "dontshowagainselected": dont_show_again,
-        })
-        .to_string();
-        self.api.call("dialogs/answer", &[&id.to_string(), &data])?;
-        Ok(())
-    }
-
-    /// Answers an [`crate::jd::dialogs::PendingDialogInfo::is_file_exists`]
-    /// dialog. `allow: false` (the dialog's Cancel button, or closing it any
-    /// other way) sends `closereason: "CANCEL"`, which makes JDownloader
-    /// throw a `DialogCanceledException` client-side *before* it ever reads
-    /// `action` — its own watchdog catches that and falls back to
-    /// [`FileExistsAction::Skip`] regardless of what's passed here (see
-    /// `DownloadWatchDog.fileAlreadyExistsHandling`), so `action` only
-    /// matters when `allow` is `true`.
-    pub fn answer_file_exists(
-        &self,
-        id: i64,
-        allow: bool,
-        action: FileExistsAction,
-        dont_show_again: bool,
-    ) -> Result<()> {
-        let data = serde_json::json!({
-            "closereason": if allow { "OK" } else { "CANCEL" },
-            "dontshowagainselected": dont_show_again,
-            "action": action.as_jd_value(),
-        })
-        .to_string();
-        self.api.call("dialogs/answer", &[&id.to_string(), &data])?;
+    /// Answers a pending dialog. JDownloader rejects answering a dialog while a newer
+    /// one (higher id) is still pending (`BadOrderException`), so callers must process
+    /// [`Self::list`]'s ids in order.
+    pub fn answer(&self, id: i64, answer: &DialogAnswer) -> Result<()> {
+        let mut data = serde_json::json!({
+            "closereason": if answer.allow { "OK" } else { "CANCEL" },
+            "dontshowagainselected": answer.dont_show_again,
+        });
+        if let Some(action) = answer.action {
+            data["action"] = action.as_jd_value().into();
+        }
+        self.api.call("dialogs/answer", &[&id.to_string(), &data.to_string()])?;
         Ok(())
     }
 }

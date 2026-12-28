@@ -1616,6 +1616,136 @@ msgstr "Downloadmap openen"
 msgid "Browse in Files"
 msgstr "Bladeren in Bestanden"
 
+#: src/gui/header.rs
+msgid "Speed limit"
+msgstr "Snelheidslimiet"
+
+#: src/gui/header.rs
+msgid "Options"
+msgstr "Opties"
+
+#: src/gui/header.rs
+msgid "Other…"
+msgstr "Anders…"
+
+#: src/gui/context_menu.rs
+msgid "Rename"
+msgstr "Hernoemen"
+
+#: src/gui/context_menu.rs
+msgid "Rename…"
+msgstr "Hernoemen…"
+
+#: src/gui/context_menu.rs
+msgid "Move to New Package"
+msgstr "Naar nieuw pakket verplaatsen"
+
+#: src/gui/context_menu.rs
+msgid "Move to New Package…"
+msgstr "Naar nieuw pakket verplaatsen…"
+
+#: src/gui/context_menu.rs
+msgid "Move"
+msgstr "Verplaatsen"
+
+#: src/gui/context_menu.rs
+msgid "Reset…"
+msgstr "Opnieuw instellen…"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "Reset"
+msgstr "Opnieuw instellen"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "Reset Selected Downloads?"
+msgstr "Geselecteerde downloads opnieuw instellen?"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "What was downloaded of {n} link will be deleted from disk, to download it again from the start."
+msgid_plural "What was downloaded of {n} links will be deleted from disk, to download them again from the start."
+msgstr[0] "Wat van {n} link is gedownload, wordt van de schijf verwijderd om die opnieuw vanaf het begin te downloaden."
+msgstr[1] "Wat van {n} links is gedownload, wordt van de schijf verwijderd om ze opnieuw vanaf het begin te downloaden."
+
+#: src/gui/context_menu.rs
+msgid "Copy Link"
+msgid_plural "Copy Links"
+msgstr[0] "Link kopiëren"
+msgstr[1] "Links kopiëren"
+
+#: src/gui/context_menu.rs
+msgid "Download Now"
+msgstr "Nu downloaden"
+
+#: src/gui/context_menu.rs
+msgid "Delete…"
+msgstr "Verwijderen…"
+
+#: src/gui/details_panel.rs
+msgid "It counts from the next time the download starts"
+msgstr "Geldt vanaf de volgende keer dat de download start"
+
+#: src/gui/details_panel.rs
+msgid "The maximum number of chunks could not be changed"
+msgstr "Het maximale aantal delen kon niet worden gewijzigd"
+
+#: src/gui/core_status.rs
+msgid "{n} selected"
+msgid_plural "{n} selected"
+msgstr[0] "{n} geselecteerd"
+msgstr[1] "{n} geselecteerd"
+
+#: src/gui/details_panel.rs
+msgid "Enable Link"
+msgstr "Link inschakelen"
+
+#: src/gui/details_panel.rs
+msgid "Disable Link"
+msgstr "Link uitschakelen"
+
+#: src/gui/details_panel.rs
+msgid "Enable Package"
+msgstr "Pakket inschakelen"
+
+#: src/gui/details_panel.rs
+msgid "Disable Package"
+msgstr "Pakket uitschakelen"
+
+#: src/gui/details_panel.rs
+msgid "Hosters"
+msgstr "Hosters"
+
+#: src/gui/details_panel.rs
+msgid "Information"
+msgstr "Informatie"
+
+#: src/gui/details_panel.rs
+msgid "For the whole archive, with all its parts"
+msgstr "Voor het hele archief, met alle delen"
+
+#: src/gui/downloads_panel.rs
+msgid "{} of {}"
+msgstr "{} van {}"
+
+#: src/gui/downloads_panel.rs
+msgid "{} s"
+msgstr "{} s"
+
+#: src/gui/downloads_panel.rs
+msgid "{} min"
+msgstr "{} min"
+
+#: src/gui/downloads_panel.rs
+msgid "{} h {} min"
+msgstr "{} u {} min"
+
+#: src/gui/downloads_panel.rs
+msgid "{} d {} h"
+msgstr "{} d {} u"
+
+#: src/gui/downloads_panel.rs
+msgid "{}%"
+msgstr "{}%"
+
 #: src/gui/downloads_panel.rs
 msgid "Select"
 msgstr "Selecteren"
@@ -2117,9 +2247,6 @@ msgstr "Uitpakpad instellen…"
 
 msgid "Set Archive Password…"
 msgstr "Archiefwachtwoord instellen…"
-
-msgid "Active"
-msgstr "Ingeschakeld"
 
 msgid "Inactive"
 msgstr "Uitgeschakeld"

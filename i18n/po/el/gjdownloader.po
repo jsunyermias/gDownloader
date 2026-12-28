@@ -1624,6 +1624,136 @@ msgstr "Άνοιγμα φακέλου λήψεων"
 msgid "Browse in Files"
 msgstr "Περιήγηση στα Αρχεία"
 
+#: src/gui/header.rs
+msgid "Speed limit"
+msgstr "Όριο ταχύτητας"
+
+#: src/gui/header.rs
+msgid "Options"
+msgstr "Επιλογές"
+
+#: src/gui/header.rs
+msgid "Other…"
+msgstr "Άλλο…"
+
+#: src/gui/context_menu.rs
+msgid "Rename"
+msgstr "Μετονομασία"
+
+#: src/gui/context_menu.rs
+msgid "Rename…"
+msgstr "Μετονομασία…"
+
+#: src/gui/context_menu.rs
+msgid "Move to New Package"
+msgstr "Μετακίνηση σε νέο πακέτο"
+
+#: src/gui/context_menu.rs
+msgid "Move to New Package…"
+msgstr "Μετακίνηση σε νέο πακέτο…"
+
+#: src/gui/context_menu.rs
+msgid "Move"
+msgstr "Μετακίνηση"
+
+#: src/gui/context_menu.rs
+msgid "Reset…"
+msgstr "Επαναφορά…"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "Reset"
+msgstr "Επαναφορά"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "Reset Selected Downloads?"
+msgstr "Επαναφορά των επιλεγμένων λήψεων;"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "What was downloaded of {n} link will be deleted from disk, to download it again from the start."
+msgid_plural "What was downloaded of {n} links will be deleted from disk, to download them again from the start."
+msgstr[0] "Ό,τι λήφθηκε από {n} σύνδεσμο θα διαγραφεί από τον δίσκο, για να ληφθεί ξανά από την αρχή."
+msgstr[1] "Ό,τι λήφθηκε από {n} συνδέσμους θα διαγραφεί από τον δίσκο, για να ληφθούν ξανά από την αρχή."
+
+#: src/gui/context_menu.rs
+msgid "Copy Link"
+msgid_plural "Copy Links"
+msgstr[0] "Αντιγραφή συνδέσμου"
+msgstr[1] "Αντιγραφή συνδέσμων"
+
+#: src/gui/context_menu.rs
+msgid "Download Now"
+msgstr "Λήψη τώρα"
+
+#: src/gui/context_menu.rs
+msgid "Delete…"
+msgstr "Διαγραφή…"
+
+#: src/gui/details_panel.rs
+msgid "It counts from the next time the download starts"
+msgstr "Ισχύει από την επόμενη έναρξη της λήψης"
+
+#: src/gui/details_panel.rs
+msgid "The maximum number of chunks could not be changed"
+msgstr "Δεν ήταν δυνατή η αλλαγή του μέγιστου αριθμού τμημάτων"
+
+#: src/gui/core_status.rs
+msgid "{n} selected"
+msgid_plural "{n} selected"
+msgstr[0] "{n} επιλεγμένο"
+msgstr[1] "{n} επιλεγμένα"
+
+#: src/gui/details_panel.rs
+msgid "Enable Link"
+msgstr "Ενεργοποίηση συνδέσμου"
+
+#: src/gui/details_panel.rs
+msgid "Disable Link"
+msgstr "Απενεργοποίηση συνδέσμου"
+
+#: src/gui/details_panel.rs
+msgid "Enable Package"
+msgstr "Ενεργοποίηση πακέτου"
+
+#: src/gui/details_panel.rs
+msgid "Disable Package"
+msgstr "Απενεργοποίηση πακέτου"
+
+#: src/gui/details_panel.rs
+msgid "Hosters"
+msgstr "Πάροχοι"
+
+#: src/gui/details_panel.rs
+msgid "Information"
+msgstr "Πληροφορίες"
+
+#: src/gui/details_panel.rs
+msgid "For the whole archive, with all its parts"
+msgstr "Για ολόκληρο το αρχείο, με όλα τα μέρη του"
+
+#: src/gui/downloads_panel.rs
+msgid "{} of {}"
+msgstr "{} από {}"
+
+#: src/gui/downloads_panel.rs
+msgid "{} s"
+msgstr "{} δ"
+
+#: src/gui/downloads_panel.rs
+msgid "{} min"
+msgstr "{} λεπ."
+
+#: src/gui/downloads_panel.rs
+msgid "{} h {} min"
+msgstr "{} ώ {} λεπ."
+
+#: src/gui/downloads_panel.rs
+msgid "{} d {} h"
+msgstr "{} ημ. {} ώ"
+
+#: src/gui/downloads_panel.rs
+msgid "{}%"
+msgstr "{}%"
+
 #: src/gui/downloads_panel.rs
 msgid "Select"
 msgstr "Επιλογή"
@@ -2126,9 +2256,6 @@ msgstr "Ορισμός Διαδρομής αποσυμπίεσης…"
 
 msgid "Set Archive Password…"
 msgstr "Ορισμός Κωδικού αποσυμπίεσης…"
-
-msgid "Active"
-msgstr "Ενεργοποιημένο"
 
 msgid "Inactive"
 msgstr "Απενεργοποιημένο"

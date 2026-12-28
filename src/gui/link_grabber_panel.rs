@@ -18,20 +18,18 @@ use serde_json::Value;
 use crate::gui::cells::row_columns::{fit_columns, Columns};
 use crate::gui::cells::row_progress::{setup_view, RowState};
 use crate::gui::cells::variant_button;
-use crate::gui::core_status::CoreDot;
 use crate::gui::dialogs::links_dialog::Link;
 use crate::gui::downloads_panel::{
-    action, availability, cleanup_button, cleanup_rows, enable_moving, find_row, format_size_jd, get_num_at,
-    get_str_at, id_of, open_details, hoster, link_availability, link_info, name_column, package_info, package_row_from_json,
+    action, archive_actions, archive_options, availability, cleanup_button, cleanup_rows, enable_moving, find_row, format_size_jd, get_num_at,
+    get_str_at, id_of, enable_clicks, hoster, link_availability, link_info, name_column, package_info, package_row_from_json,
     packages_heading, remove_link, remove_links, remove_package, row_from_json, row_size, selected_rows, text_column,
     set_link_tags, set_package_tags, with_no_results, ChildStores, DownloadRow, ListKind, PackageRow, Refresh, Removed, ShownRows, Variant,
 };
 use crate::gui::list_search::{Filters, ListSearch};
 use crate::gui::list_sort::{ListSort, Sorters};
-use crate::gui::details_panel::{Details, Source};
-use crate::gui::package_info::{show_values, DetailValue, MediaButtons, PackageActions, PackageInfo};
+use crate::gui::details_panel::{Details, Item, Source};
+use crate::gui::package_info::{show_values, DetailValue, MediaButtons, PackageActions, PackageExtras, PackageInfo};
 use crate::gui::package_tree::{append_expander_column, tree_item, LiveCells, PackageTree};
-use crate::gui::status_bar::StatusBar;
 use crate::jd::{AddLinksOptions, JdApi, LinkFilterSettings, LinkgrabberSettings};
 
 /// How many hosters fit in a row with their names, and just with their icons.
@@ -41,7 +39,7 @@ const MAX_ICONS: usize = 12;
 pub struct LinkGrabberPanel {
     pub details: Rc<Details>,
     pub widget: gtk4::Box,
-    /// The options of this view, for the main menu.
+    /// The options of this view, for its menu in the header bar.
     pub view_options: crate::gui::menus::Toggles,
     /// Those to start the links or just add them to the downloads, with the name
     /// `confirm`, and the menu with all of them.
@@ -49,15 +47,13 @@ pub struct LinkGrabberPanel {
     pub store: gio::ListStore,
     pub child_stores: ChildStores,
     pub selection: gtk4::MultiSelection,
+    /// Shows the circles to select rows.
+    pub select: gtk4::ToggleButton,
     pub search: Rc<ListSearch>,
     pub rows: crate::gui::row_click::RowFinder,
     pub view: gtk4::ColumnView,
-    pub core_dot: CoreDot,
-    /// Shown by the caller if there's an account of it.
-    pub my_jd_icon: gtk4::Image,
-    status_bar: Rc<StatusBar>,
     pub(crate) shown: Rc<ShownRows>,
-    refresh: Refresh,
+    pub(crate) refresh: Refresh,
 }
 
 /// For [`PackageActions::check`].
@@ -118,6 +114,8 @@ fn package_actions(
                     .collect()
             })
         }),
+        set_archive: archive_actions(api, refresh, false).set_archive,
+        load_extras: load_archive(api, false),
         set_tags: set_package_tags(refresh, child_stores),
         set_download_password: action(api, |api, package, password| {
             api.set_linkgrabber_password(&[], &[package], password)
@@ -137,11 +135,26 @@ fn confirm_link(api: &Arc<JdApi>, refresh: &Refresh, start: bool) -> impl Fn(i64
     move |link| confirm(&api, &refresh, vec![link], start)
 }
 
+/// For [`PackageActions::load_extras`]: how it will be extracted once downloaded.
+fn load_archive(api: &Arc<JdApi>, is_link: bool) -> Box<dyn Fn(i64, Box<dyn FnOnce(PackageExtras)>)> {
+    let api = api.clone();
+    Box::new(move |uuid, on_loaded| {
+        let api = api.clone();
+        let load = move || PackageExtras {
+            archive: archive_options(&api, Item { is_link, uuid }),
+            ..Default::default()
+        };
+        crate::gui::spawn::api_call(load, on_loaded);
+    })
+}
+
 fn link_actions(api: &Arc<JdApi>, refresh: &Refresh, remove: impl Fn(i64) + 'static) -> PackageActions {
     PackageActions {
         check: check_action(api, refresh, |api, link| api.check_linkgrabber_availability(&[link], &[])),
         start: Some(Box::new(confirm_link(api, refresh, true))),
         add: Some(Box::new(confirm_link(api, refresh, false))),
+        set_archive: archive_actions(api, refresh, true).set_archive,
+        load_extras: load_archive(api, true),
         set_tags: set_link_tags(refresh),
         remove: Some(Box::new(remove)),
         set_download_password: action(api, |api, link, password| api.set_linkgrabber_password(&[link], &[], password)),
@@ -383,23 +396,21 @@ impl LinkGrabberPanel {
 
         let table_scroll = gtk4::ScrolledWindow::builder().child(&view).vexpand(true).hexpand(true).build();
         let search = ListSearch::build(ListKind::Collector, &view, &name_col, &tree, filters, &sort);
+        setup_view(&view);
         let fit_columns = fit_columns(
             &view,
             &table_scroll,
             Columns {
                 name: name_col.clone(),
-                size: size_col,
+                size: Some(size_col),
                 status: hosters_col,
-                eta: None,
                 expander: expander_col,
             },
             row_size,
             {
-                let set_bar = setup_view(&view);
                 let search = Rc::downgrade(&search);
                 let (room, hosters_live) = (room.clone(), hosters_live.clone());
                 move |widths| {
-                    set_bar(widths.bar, widths.bar_end);
                     if room.replace(widths.status) != widths.status {
                         hosters_live.update_all();
                     }
@@ -449,7 +460,8 @@ impl LinkGrabberPanel {
         let page = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
         page.set_vexpand(true);
         page.set_hexpand(true);
-        page.append(&packages_heading(&view, &selection, &cleanup, &store, &search, &sort, {
+        let select = gtk4::ToggleButton::new();
+        page.append(&packages_heading(&view, &selection, &cleanup, &store, &search, &sort, &select, {
             let fit_columns = fit_columns.clone();
             move || fit_columns()
         }));
@@ -459,14 +471,6 @@ impl LinkGrabberPanel {
             crate::gui::icon_key::ICON_LINKGRABBER,
             tr!("No Links").as_ref(),
         ));
-
-        let status_bar = Rc::new(StatusBar::new([
-            tr!("Packages").to_string(),
-            tr!("Size").to_string(),
-            tr!("Offline").to_string(),
-        ]));
-        let (core_dot, my_jd_icon) = crate::gui::downloads_panel::footer_corner(&status_bar);
-        page.append(&status_bar.widget);
 
         let shown = Rc::new(ShownRows {
             view: view.clone(),
@@ -493,7 +497,7 @@ impl LinkGrabberPanel {
             }
         });
         let rows = crate::gui::row_click::RowFinder::new(&view, &name_col);
-        crate::gui::row_click::enable(&view, &rows, open_details(&view, &selection, &details));
+        enable_clicks(&view, &rows, &selection, &details, &select);
         enable_paste(&view, &api);
         let confirm_actions = confirm_actions(&api, &refresh, &shown);
 
@@ -504,12 +508,10 @@ impl LinkGrabberPanel {
             store,
             child_stores,
             selection,
+            select,
             search,
             rows,
             view,
-            core_dot,
-            my_jd_icon,
-            status_bar,
             shown,
             refresh,
             details,
@@ -519,14 +521,14 @@ impl LinkGrabberPanel {
     /// Starts the periodic refresh loop (every 2 s), which also gets the icons of the
     /// variants and of the hosters.
     pub fn start_refresh(&self, api: Arc<JdApi>) {
-        let (rows, status_bar) = (self.shown.clone(), self.status_bar.clone());
+        let rows = self.shown.clone();
         let fetching: Arc<Mutex<HashSet<String>>> = Arc::default();
         // How many were started, and which one the table shows.
         let (started_count, shown) = (Cell::new(0u64), Rc::new(Cell::new(0u64)));
         let refresh: Rc<dyn Fn()> = Rc::new(move || {
             let number = started_count.get() + 1;
             started_count.set(number);
-            let (rows, status_bar, shown) = (rows.clone(), status_bar.clone(), shown.clone());
+            let (rows, shown) = (rows.clone(), shown.clone());
             let fetching = fetching.clone();
             let (api, fetch_api) = (api.clone(), api.clone());
             crate::gui::spawn::api_call(
@@ -539,7 +541,6 @@ impl LinkGrabberPanel {
                     if number < shown.replace(number.max(shown.get())) {
                         return;
                     }
-                    status_bar.set(totals(packages.len(), &links));
                     for link in &links {
                         fetch_variant_icon(&fetch_api, &fetching, &variant_icon_key(link));
                     }
@@ -619,7 +620,7 @@ fn confirm_actions(api: &Arc<JdApi>, refresh: &Refresh, rows: &Rc<ShownRows>) ->
     actions
 }
 
-/// What JDownloader does with the links it finds, for the main menu.
+/// What JDownloader does with the links it finds, for the menu of this view.
 fn view_options(api: &Arc<JdApi>) -> crate::gui::menus::Toggles {
     type Read = Box<dyn Fn() -> bool + Send>;
     type Write = Arc<dyn Fn(bool) -> anyhow::Result<()> + Send + Sync>;
@@ -638,25 +639,33 @@ fn view_options(api: &Arc<JdApi>) -> crate::gui::menus::Toggles {
         (
             "add-at-top",
             tr!("Add at top"),
+            "go-top-symbolic",
             option!(links, get_linkgrabber_add_at_top, set_linkgrabber_add_at_top, false),
         ),
         (
             "auto-confirm",
             tr!("Auto confirm"),
+            "gdl-status-ok-symbolic",
             option!(links, get_linkgrabber_auto_confirm_enabled, set_linkgrabber_auto_confirm_enabled, false),
         ),
         (
             "auto-start",
             tr!("Auto start"),
+            "media-playback-start-symbolic",
             option!(links, get_linkgrabber_auto_start_enabled, set_linkgrabber_auto_start_enabled, true),
         ),
-        ("link-filter", tr!("Link filter"), option!(filter, get_link_filter_enabled, set_link_filter_enabled, true)),
+        (
+            "link-filter",
+            tr!("Link filter"),
+            "gdl-filter-symbolic",
+            option!(filter, get_link_filter_enabled, set_link_filter_enabled, true),
+        ),
     ];
     // Until they are read, they change from here rather than by the user.
     let loading = Rc::new(Cell::new(true));
     let (mut checks, mut reads) = (Vec::new(), Vec::new());
-    for (name, title, (read, write)) in settings {
-        let check = options.add(&options.menu, name, title.as_ref());
+    for (name, title, icon, (read, write)) in settings {
+        let check = options.add(&options.menu, name, title.as_ref(), icon);
         let loading = loading.clone();
         check.connect_toggled(move |check| {
             if loading.get() {
@@ -716,21 +725,6 @@ pub(crate) fn paste_links(api: Arc<JdApi>, deep_decrypt: bool) {
             let _ = api.add_links_with_options(&options);
         });
     });
-}
-
-/// What the status bar tells: how many packages and links there are, their size, and
-/// how many links are online and offline.
-fn totals(packages: usize, links: &[Value]) -> [Option<String>; 3] {
-    if links.is_empty() {
-        return Default::default();
-    }
-    let size = links.iter().filter_map(|link| get_num_at(link, "bytesTotal")).sum();
-    let offline = links.iter().filter(|link| is_online(link) == Some(false)).count();
-    [
-        Some(packages.to_string()),
-        Some(format_size_jd(size)),
-        (offline > 0).then(|| offline.to_string()),
-    ]
 }
 
 /// `None` if it isn't known.
@@ -808,7 +802,7 @@ fn collected_link(link: &Value) -> DownloadRow {
     let id = get_str_at(link, "variant/id");
     row.variant = (!id.is_empty()).then(|| Variant {
         id,
-        name: get_str_at(link, "variant/name"),
+        name: crate::gui::media_format::variant_name(&get_str_at(link, "variant/name")),
         icon: crate::gui::remote_icon::resolve(&variant_icon_key(link)),
     });
     row
@@ -855,15 +849,5 @@ mod tests {
         assert_eq!(row_state(1, 0, 2, true), RowState::Waiting);
         assert_eq!(row_state(0, 0, 2, true), RowState::Waiting);
         assert_eq!(row_state(2, 0, 2, false), RowState::Disabled);
-    }
-
-    #[test]
-    fn adds_up_the_links() {
-        let link = |availability| serde_json::json!({"bytesTotal": 1024, "availability": availability});
-        let links = [link("ONLINE"), link("ONLINE"), link("OFFLINE"), link("UNKNOWN")];
-        let expected = ["1", "4 KiB", "1"].map(|text| Some(text.to_string()));
-        assert_eq!(totals(1, &links), expected);
-        assert_eq!(totals(1, &links[3..])[2], None);
-        assert_eq!(totals(0, &[]), [None, None, None]);
     }
 }

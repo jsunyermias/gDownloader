@@ -75,3 +75,20 @@ pub fn confirm(
         on_confirm(chosen.get());
     });
 }
+
+/// Asks before downloading `links` again from the start, deleting their files.
+pub fn confirm_reset(parent: &impl IsA<gtk4::Widget>, links: usize, on_confirm: impl Fn() + 'static) {
+    let body = tr!(
+        "What was downloaded of {n} link will be deleted from disk, to download it again from the start."
+            | "What was downloaded of {n} links will be deleted from disk, to download them again from the start."
+            % links
+    );
+    let dialog = adw::AlertDialog::new(Some(tr!("Reset Selected Downloads?").as_ref()), Some(body.as_ref()));
+    dialog.add_response("cancel", tr!("Cancel").as_ref());
+    dialog.add_response("reset", tr!("Reset").as_ref());
+    dialog.set_response_appearance("reset", adw::ResponseAppearance::Destructive);
+    dialog.set_default_response(Some("cancel"));
+    dialog.set_close_response("cancel");
+    dialog.connect_response(Some("reset"), move |_, _| on_confirm());
+    dialog.present(Some(parent));
+}

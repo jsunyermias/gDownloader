@@ -26,11 +26,34 @@ All notable changes to gJDownloader are documented in this file.
   package, to open that of a link in the browser, and one to download each link.
 - The details of packages and links are in a panel at the side of the list, which opens
   with a click on them, instead of in the list. There, each thing is edited on its own.
-- The window can be much narrower: the details go over the list then, and the views to
-  the bottom.
+- The menu of the packages and links only has what applies to those that are selected: to
+  see their properties, show them in the file manager, copy their links, download them
+  right away, enable or disable them, set their priority, check them again... It also
+  opens with the menu key.
+- That menu has icons, and can also open a downloaded file, change the name of a package or link, move
+  what's selected to a new package and reset downloads. It shows the keyboard shortcuts,
+  with new ones for the properties (Alt+Enter), to copy the links (Ctrl+C) and to rename
+  (F2).
+- The options of each view have their own menu again, next to its buttons, and the main
+  one is always the same. In the downloads, it can also limit the speed and the
+  simultaneous downloads. The silent mode is now in the settings.
+- The panel with the details grows with the window.
+- The language of the audio formats is no longer repeated in their names.
+- The notices of JDownloader, such as those of a captcha it can't solve, no longer come
+  back once closed, nor after choosing not to see them again. Their links can be opened.
+- How archives are extracted can be seen and changed from their links too, and in the
+  Link Collector, before downloading them.
+- The window can be much narrower: the details go over the list then, and the view is
+  chosen in a box of the header bar that grows to have both.
+- The Link Collector is now called Links in the window and in the settings.
 - Only what is being downloaded and what fails have a color in the lists. The Link
   Collector tells the availability at the end of each row.
-- The circles to select rows only show after pressing the new button to select.
+- The figures of each download are together at the end of its row, and shorter: the
+  speed with the time left, how much there is of it and the percentage. The progress
+  fills the whole row.
+- The circles to select rows only show after pressing the new button to select, or with
+  a double click on a row, which also selects it. Holding the click on a row opens its
+  menu.
 - There is a single menu, with the tools that were in the other one, and links can also
   be added from the downloads. The line at the bottom has fewer figures.
 - The icons of the hosters are always those of JDownloader, which are no longer
@@ -39,11 +62,12 @@ All notable changes to gJDownloader are documented in this file.
   Collector it can be changed there, or another one added.
 - The button to pause the downloads is blue while they are paused.
 - The details of a download, be it a package or a link, have a button to show it in the
-  file manager. Those of links also tell their maximum of chunks.
+  file manager. Their maximum of chunks can be changed there,
+  for each link or for a whole package.
 - Paused downloads are as blue as the active ones.
-- The figures under the lists are in a status bar of just a line, for the lists to
-  have more room, a dot that tells how JDownloader is, and an icon if there's
-  a MyJDownloader account.
+- There are no figures under the lists any more, for these to have more room. There's
+  only a dot in the corner of the window that tells how JDownloader is, and how many
+  rows are selected while selecting.
 - This fork of gDownloader is now called gJDownloader, and so is its executable.
   It still uses the same folders, with the settings and JDownloader.
 - Settings: every page is made of lists of preferences. Accounts, package rules

@@ -79,10 +79,15 @@ impl ArchiveMenu {
     ) -> Self {
         let state: Rc<RefCell<ArchiveMenuState>> = Rc::default();
 
+        let append = |menu: &gio::Menu, label: &str, icon: &str, action: &str| {
+            let item = gio::MenuItem::new(Some(label), Some(action));
+            crate::gui::context_menu::set_icon(&item, icon);
+            menu.append_item(&item);
+        };
         let extraction = gio::Menu::new();
-        extraction.append(Some(tr!("Extract Now").as_ref()), Some("archive.extract"));
-        extraction.append(Some(tr!("Abort extraction").as_ref()), Some("archive.abort"));
-        extraction.append(Some(tr!("Validate Archive(s)").as_ref()), Some("archive.validate"));
+        append(&extraction, tr!("Extract Now").as_ref(), "gdl-archive-symbolic", "archive.extract");
+        append(&extraction, tr!("Abort extraction").as_ref(), "process-stop-symbolic", "archive.abort");
+        append(&extraction, tr!("Validate Archive(s)").as_ref(), "gdl-test-symbolic", "archive.validate");
         let cleanup = gio::Menu::new();
         cleanup.append(Some(tr!("Delete Archive Files").as_ref()), Some("archive.delete-files"));
         cleanup.append(
@@ -90,10 +95,12 @@ impl ArchiveMenu {
             Some("archive.delete-links"),
         );
         let settings = gio::Menu::new();
-        settings.append(Some(tr!("Auto Extract").as_ref()), Some("archive.auto-extract"));
-        settings.append(Some(tr!("Set Extraction Path…").as_ref()), Some("archive.set-path"));
-        settings.append(Some(tr!("Set Archive Password…").as_ref()), Some("archive.set-password"));
-        settings.append_submenu(Some(tr!("Cleanup after Extraction").as_ref()), &cleanup);
+        append(&settings, tr!("Auto Extract").as_ref(), "gdl-wizard-symbolic", "archive.auto-extract");
+        append(&settings, tr!("Set Extraction Path…").as_ref(), "folder-symbolic", "archive.set-path");
+        append(&settings, tr!("Set Archive Password…").as_ref(), "dialog-password-symbolic", "archive.set-password");
+        let submenu = gio::MenuItem::new_submenu(Some(tr!("Cleanup after Extraction").as_ref()), &cleanup);
+        crate::gui::context_menu::set_icon(&submenu, "edit-clear-all-symbolic");
+        settings.append_item(&submenu);
         let menu = gio::Menu::new();
         menu.append_section(None, &extraction);
         menu.append_section(None, &settings);

@@ -8,6 +8,7 @@ use gtk4::prelude::*;
 use serde_json::Value;
 
 use crate::gui::downloads_panel::{get_str_at, Variant};
+use crate::gui::media_format::variant_name;
 use crate::jd::JdApi;
 
 /// A link with several variants.
@@ -31,14 +32,14 @@ pub fn new(
 ) -> gtk4::MenuButton {
     let icon = gtk4::Image::new();
     let label = gtk4::Label::new(None);
-    label.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+    // Between the language and the quality.
+    label.set_ellipsize(gtk4::pango::EllipsizeMode::Middle);
     let content = gtk4::Box::new(gtk4::Orientation::Horizontal, 4);
     content.append(&icon);
     content.append(&label);
     content.append(&gtk4::Image::from_icon_name("pan-down-symbolic"));
     let button = gtk4::MenuButton::new();
     button.set_child(Some(&content));
-    button.set_tooltip_text(Some(tr!("Variant").as_ref()));
     button.add_css_class("variant-button");
     button.set_valign(gtk4::Align::Center);
     button.set_visible(false);
@@ -116,7 +117,7 @@ fn variant_list(
     let mut group: Option<gtk4::CheckButton> = None;
     for variant in variants {
         let id = get_str_at(variant, "id");
-        let check = gtk4::CheckButton::with_label(&get_str_at(variant, "name"));
+        let check = gtk4::CheckButton::with_label(&variant_name(&get_str_at(variant, "name")));
         check.set_group(group.as_ref());
         check.set_active(id == current.variant);
         group.get_or_insert_with(|| check.clone());
@@ -163,5 +164,7 @@ pub fn show(button: &gtk4::MenuButton, variant: Option<&Variant>) {
             icon.set_from_gicon(gicon as &gio::Icon);
         }
         label.set_text(&variant.name);
+        // It may not fit.
+        button.set_tooltip_text(Some(&variant.name));
     }
 }

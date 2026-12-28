@@ -81,7 +81,7 @@ pub fn create_main_window(
         .title("gJDownloader")
         .default_width(1000)
         .default_height(700)
-        .width_request(460)
+        .width_request(500)
         .height_request(300)
         .build();
     if is_dev {

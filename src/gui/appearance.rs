@@ -14,7 +14,6 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-//! gDownloader's own local settings, for preferences JDownloader's config API
 //! Whether the program is light or dark, or as the system is.
 
 use adw::prelude::*;

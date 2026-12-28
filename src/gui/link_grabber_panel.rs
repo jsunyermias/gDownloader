@@ -29,7 +29,7 @@ use crate::gui::list_search::{Filters, ListSearch};
 use crate::gui::list_sort::{ListSort, Sorters};
 use crate::gui::details_panel::{Details, Item, Source};
 use crate::gui::package_info::{show_values, DetailValue, MediaButtons, PackageActions, PackageExtras, PackageInfo};
-use crate::gui::package_tree::{append_expander_column, tree_item, LiveCells, PackageTree};
+use crate::gui::package_tree::{append_expander_column, tree_item, LiveCells, PackageTree, SecondLine};
 use crate::jd::{AddLinksOptions, JdApi, LinkFilterSettings, LinkgrabberSettings};
 
 /// How many hosters fit in a row with their names, and just with their icons.
@@ -219,6 +219,58 @@ fn collected_info(info: PackageInfo, size: &str, availability: &str) -> PackageI
     PackageInfo { summary: size.to_string(), availability: availability.to_string(), progress: None, ..info }
 }
 
+fn hosters_cell() -> gtk4::Box {
+    let hosters = gtk4::Box::new(gtk4::Orientation::Horizontal, 8);
+    hosters.set_hexpand(true);
+    let text = gtk4::Label::new(None);
+    text.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+    let cell = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
+    cell.add_css_class("hosters");
+    cell.append(&hosters);
+    cell.append(&text);
+    cell.append(&gtk4::Image::new());
+    cell
+}
+
+fn show_row_hosters(cell: &gtk4::Box, api: &Arc<JdApi>, row: &glib::BoxedAnyObject, room: i32) {
+    if let Ok(pkg) = row.try_borrow::<PackageRow>() {
+        let online = availability(pkg.online_count, pkg.offline_count, pkg.child_count);
+        show_hosters(cell, api, &pkg.hosts, (&online, &pkg.status), room);
+    } else if let Ok(link) = row.try_borrow::<DownloadRow>() {
+        let online = link_availability(link.online);
+        show_hosters(cell, api, &[(link.host.clone(), 1)], (&online, &link.status), room);
+    }
+}
+
+/// The size of a row, its hosters and whether it's available, below its name. `room` is the
+/// width for all of it.
+fn hosters_line(api: &Arc<JdApi>, room: &Rc<Cell<i32>>) -> SecondLine {
+    /// Roughly, what the count of links and the size take.
+    const OTHERS: i32 = 110;
+    let (api, room) = (api.clone(), room.clone());
+    SecondLine {
+        is_on: Rc::default(),
+        build: Box::new(|| {
+            let line = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
+            line.append(&gtk4::Label::builder().css_classes(["numeric", "dimmed"]).build());
+            line.append(&hosters_cell());
+            line.upcast()
+        }),
+        show: Box::new(move |line, row| {
+            let size = line.first_child().and_downcast::<gtk4::Label>();
+            let Some((size, cell)) = size.zip(line.last_child().and_downcast::<gtk4::Box>()) else {
+                return;
+            };
+            if let Ok(pkg) = row.try_borrow::<PackageRow>() {
+                size.set_text(&pkg.size_text);
+            } else if let Ok(link) = row.try_borrow::<DownloadRow>() {
+                size.set_text(&link.size_text);
+            }
+            show_row_hosters(&cell, &api, row, room.get() - OTHERS);
+        }),
+    }
+}
+
 /// Where the links come from, side by side, and whether they are available. `room` is
 /// the width of the column.
 fn hosters_column(api: &Arc<JdApi>, room: &Rc<Cell<i32>>) -> (gtk4::ColumnViewColumn, LiveCells) {
@@ -226,16 +278,7 @@ fn hosters_column(api: &Arc<JdApi>, room: &Rc<Cell<i32>>) -> (gtk4::ColumnViewCo
     let factory = gtk4::SignalListItemFactory::new();
     factory.connect_setup(|_, list_item| {
         let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
-        let hosters = gtk4::Box::new(gtk4::Orientation::Horizontal, 8);
-        hosters.set_hexpand(true);
-        let text = gtk4::Label::new(None);
-        text.set_ellipsize(gtk4::pango::EllipsizeMode::End);
-        let cell = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
-        cell.add_css_class("hosters");
-        cell.append(&hosters);
-        cell.append(&text);
-        cell.append(&gtk4::Image::new());
-        list_item.set_child(Some(&cell));
+        list_item.set_child(Some(&hosters_cell()));
     });
     factory.connect_bind({
         let (live, api, room) = (live.clone(), api.clone(), room.clone());
@@ -246,15 +289,7 @@ fn hosters_column(api: &Arc<JdApi>, room: &Rc<Cell<i32>>) -> (gtk4::ColumnViewCo
                 return;
             };
             let (api, room) = (api.clone(), room.clone());
-            live.bind(list_item, row, move |row| {
-                if let Ok(pkg) = row.try_borrow::<PackageRow>() {
-                    let online = availability(pkg.online_count, pkg.offline_count, pkg.child_count);
-                    show_hosters(&hosters, &api, &pkg.hosts, (&online, &pkg.status), room.get());
-                } else if let Ok(link) = row.try_borrow::<DownloadRow>() {
-                    let online = link_availability(link.online);
-                    show_hosters(&hosters, &api, &[(link.host.clone(), 1)], (&online, &link.status), room.get());
-                }
-            });
+            live.bind(list_item, row, move |row| show_row_hosters(&hosters, &api, row, room.get()));
         }
     });
     factory.connect_unbind({
@@ -378,6 +413,9 @@ impl LinkGrabberPanel {
                 list: ListKind::Collector,
         });
 
+        let line_room = Rc::new(Cell::new(0));
+        let line = hosters_line(&api, &line_room);
+        let two_lines = line.is_on.clone();
         let (name_col, name_live) = name_column(
             &view,
             &selection,
@@ -385,6 +423,7 @@ impl LinkGrabberPanel {
             "linkgrabber",
             &details,
             |pkg| format!("({}/{})", pkg.online_count, pkg.child_count),
+            line,
         );
         let (size_col, size_live) =
             text_column(|p| &p.size_text, |r| &r.size_text, gtk4::Align::End, tr!("Size").as_ref());
@@ -409,10 +448,15 @@ impl LinkGrabberPanel {
             row_size,
             {
                 let search = Rc::downgrade(&search);
-                let (room, hosters_live) = (room.clone(), hosters_live.clone());
+                let (room, hosters_live, name_live) = (room.clone(), hosters_live.clone(), name_live.clone());
                 move |widths| {
                     if room.replace(widths.status) != widths.status {
                         hosters_live.update_all();
+                    }
+                    let was_on = two_lines.replace(widths.two_lines);
+                    let had_room = line_room.replace(widths.text);
+                    if was_on != widths.two_lines || widths.two_lines && had_room != widths.text {
+                        name_live.update_all();
                     }
                     if let Some(search) = search.upgrade() {
                         search.set_width(widths.name);

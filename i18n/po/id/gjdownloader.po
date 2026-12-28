@@ -1610,6 +1610,18 @@ msgid "Browse in Files"
 msgstr "Jelajahi di Berkas"
 
 #: src/gui/header.rs
+msgid "Language"
+msgstr "Bahasa"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "Later"
+msgstr "Nanti"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "The language will change the next time gJDownloader starts."
+msgstr "Bahasa akan berubah saat gJDownloader dimulai berikutnya."
+
+#: src/gui/header.rs
 msgid "Appearance"
 msgstr "Tampilan"
 

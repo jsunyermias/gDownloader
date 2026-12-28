@@ -1627,6 +1627,18 @@ msgid "Browse in Files"
 msgstr "In Dateien anzeigen"
 
 #: src/gui/header.rs
+msgid "Language"
+msgstr "Sprache"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "Later"
+msgstr "Später"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "The language will change the next time gJDownloader starts."
+msgstr "Die Sprache ändert sich beim nächsten Start von gJDownloader."
+
+#: src/gui/header.rs
 msgid "Appearance"
 msgstr "Erscheinungsbild"
 

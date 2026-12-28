@@ -1602,6 +1602,18 @@ msgid "Browse in Files"
 msgstr "파일 앱에서 찾아보기"
 
 #: src/gui/header.rs
+msgid "Language"
+msgstr "언어"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "Later"
+msgstr "나중에"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "The language will change the next time gJDownloader starts."
+msgstr "언어는 다음에 gJDownloader를 시작할 때 변경됩니다."
+
+#: src/gui/header.rs
 msgid "Appearance"
 msgstr "모양"
 

@@ -1616,6 +1616,18 @@ msgid "Browse in Files"
 msgstr "Selaa Tiedostoissa"
 
 #: src/gui/header.rs
+msgid "Language"
+msgstr "Kieli"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "Later"
+msgstr "Myöhemmin"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "The language will change the next time gJDownloader starts."
+msgstr "Kieli vaihtuu, kun gJDownloader käynnistetään seuraavan kerran."
+
+#: src/gui/header.rs
 msgid "Appearance"
 msgstr "Ulkoasu"
 

@@ -94,7 +94,8 @@
     --row-fill: color-mix(in srgb, currentColor 7%, transparent);
 }
 .progress-rows > listview > row.progress-disabled > cell:not(:first-child):not(:last-child),
-.progress-rows > listview > row.progress-disabled treeexpander > box > :not(.selection-circle):not(.search-result) { opacity: var(--disabled-opacity); }
+.progress-rows > listview > row.progress-disabled treeexpander > box > overlay,
+.progress-rows > listview > row.progress-disabled treeexpander > box > grid > :not(.search-result) { opacity: var(--disabled-opacity); }
 .progress-rows > listview > row:selected {
     background-color: color-mix(in srgb, currentColor 8%, var(--card-bg-color));
     box-shadow: inset 0 0 0 2px var(--accent-bg-color);
@@ -106,7 +107,7 @@
 .progress-rows .progress-percent { font-weight: bold; }
 
 /* What belongs to an expanded package, rather than to its links, is a bit
- * darker: its row, its details and its footer. */
+ * darker: its row and its details. */
 .progress-rows { --package-shade: rgb(from var(--shade-color) r g b / calc(alpha * 0.7)); }
 .progress-rows > listview > row.block-start {
     background-image: image(var(--row-fill)), image(var(--package-shade));
@@ -118,7 +119,7 @@
 .whole-rows .hosters { margin-left: 8px; margin-right: 6px; }
 
 /* The figures of a link go up to the edge of the card, as it has no button to expand it. */
-.progress-rows:not(.whole-rows) > listview > row.block-middle > cell:nth-child(2) { transform: translateX(calc(38px - var(--gutter))); }
+.progress-rows:not(.whole-rows):not(.two-lines) > listview > row.block-middle > cell:nth-child(2) { transform: translateX(calc(38px - var(--gutter))); }
 
 /* The row whose details are shown. */
 .progress-rows:not(.selecting) > listview > row.progress-shown { background-color: color-mix(in srgb, var(--accent-bg-color) 14%, var(--card-bg-color)); }
@@ -145,7 +146,7 @@
 .details-content { padding: 6px 14px 24px; }
 .details-buttons { margin-top: 4px; }
 .details-buttons .remove-button { color: var(--destructive-color); }
-.hosters-row { padding: 10px 12px; }
+.hosters-row, .halves-row { padding: 10px 12px; }
 
 /* In line with the packages: what selects them all with their circles, the title
  * with their icons, and the last button with those that expand them.
@@ -196,6 +197,15 @@
 .progress-rows .progress-paused .row-icon { color: oklab(from var(--accent-blue) var(--standalone-color-oklab)); }
 .progress-rows .progress-failed .row-icon { color: var(--error-color); }
 
+/* In narrow windows, the name has the whole width and the rest goes below it. */
+.progress-rows.two-lines > listview > row { min-height: 58px; }
+.progress-rows.two-lines > listview > row.block-middle { min-height: 52px; }
+/* Links have no button to expand them. */
+.progress-rows.two-lines > listview > row.block-middle treeexpander { margin-right: -38px; }
+.progress-rows .second-line { font-size: 0.9em; }
+.progress-rows.two-lines .row-count { font-size: 0.9em; }
+.progress-rows .second-line .hosters { margin-right: 0; }
+
 /* The row that is being dragged, over the list, and where it would go. */
 .progress-rows > listview > row.dragged { opacity: 0.35; }
 .drop-line { margin: 0 24px 0 calc(24px + var(--gutter, 0px)); border-radius: 1px; background-color: var(--accent-bg-color); }
@@ -219,6 +229,10 @@
 popover.filters > contents { padding: 12px; }
 popover.filters label.heading { margin: 12px 0 3px; }
 popover.filters label.heading:first-child { margin-top: 0; }
+/* What opens the list of hosters, and goes back from it. */
+popover.filters button.submenu { padding: 3px 6px; font-weight: normal; }
+popover.filters scrolledwindow button.submenu { margin-top: 12px; }
+popover.filters button.submenu label.heading { margin: 0; }
 
 /* The bar to search the downloads, which is in the heading of the list and doesn't
  * make it taller. */

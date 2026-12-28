@@ -395,19 +395,30 @@ impl ListSearch {
             label.set_xalign(0.0);
             options.append(&label);
         };
-        let add = |title: &str, active: bool, change: Box<dyn Fn(&mut Criteria, bool)>| {
+        // How many hosters are chosen, as they are in another page.
+        let hosts_chosen = gtk4::Label::builder().css_classes(["dimmed", "numeric"]).build();
+        let show_hosts_chosen = {
+            let label = hosts_chosen.clone();
+            move |criteria: &Criteria| {
+                let count = criteria.hosts.len();
+                label.set_text(&if count > 0 { count.to_string() } else { String::new() });
+            }
+        };
+        show_hosts_chosen(&self.criteria.borrow());
+        let add = |list: &gtk4::Box, title: &str, active: bool, change: Box<dyn Fn(&mut Criteria, bool)>| {
             let check = gtk4::CheckButton::with_label(title);
             check.set_active(active);
-            let (search, clear) = (Rc::downgrade(self), clear.clone());
+            let (search, clear, show_hosts_chosen) = (Rc::downgrade(self), clear.clone(), show_hosts_chosen.clone());
             check.connect_toggled(move |check| {
                 if let Some(search) = search.upgrade() {
                     let mut criteria = search.criteria.borrow().clone();
                     change(&mut criteria, check.is_active());
                     clear.set_sensitive(!criteria.is_empty());
+                    show_hosts_chosen(&criteria);
                     search.set_criteria(criteria);
                 }
             });
-            options.append(&check);
+            list.append(&check);
             checks.borrow_mut().push(check);
         };
         let chosen = self.criteria.borrow().clone();
@@ -429,7 +440,7 @@ impl ListSearch {
                     criteria.states.push(state);
                 }
             };
-            add(title.as_ref(), chosen.states.contains(&state), Box::new(change));
+            add(&options, title.as_ref(), chosen.states.contains(&state), Box::new(change));
         }
         add_title(tr!("Availability").as_ref());
         for (title, online) in
@@ -441,7 +452,7 @@ impl ListSearch {
                     criteria.online.push(online);
                 }
             };
-            add(title.as_ref(), chosen.online.contains(&online), Box::new(change));
+            add(&options, title.as_ref(), chosen.online.contains(&online), Box::new(change));
         }
         // Those there are, and the chosen ones even if they no longer are.
         let mut hosts = chosen.hosts.clone();
@@ -451,9 +462,10 @@ impl ListSearch {
             }
         }
         hosts.remove("");
-        if !hosts.is_empty() {
-            add_title(tr!("Hoster").as_ref());
-        }
+        let has_hosts = !hosts.is_empty();
+        let hosts_list = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+        // For the bar to scroll.
+        hosts_list.set_margin_end(12);
         for host in hosts {
             let active = chosen.hosts.contains(&host);
             let title = host.clone();
@@ -464,7 +476,7 @@ impl ListSearch {
                     criteria.hosts.remove(&host);
                 }
             };
-            add(&title, active, Box::new(change));
+            add(&hosts_list, &title, active, Box::new(change));
         }
 
         clear.connect_clicked(move |_| {
@@ -478,8 +490,17 @@ impl ListSearch {
             .propagate_natural_height(true)
             .max_content_height(480)
             .build();
+        let pages = gtk4::Stack::builder()
+            .transition_type(gtk4::StackTransitionType::SlideLeftRight)
+            .vhomogeneous(false)
+            .interpolate_size(true)
+            .build();
+        pages.add_child(&scroll);
+        if has_hosts {
+            options.append(&hosters_page(&pages, &scroll, &hosts_list, &hosts_chosen));
+        }
         let content = gtk4::Box::new(gtk4::Orientation::Vertical, 6);
-        content.append(&scroll);
+        content.append(&pages);
         content.append(&clear);
         content.upcast()
     }
@@ -697,6 +718,65 @@ fn find(text: &str, query: &str) -> Vec<Range<usize>> {
         .match_indices(query)
         .map(|(start, found)| origins[start].start..origins[start + found.len() - 1].end)
         .collect()
+}
+
+/// Adds a page to `pages` with `hosters`, which scrolls to be no taller than `first`, the
+/// page with the other filters. Returns the button that opens it, for that page, as a submenu
+/// has. `chosen` tells how many are chosen.
+fn hosters_page(
+    pages: &gtk4::Stack,
+    first: &gtk4::ScrolledWindow,
+    hosters: &gtk4::Box,
+    chosen: &gtk4::Label,
+) -> gtk4::Button {
+    let title = gtk4::Label::builder().label(tr!("Hosters")).xalign(0.0).hexpand(true).build();
+    let content = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
+    content.append(&title);
+    content.append(chosen);
+    content.append(&gtk4::Image::from_icon_name("go-next-symbolic"));
+    let open = gtk4::Button::builder().child(&content).css_classes(["flat", "submenu"]).build();
+
+    let title = gtk4::Label::builder().label(tr!("Hosters")).css_classes(["heading"]).build();
+    let header = gtk4::CenterBox::new();
+    header.set_start_widget(Some(&gtk4::Image::from_icon_name("go-previous-symbolic")));
+    header.set_center_widget(Some(&title));
+    let back = gtk4::Button::builder().child(&header).css_classes(["flat", "submenu"]).build();
+    let scroll = gtk4::ScrolledWindow::builder()
+        .child(hosters)
+        .hscrollbar_policy(gtk4::PolicyType::Never)
+        .propagate_natural_height(true)
+        .build();
+    let page = gtk4::Box::new(gtk4::Orientation::Vertical, 6);
+    page.append(&back);
+    page.append(&scroll);
+    pages.add_child(&page);
+
+    open.connect_clicked({
+        let (pages, first, page) = (pages.downgrade(), first.downgrade(), page.downgrade());
+        let (back, scroll) = (back.downgrade(), scroll.downgrade());
+        move |_| {
+            let Some(((pages, first), page)) = pages.upgrade().zip(first.upgrade()).zip(page.upgrade()) else {
+                return;
+            };
+            let Some((back, scroll)) = back.upgrade().zip(scroll.upgrade()) else {
+                return;
+            };
+            let header = back.measure(gtk4::Orientation::Vertical, -1).1 + page.spacing();
+            scroll.set_max_content_height((first.height() - header).max(1));
+            pages.set_visible_child(&page);
+            back.grab_focus();
+        }
+    });
+    back.connect_clicked({
+        let (pages, first, open) = (pages.downgrade(), first.downgrade(), open.downgrade());
+        move |_| {
+            if let Some(((pages, first), open)) = pages.upgrade().zip(first.upgrade()).zip(open.upgrade()) {
+                pages.set_visible_child(&first);
+                open.grab_focus();
+            }
+        }
+    });
+    open
 }
 
 #[cfg(test)]

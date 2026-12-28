@@ -107,3 +107,19 @@ pub fn confirm_open_jdownloader(parent: &impl IsA<gtk4::Widget>, on_confirm: imp
     dialog.connect_response(Some("open"), move |_, _| on_confirm());
     dialog.present(Some(parent));
 }
+
+/// Tells that the language that was chosen needs the program to restart.
+pub fn offer_restart(parent: &impl IsA<gtk4::Widget>) {
+    let body = tr!("The language will change the next time gJDownloader starts.");
+    let dialog = adw::AlertDialog::new(Some(tr!("Restart gJDownloader").as_ref()), Some(body.as_ref()));
+    dialog.add_response("later", tr!("Later").as_ref());
+    dialog.add_response("restart", tr!("Restart").as_ref());
+    dialog.set_response_appearance("restart", adw::ResponseAppearance::Suggested);
+    dialog.set_default_response(Some("restart"));
+    dialog.set_close_response("later");
+    let widget = parent.clone().upcast::<gtk4::Widget>();
+    dialog.connect_response(Some("restart"), move |_, _| {
+        let _ = widget.activate_action("win.restart", None);
+    });
+    dialog.present(Some(parent));
+}

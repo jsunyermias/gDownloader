@@ -23,8 +23,12 @@ pub const ALL_FIGURES: i32 = 330;
 const SHARED_WITH_ALL_FIGURES: i32 = 520;
 /// Horizontal padding of a cell (both sides) in the Adwaita style sheet.
 const CELL_PADDING: i32 = 12;
+/// What the icon of a row takes, up to the text.
+const ICON: i32 = 50;
 /// The least width of the name.
 const LEAST_NAME: i32 = 100;
+/// The widest window whose rows have two lines. In it, the header bar is also the narrow one.
+const TWO_LINES: i32 = 640;
 /// The least that the name and the status share with the size there.
 const SHARED_WITH_SIZE: i32 = 330;
 
@@ -81,9 +85,15 @@ fn status_width(shared: i32, has_size: bool) -> i32 {
     if !has_size && shared >= SHARED_WITH_ALL_FIGURES { width.max(ALL_FIGURES) } else { width }
 }
 
-fn set_width(column: &gtk4::ColumnViewColumn, width: i32) {
+/// Shows `column` if it has a `width`. `next` are those after it: GTK puts the cells of a
+/// column that shows again after the others, and the style sheet goes by their order.
+fn set_width(column: &gtk4::ColumnViewColumn, width: i32, next: &[&gtk4::ColumnViewColumn]) {
     if column.is_visible() != (width > 0) {
         column.set_visible(width > 0);
+        for next in next.iter().filter(|next| width > 0 && next.is_visible()) {
+            next.set_visible(false);
+            next.set_visible(true);
+        }
     }
     if width > 0 && column.fixed_width() != width {
         column.set_fixed_width(width);
@@ -96,6 +106,11 @@ pub struct Widths {
     /// Of the name, from the edge of the card.
     pub name: i32,
     pub status: i32,
+    /// Whether the name takes the whole row, and the rest goes below it. The columns of the
+    /// rest are hidden then.
+    pub two_lines: bool,
+    /// Of the text of a row with two lines.
+    pub text: i32,
 }
 
 /// Keeps the widths of `columns` fitted to `view` and its rows, and calls
@@ -129,6 +144,8 @@ pub fn fit_columns(
             let mut measurer = measurer.borrow_mut();
             measurer.refresh();
 
+            // That of the window, as the rows would jump if they changed when the details open.
+            let two_lines = view.root().is_some_and(|window| window.width() <= TWO_LINES);
             let gutter = if view.has_css_class(SELECTING) { GUTTER } else { 0 };
             let available = available - gutter - columns.expander.fixed_width();
             let mut size = 0;
@@ -143,13 +160,18 @@ pub fn fit_columns(
                 // The padding includes that of the cell.
                 let width = measurer.width(&"0".repeat(PADDING_CHARS)) + longest + CELL_PADDING / 2;
                 size = if available - width >= SHARED_WITH_SIZE { width } else { 0 };
-                set_width(column, size);
+                set_width(column, if two_lines { 0 } else { size }, &[&columns.status, &columns.expander]);
             }
             let shared = available - size;
             let status = status_width(shared, columns.size.is_some());
-            set_width(&columns.status, status);
-            let widths = Widths { name: shared - status, status };
+            set_width(&columns.status, if two_lines { 0 } else { status }, &[&columns.expander]);
+            let widths = Widths { name: shared - status, status, two_lines, text: available - ICON };
             if last.replace(widths) != widths {
+                if two_lines {
+                    view.add_css_class("two-lines");
+                } else {
+                    view.remove_css_class("two-lines");
+                }
                 on_change(widths);
             }
         }

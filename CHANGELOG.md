@@ -49,13 +49,18 @@ All notable changes to gJDownloader are documented in this file.
 - The Link Collector is now called Links in the window and in the settings.
 - The dot that tells how JDownloader is opens a menu to restart it, or gJDownloader.
 - JDownloader can be opened with its own window from the main menu.
-- The main menu has the appearance: light, dark or as the system.
+- The main menu has the appearance: light, dark or as the system. And the language, which
+  can be another than that of the system.
+- The dates of the details take less space.
+- The hosters to filter by have their own page in the popover, which scrolls.
 - The option that's on in a menu has a check after its text.
 - The icons of what isn't checked and to open in the browser are clearer.
 - The menu of the archives tells whether they are extracted automatically, also when it's
   because of the general setting.
 - Rows can be dragged again after having clicked on one.
 - The menu of the packages can clean them up, as is done with the whole list.
+- In narrow windows the rows have two lines: the name has the whole width, and the rest goes
+  below it.
 - What's selected is dragged together. Packages go between others, also when those show
   their links.
 - Selecting something with Ctrl, Shift or the keyboard shows the circles to select.

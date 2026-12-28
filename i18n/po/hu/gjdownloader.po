@@ -1622,6 +1622,18 @@ msgid "Browse in Files"
 msgstr "Tallózás a Fájlokban"
 
 #: src/gui/header.rs
+msgid "Language"
+msgstr "Nyelv"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "Later"
+msgstr "Később"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "The language will change the next time gJDownloader starts."
+msgstr "A nyelv a gJDownloader következő indításakor változik meg."
+
+#: src/gui/header.rs
 msgid "Appearance"
 msgstr "Megjelenés"
 

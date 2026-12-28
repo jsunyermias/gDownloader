@@ -25,8 +25,8 @@ use crate::gui::list_search::{ListSearch, Filters};
 use crate::gui::list_sort::{ListSort, Sorters};
 use crate::gui::row_drag::Move;
 use crate::gui::package_tree::{
-    append_expander_column, build_name_column, mark_blocks, row_emblem, set_row_name, sync_store_keep_expanded, LiveCells,
-    tree_item, PackageTree,
+    add_second_line, append_expander_column, build_name_column, mark_blocks, row_emblem, set_row_name,
+    show_second_line, sync_store_keep_expanded, tree_item, LiveCells, PackageTree, SecondLine,
 };
 use crate::jd::{GeneralSettings, JdApi, LinkgrabberSettings};
 
@@ -1262,8 +1262,9 @@ impl FiguresCell {
         (cell, widget)
     }
 
-    fn of(list_item: &gtk4::ListItem) -> Option<Self> {
-        let failed = list_item.child()?.first_child().and_downcast::<gtk4::Image>()?;
+    /// That of a widget built by [`FiguresCell::build`].
+    fn of(widget: &gtk4::Widget) -> Option<Self> {
+        let failed = widget.first_child().and_downcast::<gtk4::Image>()?;
         let text = failed.next_sibling().and_downcast::<gtk4::Label>()?;
         let finished = text.next_sibling().and_downcast::<gtk4::Image>()?;
         let size = finished.next_sibling().and_downcast::<gtk4::Label>()?;
@@ -1302,6 +1303,45 @@ impl FiguresCell {
         self.percent.set_text(figures.percent);
         self.percent.set_visible(has_percent);
     }
+
+    fn show_row(&self, row: &glib::BoxedAnyObject, speed_limited: bool, room: i32) {
+        let show = |figures: Figures| self.show(&figures, speed_limited, room);
+        if let Ok(pkg) = row.try_borrow::<PackageRow>() {
+            show(Figures {
+                state: pkg.state,
+                progress: pkg.progress,
+                percent: &pkg.progress_text,
+                size: &pkg.size_text,
+                status: &pkg.status,
+                speed: pkg.shown_speed(),
+                eta: &pkg.eta_text,
+            });
+        } else if let Ok(link) = row.try_borrow::<DownloadRow>() {
+            show(Figures {
+                state: link.state,
+                progress: link.progress,
+                percent: &link.progress_text,
+                size: &link.size_text,
+                status: &link.status,
+                speed: link.shown_speed(),
+                eta: &link.eta_text,
+            });
+        }
+    }
+}
+
+/// The figures of a row below its name.
+fn figures_line(speed_limited: &Rc<Cell<bool>>) -> SecondLine {
+    let speed_limited = speed_limited.clone();
+    SecondLine {
+        is_on: Rc::default(),
+        build: Box::new(|| FiguresCell::build().1.upcast()),
+        show: Box::new(move |widget, row| {
+            if let Some(cell) = FiguresCell::of(widget) {
+                cell.show_row(row, speed_limited.get(), ALL_FIGURES);
+            }
+        }),
+    }
 }
 
 /// The column with the [`Figures`] of each row. `room` is its width.
@@ -1319,34 +1359,11 @@ fn figures_column(
         let (live, speed_limited, room) = (live.clone(), speed_limited.clone(), room.clone());
         move |_, list_item| {
             let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
-            let Some(((_, row), cell)) = tree_item(list_item).zip(FiguresCell::of(list_item)) else {
+            let Some(((_, row), cell)) = tree_item(list_item).zip(list_item.child().and_then(|cell| FiguresCell::of(&cell))) else {
                 return;
             };
             let (speed_limited, room) = (speed_limited.clone(), room.clone());
-            live.bind(list_item, row, move |row| {
-                let show = |figures: Figures| cell.show(&figures, speed_limited.get(), room.get());
-                if let Ok(pkg) = row.try_borrow::<PackageRow>() {
-                    show(Figures {
-                        state: pkg.state,
-                        progress: pkg.progress,
-                        percent: &pkg.progress_text,
-                        size: &pkg.size_text,
-                        status: &pkg.status,
-                        speed: pkg.shown_speed(),
-                        eta: &pkg.eta_text,
-                    });
-                } else if let Ok(link) = row.try_borrow::<DownloadRow>() {
-                    show(Figures {
-                        state: link.state,
-                        progress: link.progress,
-                        percent: &link.progress_text,
-                        size: &link.size_text,
-                        status: &link.status,
-                        speed: link.shown_speed(),
-                        eta: &link.eta_text,
-                    });
-                }
-            });
+            live.bind(list_item, row, move |row| cell.show_row(row, speed_limited.get(), room.get()));
         }
     });
     factory.connect_unbind({
@@ -1357,7 +1374,8 @@ fn figures_column(
 }
 
 /// The first column: what selects each row, its icon and its name, and the progress
-/// bar behind the others. `count` gives what's after the name of a package.
+/// bar behind the others. `count` gives what's after the name of a package, and `line`
+/// what's below it in narrow windows.
 pub(crate) fn name_column(
     view: &gtk4::ColumnView,
     selection: &gtk4::MultiSelection,
@@ -1365,6 +1383,7 @@ pub(crate) fn name_column(
     config_key: &'static str,
     details: &Rc<Details>,
     count: fn(&PackageRow) -> String,
+    line: SecondLine,
 ) -> (gtk4::ColumnViewColumn, LiveCells) {
     let col = build_name_column::<PackageRow, DownloadRow>(
         tr!("Name").as_ref(),
@@ -1379,7 +1398,12 @@ pub(crate) fn name_column(
     // The bar hangs from the name
     // column because it's the only one that can't be hidden.
     let row_live = LiveCells::default();
+    let line = Rc::new(line);
     if let Some(factory) = col.factory().and_downcast::<gtk4::SignalListItemFactory>() {
+        factory.connect_setup({
+            let line = line.clone();
+            move |_, list_item| add_second_line(list_item.downcast_ref().unwrap(), &(line.build)())
+        });
         factory.connect_bind({
             let (row_live, details) = (row_live.clone(), details.clone());
             move |_, list_item| {
@@ -1391,7 +1415,7 @@ pub(crate) fn name_column(
                     return;
                 };
                 let item = list_item.clone();
-                let details = details.clone();
+                let (details, line) = (details.clone(), line.clone());
                 row_live.bind(list_item, row, move |row| {
                     if let Ok(pkg) = row.try_borrow::<PackageRow>() {
                         set_row_name(&item, &pkg.name, Some(&count(&pkg)));
@@ -1405,6 +1429,7 @@ pub(crate) fn name_column(
                         set_row_progress(&item, link.progress, link.state, is_shown);
                         show_priority(&emblem, &link.priority);
                     }
+                    show_second_line(&item, &line, row);
                 });
             }
         });
@@ -1654,6 +1679,8 @@ impl DownloadsPanel {
         // Set by `start_refresh`'s poll; only the speed figure reads it.
         let speed_limited: Rc<Cell<bool>> = Rc::new(Cell::new(false));
 
+        let line = figures_line(&speed_limited);
+        let two_lines = line.is_on.clone();
         let (name_col, name_live) = name_column(
             &view,
             &selection,
@@ -1661,8 +1688,9 @@ impl DownloadsPanel {
             "downloads",
             &details,
             |pkg| format!("({}/{})", pkg.finished_file_count, pkg.file_count),
+            line,
         );
-        live_cells.push(name_live);
+        live_cells.push(name_live.clone());
 
         // The width of the figures, which not all may fit in.
         let room = Rc::new(Cell::new(0));
@@ -1693,6 +1721,9 @@ impl DownloadsPanel {
                 move |widths| {
                     if room.replace(widths.status) != widths.status {
                         status_live.update_all();
+                    }
+                    if two_lines.replace(widths.two_lines) != widths.two_lines {
+                        name_live.update_all();
                     }
                     if let Some(search) = search.upgrade() {
                         search.set_width(widths.name);

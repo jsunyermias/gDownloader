@@ -13,7 +13,7 @@ pub mod wait_dialog;
 pub use account_add_dialog::AccountAddDialog;
 pub use add_links_dialog::AddLinksDialog;
 pub use archive_password_dialog::ArchivePasswordDialog;
-pub use confirm_dialog::{confirm, confirm_open_jdownloader, confirm_reset};
+pub use confirm_dialog::{confirm, confirm_open_jdownloader, confirm_reset, offer_restart};
 pub use form_dialog::form_dialog;
 pub use limits_dialog::{simultaneous_dialog, speed_dialog};
 pub use name_dialog::ask_name;

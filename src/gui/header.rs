@@ -6,7 +6,7 @@ use adw::prelude::*;
 use gtk4::gio;
 use gtk4::glib;
 
-use crate::gui::appearance;
+use crate::gui::{appearance, language};
 use crate::gui::context_menu::{restore_marks, set_icon, show_icons};
 use crate::gui::dialogs::{simultaneous_dialog, speed_dialog};
 use crate::gui::download_limits::DownloadLimitsCache;
@@ -100,6 +100,7 @@ fn main_menu() -> gio::Menu {
 
     let app = gio::Menu::new();
     app.append_submenu(Some(tr!("Appearance").as_ref()), &appearance::menu());
+    app.append_submenu(Some(tr!("Language").as_ref()), &language::menu());
     app.append(Some(tr!("Settings").as_ref()), Some("win.settings"));
     app.append(Some(tr!("Keyboard Shortcuts").as_ref()), Some("win.show-help-overlay"));
     app.append(Some(tr!("About gJDownloader").as_ref()), Some("win.about"));
@@ -472,6 +473,7 @@ impl HeaderBar {
             window.add_action(action);
         }
         appearance::set_up(window);
+        language::set_up(window);
 
         header
     }

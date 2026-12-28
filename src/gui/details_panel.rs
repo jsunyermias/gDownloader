@@ -284,6 +284,62 @@ fn show_property(row: &adw::ActionRow, text: &str) {
     row.set_visible(!text.is_empty());
 }
 
+/// A property that shares its row with another.
+#[derive(Clone)]
+struct Half {
+    widget: gtk4::Box,
+    value: gtk4::Label,
+}
+
+impl Half {
+    fn new(title: &str, align: gtk4::Align) -> Self {
+        let xalign = if align == gtk4::Align::End { 1.0 } else { 0.0 };
+        let justify = if align == gtk4::Align::End { gtk4::Justification::Right } else { gtk4::Justification::Left };
+        let title = gtk4::Label::builder().label(title).xalign(xalign).css_classes(["caption", "dimmed"]).build();
+        let value = gtk4::Label::builder()
+            .xalign(xalign)
+            .justify(justify)
+            .wrap(true)
+            .selectable(true)
+            .css_classes(["numeric"])
+            .build();
+        let widget = gtk4::Box::new(gtk4::Orientation::Vertical, 3);
+        widget.set_halign(align);
+        widget.set_hexpand(true);
+        widget.set_visible(false);
+        widget.append(&title);
+        widget.append(&value);
+        Self { widget, value }
+    }
+
+    fn show(&self, text: &str) {
+        if self.value.text() != text {
+            self.value.set_text(text);
+        }
+        self.widget.set_visible(!text.is_empty());
+    }
+}
+
+/// Two properties in a row, each at a side. It's hidden while it has none of them.
+fn halves(start: &str, end: &str) -> (adw::PreferencesRow, Half, Half) {
+    let (start, end) = (Half::new(start, gtk4::Align::Start), Half::new(end, gtk4::Align::End));
+    let content = gtk4::Box::new(gtk4::Orientation::Horizontal, 12);
+    content.add_css_class("halves-row");
+    content.append(&start.widget);
+    content.append(&end.widget);
+    let row =
+        adw::PreferencesRow::builder().activatable(false).focusable(false).visible(false).child(&content).build();
+    for half in [&start, &end] {
+        let (row, start, end) = (row.downgrade(), start.widget.downgrade(), end.widget.downgrade());
+        half.widget.connect_visible_notify(move |_| {
+            if let Some(((row, start), end)) = row.upgrade().zip(start.upgrade()).zip(end.upgrade()) {
+                row.set_visible(start.get_visible() || end.get_visible());
+            }
+        });
+    }
+    (row, start, end)
+}
+
 fn icon_button(icon: &str, tooltip: &str) -> gtk4::Button {
     let button = gtk4::Button::new();
     button.set_child(Some(&gtk4::Image::from_gicon(&jd_icon::resolve(icon))));
@@ -372,10 +428,10 @@ struct Pane {
     tags: Rc<TextField>,
     comment: Rc<TextField>,
     download_password: Rc<TextField>,
-    added: adw::ActionRow,
-    modified: adw::ActionRow,
-    finished: adw::ActionRow,
-    duration: adw::ActionRow,
+    added: Half,
+    modified: Half,
+    finished: Half,
+    duration: Half,
     max_chunks: adw::SpinRow,
     saved_max_chunks: Saved<i64>,
     /// To set those of a package or link once the user stops changing them.
@@ -536,10 +592,8 @@ impl Pane {
         hoster_box.append(&hoster_list);
         let hosters = adw::PreferencesRow::builder().activatable(false).focusable(false).child(&hoster_box).build();
 
-        let added = property(tr!("Added").as_ref());
-        let modified = property(tr!("Modified").as_ref());
-        let finished = property(tr!("Finished").as_ref());
-        let duration = property(tr!("Duration").as_ref());
+        let (added_row, added, modified) = halves(tr!("Added").as_ref(), tr!("Modified").as_ref());
+        let (finished_row, finished, duration) = halves(tr!("Finished").as_ref(), tr!("Duration").as_ref());
         let max_chunks = adw::SpinRow::with_range(1.0, 20.0, 1.0);
         max_chunks.set_title(tr!("Max. Chunks per Download").as_ref());
         max_chunks.set_tooltip_text(Some(tr!("It counts from the next time the download starts").as_ref()));
@@ -590,10 +644,8 @@ impl Pane {
         let dates = group(
             None,
             &[
-                added.upcast_ref(),
-                modified.upcast_ref(),
-                finished.upcast_ref(),
-                duration.upcast_ref(),
+                added_row.upcast_ref(),
+                finished_row.upcast_ref(),
             ],
         );
 
@@ -862,8 +914,8 @@ impl Pane {
         self.show_hosters(&info.hosters);
         self.hash.show(&info.hash);
         self.show_hash_status(&info.hash_status);
-        show_property(&self.added, &info.added);
-        show_property(&self.finished, &info.finished);
+        self.added.show(&info.added);
+        self.finished.show(&info.finished);
 
         if let Some(choose) = &self.choose_format {
             let id = info.variant.as_ref().map(|variant| variant.id.clone()).unwrap_or_default();
@@ -964,14 +1016,14 @@ impl Pane {
             show_property(&self.format, &format.unwrap_or_default());
         }
         if self.is_link {
-            show_property(&self.duration, &extras.duration);
+            self.duration.show(&extras.duration);
         }
     }
 
     fn set_saved(&self, saved: &SavedDetails) {
         if !self.is_link {
-            show_property(&self.modified, &saved.modified);
-            show_property(&self.duration, &saved.duration);
+            self.modified.show(&saved.modified);
+            self.duration.show(&saved.duration);
         }
     }
 

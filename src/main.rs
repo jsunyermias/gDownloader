@@ -34,7 +34,10 @@ fn main() -> glib::ExitCode {
             gui::Next::JDownloader => jd::window_command(),
         };
         // It only returns if it fails.
-        let error = command.map(|mut command| command.exec());
+        let error = command.map(|mut command| {
+            i18n::with_system_language(&mut command);
+            command.exec()
+        });
         log::error!("{next:?}: {error:?}");
     }
     code

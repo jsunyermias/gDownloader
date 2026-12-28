@@ -17,6 +17,7 @@ pub mod list_search;
 pub mod list_sort;
 pub mod file_hash;
 pub mod jd_icon;
+mod language;
 pub mod icon_key;
 pub mod link_grabber_panel;
 pub mod link_tags;

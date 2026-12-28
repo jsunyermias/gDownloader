@@ -416,6 +416,11 @@ fn mark_block(list_item: &gtk4::ListItem) {
     let Some(widget) = crate::gui::cells::row_progress::row_widget(list_item) else {
         return;
     };
+    // With two lines, those of the links go on over the empty cell at the end, which the
+    // style sheet does with a margin.
+    if let Some(cell) = list_item.child().and_then(|child| child.parent()) {
+        cell.set_overflow(gtk4::Overflow::Visible);
+    }
     let row = list_item.item().and_downcast::<gtk4::TreeListRow>();
     let classes = row.as_ref().map_or(&[][..], block_classes);
     for candidate in [BLOCK_START, BLOCK_MIDDLE, BLOCK_END] {
@@ -472,14 +477,17 @@ pub(crate) fn build_name_column<P: 'static, C: 'static>(
         label.set_xalign(0.0);
         label.set_ellipsize(gtk4::pango::EllipsizeMode::End);
         label.set_has_tooltip(true);
+        // See `set_two_lines`.
+        let text = gtk4::Grid::builder().column_spacing(6).row_spacing(2).hexpand(true).valign(gtk4::Align::Center).build();
         hbox.append(&icon_overlay);
-        hbox.append(&label);
+        hbox.append(&text);
+        text.attach(&label, 0, 0, 1, 1);
         // See `set_row_name`.
         let count = gtk4::Label::new(None);
         count.add_css_class("row-count");
         count.add_css_class("numeric");
         count.set_visible(false);
-        hbox.append(&count);
+        text.attach(&count, 1, 0, 1, 1);
 
         let expander = gtk4::TreeExpander::new();
         expander.set_hexpand(true);
@@ -518,7 +526,7 @@ pub(crate) fn build_name_column<P: 'static, C: 'static>(
             let Some(icon) = icon_overlay.child().and_downcast::<gtk4::Image>() else {
                 return;
             };
-            let Some(label) = icon_overlay.next_sibling().and_downcast::<gtk4::Label>() else {
+            let Some(label) = row_name(list_item) else {
                 return;
             };
             if tree_row.depth() == 0 {
@@ -591,7 +599,62 @@ pub(crate) fn row_emblem(list_item: &gtk4::ListItem) -> Option<gtk4::Image> {
 /// The name in a row of a column built by [`build_name_column`].
 pub(crate) fn row_name(list_item: &gtk4::ListItem) -> Option<gtk4::Label> {
     let expander = list_item.child().and_downcast::<gtk4::TreeExpander>()?;
-    find_icon_overlay(&expander.child()?)?.next_sibling().and_downcast()
+    find_icon_overlay(&expander.child()?)?.next_sibling()?.first_child().and_downcast()
+}
+
+/// What goes below the names while the rows have two lines, for when there is little space.
+pub(crate) struct SecondLine {
+    pub is_on: Rc<Cell<bool>>,
+    pub build: Box<dyn Fn() -> gtk4::Widget>,
+    /// Fills what `build` returned.
+    pub show: Box<dyn Fn(&gtk4::Widget, &glib::BoxedAnyObject)>,
+}
+
+/// Adds the second line to a row of a column built by [`build_name_column`], hidden.
+pub(crate) fn add_second_line(list_item: &gtk4::ListItem, line: &gtk4::Widget) {
+    let Some(text) = row_name(list_item).and_then(|name| name.parent()).and_downcast::<gtk4::Grid>() else {
+        return;
+    };
+    line.set_visible(false);
+    line.set_hexpand(true);
+    line.add_css_class("second-line");
+    text.attach(line, 1, 1, 1, 1);
+}
+
+/// Gives the name the whole width of the row, with the count of files and `line` below,
+/// or puts the count after the name again. To call after [`set_row_name`].
+pub(crate) fn show_second_line(list_item: &gtk4::ListItem, line: &SecondLine, row: &glib::BoxedAnyObject) {
+    let Some(name) = row_name(list_item) else {
+        return;
+    };
+    let grid = name.parent().and_downcast::<gtk4::Grid>();
+    let count = name.next_sibling();
+    let widget = count.as_ref().and_then(|count| count.next_sibling());
+    let Some(((grid, count), widget)) = grid.zip(count).zip(widget) else {
+        return;
+    };
+    let is_on = line.is_on.get();
+    let cell = |widget: &gtk4::Widget| {
+        let layout = grid.layout_manager()?;
+        layout.layout_child(widget).downcast::<gtk4::GridLayoutChild>().ok()
+    };
+    // Links have no count before it.
+    if let Some(line) = cell(&widget) {
+        let has_count = count.get_visible();
+        line.set_column(if has_count { 1 } else { 0 });
+        line.set_column_span(if has_count { 1 } else { 2 });
+    }
+    if widget.get_visible() != is_on {
+        widget.set_visible(is_on);
+        if let Some((name, count)) = cell(name.upcast_ref()).zip(cell(&count)) {
+            name.set_column_span(if is_on { 2 } else { 1 });
+            count.set_column(if is_on { 0 } else { 1 });
+            count.set_row(if is_on { 1 } else { 0 });
+        }
+    }
+    if is_on {
+        (line.show)(&widget, row);
+    }
 }
 
 /// Changes the name shown in a row of a column built by [`build_name_column`],

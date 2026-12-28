@@ -1618,6 +1618,18 @@ msgid "Browse in Files"
 msgstr "Procházet v Souborech"
 
 #: src/gui/header.rs
+msgid "Language"
+msgstr "Jazyk"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "Later"
+msgstr "Později"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "The language will change the next time gJDownloader starts."
+msgstr "Jazyk se změní při příštím spuštění gJDownloader."
+
+#: src/gui/header.rs
 msgid "Appearance"
 msgstr "Vzhled"
 

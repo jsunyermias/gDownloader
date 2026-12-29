@@ -1608,6 +1608,18 @@ msgstr "Downloadmap openen"
 msgid "Browse in Files"
 msgstr "Bladeren in Bestanden"
 
+msgid "Passwords"
+msgstr "Wachtwoorden"
+
+msgid "Extraction Passwords"
+msgstr "Uitpakwachtwoorden"
+
+msgid "One per line. They are tried in this order with each archive that needs a password."
+msgstr "Eén per regel. Ze worden in deze volgorde geprobeerd bij elk archief dat een wachtwoord nodig heeft."
+
+msgid "The passwords couldn't be saved"
+msgstr "De wachtwoorden konden niet worden opgeslagen"
+
 msgid "Captcha"
 msgstr "Captcha"
 

@@ -1576,6 +1576,18 @@ msgstr "打开下载文件夹"
 msgid "Browse in Files"
 msgstr "在“文件”中浏览"
 
+msgid "Passwords"
+msgstr "密码"
+
+msgid "Extraction Passwords"
+msgstr "解压密码"
+
+msgid "One per line. They are tried in this order with each archive that needs a password."
+msgstr "每行一个。对每个需要密码的压缩包，按此顺序逐一尝试。"
+
+msgid "The passwords couldn't be saved"
+msgstr "无法保存密码"
+
 msgid "Captcha"
 msgstr "验证码"
 

@@ -1602,6 +1602,18 @@ msgstr "ダウンロードフォルダーを開く"
 msgid "Browse in Files"
 msgstr "“ファイル”で表示"
 
+msgid "Passwords"
+msgstr "パスワード"
+
+msgid "Extraction Passwords"
+msgstr "展開用パスワード"
+
+msgid "One per line. They are tried in this order with each archive that needs a password."
+msgstr "1 行に 1 つずつ入力します。パスワードが必要な書庫ごとに、この順序で試されます。"
+
+msgid "The passwords couldn't be saved"
+msgstr "パスワードを保存できませんでした"
+
 msgid "Captcha"
 msgstr "CAPTCHA"
 

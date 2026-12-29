@@ -1593,6 +1593,18 @@ msgstr "다운로드 폴더 열기"
 msgid "Browse in Files"
 msgstr "파일 앱에서 찾아보기"
 
+msgid "Passwords"
+msgstr "비밀번호"
+
+msgid "Extraction Passwords"
+msgstr "압축 해제 비밀번호"
+
+msgid "One per line. They are tried in this order with each archive that needs a password."
+msgstr "한 줄에 하나씩 입력하세요. 비밀번호가 필요한 압축 파일마다 이 순서대로 시도합니다."
+
+msgid "The passwords couldn't be saved"
+msgstr "비밀번호를 저장할 수 없습니다"
+
 msgid "Captcha"
 msgstr "캡차"
 

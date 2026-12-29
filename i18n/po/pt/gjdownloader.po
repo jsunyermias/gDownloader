@@ -1610,6 +1610,18 @@ msgstr "Abrir pasta de transferências"
 msgid "Browse in Files"
 msgstr "Explorar em Ficheiros"
 
+msgid "Passwords"
+msgstr "Palavras-passe"
+
+msgid "Extraction Passwords"
+msgstr "Palavras-passe de extração"
+
+msgid "One per line. They are tried in this order with each archive that needs a password."
+msgstr "Uma por linha. São experimentadas por esta ordem com cada arquivo que precise de palavra-passe."
+
+msgid "The passwords couldn't be saved"
+msgstr "Não foi possível guardar as palavras-passe"
+
 msgid "Captcha"
 msgstr "Captcha"
 

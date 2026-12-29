@@ -1613,6 +1613,18 @@ msgstr "Letöltési mappa megnyitása"
 msgid "Browse in Files"
 msgstr "Tallózás a Fájlokban"
 
+msgid "Passwords"
+msgstr "Jelszavak"
+
+msgid "Extraction Passwords"
+msgstr "Kibontási jelszavak"
+
+msgid "One per line. They are tried in this order with each archive that needs a password."
+msgstr "Soronként egy. A program ebben a sorrendben próbálja ki őket minden jelszót igénylő archívumnál."
+
+msgid "The passwords couldn't be saved"
+msgstr "A jelszavakat nem sikerült menteni"
+
 msgid "Captcha"
 msgstr "Captcha"
 

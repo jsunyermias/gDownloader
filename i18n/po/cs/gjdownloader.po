@@ -1609,6 +1609,18 @@ msgstr "Otevřít složku pro stahování"
 msgid "Browse in Files"
 msgstr "Procházet v Souborech"
 
+msgid "Passwords"
+msgstr "Hesla"
+
+msgid "Extraction Passwords"
+msgstr "Hesla pro rozbalení"
+
+msgid "One per line. They are tried in this order with each archive that needs a password."
+msgstr "Jedno na řádek. Zkoušejí se v tomto pořadí u každého archivu, který vyžaduje heslo."
+
+msgid "The passwords couldn't be saved"
+msgstr "Hesla se nepodařilo uložit"
+
 msgid "Captcha"
 msgstr "Captcha"
 

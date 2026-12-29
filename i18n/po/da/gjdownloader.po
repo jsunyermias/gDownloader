@@ -1603,6 +1603,18 @@ msgstr "Åbn downloadmappe"
 msgid "Browse in Files"
 msgstr "Gennemse i Filer"
 
+msgid "Passwords"
+msgstr "Adgangskoder"
+
+msgid "Extraction Passwords"
+msgstr "Adgangskoder til udpakning"
+
+msgid "One per line. They are tried in this order with each archive that needs a password."
+msgstr "Én pr. linje. De prøves i denne rækkefølge med hvert arkiv, der kræver en adgangskode."
+
+msgid "The passwords couldn't be saved"
+msgstr "Adgangskoderne kunne ikke gemmes"
+
 msgid "Captcha"
 msgstr "Captcha"
 

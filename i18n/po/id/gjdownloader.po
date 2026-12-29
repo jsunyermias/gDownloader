@@ -1601,6 +1601,18 @@ msgstr "Buka folder unduhan"
 msgid "Browse in Files"
 msgstr "Jelajahi di Berkas"
 
+msgid "Passwords"
+msgstr "Kata Sandi"
+
+msgid "Extraction Passwords"
+msgstr "Kata Sandi Ekstraksi"
+
+msgid "One per line. They are tried in this order with each archive that needs a password."
+msgstr "Satu per baris. Dicoba dengan urutan ini pada setiap arsip yang memerlukan kata sandi."
+
+msgid "The passwords couldn't be saved"
+msgstr "Kata sandi tidak dapat disimpan"
+
 msgid "Captcha"
 msgstr "Captcha"
 

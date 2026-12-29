@@ -1617,6 +1617,18 @@ msgstr "افتح مجلد التنزيل"
 msgid "Browse in Files"
 msgstr "تصفح في «الملفات»"
 
+msgid "Passwords"
+msgstr "كلمات المرور"
+
+msgid "Extraction Passwords"
+msgstr "كلمات مرور الاستخراج"
+
+msgid "One per line. They are tried in this order with each archive that needs a password."
+msgstr "واحدة في كل سطر. تُجرَّب بهذا الترتيب مع كل أرشيف يحتاج إلى كلمة مرور."
+
+msgid "The passwords couldn't be saved"
+msgstr "تعذّر حفظ كلمات المرور"
+
 msgid "Captcha"
 msgstr "كابتشا"
 

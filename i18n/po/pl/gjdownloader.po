@@ -1613,6 +1613,18 @@ msgstr "Otwórz folder pobierania"
 msgid "Browse in Files"
 msgstr "Przeglądaj w Plikach"
 
+msgid "Passwords"
+msgstr "Hasła"
+
+msgid "Extraction Passwords"
+msgstr "Hasła do rozpakowywania"
+
+msgid "One per line. They are tried in this order with each archive that needs a password."
+msgstr "Jedno w wierszu. Są próbowane w tej kolejności z każdym archiwum, które wymaga hasła."
+
+msgid "The passwords couldn't be saved"
+msgstr "Nie udało się zapisać haseł"
+
 msgid "Captcha"
 msgstr "Captcha"
 

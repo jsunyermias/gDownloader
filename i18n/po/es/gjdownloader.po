@@ -1605,6 +1605,18 @@ msgstr "Abrir carpeta de descargas"
 msgid "Browse in Files"
 msgstr "Explorar en Archivos"
 
+msgid "Passwords"
+msgstr "Contraseñas"
+
+msgid "Extraction Passwords"
+msgstr "Contraseñas de extracción"
+
+msgid "One per line. They are tried in this order with each archive that needs a password."
+msgstr "Una por línea. Se prueban en este orden con cada archivo comprimido que pida contraseña."
+
+msgid "The passwords couldn't be saved"
+msgstr "No se han podido guardar las contraseñas"
+
 msgid "Captcha"
 msgstr "Captcha"
 

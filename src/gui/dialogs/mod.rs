@@ -8,6 +8,7 @@ pub mod links_dialog;
 pub mod my_jdownloader_dialog;
 pub mod name_dialog;
 pub mod packagizer_rule_dialog;
+pub mod passwords_dialog;
 pub mod script_edit_dialog;
 pub mod wait_dialog;
 
@@ -18,6 +19,7 @@ pub use confirm_dialog::{confirm, confirm_open_jdownloader, confirm_reset, offer
 pub use form_dialog::form_dialog;
 pub use limits_dialog::{simultaneous_dialog, speed_dialog};
 pub use my_jdownloader_dialog::log_in_dialog;
+pub use passwords_dialog::passwords_dialog;
 pub use name_dialog::ask_name;
 pub use packagizer_rule_dialog::PackagizerRuleDialog;
 pub use script_edit_dialog::ScriptEditDialog;

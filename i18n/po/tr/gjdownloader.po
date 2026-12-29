@@ -1612,6 +1612,18 @@ msgstr "İndirme klasörünü aç"
 msgid "Browse in Files"
 msgstr "Dosyalar'da Göz At"
 
+msgid "Passwords"
+msgstr "Parolalar"
+
+msgid "Extraction Passwords"
+msgstr "Ayıklama Parolaları"
+
+msgid "One per line. They are tried in this order with each archive that needs a password."
+msgstr "Her satıra bir tane. Parola gerektiren her arşivde bu sırayla denenir."
+
+msgid "The passwords couldn't be saved"
+msgstr "Parolalar kaydedilemedi"
+
 msgid "Captcha"
 msgstr "Captcha"
 

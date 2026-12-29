@@ -1619,6 +1619,18 @@ msgstr "Відкрити папку завантажень"
 msgid "Browse in Files"
 msgstr "Переглянути у «Файлах»"
 
+msgid "Passwords"
+msgstr "Паролі"
+
+msgid "Extraction Passwords"
+msgstr "Паролі для розпакування"
+
+msgid "One per line. They are tried in this order with each archive that needs a password."
+msgstr "По одному в рядку. Їх пробують у цьому порядку для кожного архіву, якому потрібен пароль."
+
+msgid "The passwords couldn't be saved"
+msgstr "Не вдалося зберегти паролі"
+
 msgid "Captcha"
 msgstr "Капча"
 

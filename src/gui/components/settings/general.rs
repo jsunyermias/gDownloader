@@ -6,12 +6,13 @@ use std::sync::Arc;
 use std::thread;
 use std::time::Duration;
 
-use crate::gui::spawn::api_fire;
+use crate::gui::spawn::{api_call, api_fire};
 
 use crate::gui::components::rows;
 use crate::gui::components::speed_row::SpeedRow;
+use crate::gui::dialogs::passwords_dialog;
 use crate::gui::download_limits::{DownloadLimits, DownloadLimitsCache};
-use crate::jd::{GeneralSettings, JdApi, LinkgrabberSettings, SilentModeSettings, INTERNAL_JD_PORT};
+use crate::jd::{ExtractionSettings, GeneralSettings, JdApi, LinkgrabberSettings, SilentModeSettings, INTERNAL_JD_PORT};
 
 /// Every General setting *except* chunks/parallel downloads/parallel per
 /// host, which live in the shared [`DownloadLimitsCache`] instead (also
@@ -223,6 +224,8 @@ impl GeneralSettingsPage {
             &[auto_crc.upcast_ref(), restart_crc.upcast_ref()],
         );
 
+        let extraction_group = extraction_group(ExtractionSettings::new(Arc::clone(&api)));
+
         let silent = rows::switch_row(tr!("Silent mode").as_ref());
         let silent_group = rows::group("", "", &[silent.upcast_ref()]);
 
@@ -232,6 +235,7 @@ impl GeneralSettingsPage {
             &autostart_group,
             &links_group,
             &writing_group,
+            &extraction_group,
             &silent_group,
         ]);
 
@@ -397,6 +401,54 @@ impl GeneralSettingsPage {
 
         Self { widget }
     }
+}
+
+/// The passwords for the archives, with how many there are.
+fn extraction_group(settings: ExtractionSettings) -> adw::PreferencesGroup {
+    let count = gtk4::Label::new(None);
+    count.add_css_class("dim-label");
+    count.add_css_class("numeric");
+    let row = adw::ActionRow::builder().title(tr!("Passwords").to_string()).activatable(true).sensitive(false).build();
+    row.add_suffix(&count);
+    row.add_suffix(&gtk4::Image::from_icon_name("go-next-symbolic"));
+    let group = rows::group(tr!("Extraction").as_ref(), "", &[row.upcast_ref()]);
+
+    let show_count = {
+        let (row, count) = (row.downgrade(), count.downgrade());
+        move |passwords: usize| {
+            if let (Some(row), Some(count)) = (row.upgrade(), count.upgrade()) {
+                count.set_text(&passwords.to_string());
+                row.set_sensitive(true);
+            }
+        }
+    };
+    group.connect_map({
+        let (settings, show_count) = (settings.clone(), show_count.clone());
+        move |_| {
+            let (settings, show_count) = (settings.clone(), show_count.clone());
+            api_call(
+                move || settings.passwords(),
+                move |passwords| match passwords {
+                    Ok(passwords) => show_count(passwords.len()),
+                    // There's no such setting without the extension.
+                    Err(e) => log::debug!("no extraction passwords: {e}"),
+                },
+            );
+        }
+    });
+    row.connect_activated(move |row| {
+        let (row, show_count) = (row.clone(), show_count.clone());
+        let for_dialog = settings.clone();
+        let settings = settings.clone();
+        api_call(
+            move || settings.passwords(),
+            move |passwords| match passwords {
+                Ok(passwords) => passwords_dialog(&row, &for_dialog, passwords, show_count),
+                Err(e) => log::warn!("couldn't read the extraction passwords: {e}"),
+            },
+        );
+    });
+    group
 }
 
 fn save_folder(general: &GeneralSettings, row: &adw::EntryRow) {

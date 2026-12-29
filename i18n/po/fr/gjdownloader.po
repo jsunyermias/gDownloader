@@ -1614,6 +1614,18 @@ msgstr "Ouvrir le dossier de téléchargement"
 msgid "Browse in Files"
 msgstr "Parcourir dans Fichiers"
 
+msgid "Passwords"
+msgstr "Mots de passe"
+
+msgid "Extraction Passwords"
+msgstr "Mots de passe d’extraction"
+
+msgid "One per line. They are tried in this order with each archive that needs a password."
+msgstr "Un par ligne. Ils sont essayés dans cet ordre avec chaque archive qui demande un mot de passe."
+
+msgid "The passwords couldn't be saved"
+msgstr "Les mots de passe n’ont pas pu être enregistrés"
+
 msgid "Captcha"
 msgstr "Captcha"
 

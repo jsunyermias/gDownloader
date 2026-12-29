@@ -79,8 +79,8 @@ impl MyJDownloader {
     }
 
     fn connect(&self, email: &str, password: &str) -> Result<Option<MyJdError>> {
-        self.api.set_secret_config(SETTINGS, "email", &json!(email))?;
-        self.api.set_secret_config(SETTINGS, "password", &json!(password))?;
+        self.api.set_secret_config(SETTINGS, "null", "email", &json!(email))?;
+        self.api.set_secret_config(SETTINGS, "null", "password", &json!(password))?;
         // It's set once it's known.
         self.api.set_config(SETTINGS, "latesterror", &json!("UNKNOWN"))?;
         self.restart()?;
@@ -97,8 +97,8 @@ impl MyJDownloader {
     }
 
     pub fn log_out(&self) -> Result<()> {
-        self.api.set_secret_config(SETTINGS, "email", &Value::Null)?;
-        self.api.set_secret_config(SETTINGS, "password", &Value::Null)?;
+        self.api.set_secret_config(SETTINGS, "null", "email", &Value::Null)?;
+        self.api.set_secret_config(SETTINGS, "null", "password", &Value::Null)?;
         self.restart()?;
         *HAS_ACCOUNT.lock().unwrap() = Some(false);
         Ok(())

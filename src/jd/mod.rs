@@ -22,7 +22,7 @@ pub use log_watcher::LogWatcher;
 pub use my_jdownloader::{MyJDownloader, MyJdError};
 pub use process::{window_command, JdProcess, INTERNAL_JD_PORT};
 pub use settings::{
-    BooleanFilter, EventScripterSettings, EventTrigger, FilesizeFilter, FiletypeFilter,
+    BooleanFilter, EventScripterSettings, EventTrigger, ExtractionSettings, FilesizeFilter, FiletypeFilter,
     GeneralSettings, GraphicalUserInterfaceSettings, LinkFilterSettings, LinkgrabberSettings,
     PackagizerRule, PackagizerSettings, Priority, ReconnectSettings, RegexFilter, RegexMatchType,
     ScriptEntry, SilentModeSettings, SizeMatchType, TypeMatchType,

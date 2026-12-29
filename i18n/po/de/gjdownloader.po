@@ -1618,6 +1618,18 @@ msgstr "Download-Ordner öffnen"
 msgid "Browse in Files"
 msgstr "In Dateien anzeigen"
 
+msgid "Passwords"
+msgstr "Passwörter"
+
+msgid "Extraction Passwords"
+msgstr "Entpackpasswörter"
+
+msgid "One per line. They are tried in this order with each archive that needs a password."
+msgstr "Eines pro Zeile. Sie werden in dieser Reihenfolge bei jedem Archiv ausprobiert, das ein Passwort benötigt."
+
+msgid "The passwords couldn't be saved"
+msgstr "Die Passwörter konnten nicht gespeichert werden"
+
 msgid "Captcha"
 msgstr "Captcha"
 

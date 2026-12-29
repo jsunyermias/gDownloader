@@ -116,20 +116,26 @@ impl JdApi {
     }
 
     /// Like [`Self::set_config`], for what must not be in any log.
-    pub fn set_secret_config(&self, interface: &str, key: &str, value: &Value) -> Result<()> {
+    /// It goes in the body, where it may be of any length too.
+    pub fn set_secret_config(&self, interface: &str, storage: &str, key: &str, value: &Value) -> Result<()> {
         let value = value.to_string();
         let response = self
             .client
-            .get(format!("{}/config/set", self.base_url))
-            .query(&[("interface", interface), ("storage", "null"), ("key", key), ("value", &value)])
+            .post(format!("{}/config/set", self.base_url))
+            .form(&[("interface", interface), ("storage", storage), ("key", key), ("value", &value)])
             .timeout(Duration::from_secs(5))
-            .send()
-            // It's in the address.
-            .map_err(|e| e.without_url())?;
+            .send()?;
         anyhow::ensure!(response.status().is_success(), "JDownloader didn't take {key}: {}", response.status());
-        let answer: Value = serde_json::from_str(&response.text().map_err(|e| e.without_url())?)?;
+        let answer: Value = serde_json::from_str(&response.text()?)?;
         anyhow::ensure!(unwrap_value(answer) == Value::Bool(true), "JDownloader didn't take {key}");
         Ok(())
+    }
+
+    /// Like [`Self::get_config_with_storage`], for what must not be in any log.
+    pub fn get_secret_config(&self, interface: &str, storage: &str, key: &str) -> Result<Value> {
+        let url = format!("{}/config/get?{interface}&{storage}&{key}", self.base_url);
+        let response = self.client.get(url).timeout(Duration::from_secs(5)).send()?.error_for_status()?;
+        Ok(unwrap_value(serde_json::from_str(&response.text()?)?))
     }
 
     /// The PNG with the icon of a hoster, via `/contentV2/getFavIcon`.

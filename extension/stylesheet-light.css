@@ -1,0 +1,6 @@
+@import url("stylesheet.css");
+
+.popup-menu-item.gjdownloader-title, .gjdownloader-header .gjdownloader-figures { color: #222226; }
+.gjdownloader-state.finished { color: #1b8553; }
+.gjdownloader-state.failed { color: #c01c28; }
+.popup-menu-item.gjdownloader-package, .popup-menu-item.gjdownloader-form-row, .gjdownloader-links { color: #222226; }

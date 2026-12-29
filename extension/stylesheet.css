@@ -1,0 +1,69 @@
+/* The look follows Wisp, tighter, as in Checkpoints. Greys and opacities are used so
+   that there is little to change for the light style (stylesheet-light.css). */
+
+#panel .panel-button.gjdownloader-indicator { -natural-hpadding: 0; -minimum-hpadding: 0; }
+#panel .panel-button.gjdownloader-indicator .system-status-icon { padding: 0; margin: 0; }
+
+.gjdownloader-list StScrollBar { padding: 0 2px; }
+
+.popup-menu-item.gjdownloader-title { padding: 4px 8px 4px 8px; color: #ffffff; font-weight: bold; }
+.gjdownloader-name-and-icon { spacing: 8px; }
+.gjdownloader-name-and-icon StIcon { icon-size: 18px; }
+.gjdownloader-switch StIcon { icon-size: 14px; }
+.gjdownloader-title-button { height: 24px; min-height: 0; padding: 0 10px; border-radius: 99px; font-size: 0.85em; font-weight: bold; }
+
+.popup-menu-item.gjdownloader-header { padding-top: 2px; padding-bottom: 2px; min-height: 22px; }
+.gjdownloader-header .gjdownloader-figures { color: #ffffff; }
+
+/* 7px less before and after the state, which has them inside */
+.popup-menu-item.gjdownloader-package { padding: 4px 12px 4px 5px; spacing: 5px; color: #ffffff; }
+.popup-menu-item.gjdownloader-package:rtl { padding: 4px 5px 4px 12px; }
+.popup-menu-item.gjdownloader-more { padding-top: 2px; padding-bottom: 2px; min-height: 18px; font-size: 0.9em; }
+.popup-menu-item.gjdownloader-note { padding-top: 2px; padding-bottom: 4px; min-height: 20px; }
+
+.gjdownloader-rows { spacing: 4px; }
+.gjdownloader-figures { font-size: 0.9em; font-feature-settings: "tnum"; }
+.gjdownloader-percent { font-size: 0.9em; font-weight: bold; font-feature-settings: "tnum"; }
+
+/* The colors are dim for the text to be read over them, in both styles */
+.gjdownloader-progress { height: 22px; border-radius: 11px; background-color: rgba(128, 128, 128, 0.22); }
+.gjdownloader-texts { padding: 0 11px; spacing: 8px; }
+.gjdownloader-bar { border-radius: 11px; background-color: rgba(128, 128, 128, 0.35); }
+.gjdownloader-bar.active { background-color: st-transparentize(-st-accent-color, 0.45); }
+.gjdownloader-bar.paused { background-color: rgba(229, 165, 10, 0.45); }
+.gjdownloader-bar.failed { background-color: rgba(224, 69, 60, 0.45); }
+.gjdownloader-bar.finished { background-color: rgba(60, 180, 110, 0.35); }
+
+/* Its circle takes the space that there is around the icon */
+.gjdownloader-state { padding: 7px; border-radius: 99px; }
+.gjdownloader-state StIcon { icon-size: 20px; }
+.gjdownloader-state:hover, .gjdownloader-state:focus { background-color: rgba(128, 128, 128, 0.35); }
+.gjdownloader-state:active { background-color: rgba(128, 128, 128, 0.55); }
+.gjdownloader-state.active { color: -st-accent-color; }
+.gjdownloader-state.paused { color: #e5a50a; }
+.gjdownloader-state.finished { color: #57c785; }
+.gjdownloader-state.failed { color: #f0554c; }
+.gjdownloader-state.off { color: rgba(128, 128, 128, 1); }
+
+.popup-menu-item.gjdownloader-button-row { padding: 6px 8px 4px 8px; }
+.gjdownloader-buttons { spacing: 8px; }
+.gjdownloader-text-button { height: 2.6em; padding: 0 4px; border-radius: 99px; font-weight: bold; }
+.gjdownloader-text-button-content { spacing: 8px; }
+.gjdownloader-text-button-content StIcon { icon-size: 16px; }
+.gjdownloader-text-button:checked, .gjdownloader-text-button:checked:focus { background-color: -st-accent-color; color: -st-accent-fg-color; }
+.gjdownloader-text-button:checked:hover, .gjdownloader-text-button:checked:active { background-color: st-lighten(-st-accent-color, 5%); color: -st-accent-fg-color; }
+.gjdownloader-round { width: 2.6em; height: 2.6em; padding: 0; border-radius: 99px; }
+.gjdownloader-round StIcon { icon-size: 16px; }
+
+.popup-menu-item.gjdownloader-form-row { padding: 4px 8px; spacing: 10px; color: #ffffff; }
+.gjdownloader-form-title { font-weight: bold; }
+.gjdownloader-containers { height: 24px; min-height: 0; padding: 0 10px; border-radius: 99px; font-size: 0.85em; font-weight: bold; }
+.gjdownloader-containers .gjdownloader-text-button-content { spacing: 6px; }
+.gjdownloader-containers StIcon { icon-size: 14px; }
+.gjdownloader-field { background-color: rgba(128, 128, 128, 0.22); border-radius: 12px; border: none; }
+.gjdownloader-field:focus { box-shadow: inset 0 0 0 2px -st-accent-color; }
+.gjdownloader-links-view { height: 110px; padding: 8px 4px; }
+.gjdownloader-links { background-color: transparent; border: none; box-shadow: none; padding: 0 7px; color: #ffffff; }
+.gjdownloader-links:focus, .gjdownloader-links:hover { background-color: transparent; border: none; box-shadow: none; }
+.gjdownloader-name { padding: 8px 11px; }
+.gjdownloader-send { height: 2.6em; padding: 0 16px; border-radius: 99px; font-weight: bold; }

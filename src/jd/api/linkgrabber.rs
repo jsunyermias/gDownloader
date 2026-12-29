@@ -246,6 +246,7 @@ impl JdApi {
             "packageUUIDs": [],
             "linkUUIDs": [],
             "jobUUIDs": [job_id],
+            "availability": true,
             "uuid": true
         });
         match self.get_v2("linkgrabberv2/queryLinks", "queryParams", params)? {

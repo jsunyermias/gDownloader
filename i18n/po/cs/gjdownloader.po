@@ -1609,6 +1609,66 @@ msgstr "Otevřít složku pro stahování"
 msgid "Browse in Files"
 msgstr "Procházet v Souborech"
 
+msgid "Download Again"
+msgstr "Stáhnout znovu"
+
+msgid "Package complete"
+msgstr "Balíček dokončen"
+
+msgid "File downloaded"
+msgstr "Soubor stažen"
+
+msgid "Downloads started"
+msgstr "Stahování spuštěno"
+
+msgid "Downloads stopped"
+msgstr "Stahování zastaveno"
+
+msgid "Not enough disk space"
+msgstr "Nedostatek místa na disku"
+
+msgid "Extraction finished"
+msgstr "Rozbalování dokončeno"
+
+msgid "Extraction failed"
+msgstr "Rozbalování selhalo"
+
+msgid "New links"
+msgstr "Nové odkazy"
+
+msgid "Links offline"
+msgstr "Nedostupné odkazy"
+
+msgid "JDownloader has a question"
+msgstr "JDownloader má otázku"
+
+msgid "Problem with an account"
+msgstr "Problém s účtem"
+
+msgid "There are {} free, and the downloads need {}"
+msgstr "Volné místo je {} a stahování potřebuje {}"
+
+msgid "Notifications"
+msgstr "Oznámení"
+
+msgid "Download failed"
+msgstr "Stahování selhalo"
+
+msgid "Downloads failed"
+msgstr "Neúspěšná stahování"
+
+msgid "In the window while it's in use, and from the system otherwise."
+msgstr "V okně, když ho používáte, jinak prostřednictvím systému."
+
+msgid "Add to the applications menu"
+msgstr "Přidat do nabídky aplikací"
+
+msgid "GNOME only shows the notifications of the programs that are in it"
+msgstr "GNOME zobrazuje pouze oznámení programů, které v ní jsou"
+
+msgid "System notification settings"
+msgstr "Nastavení oznámení systému"
+
 msgid "Slow Mode"
 msgstr "Pomalu"
 

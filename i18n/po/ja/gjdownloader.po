@@ -1602,6 +1602,66 @@ msgstr "ダウンロードフォルダーを開く"
 msgid "Browse in Files"
 msgstr "“ファイル”で表示"
 
+msgid "Download Again"
+msgstr "再ダウンロード"
+
+msgid "Package complete"
+msgstr "パッケージ完了"
+
+msgid "File downloaded"
+msgstr "ファイルをダウンロードしました"
+
+msgid "Downloads started"
+msgstr "ダウンロードを開始しました"
+
+msgid "Downloads stopped"
+msgstr "ダウンロードを停止しました"
+
+msgid "Not enough disk space"
+msgstr "ディスクの空き容量が足りません"
+
+msgid "Extraction finished"
+msgstr "展開が完了しました"
+
+msgid "Extraction failed"
+msgstr "展開に失敗しました"
+
+msgid "New links"
+msgstr "新しいリンク"
+
+msgid "Links offline"
+msgstr "オフラインのリンク"
+
+msgid "JDownloader has a question"
+msgstr "JDownloader からの質問"
+
+msgid "Problem with an account"
+msgstr "アカウントの問題"
+
+msgid "There are {} free, and the downloads need {}"
+msgstr "空き容量は {} ですが、ダウンロードには {} 必要です"
+
+msgid "Notifications"
+msgstr "通知"
+
+msgid "Download failed"
+msgstr "ダウンロードに失敗しました"
+
+msgid "Downloads failed"
+msgstr "失敗したダウンロード"
+
+msgid "In the window while it's in use, and from the system otherwise."
+msgstr "ウィンドウの使用中はウィンドウ内に、それ以外はシステムから通知します。"
+
+msgid "Add to the applications menu"
+msgstr "アプリケーションメニューに追加"
+
+msgid "GNOME only shows the notifications of the programs that are in it"
+msgstr "GNOME はメニューにあるプログラムの通知だけを表示します"
+
+msgid "System notification settings"
+msgstr "システムの通知設定"
+
 msgid "Slow Mode"
 msgstr "低速モード"
 

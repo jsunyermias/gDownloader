@@ -14,168 +14,431 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-use std::collections::HashSet;
+//! Tells what happens: in the window while it's in use, and with the notifications of the
+//! system otherwise.
+
+use std::path::PathBuf;
+use std::sync::Arc;
 
 use adw::prelude::*;
-use gtk4::gio;
+use gtk4::{gio, glib};
+use tr::tr;
 
-/// Sends a notification to the user.
-///
-/// If the main window is visible, shows an in-app `adw::Toast`.
-/// Otherwise sends a GNOME system notification via `gio::Notification`.
-pub fn send(
-    window: &adw::ApplicationWindow,
-    app: &adw::Application,
-    toast_overlay: &adw::ToastOverlay,
-    title: &str,
-    body: &str,
-) {
-    if window.is_visible() {
-        let toast = adw::Toast::new(&format!("{}: {}", title, body));
-        toast_overlay.add_toast(toast);
-    } else {
-        let notif = gio::Notification::new(title);
-        notif.set_body(Some(body));
-        notif.set_icon(&gio::ThemedIcon::new("io.github.jsunyermias.gjdownloader"));
-        app.send_notification(Some("gjdownloader"), &notif);
+use crate::config;
+use crate::gui::header::{PAGE_COLLECTOR, PAGE_DOWNLOADS};
+use crate::gui::{package_info, spawn};
+use crate::jd::JdApi;
+
+/// Of the settings.
+const SECTION: &str = "notifications";
+/// Those of the application, for the notifications of the system.
+const SHOW_LIST: &str = "show-list";
+const SHOW_FILE: &str = "show-file";
+const OPEN_FILE: &str = "open-file";
+const ADD_LINKS: &str = "add-links";
+const START_LINKS: &str = "start-links";
+const REMOVE_LINKS: &str = "remove-links";
+const RETRY: &str = "retry-downloads";
+const DOWNLOAD_AGAIN: &str = "download-again";
+const EXTRACT_AGAIN: &str = "extract-again";
+const START: &str = "start-downloads";
+const STOP: &str = "stop-downloads";
+const ACCOUNTS: &str = "show-accounts";
+const RESTART_JDOWNLOADER: &str = "restart-jdownloader";
+/// How many names fit.
+const MAX_NAMES: usize = 3;
+
+/// What there's a setting for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    Complete,
+    PackageComplete,
+    FileComplete,
+    Started,
+    Stopped,
+    Failed,
+    Corrupt,
+    NoSpace,
+    Extracted,
+    ExtractionFailed,
+    Clipboard,
+    NewLinks,
+    Offline,
+    Captcha,
+    Question,
+    Account,
+    Unreachable,
+}
+
+impl Kind {
+    pub const DOWNLOADS: &[Self] = &[
+        Self::Complete,
+        Self::PackageComplete,
+        Self::FileComplete,
+        Self::Started,
+        Self::Stopped,
+        Self::Failed,
+        Self::Corrupt,
+        Self::NoSpace,
+    ];
+    pub const EXTRACTION: &[Self] = &[Self::Extracted, Self::ExtractionFailed];
+    pub const LINKS: &[Self] = &[Self::Clipboard, Self::NewLinks, Self::Offline];
+    pub const JDOWNLOADER: &[Self] = &[Self::Captcha, Self::Question, Self::Account, Self::Unreachable];
+
+    fn all() -> impl Iterator<Item = Self> {
+        [Self::DOWNLOADS, Self::EXTRACTION, Self::LINKS, Self::JDOWNLOADER].into_iter().flatten().copied()
+    }
+
+    /// That of its setting, and of its notification: a new one takes the place of the last.
+    fn id(self) -> &'static str {
+        match self {
+            Self::Complete => "downloads-complete",
+            Self::PackageComplete => "package-complete",
+            Self::FileComplete => "file-complete",
+            Self::Started => "downloads-started",
+            Self::Stopped => "downloads-stopped",
+            Self::Failed => "downloads-failed",
+            Self::Corrupt => "file-corrupt",
+            Self::NoSpace => "no-space",
+            Self::Extracted => "extracted",
+            Self::ExtractionFailed => "extraction-failed",
+            Self::Clipboard => "clipboard-links",
+            Self::NewLinks => "new-links",
+            Self::Offline => "offline-links",
+            Self::Captcha => "captcha",
+            Self::Question => "question",
+            Self::Account => "account",
+            Self::Unreachable => "unreachable",
+        }
+    }
+
+    pub fn title(self) -> String {
+        match self {
+            Self::Complete => tr!("Downloads complete"),
+            Self::PackageComplete => tr!("Package complete"),
+            Self::FileComplete => tr!("File downloaded"),
+            Self::Started => tr!("Downloads started"),
+            Self::Stopped => tr!("Downloads stopped"),
+            Self::Failed => tr!("Downloads failed"),
+            Self::Corrupt => tr!("The file is not the expected one"),
+            Self::NoSpace => tr!("Not enough disk space"),
+            Self::Extracted => tr!("Extraction finished"),
+            Self::ExtractionFailed => tr!("Extraction failed"),
+            Self::Clipboard => tr!("New links from clipboard"),
+            Self::NewLinks => tr!("New links"),
+            Self::Offline => tr!("Links offline"),
+            Self::Captcha => tr!("Captcha Needed"),
+            Self::Question => tr!("JDownloader has a question"),
+            Self::Account => tr!("Problem with an account"),
+            Self::Unreachable => tr!("JDownloader doesn't answer"),
+        }
+        .to_string()
+    }
+
+    /// The list that has what it tells of.
+    fn page(self) -> &'static str {
+        if Self::LINKS.contains(&self) { PAGE_COLLECTOR } else { PAGE_DOWNLOADS }
+    }
+
+    /// Whether it says nothing that isn't seen in the window, or that wasn't done there.
+    fn is_only_for_system(self) -> bool {
+        matches!(self, Self::Started | Self::Stopped | Self::NewLinks | Self::Captcha | Self::Question)
+    }
+
+    /// Those that could come too often aren't until they're asked for.
+    fn is_enabled_at_first(self) -> bool {
+        !matches!(
+            self,
+            Self::PackageComplete | Self::FileComplete | Self::Started | Self::Stopped | Self::Extracted | Self::NewLinks
+        )
+    }
+
+    pub fn is_enabled(self) -> bool {
+        config::get_bool_map(SECTION).get(self.id()).copied().unwrap_or(self.is_enabled_at_first())
+    }
+
+    pub fn set_enabled(self, enabled: bool) {
+        config::set_bool_entry(SECTION, self.id(), enabled);
     }
 }
 
-/// Like `send`, but attaches a button label + callback on the toast, which is only
-/// used if the window has the focus: this is for what happens while using another one.
-pub fn send_with_action(
-    window: &adw::ApplicationWindow,
-    app: &adw::Application,
-    toast_overlay: &adw::ToastOverlay,
-    notification_id: &str,
-    title: &str,
-    body: &str,
-    button_label: &str,
-    on_button: impl Fn() + 'static,
-) {
-    if window.is_active() {
-        let toast = adw::Toast::new(&format!("{}: {}", title, body));
-        toast.set_button_label(Some(button_label));
-        toast.connect_button_clicked(move |_| on_button());
-        toast_overlay.add_toast(toast);
-    } else {
-        let notif = gio::Notification::new(title);
-        notif.set_body(Some(body));
-        notif.set_icon(&gio::ThemedIcon::new("io.github.jsunyermias.gjdownloader"));
-        app.send_notification(Some(notification_id), &notif);
+/// Up to [`MAX_NAMES`] of `names`, as GNOME puts all in a single line.
+pub fn list_names(names: &[String]) -> String {
+    let mut lines: Vec<&str> = names.iter().take(MAX_NAMES).map(String::as_str).collect();
+    if names.len() > MAX_NAMES {
+        lines.push("…");
+    }
+    lines.join(", ")
+}
+
+/// What can be done from a notification, without opening the window unless it's needed.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Button {
+    Browse(PathBuf),
+    Open(PathBuf),
+    /// Links of the collector, by their ids.
+    Add(Vec<i64>),
+    AddAndStart(Vec<i64>),
+    Remove(Vec<i64>),
+    /// Downloads, by their ids. What they have is kept.
+    Retry(Vec<i64>),
+    /// What was downloaded is deleted.
+    DownloadAgain(Vec<i64>),
+    ExtractAgain(Vec<i64>),
+    Start,
+    Stop,
+    Accounts,
+    RestartJDownloader,
+}
+
+impl Button {
+    fn label(&self) -> String {
+        match self {
+            Self::Browse(_) => tr!("Browse in Files"),
+            Self::Open(_) => tr!("Open"),
+            Self::Add(_) => tr!("Add to Downloads"),
+            Self::AddAndStart(_) => tr!("Add to Downloads and Start"),
+            Self::Remove(_) => tr!("Remove"),
+            Self::Retry(_) | Self::ExtractAgain(_) => tr!("Try Again"),
+            Self::DownloadAgain(_) => tr!("Download Again"),
+            Self::Start => tr!("Start downloads"),
+            Self::Stop => tr!("Stop downloads"),
+            Self::Accounts => tr!("Account Manager"),
+            Self::RestartJDownloader => tr!("Restart JDownloader"),
+        }
+        .to_string()
+    }
+
+    /// That of the application.
+    fn action(&self) -> &'static str {
+        match self {
+            Self::Browse(_) => SHOW_FILE,
+            Self::Open(_) => OPEN_FILE,
+            Self::Add(_) => ADD_LINKS,
+            Self::AddAndStart(_) => START_LINKS,
+            Self::Remove(_) => REMOVE_LINKS,
+            Self::Retry(_) => RETRY,
+            Self::DownloadAgain(_) => DOWNLOAD_AGAIN,
+            Self::ExtractAgain(_) => EXTRACT_AGAIN,
+            Self::Start => START,
+            Self::Stop => STOP,
+            Self::Accounts => ACCOUNTS,
+            Self::RestartJDownloader => RESTART_JDOWNLOADER,
+        }
+    }
+
+    fn target(&self) -> Option<glib::Variant> {
+        match self {
+            Self::Browse(file) | Self::Open(file) => Some(file.to_string_lossy().as_ref().to_variant()),
+            Self::Add(ids)
+            | Self::AddAndStart(ids)
+            | Self::Remove(ids)
+            | Self::Retry(ids)
+            | Self::DownloadAgain(ids)
+            | Self::ExtractAgain(ids) => Some(ids.to_variant()),
+            Self::Start | Self::Stop | Self::Accounts | Self::RestartJDownloader => None,
+        }
     }
 }
 
-/// A download, for [`CompletionWatch`].
-pub struct LinkProgress<'a> {
-    pub uuid: &'a str,
-    pub running: bool,
-    pub finished: bool,
-    /// Will be downloaded if the downloads go on.
-    pub pending: bool,
+#[derive(Clone)]
+pub struct Notifier {
+    window: adw::ApplicationWindow,
+    app: adw::Application,
+    toast_overlay: adw::ToastOverlay,
 }
 
-/// Tells when all the downloads are complete, as opposed to stopped.
-#[derive(Default)]
-pub struct CompletionWatch {
-    /// Something has finished since the last time they completed or were
-    /// stopped.
-    active: bool,
-    /// The links that were finished in the last update.
-    last: HashSet<String>,
-    /// The finished links that aren't news, `None` until first updated.
-    known: Option<HashSet<String>>,
+impl Notifier {
+    pub fn new(window: &adw::ApplicationWindow, app: &adw::Application, toast_overlay: &adw::ToastOverlay) -> Self {
+        Self { window: window.clone(), app: app.clone(), toast_overlay: toast_overlay.clone() }
+    }
+
+    /// The window only has space for the first of the `buttons`.
+    pub fn send(&self, kind: Kind, title: &str, body: &str, buttons: &[Button]) {
+        let is_in_use = self.window.is_active();
+        if !kind.is_enabled() || is_in_use && kind.is_only_for_system() {
+            return;
+        }
+        log::info!("notification: {kind:?}, in the window: {is_in_use}");
+        if !is_in_use {
+            self.send_to_system(kind, title, body, buttons);
+            return;
+        }
+        let text: Vec<&str> = [title, body].into_iter().filter(|text| !text.is_empty()).collect();
+        let toast = adw::Toast::new(&text.join(" · "));
+        toast.set_use_markup(false);
+        let (label, action, target) = match buttons.first() {
+            Some(button) => (button.label(), button.action(), button.target()),
+            None => (tr!("Show").to_string(), SHOW_LIST, Some(kind.page().to_variant())),
+        };
+        toast.set_button_label(Some(&label));
+        let app = self.app.clone();
+        toast.connect_button_clicked(move |_| app.activate_action(action, target.as_ref()));
+        self.toast_overlay.add_toast(toast);
+    }
+
+    /// The system shows the icon of the application by itself.
+    fn send_to_system(&self, kind: Kind, title: &str, body: &str, buttons: &[Button]) {
+        let notification = gio::Notification::new(title);
+        if !body.is_empty() {
+            notification.set_body(Some(body));
+        }
+        notification.set_default_action_and_target_value(&format!("app.{SHOW_LIST}"), Some(&kind.page().to_variant()));
+        for button in buttons {
+            let action = format!("app.{}", button.action());
+            notification.add_button_with_target_value(&button.label(), &action, button.target().as_ref());
+        }
+        if matches!(kind, Kind::Captcha | Kind::Question) {
+            // JDownloader doesn't wait for long.
+            notification.set_priority(gio::NotificationPriority::High);
+        }
+        self.app.send_notification(Some(kind.id()), &notification);
+    }
+
+    pub fn withdraw(&self, kind: Kind) {
+        self.app.withdraw_notification(kind.id());
+    }
 }
 
-impl CompletionWatch {
-    /// Takes the current state of `links`, and whether JDownloader is
-    /// downloading. When they have just completed, returns how many finished
-    /// since the previous time.
-    pub fn update(&mut self, links: &[LinkProgress], started: bool) -> Option<usize> {
-        let finished: HashSet<String> =
-            links.iter().filter(|l| l.finished).map(|l| l.uuid.to_string()).collect();
-        let known = self.known.get_or_insert_with(|| {
-            self.last = finished.clone();
-            finished.clone()
+/// What the notifications can do, and when there's no more need for them.
+/// `show_accounts` opens their settings.
+pub fn setup(
+    app: &adw::Application,
+    window: &adw::ApplicationWindow,
+    stack: &adw::ViewStack,
+    api: &Arc<JdApi>,
+    show_accounts: impl Fn() + 'static,
+) {
+    let show_list = gio::SimpleAction::new(SHOW_LIST, Some(glib::VariantTy::STRING));
+    show_list.connect_activate({
+        let (window, stack) = (window.downgrade(), stack.downgrade());
+        move |_, page| {
+            let Some((window, stack)) = window.upgrade().zip(stack.upgrade()) else {
+                return;
+            };
+            if let Some(page) = page.and_then(|page| page.str()).filter(|page| stack.child_by_name(page).is_some()) {
+                stack.set_visible_child_name(page);
+            }
+            window.present();
+        }
+    });
+    app.add_action(&show_list);
+    for (name, show) in [
+        (SHOW_FILE, package_info::show_in_files as fn(&adw::ApplicationWindow, PathBuf)),
+        (OPEN_FILE, package_info::open_file),
+    ] {
+        let action = gio::SimpleAction::new(name, Some(glib::VariantTy::STRING));
+        let window = window.downgrade();
+        action.connect_activate(move |_, file| {
+            if let Some((window, file)) = window.upgrade().zip(file.and_then(|file| file.str())) {
+                show(&window, PathBuf::from(file));
+            }
         });
-        // A link may be reset and downloaded again.
-        known.retain(|uuid| finished.contains(uuid));
-
-        // Not whether any is running: small files are over between updates.
-        self.active |= !finished.is_subset(&self.last);
-        self.last = finished.clone();
-
-        if links.iter().any(|l| l.running) {
-            return None;
-        }
-        if links.iter().any(|l| l.pending) {
-            self.active &= started;
-            return None;
-        }
-        if !std::mem::take(&mut self.active) {
-            return None;
-        }
-        let count = finished.len() - known.len();
-        *known = finished;
-        (count > 0).then_some(count)
+        app.add_action(&action);
     }
+
+    type OnLinks = fn(&JdApi, &[i64]) -> anyhow::Result<()>;
+    let on_links: [(&str, OnLinks); 6] = [
+        (ADD_LINKS, |api, ids| api.move_linkgrabber_to_downloadlist(ids)),
+        (START_LINKS, |api, ids| {
+            let ids: Vec<u64> = ids.iter().map(|&id| id as u64).collect();
+            api.start_linkgrabber_downloads(&ids).map(|_| ())
+        }),
+        (REMOVE_LINKS, |api, ids| api.remove_linkgrabber_links(ids)),
+        (RETRY, |api, ids| api.resume_downloads(ids).and_then(|_| download_now(api, ids))),
+        (DOWNLOAD_AGAIN, |api, ids| api.reset_downloads(ids).and_then(|_| download_now(api, ids))),
+        (EXTRACT_AGAIN, |api, ids| api.start_extraction_now(ids, &[]).map(|_| ())),
+    ];
+    for (name, run) in on_links {
+        let action = gio::SimpleAction::new(name, Some(&Vec::<i64>::static_variant_type()));
+        let api = api.clone();
+        action.connect_activate(move |_, ids| {
+            // For JDownloader, none could be all of them.
+            let Some(ids) = ids.and_then(|ids| ids.get::<Vec<i64>>()).filter(|ids| !ids.is_empty()) else {
+                return;
+            };
+            let api = api.clone();
+            spawn::api_fire(move || {
+                if let Err(e) = run(&api, &ids) {
+                    log::warn!("{name}: {e}");
+                }
+            });
+        });
+        app.add_action(&action);
+    }
+    for (name, starts) in [(START, true), (STOP, false)] {
+        let action = gio::SimpleAction::new(name, None);
+        let api = api.clone();
+        action.connect_activate(move |_, _| {
+            let api = api.clone();
+            spawn::api_fire(move || {
+                let result = if starts { api.start_all_downloads() } else { api.stop_all_downloads() };
+                if let Err(e) = result {
+                    log::warn!("{name}: {e}");
+                }
+            });
+        });
+        app.add_action(&action);
+    }
+    let accounts = gio::SimpleAction::new(ACCOUNTS, None);
+    accounts.connect_activate({
+        let window = window.downgrade();
+        move |_, _| {
+            if let Some(window) = window.upgrade() {
+                window.present();
+                show_accounts();
+            }
+        }
+    });
+    app.add_action(&accounts);
+    let restart = gio::SimpleAction::new(RESTART_JDOWNLOADER, None);
+    restart.connect_activate({
+        let window = window.downgrade();
+        move |_, _| {
+            if let Some(window) = window.upgrade() {
+                let _ = gtk4::prelude::WidgetExt::activate_action(&window, "win.restart-jdownloader", None);
+            }
+        }
+    });
+    app.add_action(&restart);
+
+    let withdraw_all = |app: &adw::Application| Kind::all().for_each(|kind| app.withdraw_notification(kind.id()));
+    window.connect_is_active_notify({
+        let app = app.downgrade();
+        move |window| {
+            // They have been seen, or what they tell of is there.
+            if let Some(app) = app.upgrade().filter(|_| window.is_active()) {
+                withdraw_all(&app);
+            }
+        }
+    });
+    // There would be nobody to do what they offer.
+    app.connect_shutdown(withdraw_all);
+}
+
+/// While JDownloader isn't downloading they would only wait. The others aren't started, as
+/// it may have been stopped on purpose.
+fn download_now(api: &JdApi, ids: &[i64]) -> anyhow::Result<()> {
+    if api.get_toolbar_status()?.running { Ok(()) } else { api.force_downloads(ids, &[]) }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{CompletionWatch, LinkProgress};
+    use super::{list_names, Kind};
 
-    /// Each link as a letter: running, finished, pending or error.
-    fn update(watch: &mut CompletionWatch, links: &str, started: bool) -> Option<usize> {
-        let uuids: Vec<String> = (0..links.len()).map(|i| i.to_string()).collect();
-        let links: Vec<_> = links
-            .chars()
-            .zip(&uuids)
-            .map(|(state, uuid)| LinkProgress {
-                uuid,
-                running: state == 'r',
-                finished: state == 'f',
-                pending: state == 'r' || state == 'p',
-            })
-            .collect();
-        watch.update(&links, started)
+    #[test]
+    fn only_some_names_are_listed() {
+        let names: Vec<String> = ["a", "b", "c", "d"].map(String::from).to_vec();
+        assert_eq!(list_names(&names[..3]), "a, b, c");
+        assert_eq!(list_names(&names), "a, b, c, …");
     }
 
     #[test]
-    fn completion_counts_what_finished_since_the_last_one() {
-        let mut watch = CompletionWatch::default();
-        assert_eq!(update(&mut watch, "ffrp", true), None);
-        // Between a link and the next.
-        assert_eq!(update(&mut watch, "fffp", true), None);
-        assert_eq!(update(&mut watch, "ffff", true), Some(2));
-        assert_eq!(update(&mut watch, "ffff", false), None);
-        // The first one, again.
-        assert_eq!(update(&mut watch, "rfff", true), None);
-        assert_eq!(update(&mut watch, "ffff", false), Some(1));
-    }
-
-    #[test]
-    fn stopping_is_not_completing() {
-        let mut watch = CompletionWatch::default();
-        assert_eq!(update(&mut watch, "frr", true), None);
-        assert_eq!(update(&mut watch, "ffp", false), None);
-        // The pending one is removed.
-        assert_eq!(update(&mut watch, "ff", false), None);
-        assert_eq!(update(&mut watch, "ffr", true), None);
-        assert_eq!(update(&mut watch, "fff", false), Some(2));
-    }
-
-    #[test]
-    fn small_files_may_not_be_seen_running() {
-        let mut watch = CompletionWatch::default();
-        assert_eq!(update(&mut watch, "fp", false), None);
-        assert_eq!(update(&mut watch, "ff", false), Some(1));
-    }
-
-    #[test]
-    fn nothing_to_tell_if_all_failed() {
-        let mut watch = CompletionWatch::default();
-        assert_eq!(update(&mut watch, "fr", true), None);
-        assert_eq!(update(&mut watch, "fe", false), None);
+    fn each_kind_has_its_own_setting() {
+        let mut ids: Vec<&str> = Kind::all().map(Kind::id).collect();
+        ids.sort();
+        ids.dedup();
+        assert_eq!(ids.len(), Kind::all().count());
+        assert_eq!(Kind::all().count(), Kind::Unreachable as usize + 1);
     }
 }

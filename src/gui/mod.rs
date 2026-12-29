@@ -1,3 +1,4 @@
+mod accounts_watch;
 mod appearance;
 pub mod archive_menu;
 pub mod autostart;
@@ -17,10 +18,12 @@ pub mod header;
 pub mod downloads_panel;
 pub mod list_search;
 pub mod list_sort;
+pub mod events;
 pub mod file_hash;
 pub mod jd_icon;
 pub mod keep_awake;
 mod language;
+pub mod launcher;
 pub mod icon_key;
 pub mod link_grabber_panel;
 pub mod link_tags;
@@ -225,7 +228,7 @@ pub fn build_ui(app: &adw::Application) {
     ));
     let collector = Rc::new(LinkGrabberPanel::build(Arc::clone(&api)));
     let settings =
-        SettingsPanel::build(Arc::clone(&process), jar_path.clone(), download_limits.clone());
+        Rc::new(SettingsPanel::build(Arc::clone(&process), jar_path.clone(), download_limits.clone()));
 
     // ── Views + header bar ───────────────────────────────────────────────────
     let stack = adw::ViewStack::new();
@@ -278,7 +281,7 @@ pub fn build_ui(app: &adw::Application) {
     });
     app.set_accels_for_action("win.search", &["<Primary>F"]);
     add_action("settings", {
-        let window = window.clone();
+        let (window, settings) = (window.clone(), settings.clone());
         Box::new(move || settings.present(&window))
     });
     add_action("donate", {
@@ -440,7 +443,6 @@ pub fn build_ui(app: &adw::Application) {
         &window,
         app,
         &toast_overlay,
-        &stack,
         &tray_handle,
     );
 
@@ -453,15 +455,16 @@ pub fn build_ui(app: &adw::Application) {
     );
 
     // Refresh loops.
+    let notifier = notifications::Notifier::new(&window, app, &toast_overlay);
     downloads.start_refresh(
         Arc::clone(&api),
-        window.clone(),
-        app.clone(),
-        toast_overlay.clone(),
+        app,
+        notifier.clone(),
     );
-    collector.start_refresh(Arc::clone(&api));
-    pending_jd_dialogs::start(Arc::clone(&api), window.clone());
-    captchas::start(Arc::clone(&api), window.clone(), app.clone());
+    collector.start_refresh(Arc::clone(&api), notifier.clone());
+    pending_jd_dialogs::start(Arc::clone(&api), window.clone(), notifier.clone());
+    captchas::start(Arc::clone(&api), window.clone(), notifier.clone());
+    accounts_watch::start(Arc::clone(&api), notifier);
     let core_dot = core_status::CoreDot::new();
     core_dot.watch(Arc::clone(&api), Arc::clone(&process));
     core_dot.count_selected(
@@ -652,6 +655,11 @@ pub fn build_ui(app: &adw::Application) {
                 }
             }
         }
+    });
+
+    notifications::setup(app, &window, &stack, &api, {
+        let window = window.clone();
+        move || settings.present_accounts(&window)
     });
 
     // For the extension of GNOME Shell.

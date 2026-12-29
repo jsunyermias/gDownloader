@@ -6,12 +6,12 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use adw::prelude::*;
-use gtk4::{gdk, gio, glib};
+use gtk4::{gdk, glib};
 
+use crate::gui::notifications::{Kind, Notifier};
 use crate::jd::{my_jdownloader, CaptchaAnswer, CaptchaJob, CaptchaKind, JdApi, JdCaptchas, MyJDownloader};
 
 const INTERVAL: Duration = Duration::from_millis(1500);
-const NOTIFICATION: &str = "captcha";
 /// How big the images are shown, at most. The small ones are enlarged.
 const MAX_WIDTH: f64 = 420.0;
 const MAX_HEIGHT: f64 = 340.0;
@@ -38,7 +38,7 @@ struct Shown {
 }
 
 /// Shows the captchas as JDownloader asks for them, one at a time.
-pub fn start(api: Arc<JdApi>, window: adw::ApplicationWindow, app: adw::Application) {
+pub fn start(api: Arc<JdApi>, window: adw::ApplicationWindow, notifier: Notifier) {
     let captchas = JdCaptchas::new(api.clone());
     let shown: Rc<RefCell<Option<Shown>>> = Rc::default();
     // Those that were answered while JDownloader still lists them, or left for later, with
@@ -54,7 +54,7 @@ pub fn start(api: Arc<JdApi>, window: adw::ApplicationWindow, app: adw::Applicat
         let skip: Vec<i64> = done.borrow().iter().map(|(id, _)| *id).chain(shown.borrow().as_ref().map(|shown| shown.id)).collect();
         let is_showing = shown.borrow().is_some();
         let (api, captchas) = (api.clone(), captchas.clone());
-        let (window, app) = (window.clone(), app.clone());
+        let (window, notifier) = (window.clone(), notifier.clone());
         let (shown, done, checking) = (shown.clone(), done.clone(), checking.clone());
         let for_answer = captchas.clone();
         crate::gui::spawn::api_call(
@@ -77,7 +77,7 @@ pub fn start(api: Arc<JdApi>, window: adw::ApplicationWindow, app: adw::Applicat
                         if let Some(old) = shown.take() {
                             old.answered.set(true);
                             old.dialog.force_close();
-                            app.withdraw_notification(NOTIFICATION);
+                            notifier.withdraw(Kind::Captcha);
                         }
                     }
                 }
@@ -86,12 +86,12 @@ pub fn start(api: Arc<JdApi>, window: adw::ApplicationWindow, app: adw::Applicat
                 };
                 let id = next.job.id;
                 let on_answer = {
-                    let (shown, done, app) = (shown.clone(), done.clone(), app.clone());
+                    let (shown, done, notifier) = (shown.clone(), done.clone(), notifier.clone());
                     move |answer: Option<CaptchaAnswer>| {
                         let until = answer.is_none().then(|| Instant::now() + LATER);
                         done.borrow_mut().push((id, until));
                         shown.take();
-                        app.withdraw_notification(NOTIFICATION);
+                        notifier.withdraw(Kind::Captcha);
                         let Some(answer) = answer else {
                             return;
                         };
@@ -103,9 +103,7 @@ pub fn start(api: Arc<JdApi>, window: adw::ApplicationWindow, app: adw::Applicat
                         });
                     }
                 };
-                if !window.is_active() {
-                    notify(&app, &next);
-                }
+                notify(&notifier, &next);
                 let dialog = show(&window, next, on_answer);
                 shown.replace(Some(dialog));
             },
@@ -147,12 +145,9 @@ fn file_of(api: &JdApi, link: i64) -> Option<String> {
     link.get("name")?.as_str().map(str::to_string)
 }
 
-fn notify(app: &adw::Application, captcha: &Pending) {
-    let notification = gio::Notification::new(tr!("Captcha Needed").as_ref());
+fn notify(notifier: &Notifier, captcha: &Pending) {
     let body: Vec<&str> = [captcha.job.hoster.as_deref(), captcha.file.as_deref()].into_iter().flatten().collect();
-    notification.set_body(Some(&body.join("\n")));
-    notification.set_icon(&gio::ThemedIcon::new("io.github.jsunyermias.gjdownloader"));
-    app.send_notification(Some(NOTIFICATION), &notification);
+    notifier.send(Kind::Captcha, &Kind::Captcha.title(), &body.join(": "), &[]);
 }
 
 fn show_time_left(label: &gtk4::Label, remaining: i64) {

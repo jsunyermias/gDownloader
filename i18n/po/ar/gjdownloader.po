@@ -1617,6 +1617,66 @@ msgstr "افتح مجلد التنزيل"
 msgid "Browse in Files"
 msgstr "تصفح في «الملفات»"
 
+msgid "Download Again"
+msgstr "التنزيل مجددًا"
+
+msgid "Package complete"
+msgstr "اكتملت الحزمة"
+
+msgid "File downloaded"
+msgstr "تم تنزيل الملف"
+
+msgid "Downloads started"
+msgstr "بدأت التنزيلات"
+
+msgid "Downloads stopped"
+msgstr "توقفت التنزيلات"
+
+msgid "Not enough disk space"
+msgstr "لا توجد مساحة كافية على القرص"
+
+msgid "Extraction finished"
+msgstr "انتهى الاستخراج"
+
+msgid "Extraction failed"
+msgstr "فشل الاستخراج"
+
+msgid "New links"
+msgstr "روابط جديدة"
+
+msgid "Links offline"
+msgstr "روابط غير متصلة"
+
+msgid "JDownloader has a question"
+msgstr "لدى JDownloader سؤال"
+
+msgid "Problem with an account"
+msgstr "مشكلة في أحد الحسابات"
+
+msgid "There are {} free, and the downloads need {}"
+msgstr "المساحة الحرة {}، وتحتاج التنزيلات إلى {}"
+
+msgid "Notifications"
+msgstr "الإشعارات"
+
+msgid "Download failed"
+msgstr "فشل التنزيل"
+
+msgid "Downloads failed"
+msgstr "فشلت التنزيلات"
+
+msgid "In the window while it's in use, and from the system otherwise."
+msgstr "في النافذة أثناء استخدامها، وعبر النظام في غير ذلك."
+
+msgid "Add to the applications menu"
+msgstr "إضافة إلى قائمة التطبيقات"
+
+msgid "GNOME only shows the notifications of the programs that are in it"
+msgstr "لا يعرض GNOME إلا إشعارات البرامج الموجودة فيها"
+
+msgid "System notification settings"
+msgstr "إعدادات إشعارات النظام"
+
 msgid "Slow Mode"
 msgstr "وضع بطيء"
 

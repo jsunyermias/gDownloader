@@ -1619,6 +1619,66 @@ msgstr "Відкрити папку завантажень"
 msgid "Browse in Files"
 msgstr "Переглянути у «Файлах»"
 
+msgid "Download Again"
+msgstr "Завантажити знову"
+
+msgid "Package complete"
+msgstr "Пакет завершено"
+
+msgid "File downloaded"
+msgstr "Файл завантажено"
+
+msgid "Downloads started"
+msgstr "Завантаження розпочато"
+
+msgid "Downloads stopped"
+msgstr "Завантаження зупинено"
+
+msgid "Not enough disk space"
+msgstr "Недостатньо місця на диску"
+
+msgid "Extraction finished"
+msgstr "Розпакування завершено"
+
+msgid "Extraction failed"
+msgstr "Не вдалося розпакувати"
+
+msgid "New links"
+msgstr "Нові посилання"
+
+msgid "Links offline"
+msgstr "Недоступні посилання"
+
+msgid "JDownloader has a question"
+msgstr "JDownloader має запитання"
+
+msgid "Problem with an account"
+msgstr "Проблема з обліковим записом"
+
+msgid "There are {} free, and the downloads need {}"
+msgstr "Вільно {}, а для завантажень потрібно {}"
+
+msgid "Notifications"
+msgstr "Сповіщення"
+
+msgid "Download failed"
+msgstr "Не вдалося завантажити"
+
+msgid "Downloads failed"
+msgstr "Невдалі завантаження"
+
+msgid "In the window while it's in use, and from the system otherwise."
+msgstr "У вікні, поки воно використовується, а в іншому разі через систему."
+
+msgid "Add to the applications menu"
+msgstr "Додати до меню програм"
+
+msgid "GNOME only shows the notifications of the programs that are in it"
+msgstr "GNOME показує сповіщення лише тих програм, які є в меню"
+
+msgid "System notification settings"
+msgstr "Налаштування сповіщень системи"
+
 msgid "Slow Mode"
 msgstr "Повільно"
 

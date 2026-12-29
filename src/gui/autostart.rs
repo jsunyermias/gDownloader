@@ -63,15 +63,21 @@ pub fn set_enabled(enabled: bool) -> Result<()> {
             _ => Ok(()),
         };
     }
+    let (program, directory) = program()?;
+    std::fs::create_dir_all(path.parent().context("no parent")?)?;
+    std::fs::write(&path, entry(&program, directory.as_deref()))?;
+    Ok(())
+}
+
+/// This program, and the directory that it has to be opened from, if any.
+pub fn program() -> Result<(String, Option<PathBuf>)> {
     let program = std::env::current_exe()?;
     let program = program.to_str().context("the path of the program isn't text")?;
     // If it's built anew while it's open, that's what the system says of the old one.
     let program = program.strip_suffix(" (deleted)").unwrap_or(program);
     // Where it's built, it finds its icons from the directory of the project.
     let directory = std::env::current_dir().ok().filter(|directory| directory.join("data/resources").is_dir());
-    std::fs::create_dir_all(path.parent().context("no parent")?)?;
-    std::fs::write(&path, entry(program, directory.as_deref()))?;
-    Ok(())
+    Ok((program.to_string(), directory))
 }
 
 fn entry(program: &str, directory: Option<&Path>) -> String {
@@ -84,7 +90,7 @@ fn entry(program: &str, directory: Option<&Path>) -> String {
 }
 
 /// As an argument of the `Exec` of a desktop entry, where backslashes are escaped twice.
-fn quote(text: &str) -> String {
+pub fn quote(text: &str) -> String {
     let mut quoted = String::from("\"");
     for letter in text.chars() {
         match letter {

@@ -286,6 +286,14 @@ impl JdApi {
         Ok(())
     }
 
+    /// Lets failed links be downloaded again, keeping what they have, via
+    /// `/downloadsV2/resumeLinks`.
+    pub fn resume_downloads(&self, link_ids: &[i64]) -> Result<()> {
+        let link_ids_json = serde_json::to_string(link_ids)?;
+        self.call("downloadsV2/resumeLinks", &[&link_ids_json, "[]"])?;
+        Ok(())
+    }
+
     /// Starts checking again whether links are online, via
     /// `/downloadsV2/startOnlineStatusCheck`. It doesn't wait for the result.
     pub fn check_downloads_availability(&self, link_ids: &[i64]) -> Result<()> {

@@ -1601,6 +1601,66 @@ msgstr "Buka folder unduhan"
 msgid "Browse in Files"
 msgstr "Jelajahi di Berkas"
 
+msgid "Download Again"
+msgstr "Unduh lagi"
+
+msgid "Package complete"
+msgstr "Paket selesai"
+
+msgid "File downloaded"
+msgstr "Berkas terunduh"
+
+msgid "Downloads started"
+msgstr "Unduhan dimulai"
+
+msgid "Downloads stopped"
+msgstr "Unduhan dihentikan"
+
+msgid "Not enough disk space"
+msgstr "Ruang disk tidak cukup"
+
+msgid "Extraction finished"
+msgstr "Ekstraksi selesai"
+
+msgid "Extraction failed"
+msgstr "Ekstraksi gagal"
+
+msgid "New links"
+msgstr "Tautan baru"
+
+msgid "Links offline"
+msgstr "Tautan luring"
+
+msgid "JDownloader has a question"
+msgstr "JDownloader punya pertanyaan"
+
+msgid "Problem with an account"
+msgstr "Masalah dengan akun"
+
+msgid "There are {} free, and the downloads need {}"
+msgstr "Tersedia {}, dan unduhan membutuhkan {}"
+
+msgid "Notifications"
+msgstr "Notifikasi"
+
+msgid "Download failed"
+msgstr "Unduhan gagal"
+
+msgid "Downloads failed"
+msgstr "Unduhan yang gagal"
+
+msgid "In the window while it's in use, and from the system otherwise."
+msgstr "Di jendela saat sedang digunakan, selain itu melalui sistem."
+
+msgid "Add to the applications menu"
+msgstr "Tambahkan ke menu aplikasi"
+
+msgid "GNOME only shows the notifications of the programs that are in it"
+msgstr "GNOME hanya menampilkan notifikasi program yang ada di dalamnya"
+
+msgid "System notification settings"
+msgstr "Pengaturan notifikasi sistem"
+
 msgid "Slow Mode"
 msgstr "Lambat"
 

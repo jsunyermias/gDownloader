@@ -240,10 +240,22 @@ pub(crate) fn show_values(widget: &gtk4::Box, values: &[DetailValue]) {
     }
 }
 
+/// Opens a file with its program.
+pub(crate) fn open_file<W: IsA<gtk4::Widget>>(widget: &W, path: PathBuf) {
+    let window = widget.as_ref().root().and_downcast::<gtk4::Window>().filter(|window| window.is_visible());
+    let launcher = gtk4::FileLauncher::new(Some(&gio::File::for_path(&path)));
+    launcher.launch(window.as_ref(), gio::Cancellable::NONE, move |result| {
+        if let Err(e) = result {
+            log::warn!("opening {}: {}", path.display(), e);
+        }
+    });
+}
+
 /// Shows a folder or file in the file manager, or the closest folder that exists:
 /// JDownloader doesn't create them until it downloads something there.
-pub(crate) fn show_in_files(widget: &impl IsA<gtk4::Widget>, path: PathBuf) {
-    let window = widget.as_ref().root().and_downcast::<gtk4::Window>();
+pub(crate) fn show_in_files<W: IsA<gtk4::Widget>>(widget: &W, path: PathBuf) {
+    // From a notification it may be hidden.
+    let window = widget.as_ref().root().and_downcast::<gtk4::Window>().filter(|window| window.is_visible());
     let context = widget.as_ref().display().app_launch_context();
     let closest = move || {
         // The name it has until it's complete.

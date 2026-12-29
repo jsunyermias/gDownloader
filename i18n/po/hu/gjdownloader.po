@@ -1613,6 +1613,66 @@ msgstr "Letöltési mappa megnyitása"
 msgid "Browse in Files"
 msgstr "Tallózás a Fájlokban"
 
+msgid "Download Again"
+msgstr "Letöltés újra"
+
+msgid "Package complete"
+msgstr "Csomag kész"
+
+msgid "File downloaded"
+msgstr "Fájl letöltve"
+
+msgid "Downloads started"
+msgstr "Letöltések elindítva"
+
+msgid "Downloads stopped"
+msgstr "Letöltések leállítva"
+
+msgid "Not enough disk space"
+msgstr "Nincs elég lemezterület"
+
+msgid "Extraction finished"
+msgstr "Kicsomagolás kész"
+
+msgid "Extraction failed"
+msgstr "A kicsomagolás sikertelen"
+
+msgid "New links"
+msgstr "Új hivatkozások"
+
+msgid "Links offline"
+msgstr "Nem elérhető hivatkozások"
+
+msgid "JDownloader has a question"
+msgstr "A JDownloadernek kérdése van"
+
+msgid "Problem with an account"
+msgstr "Probléma egy fiókkal"
+
+msgid "There are {} free, and the downloads need {}"
+msgstr "{} szabad, a letöltésekhez {} szükséges"
+
+msgid "Notifications"
+msgstr "Értesítések"
+
+msgid "Download failed"
+msgstr "A letöltés sikertelen"
+
+msgid "Downloads failed"
+msgstr "Sikertelen letöltések"
+
+msgid "In the window while it's in use, and from the system otherwise."
+msgstr "Az ablakban, amíg használatban van, egyébként a rendszeren keresztül."
+
+msgid "Add to the applications menu"
+msgstr "Hozzáadás az alkalmazásmenühöz"
+
+msgid "GNOME only shows the notifications of the programs that are in it"
+msgstr "A GNOME csak az abban szereplő programok értesítéseit jeleníti meg"
+
+msgid "System notification settings"
+msgstr "Rendszerértesítések beállításai"
+
 msgid "Slow Mode"
 msgstr "Lassú mód"
 

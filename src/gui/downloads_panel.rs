@@ -16,7 +16,8 @@ use crate::gui::cells::row_columns::{
 use crate::gui::cells::row_progress::{set_row_progress, setup_view, RowState, SELECTING};
 use crate::gui::file_hash;
 use crate::gui::keep_awake::KeepAwake;
-use crate::gui::notifications::{CompletionWatch, LinkProgress};
+use crate::gui::events::{lack_of_space, AnswerWatch, ChangeWatch, CompletionWatch, LinkProgress, NewsWatch};
+use crate::gui::notifications::{list_names, Button, Kind, Notifier};
 use crate::gui::priority::{priority_icons, priority_name, PRIORITIES};
 use crate::gui::details_panel::{Details, Item, Source};
 use crate::gui::package_info::{
@@ -360,13 +361,9 @@ fn percent_text(fraction: f64) -> String {
 /// `paused` is whether JDownloader as a whole is paused, which keeps its
 /// links running at a crawl.
 fn link_state(link: &Value, paused: bool) -> RowState {
-    let extraction_failed = link
-        .pointer("/advancedStatus/ExtractionStatus/id")
-        .and_then(Value::as_str)
-        .is_some_and(|id| id.starts_with("ERROR"));
     if !get_bool_at(link, "enabled") {
         RowState::Disabled
-    } else if is_failed_link(link) || extraction_failed {
+    } else if is_failed_link(link) || is_not_extracted(link) {
         RowState::Failed
     } else if get_bool_at(link, "running") {
         if paused { RowState::Paused } else { RowState::Active }
@@ -1877,14 +1874,13 @@ impl DownloadsPanel {
     pub fn start_refresh(
         &self,
         api: Arc<JdApi>,
-        window: adw::ApplicationWindow,
-        app: adw::Application,
-        toast_overlay: adw::ToastOverlay,
+        app: &adw::Application,
+        notifier: Notifier,
     ) {
         let rows = self.shown.clone();
         let speed_limited = self.speed_limited.clone();
-        let completion = Rc::new(RefCell::new(CompletionWatch::default()));
-        let keep_awake = Rc::new(KeepAwake::new(&app));
+        let watches = Rc::new(RefCell::new(DownloadWatches::default()));
+        let keep_awake = Rc::new(KeepAwake::new(app));
 
         // How many were started, and which one the table shows.
         let (started_count, shown) = (Cell::new(0u64), Rc::new(Cell::new(0u64)));
@@ -1896,11 +1892,9 @@ impl DownloadsPanel {
             let api = api.clone();
             let rows = rows.clone();
             let speed_limited = speed_limited.clone();
-            let completion = completion.clone();
             let keep_awake = keep_awake.clone();
-            let window = window.clone();
-            let app = app.clone();
-            let toast_overlay = toast_overlay.clone();
+            let watches = watches.clone();
+            let notifier = notifier.clone();
             let refresh = after_check.clone();
 
             let (tx, rx) = async_channel::bounded::<(Vec<Value>, Vec<Value>, bool, bool, bool, bool)>(1);
@@ -1924,6 +1918,9 @@ impl DownloadsPanel {
                     // JDownloader doesn't answer.
                     keep_awake.update(false);
                 }
+                if watches.borrow_mut().answers.update(fetched.is_ok(), Instant::now()) {
+                    notifier.send(Kind::Unreachable, &Kind::Unreachable.title(), "", &[Button::RestartJDownloader]);
+                }
                 if let Ok((packages_json, links_json, limit_enabled, paused, started, is_running)) = fetched {
                     // They may take more or less.
                     if number < shown.replace(number.max(shown.get())) {
@@ -1935,13 +1932,13 @@ impl DownloadsPanel {
                         .map(|link| row_from_json(link, link_state(link, paused)))
                         .map(|mut link| {
                             let on_checked = {
-                                let (window, app) = (window.clone(), app.clone());
-                                let (toast_overlay, refresh) = (toast_overlay.clone(), refresh.clone());
-                                let name = link.name.clone();
+                                let (notifier, refresh) = (notifier.clone(), refresh.clone());
+                                let (name, file) = (link.name.clone(), std::path::Path::new(&link.save_to).join(&link.name));
+                                let ids = ids_of(&[&link]);
                                 move |status| {
                                     if status == file_hash::Status::Differs {
-                                        let title = tr!("The file is not the expected one");
-                                        super::notifications::send(&window, &app, &toast_overlay, title.as_ref(), &name);
+                                        let buttons = [Button::DownloadAgain(ids.clone()), Button::Browse(file.clone())];
+                                        notifier.send(Kind::Corrupt, &Kind::Corrupt.title(), &name, &buttons);
                                     }
                                     refresh.now();
                                 }
@@ -1973,31 +1970,8 @@ impl DownloadsPanel {
                     let is_extracting = new_links.iter().any(|link| link.extraction_progress.is_some());
                     keep_awake.update(is_running || is_extracting);
 
-                    // "All downloads complete" notification.
-                    let progress: Vec<_> = new_links
-                        .iter()
-                        .map(|link| LinkProgress {
-                            uuid: &link.uuid,
-                            running: link.running,
-                            finished: link.finished,
-                            pending: link.enabled
-                                && !link.finished
-                                && !link.skipped
-                                && link.state != RowState::Failed,
-                        })
-                        .collect();
-                    let completed = completion.borrow_mut().update(&progress, started);
-                    if let Some(count) = completed {
-                        super::notifications::send(
-                            &window,
-                            &app,
-                            &toast_overlay,
-                            tr!("Downloads complete").as_ref(),
-                            tr!("One file downloaded successfully"
-                                | "{n} files downloaded successfully" % count)
-                                .as_ref(),
-                        );
-                    }
+                    watches.borrow_mut().tell(&notifier, &links_json, &new_links, started, is_running);
+                    look_for_space(&watches, &notifier, &new_links, is_running);
 
                     rows.set(new_packages, new_links);
                 }
@@ -2638,6 +2612,185 @@ pub(crate) fn get_bool_at(value: &Value, key: &str) -> bool {
         .or_else(|| value.pointer(&format!("/infoMap/{}", key)))
         .and_then(Value::as_bool)
         .unwrap_or(false)
+}
+
+/// What the notifications of the downloads are told from.
+#[derive(Default)]
+struct DownloadWatches {
+    answers: AnswerWatch,
+    running: ChangeWatch,
+    completion: CompletionWatch,
+    finished: NewsWatch,
+    finished_packages: NewsWatch,
+    failed: NewsWatch,
+    extracted: NewsWatch,
+    not_extracted: NewsWatch,
+    lacks_space: bool,
+    space_checked: Option<Instant>,
+}
+
+impl DownloadWatches {
+    /// `json` has the same `links`. `started` is whether they go on, and `is_running` whether
+    /// it's certain.
+    fn tell(&mut self, notifier: &Notifier, json: &[Value], links: &[DownloadRow], started: bool, is_running: bool) {
+        let is_pending = |link: &DownloadRow| {
+            link.enabled && !link.finished && !link.skipped && link.state != RowState::Failed
+        };
+        let progress: Vec<_> = links
+            .iter()
+            .map(|link| LinkProgress {
+                uuid: &link.uuid,
+                running: link.running,
+                finished: link.finished,
+                pending: is_pending(link),
+            })
+            .collect();
+        let rows_of = |uuids: &[String]| -> Vec<&DownloadRow> {
+            links.iter().filter(|link| uuids.contains(&link.uuid)).collect()
+        };
+        let that_are = |is: fn(&Value) -> bool| {
+            json.iter().zip(links).filter(move |(json, _)| is(json)).map(|(_, link)| link.uuid.as_str())
+        };
+
+        match self.running.update(is_running) {
+            Some(true) => notifier.send(Kind::Started, &Kind::Started.title(), "", &[Button::Stop]),
+            // Otherwise it's because there are no more.
+            Some(false) if links.iter().any(is_pending) => {
+                notifier.send(Kind::Stopped, &Kind::Stopped.title(), "", &[Button::Start]);
+            }
+            _ => {}
+        }
+
+        // All of them are updated, but only the one that says the most is told.
+        let completed = self.completion.update(&progress, started);
+        let files = self.finished.update(links.iter().filter(|link| link.finished).map(|link| link.uuid.as_str()));
+        let mut unfinished: HashSet<i64> = HashSet::new();
+        let mut names: BTreeMap<String, &DownloadRow> = BTreeMap::new();
+        for link in links.iter().filter(|link| link.enabled) {
+            if !link.finished {
+                unfinished.insert(link.package_uuid);
+            }
+            names.entry(link.package_uuid.to_string()).or_insert(link);
+        }
+        names.retain(|_, link| !unfinished.contains(&link.package_uuid));
+        let packages = self.finished_packages.update(names.keys().map(String::as_str));
+        let packages: Vec<&DownloadRow> = packages.iter().filter_map(|uuid| names.get(uuid).copied()).collect();
+        if let Some(finished) = completed.filter(|_| Kind::Complete.is_enabled()) {
+            tell_of_files(notifier, Kind::Complete, &rows_of(&finished));
+        } else if !packages.is_empty() && Kind::PackageComplete.is_enabled() {
+            let names: Vec<String> = packages.iter().map(|link| link.package_name.clone()).collect();
+            let folder = folder_of(&packages).map(Button::Browse);
+            notifier.send(Kind::PackageComplete, &Kind::PackageComplete.title(), &list_names(&names), folder.as_slice());
+        } else {
+            tell_of_files(notifier, Kind::FileComplete, &rows_of(&files));
+        }
+
+        let failed = rows_of(&self.failed.update(that_are(is_failed_link)));
+        tell_of_failures(notifier, Kind::Failed, tr!("Download failed").as_ref(), &failed);
+        let not_extracted = rows_of(&self.not_extracted.update(that_are(is_not_extracted)));
+        tell_of_archives(notifier, Kind::ExtractionFailed, &not_extracted);
+        let extracted = rows_of(&self.extracted.update(that_are(is_extracted)));
+        tell_of_archives(notifier, Kind::Extracted, &extracted);
+    }
+}
+
+fn tell_of_files(notifier: &Notifier, kind: Kind, links: &[&DownloadRow]) {
+    let body = match links {
+        [] => return,
+        [link] => link.name.clone(),
+        _ => tr!("One file downloaded successfully" | "{n} files downloaded successfully" % links.len()).to_string(),
+    };
+    let mut buttons: Vec<Button> = place_of(links).map(Button::Browse).into_iter().collect();
+    if let ([_], Some(file)) = (links, place_of(links)) {
+        buttons.push(Button::Open(file));
+    }
+    notifier.send(kind, &kind.title(), &body, &buttons);
+}
+
+fn tell_of_failures(notifier: &Notifier, kind: Kind, title: &str, links: &[&DownloadRow]) {
+    let buttons = [Button::Retry(ids_of(links))];
+    match links {
+        [] => {}
+        [link] => {
+            let body = [link.name.as_str(), &link.status].into_iter().filter(|text| !text.is_empty());
+            notifier.send(kind, title, &body.collect::<Vec<_>>().join(": "), &buttons);
+        }
+        _ => {
+            let names: Vec<String> = links.iter().map(|link| link.name.clone()).collect();
+            notifier.send(kind, &kind.title(), &list_names(&names), &buttons);
+        }
+    }
+}
+
+/// All the parts of an archive are told as one, by the package that they are in.
+fn tell_of_archives(notifier: &Notifier, kind: Kind, links: &[&DownloadRow]) {
+    let mut names: Vec<String> = links.iter().map(|link| link.package_name.clone()).collect();
+    names.dedup();
+    if !names.is_empty() {
+        let folder = folder_of(links).map(Button::Browse);
+        let retry = (kind == Kind::ExtractionFailed).then(|| Button::ExtractAgain(ids_of(links)));
+        let buttons: Vec<Button> = retry.into_iter().chain(folder).collect();
+        notifier.send(kind, &kind.title(), &list_names(&names), &buttons);
+    }
+}
+
+/// Tells once if what is being downloaded doesn't fit.
+fn look_for_space(watches: &Rc<RefCell<DownloadWatches>>, notifier: &Notifier, links: &[DownloadRow], is_running: bool) {
+    const INTERVAL: Duration = Duration::from_secs(30);
+    let is_recent = watches.borrow().space_checked.is_some_and(|last| last.elapsed() < INTERVAL);
+    if !is_running || is_recent || !Kind::NoSpace.is_enabled() {
+        return;
+    }
+    watches.borrow_mut().space_checked = Some(Instant::now());
+    let mut needs: HashMap<String, u64> = HashMap::new();
+    for link in links.iter().filter(|link| link.enabled && !link.finished && !link.skipped && !link.save_to.is_empty()) {
+        *needs.entry(link.save_to.clone()).or_default() += (link.bytes_total - link.bytes_loaded).max(0) as u64;
+    }
+    let (watches, notifier) = (watches.clone(), notifier.clone());
+    crate::gui::spawn::api_call(
+        move || lack_of_space(&needs),
+        move |lack| {
+            let was_told = std::mem::replace(&mut watches.borrow_mut().lacks_space, lack.is_some());
+            if let Some((free, needed)) = lack.filter(|_| !was_told) {
+                let [free, needed] = [free, needed].map(|bytes| format_size_jd(bytes as i64));
+                let body = tr!("There are {} free, and the downloads need {}", free, needed);
+                notifier.send(Kind::NoSpace, &Kind::NoSpace.title(), body.as_ref(), &[Button::Stop]);
+            }
+        },
+    );
+}
+
+/// How the extraction of the archive that a link is part of ended, if it did.
+fn extraction_result(link: &Value) -> Option<&str> {
+    link.pointer("/advancedStatus/ExtractionStatus/id").and_then(Value::as_str)
+}
+
+fn is_extracted(link: &Value) -> bool {
+    extraction_result(link) == Some("SUCCESSFUL")
+}
+
+fn is_not_extracted(link: &Value) -> bool {
+    // JDownloader has them as ERROR_CRC, and also ERRROR_FILE_NOT_FOUND.
+    extraction_result(link).is_some_and(|id| id.starts_with("ERR"))
+}
+
+pub(crate) fn ids_of(links: &[&DownloadRow]) -> Vec<i64> {
+    links.iter().filter_map(|link| link.uuid.parse().ok()).collect()
+}
+
+/// The folder where all the `links` are.
+fn folder_of(links: &[&DownloadRow]) -> Option<std::path::PathBuf> {
+    place_of(links).map(|_| links[0].save_to.clone().into())
+}
+
+/// The file that `links` are, or the folder that has them all, if it's the same.
+fn place_of(links: &[&DownloadRow]) -> Option<std::path::PathBuf> {
+    let (first, rest) = links.split_first()?;
+    let folder = std::path::Path::new(&first.save_to);
+    if first.save_to.is_empty() || rest.iter().any(|link| link.save_to != first.save_to) {
+        return None;
+    }
+    Some(if rest.is_empty() { folder.join(&first.name) } else { folder.to_path_buf() })
 }
 
 /// A link is "failed" once JDownloader has attached a `FinalLinkState` that

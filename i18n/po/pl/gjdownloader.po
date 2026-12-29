@@ -1613,6 +1613,66 @@ msgstr "Otwórz folder pobierania"
 msgid "Browse in Files"
 msgstr "Przeglądaj w Plikach"
 
+msgid "Download Again"
+msgstr "Pobierz ponownie"
+
+msgid "Package complete"
+msgstr "Pakiet ukończony"
+
+msgid "File downloaded"
+msgstr "Plik pobrany"
+
+msgid "Downloads started"
+msgstr "Pobieranie rozpoczęte"
+
+msgid "Downloads stopped"
+msgstr "Pobieranie zatrzymane"
+
+msgid "Not enough disk space"
+msgstr "Za mało miejsca na dysku"
+
+msgid "Extraction finished"
+msgstr "Rozpakowywanie zakończone"
+
+msgid "Extraction failed"
+msgstr "Rozpakowywanie nie powiodło się"
+
+msgid "New links"
+msgstr "Nowe linki"
+
+msgid "Links offline"
+msgstr "Linki offline"
+
+msgid "JDownloader has a question"
+msgstr "JDownloader ma pytanie"
+
+msgid "Problem with an account"
+msgstr "Problem z kontem"
+
+msgid "There are {} free, and the downloads need {}"
+msgstr "Wolne jest {}, a pobierania potrzebują {}"
+
+msgid "Notifications"
+msgstr "Powiadomienia"
+
+msgid "Download failed"
+msgstr "Pobieranie nie powiodło się"
+
+msgid "Downloads failed"
+msgstr "Nieudane pobierania"
+
+msgid "In the window while it's in use, and from the system otherwise."
+msgstr "W oknie, gdy jest używane, a w innym razie przez system."
+
+msgid "Add to the applications menu"
+msgstr "Dodaj do menu programów"
+
+msgid "GNOME only shows the notifications of the programs that are in it"
+msgstr "GNOME pokazuje tylko powiadomienia programów, które się w nim znajdują"
+
+msgid "System notification settings"
+msgstr "Ustawienia powiadomień systemu"
+
 msgid "Slow Mode"
 msgstr "Tryb wolny"
 

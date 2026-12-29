@@ -1607,6 +1607,66 @@ msgstr "Avaa latauskansio"
 msgid "Browse in Files"
 msgstr "Selaa Tiedostoissa"
 
+msgid "Download Again"
+msgstr "Lataa uudelleen"
+
+msgid "Package complete"
+msgstr "Paketti valmis"
+
+msgid "File downloaded"
+msgstr "Tiedosto ladattu"
+
+msgid "Downloads started"
+msgstr "Lataukset käynnistetty"
+
+msgid "Downloads stopped"
+msgstr "Lataukset pysäytetty"
+
+msgid "Not enough disk space"
+msgstr "Levytila ei riitä"
+
+msgid "Extraction finished"
+msgstr "Purkaminen valmis"
+
+msgid "Extraction failed"
+msgstr "Purkaminen epäonnistui"
+
+msgid "New links"
+msgstr "Uusia linkkejä"
+
+msgid "Links offline"
+msgstr "Linkkejä ei saatavilla"
+
+msgid "JDownloader has a question"
+msgstr "JDownloaderilla on kysymys"
+
+msgid "Problem with an account"
+msgstr "Ongelma tilin kanssa"
+
+msgid "There are {} free, and the downloads need {}"
+msgstr "Vapaana on {}, ja lataukset tarvitsevat {}"
+
+msgid "Notifications"
+msgstr "Ilmoitukset"
+
+msgid "Download failed"
+msgstr "Lataus epäonnistui"
+
+msgid "Downloads failed"
+msgstr "Epäonnistuneet lataukset"
+
+msgid "In the window while it's in use, and from the system otherwise."
+msgstr "Ikkunassa, kun se on käytössä, muuten järjestelmän kautta."
+
+msgid "Add to the applications menu"
+msgstr "Lisää sovellusvalikkoon"
+
+msgid "GNOME only shows the notifications of the programs that are in it"
+msgstr "GNOME näyttää vain siinä olevien ohjelmien ilmoitukset"
+
+msgid "System notification settings"
+msgstr "Järjestelmän ilmoitusasetukset"
+
 msgid "Slow Mode"
 msgstr "Hidas tila"
 

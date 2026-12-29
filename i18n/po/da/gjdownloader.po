@@ -1603,6 +1603,66 @@ msgstr "Åbn downloadmappe"
 msgid "Browse in Files"
 msgstr "Gennemse i Filer"
 
+msgid "Download Again"
+msgstr "Download igen"
+
+msgid "Package complete"
+msgstr "Pakke fuldført"
+
+msgid "File downloaded"
+msgstr "Fil downloadet"
+
+msgid "Downloads started"
+msgstr "Downloads startet"
+
+msgid "Downloads stopped"
+msgstr "Downloads stoppet"
+
+msgid "Not enough disk space"
+msgstr "Ikke nok diskplads"
+
+msgid "Extraction finished"
+msgstr "Udpakning færdig"
+
+msgid "Extraction failed"
+msgstr "Udpakning mislykkedes"
+
+msgid "New links"
+msgstr "Nye links"
+
+msgid "Links offline"
+msgstr "Links offline"
+
+msgid "JDownloader has a question"
+msgstr "JDownloader har et spørgsmål"
+
+msgid "Problem with an account"
+msgstr "Problem med en konto"
+
+msgid "There are {} free, and the downloads need {}"
+msgstr "Der er {} ledig, og downloads kræver {}"
+
+msgid "Notifications"
+msgstr "Notifikationer"
+
+msgid "Download failed"
+msgstr "Download mislykkedes"
+
+msgid "Downloads failed"
+msgstr "Mislykkede downloads"
+
+msgid "In the window while it's in use, and from the system otherwise."
+msgstr "I vinduet, mens det bruges, og ellers fra systemet."
+
+msgid "Add to the applications menu"
+msgstr "Føj til programmenuen"
+
+msgid "GNOME only shows the notifications of the programs that are in it"
+msgstr "GNOME viser kun notifikationer fra programmer, der er i den"
+
+msgid "System notification settings"
+msgstr "Systemets notifikationsindstillinger"
+
 msgid "Slow Mode"
 msgstr "Langsom"
 

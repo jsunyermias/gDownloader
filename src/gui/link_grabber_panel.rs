@@ -4,7 +4,7 @@
 //! each row tells, instead of its progress, is where its links come from, and with its
 //! color whether they are available.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
@@ -15,6 +15,9 @@ use gtk4::gio;
 use gtk4::glib;
 use serde_json::Value;
 
+use crate::gui::clipboard;
+use crate::gui::events::CollectorWatch;
+use crate::gui::notifications::{list_names, Button, Kind, Notifier};
 use crate::gui::cells::row_columns::{fit_columns, Columns};
 use crate::gui::cells::row_progress::{setup_view, RowState};
 use crate::gui::cells::variant_button;
@@ -22,7 +25,7 @@ use crate::gui::dialogs::links_dialog::Link;
 use crate::gui::downloads_panel::{
     action, archive_actions, archive_options, availability, cleanup_button, cleanup_rows, enable_moving, mover, find_row, format_size_jd, get_num_at,
     get_str_at, id_of, enable_clicks, hoster, link_availability, link_info, name_column, package_info, package_row_from_json,
-    packages_heading, remove_link, remove_links, remove_package, row_from_json, row_size, selected_rows, text_column,
+    ids_of, packages_heading, remove_link, remove_links, remove_package, row_from_json, row_size, selected_rows, text_column,
     set_link_tags, set_package_tags, with_no_results, ChildStores, DownloadRow, ListKind, PackageRow, Refresh, Removed, ShownRows, Variant,
 };
 use crate::gui::list_search::{Filters, ListSearch};
@@ -566,7 +569,8 @@ impl LinkGrabberPanel {
 
     /// Starts the periodic refresh loop (every 2 s), which also gets the icons of the
     /// variants and of the hosters.
-    pub fn start_refresh(&self, api: Arc<JdApi>) {
+    pub fn start_refresh(&self, api: Arc<JdApi>, notifier: Notifier) {
+        let watch = Rc::new(RefCell::new(CollectorWatch::default()));
         let rows = self.shown.clone();
         let fetching: Arc<Mutex<HashSet<String>>> = Arc::default();
         // How many were started, and which one the table shows.
@@ -576,6 +580,7 @@ impl LinkGrabberPanel {
             started_count.set(number);
             let (rows, shown) = (rows.clone(), shown.clone());
             let fetching = fetching.clone();
+            let (watch, notifier) = (watch.clone(), notifier.clone());
             let (api, fetch_api) = (api.clone(), api.clone());
             crate::gui::spawn::api_call(
                 move || api.query_collector(),
@@ -608,6 +613,10 @@ impl LinkGrabberPanel {
                     for link in &mut links {
                         link.save_to = folders.get(&link.package_uuid).copied().unwrap_or_default().to_string();
                     }
+                    let checked: Vec<(&str, bool)> =
+                        links.iter().map(|link| (link.uuid.as_str(), link.online.is_some() || link.uncheckable)).collect();
+                    let news = watch.borrow_mut().update(&checked);
+                    tell_of_links(&notifier, &links.iter().filter(|link| news.contains(&link.uuid)).collect::<Vec<_>>());
                     rows.set(packages, links);
                 },
             );
@@ -617,6 +626,23 @@ impl LinkGrabberPanel {
             refresh();
             glib::ControlFlow::Continue
         });
+    }
+}
+
+/// Tells of the links that have been added.
+fn tell_of_links(notifier: &Notifier, links: &[&DownloadRow]) {
+    let (offline, others): (Vec<&DownloadRow>, Vec<&DownloadRow>) =
+        links.iter().partition(|link| link.online == Some(false));
+    if !offline.is_empty() {
+        let names: Vec<String> = offline.iter().map(|link| link.name.clone()).collect();
+        let buttons = [Button::Remove(ids_of(&offline))];
+        notifier.send(Kind::Offline, &Kind::Offline.title(), &list_names(&names), &buttons);
+    }
+    // Those of the clipboard have their own.
+    if !others.is_empty() && !(Kind::Clipboard.is_enabled() && clipboard::is_capturing()) {
+        let body = tr!("One link captured" | "{n} links captured" % others.len());
+        let buttons = [Button::Add(ids_of(&others)), Button::AddAndStart(ids_of(&others))];
+        notifier.send(Kind::NewLinks, &Kind::NewLinks.title(), body.as_ref(), &buttons);
     }
 }
 
@@ -774,7 +800,7 @@ pub(crate) fn paste_links(api: Arc<JdApi>, deep_decrypt: bool) {
 }
 
 /// `None` if it isn't known.
-fn is_online(link: &Value) -> Option<bool> {
+pub(crate) fn is_online(link: &Value) -> Option<bool> {
     match get_str_at(link, "availability").to_uppercase().as_str() {
         "ONLINE" => Some(true),
         "OFFLINE" => Some(false),

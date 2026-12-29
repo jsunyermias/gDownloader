@@ -1576,6 +1576,66 @@ msgstr "打开下载文件夹"
 msgid "Browse in Files"
 msgstr "在“文件”中浏览"
 
+msgid "Download Again"
+msgstr "重新下载"
+
+msgid "Package complete"
+msgstr "软件包已完成"
+
+msgid "File downloaded"
+msgstr "文件已下载"
+
+msgid "Downloads started"
+msgstr "下载已开始"
+
+msgid "Downloads stopped"
+msgstr "下载已停止"
+
+msgid "Not enough disk space"
+msgstr "磁盘空间不足"
+
+msgid "Extraction finished"
+msgstr "解压完成"
+
+msgid "Extraction failed"
+msgstr "解压失败"
+
+msgid "New links"
+msgstr "新链接"
+
+msgid "Links offline"
+msgstr "离线链接"
+
+msgid "JDownloader has a question"
+msgstr "JDownloader 有一个问题"
+
+msgid "Problem with an account"
+msgstr "账户出现问题"
+
+msgid "There are {} free, and the downloads need {}"
+msgstr "可用空间为 {}，下载需要 {}"
+
+msgid "Notifications"
+msgstr "通知"
+
+msgid "Download failed"
+msgstr "下载失败"
+
+msgid "Downloads failed"
+msgstr "失败的下载"
+
+msgid "In the window while it's in use, and from the system otherwise."
+msgstr "使用窗口时在窗口中显示，否则通过系统显示。"
+
+msgid "Add to the applications menu"
+msgstr "添加到应用程序菜单"
+
+msgid "GNOME only shows the notifications of the programs that are in it"
+msgstr "GNOME 只显示菜单中程序的通知"
+
+msgid "System notification settings"
+msgstr "系统通知设置"
+
 msgid "Slow Mode"
 msgstr "慢速模式"
 

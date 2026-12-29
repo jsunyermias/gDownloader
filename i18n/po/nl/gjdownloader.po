@@ -1608,6 +1608,66 @@ msgstr "Downloadmap openen"
 msgid "Browse in Files"
 msgstr "Bladeren in Bestanden"
 
+msgid "Download Again"
+msgstr "Opnieuw downloaden"
+
+msgid "Package complete"
+msgstr "Pakket voltooid"
+
+msgid "File downloaded"
+msgstr "Bestand gedownload"
+
+msgid "Downloads started"
+msgstr "Downloads gestart"
+
+msgid "Downloads stopped"
+msgstr "Downloads gestopt"
+
+msgid "Not enough disk space"
+msgstr "Onvoldoende schijfruimte"
+
+msgid "Extraction finished"
+msgstr "Uitpakken voltooid"
+
+msgid "Extraction failed"
+msgstr "Uitpakken mislukt"
+
+msgid "New links"
+msgstr "Nieuwe links"
+
+msgid "Links offline"
+msgstr "Links offline"
+
+msgid "JDownloader has a question"
+msgstr "JDownloader heeft een vraag"
+
+msgid "Problem with an account"
+msgstr "Probleem met een account"
+
+msgid "There are {} free, and the downloads need {}"
+msgstr "Er is {} vrij en de downloads hebben {} nodig"
+
+msgid "Notifications"
+msgstr "Meldingen"
+
+msgid "Download failed"
+msgstr "Download mislukt"
+
+msgid "Downloads failed"
+msgstr "Mislukte downloads"
+
+msgid "In the window while it's in use, and from the system otherwise."
+msgstr "In het venster zolang het in gebruik is, en anders via het systeem."
+
+msgid "Add to the applications menu"
+msgstr "Toevoegen aan het toepassingenmenu"
+
+msgid "GNOME only shows the notifications of the programs that are in it"
+msgstr "GNOME toont alleen meldingen van programma’s die daarin staan"
+
+msgid "System notification settings"
+msgstr "Meldingsinstellingen van het systeem"
+
 msgid "Slow Mode"
 msgstr "Langzaam"
 

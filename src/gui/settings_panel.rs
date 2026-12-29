@@ -8,7 +8,7 @@ use adw::prelude::*;
 use gtk4::glib;
 
 use crate::gui::components::settings::{
-    AccountManagerPage, ExtensionManagerPage, GeneralSettingsPage, PackageManagerPage,
+    AccountManagerPage, ExtensionManagerPage, GeneralSettingsPage, NotificationsPage, PackageManagerPage,
     ScriptsPage,
 };
 use crate::gui::download_limits::DownloadLimitsCache;
@@ -26,6 +26,8 @@ const EVENTSCRIPTER_CLASSNAME: &str =
 /// presented again each time it's opened, so its pages load only once.
 pub struct SettingsPanel {
     dialog: adw::Dialog,
+    /// Of the sidebar.
+    accounts: gtk4::ListBoxRow,
 }
 
 impl SettingsPanel {
@@ -42,6 +44,7 @@ impl SettingsPanel {
         let general_page = GeneralSettingsPage::build(download_limits);
         let pages: Vec<adw::NavigationPage> = vec![
             Self::section(&general_page.widget, tr!("General").as_ref()),
+            Self::section(&NotificationsPage::build(), tr!("Notifications").as_ref()),
             Self::section(&AccountManagerPage::build(), tr!("Account Manager").as_ref()),
             Self::section(&PackageManagerPage::build(), tr!("Package Manager").as_ref()),
             Self::section(
@@ -54,6 +57,10 @@ impl SettingsPanel {
 
         let rows = [
             Self::sidebar_row(crate::gui::icon_key::ICON_SETTINGS, tr!("General").as_ref()),
+            Self::sidebar_row(
+                crate::gui::icon_key::ICON_NOTIFICATIONS,
+                tr!("Notifications").as_ref(),
+            ),
             Self::sidebar_row(
                 crate::gui::icon_key::ICON_LOGINS,
                 tr!("Account Manager").as_ref(),
@@ -187,12 +194,19 @@ impl SettingsPanel {
         narrow.add_setter(&split, "collapsed", Some(&true.to_value()));
         dialog.add_breakpoint(narrow);
 
-        Self { dialog }
+        Self { dialog, accounts: rows[2].clone() }
     }
 
     /// Opens the dialog over `parent`.
     pub fn present(&self, parent: &adw::ApplicationWindow) {
         self.dialog.present(Some(parent));
+    }
+
+    pub fn present_accounts(&self, parent: &adw::ApplicationWindow) {
+        if let Some(list) = self.accounts.parent().and_downcast::<gtk4::ListBox>() {
+            list.select_row(Some(&self.accounts));
+        }
+        self.present(parent);
     }
 
     /// A pane of the split view: `child` under its own header bar.

@@ -1612,6 +1612,66 @@ msgstr "İndirme klasörünü aç"
 msgid "Browse in Files"
 msgstr "Dosyalar'da Göz At"
 
+msgid "Download Again"
+msgstr "Yeniden indir"
+
+msgid "Package complete"
+msgstr "Paket tamamlandı"
+
+msgid "File downloaded"
+msgstr "Dosya indirildi"
+
+msgid "Downloads started"
+msgstr "İndirmeler başladı"
+
+msgid "Downloads stopped"
+msgstr "İndirmeler durduruldu"
+
+msgid "Not enough disk space"
+msgstr "Yeterli disk alanı yok"
+
+msgid "Extraction finished"
+msgstr "Çıkarma tamamlandı"
+
+msgid "Extraction failed"
+msgstr "Çıkarma başarısız"
+
+msgid "New links"
+msgstr "Yeni bağlantılar"
+
+msgid "Links offline"
+msgstr "Çevrimdışı bağlantılar"
+
+msgid "JDownloader has a question"
+msgstr "JDownloader’ın bir sorusu var"
+
+msgid "Problem with an account"
+msgstr "Bir hesapla ilgili sorun"
+
+msgid "There are {} free, and the downloads need {}"
+msgstr "{} boş alan var, indirmeler için {} gerekiyor"
+
+msgid "Notifications"
+msgstr "Bildirimler"
+
+msgid "Download failed"
+msgstr "İndirme başarısız"
+
+msgid "Downloads failed"
+msgstr "Başarısız indirmeler"
+
+msgid "In the window while it's in use, and from the system otherwise."
+msgstr "Kullanılırken pencerede, aksi halde sistem üzerinden."
+
+msgid "Add to the applications menu"
+msgstr "Uygulamalar menüsüne ekle"
+
+msgid "GNOME only shows the notifications of the programs that are in it"
+msgstr "GNOME yalnızca menüde bulunan programların bildirimlerini gösterir"
+
+msgid "System notification settings"
+msgstr "Sistem bildirim ayarları"
+
 msgid "Slow Mode"
 msgstr "Yavaş mod"
 

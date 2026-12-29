@@ -1614,6 +1614,66 @@ msgstr "Ouvrir le dossier de téléchargement"
 msgid "Browse in Files"
 msgstr "Parcourir dans Fichiers"
 
+msgid "Download Again"
+msgstr "Télécharger à nouveau"
+
+msgid "Package complete"
+msgstr "Paquet terminé"
+
+msgid "File downloaded"
+msgstr "Fichier téléchargé"
+
+msgid "Downloads started"
+msgstr "Téléchargements démarrés"
+
+msgid "Downloads stopped"
+msgstr "Téléchargements arrêtés"
+
+msgid "Not enough disk space"
+msgstr "Espace disque insuffisant"
+
+msgid "Extraction finished"
+msgstr "Extraction terminée"
+
+msgid "Extraction failed"
+msgstr "Échec de l’extraction"
+
+msgid "New links"
+msgstr "Nouveaux liens"
+
+msgid "Links offline"
+msgstr "Liens hors ligne"
+
+msgid "JDownloader has a question"
+msgstr "JDownloader a une question"
+
+msgid "Problem with an account"
+msgstr "Problème avec un compte"
+
+msgid "There are {} free, and the downloads need {}"
+msgstr "{} sont libres et les téléchargements nécessitent {}"
+
+msgid "Notifications"
+msgstr "Notifications"
+
+msgid "Download failed"
+msgstr "Échec du téléchargement"
+
+msgid "Downloads failed"
+msgstr "Téléchargements échoués"
+
+msgid "In the window while it's in use, and from the system otherwise."
+msgstr "Dans la fenêtre lorsqu’elle est utilisée, sinon par le système."
+
+msgid "Add to the applications menu"
+msgstr "Ajouter au menu des applications"
+
+msgid "GNOME only shows the notifications of the programs that are in it"
+msgstr "GNOME n’affiche que les notifications des programmes qui s’y trouvent"
+
+msgid "System notification settings"
+msgstr "Paramètres de notification du système"
+
 msgid "Slow Mode"
 msgstr "Mode lent"
 

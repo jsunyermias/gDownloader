@@ -16,6 +16,7 @@
 
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -26,7 +27,11 @@ use gtk4::glib;
 use crate::jd::JdApi;
 
 use super::autostart;
-use super::header::{is_on, PAGE_COLLECTOR};
+use serde_json::Value;
+
+use super::header::is_on;
+use super::link_grabber_panel::is_online;
+use super::notifications::{Button, Kind, Notifier};
 use super::tray::GDownloaderTray;
 
 /// Sets up clipboard monitoring: detects URLs copied by the user, adds them to
@@ -40,10 +45,9 @@ pub fn setup(
     window: &adw::ApplicationWindow,
     app: &adw::Application,
     toast_overlay: &adw::ToastOverlay,
-    stack: &adw::ViewStack,
     tray_handle: &Arc<Mutex<Option<ksni::blocking::Handle<GDownloaderTray>>>>,
 ) {
-    let (toast_tx, toast_rx) = async_channel::unbounded::<(usize, String)>();
+    let (toast_tx, toast_rx) = async_channel::unbounded::<(usize, Vec<i64>, String)>();
     let last_clipboard = Rc::new(RefCell::new(String::new()));
     let display = gtk4::gdk::Display::default();
 
@@ -93,6 +97,7 @@ pub fn setup(
             // from the background thread.
             let window_hidden = !window.is_visible();
             std::thread::spawn(move || {
+                let _capture = Capture::new();
                 let job_id = match api.add_links(&links) {
                     Ok(id) => id,
                     Err(e) => {
@@ -115,16 +120,24 @@ pub fn setup(
                         break;
                     }
                 }
-                let added = api
-                    .query_linkcollector_links_for_job(job_id)
-                    .map(|links| links.len())
-                    .unwrap_or(0);
+                // Once checked, those that are offline aren't offered to be downloaded.
+                let added = loop {
+                    let links = api.query_linkcollector_links_for_job(job_id).unwrap_or_default();
+                    let is_checked = |link: &Value| link["availability"].as_str().is_some_and(|text| text != "UNKNOWN");
+                    if links.iter().all(is_checked) || start.elapsed() >= Duration::from_secs(45) {
+                        break links;
+                    }
+                    std::thread::sleep(Duration::from_millis(500));
+                };
+                let usable = added.iter().filter(|link| is_online(link) != Some(false));
+                let usable: Vec<i64> = usable.filter_map(|link| link["uuid"].as_i64()).collect();
+                let added = added.len();
                 if added == 0 {
                     log::info!("Clipboard links were all duplicates, not notifying");
                     return;
                 }
                 log::info!("Clipboard added {} link(s) from {}", added, host);
-                if let Err(e) = toast_tx.try_send((added, host)) {
+                if let Err(e) = toast_tx.try_send((added, usable, host)) {
                     log::warn!("toast send failed: {}", e);
                 }
                 // If the window is hidden, blink the tray icon.
@@ -232,11 +245,9 @@ pub fn setup(
     // Toast/notification receiver loop.
     {
         let window = window.clone();
-        let app = app.clone();
-        let stack = stack.clone();
-        let toast_overlay = toast_overlay.clone();
+        let notifier = Notifier::new(&window, app, toast_overlay);
         glib::MainContext::default().spawn_local(async move {
-            while let Ok((count, host)) = toast_rx.recv().await {
+            while let Ok((count, usable, host)) = toast_rx.recv().await {
                 let title = if host.is_empty() {
                     tr!("New links from clipboard")
                 } else {
@@ -248,24 +259,39 @@ pub fn setup(
                     window.is_visible(),
                     title
                 );
-                super::notifications::send_with_action(
-                    &window,
-                    &app,
-                    &toast_overlay,
-                    "clipboard-links",
-                    title.as_ref(),
-                    body.as_ref(),
-                    tr!("Show").as_ref(),
-                    {
-                        let window = window.clone();
-                        let stack = stack.clone();
-                        move || {
-                            stack.set_visible_child_name(PAGE_COLLECTOR);
-                            window.present();
-                        }
-                    },
-                );
+                let buttons = match usable.is_empty() {
+                    true => Vec::new(),
+                    false => vec![Button::Add(usable.clone()), Button::AddAndStart(usable)],
+                };
+                notifier.send(Kind::Clipboard, title.as_ref(), body.as_ref(), &buttons);
             }
+        });
+    }
+}
+
+/// How many times the links that were copied are being added.
+static CAPTURES: AtomicUsize = AtomicUsize::new(0);
+
+/// Whether new links may be those that were copied.
+pub fn is_capturing() -> bool {
+    CAPTURES.load(Ordering::Relaxed) > 0
+}
+
+struct Capture;
+
+impl Capture {
+    fn new() -> Self {
+        CAPTURES.fetch_add(1, Ordering::Relaxed);
+        Self
+    }
+}
+
+impl Drop for Capture {
+    fn drop(&mut self) {
+        // They may still have to show up in the list, and be checked.
+        std::thread::spawn(|| {
+            std::thread::sleep(Duration::from_secs(20));
+            CAPTURES.fetch_sub(1, Ordering::Relaxed);
         });
     }
 }

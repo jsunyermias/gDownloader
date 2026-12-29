@@ -7,6 +7,7 @@ use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use crate::gui::notifications::{Kind, Notifier};
 use crate::jd::{my_jdownloader, DialogAnswer, FileExistsAction, JdApi, JdDialogs, PendingDialogInfo};
 
 /// A dialog currently shown by [`start`], along with its own
@@ -83,7 +84,7 @@ fn check(api: &JdApi, dialogs: &JdDialogs, answers: &Answers, silenced: &Silence
 ///
 /// Only one is shown at a time. As JDownloader only takes the answer to the newest one,
 /// what the user answers is kept until it does.
-pub fn start(api: Arc<JdApi>, window: adw::ApplicationWindow) {
+pub fn start(api: Arc<JdApi>, window: adw::ApplicationWindow, notifier: Notifier) {
     let dialogs = JdDialogs::new(api.clone());
     let (answers, silenced) = (Answers::default(), Silenced::default());
     // The one currently shown, if any. A dialog can be resolved server-side
@@ -100,6 +101,7 @@ pub fn start(api: Arc<JdApi>, window: adw::ApplicationWindow) {
         let shown = current.borrow().as_ref().filter(|(_, shown)| !shown.answered.get()).map(|(id, _)| *id);
         let (api, dialogs) = (api.clone(), dialogs.clone());
         let (current, checking, window) = (current.clone(), checking.clone(), window.clone());
+        let notifier = notifier.clone();
         let (on_answers, on_silenced) = (answers.clone(), silenced.clone());
         let (answers, silenced) = (answers.clone(), silenced.clone());
         crate::gui::spawn::api_call(
@@ -117,6 +119,7 @@ pub fn start(api: Arc<JdApi>, window: adw::ApplicationWindow) {
                     // answered, as JDownloader has already forgotten about it.
                     shown.answered.set(true);
                     shown.dialog.force_close();
+                    notifier.withdraw(Kind::Question);
                 }
                 let is_showing = current.borrow().as_ref().is_some_and(|(_, shown)| !shown.answered.get());
                 let Some((id, info, details)) = next.filter(|_| !is_showing) else {
@@ -135,6 +138,7 @@ pub fn start(api: Arc<JdApi>, window: adw::ApplicationWindow) {
                         on_answers.lock().unwrap().insert(id, answer);
                     }
                 };
+                notifier.send(Kind::Question, &Kind::Question.title(), info.title(), &[]);
                 let shown = if info.is_file_exists() {
                     show_file_exists(&window, &info, details, on_answer)
                 } else {

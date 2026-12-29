@@ -7,4 +7,5 @@ Type=Application
 Icon=io.github.jsunyermias.gjdownloader
 Categories=Network;FileTransfer;
 Terminal=false
+X-GNOME-UsesNotifications=true
 StartupWMClass=io.github.jsunyermias.gjdownloader

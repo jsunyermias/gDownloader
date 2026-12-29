@@ -1606,6 +1606,66 @@ msgstr "Åpne nedlastingsmappe"
 msgid "Browse in Files"
 msgstr "Bla gjennom i Filer"
 
+msgid "Download Again"
+msgstr "Last ned på nytt"
+
+msgid "Package complete"
+msgstr "Pakke fullført"
+
+msgid "File downloaded"
+msgstr "Fil lastet ned"
+
+msgid "Downloads started"
+msgstr "Nedlastinger startet"
+
+msgid "Downloads stopped"
+msgstr "Nedlastinger stoppet"
+
+msgid "Not enough disk space"
+msgstr "Ikke nok diskplass"
+
+msgid "Extraction finished"
+msgstr "Utpakking ferdig"
+
+msgid "Extraction failed"
+msgstr "Utpakking mislyktes"
+
+msgid "New links"
+msgstr "Nye lenker"
+
+msgid "Links offline"
+msgstr "Lenker frakoblet"
+
+msgid "JDownloader has a question"
+msgstr "JDownloader har et spørsmål"
+
+msgid "Problem with an account"
+msgstr "Problem med en konto"
+
+msgid "There are {} free, and the downloads need {}"
+msgstr "Det er {} ledig, og nedlastingene trenger {}"
+
+msgid "Notifications"
+msgstr "Varsler"
+
+msgid "Download failed"
+msgstr "Nedlastingen mislyktes"
+
+msgid "Downloads failed"
+msgstr "Mislykkede nedlastinger"
+
+msgid "In the window while it's in use, and from the system otherwise."
+msgstr "I vinduet mens det er i bruk, ellers fra systemet."
+
+msgid "Add to the applications menu"
+msgstr "Legg til i programmenyen"
+
+msgid "GNOME only shows the notifications of the programs that are in it"
+msgstr "GNOME viser bare varsler fra programmer som er i den"
+
+msgid "System notification settings"
+msgstr "Systemets varselinnstillinger"
+
 msgid "Slow Mode"
 msgstr "Sakte"
 

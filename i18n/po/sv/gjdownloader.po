@@ -1605,6 +1605,66 @@ msgstr "Öppna nedladdningsmapp"
 msgid "Browse in Files"
 msgstr "Bläddra i Filer"
 
+msgid "Download Again"
+msgstr "Hämta igen"
+
+msgid "Package complete"
+msgstr "Paketet är klart"
+
+msgid "File downloaded"
+msgstr "Filen har hämtats"
+
+msgid "Downloads started"
+msgstr "Hämtningar startade"
+
+msgid "Downloads stopped"
+msgstr "Hämtningar stoppade"
+
+msgid "Not enough disk space"
+msgstr "Inte tillräckligt med diskutrymme"
+
+msgid "Extraction finished"
+msgstr "Uppackning klar"
+
+msgid "Extraction failed"
+msgstr "Uppackningen misslyckades"
+
+msgid "New links"
+msgstr "Nya länkar"
+
+msgid "Links offline"
+msgstr "Länkar offline"
+
+msgid "JDownloader has a question"
+msgstr "JDownloader har en fråga"
+
+msgid "Problem with an account"
+msgstr "Problem med ett konto"
+
+msgid "There are {} free, and the downloads need {}"
+msgstr "Det finns {} ledigt och hämtningarna behöver {}"
+
+msgid "Notifications"
+msgstr "Aviseringar"
+
+msgid "Download failed"
+msgstr "Hämtningen misslyckades"
+
+msgid "Downloads failed"
+msgstr "Misslyckade hämtningar"
+
+msgid "In the window while it's in use, and from the system otherwise."
+msgstr "I fönstret medan det används, annars via systemet."
+
+msgid "Add to the applications menu"
+msgstr "Lägg till i programmenyn"
+
+msgid "GNOME only shows the notifications of the programs that are in it"
+msgstr "GNOME visar bara aviseringar från program som finns i den"
+
+msgid "System notification settings"
+msgstr "Systemets aviseringsinställningar"
+
 msgid "Slow Mode"
 msgstr "Långsamt"
 

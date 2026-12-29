@@ -1615,6 +1615,66 @@ msgstr "Открыть папку загрузок"
 msgid "Browse in Files"
 msgstr "Просмотреть в «Файлах»"
 
+msgid "Download Again"
+msgstr "Загрузить снова"
+
+msgid "Package complete"
+msgstr "Пакет завершён"
+
+msgid "File downloaded"
+msgstr "Файл загружен"
+
+msgid "Downloads started"
+msgstr "Загрузки начаты"
+
+msgid "Downloads stopped"
+msgstr "Загрузки остановлены"
+
+msgid "Not enough disk space"
+msgstr "Недостаточно места на диске"
+
+msgid "Extraction finished"
+msgstr "Распаковка завершена"
+
+msgid "Extraction failed"
+msgstr "Не удалось распаковать"
+
+msgid "New links"
+msgstr "Новые ссылки"
+
+msgid "Links offline"
+msgstr "Недоступные ссылки"
+
+msgid "JDownloader has a question"
+msgstr "У JDownloader есть вопрос"
+
+msgid "Problem with an account"
+msgstr "Проблема с аккаунтом"
+
+msgid "There are {} free, and the downloads need {}"
+msgstr "Свободно {}, а для загрузок нужно {}"
+
+msgid "Notifications"
+msgstr "Уведомления"
+
+msgid "Download failed"
+msgstr "Не удалось загрузить"
+
+msgid "Downloads failed"
+msgstr "Неудачные загрузки"
+
+msgid "In the window while it's in use, and from the system otherwise."
+msgstr "В окне, пока оно используется, а в остальное время — через систему."
+
+msgid "Add to the applications menu"
+msgstr "Добавить в меню приложений"
+
+msgid "GNOME only shows the notifications of the programs that are in it"
+msgstr "GNOME показывает уведомления только тех программ, которые есть в меню"
+
+msgid "System notification settings"
+msgstr "Настройки уведомлений системы"
+
 msgid "Slow Mode"
 msgstr "Медленно"
 

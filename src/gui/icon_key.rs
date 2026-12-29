@@ -105,6 +105,7 @@ pub const ICON_HOME: &str = "home";
 pub const ICON_RESTART: &str = "restart";
 pub const ICON_URL: &str = "url";
 pub const ICON_BUBBLE: &str = "bubble";
+pub const ICON_NOTIFICATIONS: &str = "toggle/silent-off";
 pub const ICON_CLEAR: &str = "clear";
 pub const ICON_WRENCH: &str = "wrench";
 pub const ICON_ABOUT: &str = "about";

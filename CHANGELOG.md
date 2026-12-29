@@ -63,6 +63,12 @@ All notable changes to gJDownloader are documented in this file.
   which can be turned off in the general settings.
 - It can start when logging in, from the general settings: hidden in the tray, if the desktop
   has one. `--hidden` does the same from a terminal.
+- Notifications of many more things, each with its switch in the new Notifications section of
+  the settings: downloads that start, stop, finish or fail, extractions, new and offline
+  links, lack of disk space, questions of JDownloader, accounts with problems... They are shown
+  by the system unless the window is in use, and have buttons to do what's needed without
+  opening it: add the new links to the downloads, try again, show the files...
+- It can be added to the applications menu from there, as GNOME needs it to show them.
 - It has an icon of its own.
 - Adding a format to a link tells whether it was added or the package already had it.
 - There's an extension for GNOME Shell, in `extension/`, with an icon in the top bar that opens

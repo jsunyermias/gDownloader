@@ -1613,6 +1613,81 @@ msgstr "Letöltési mappa megnyitása"
 msgid "Browse in Files"
 msgstr "Tallózás a Fájlokban"
 
+msgid "Captcha"
+msgstr "Captcha"
+
+msgid "Captcha Needed"
+msgstr "Captcha megoldása szükséges"
+
+msgid "Enter the text of the image"
+msgstr "Írja be a kép szövegét"
+
+msgid "Click where the image tells"
+msgstr "Kattintson oda, ahová a kép mutatja"
+
+msgid "This one can only be answered in the site of MyJDownloader"
+msgstr "Erre csak a MyJDownloader webhelyén lehet válaszolni"
+
+msgid "Open MyJDownloader"
+msgstr "MyJDownloader megnyitása"
+
+msgid "If skipped, skip all those of {}"
+msgstr "Kihagyáskor a(z) {} összes captchájának kihagyása"
+
+msgid "{} s left"
+msgstr "{} mp van hátra"
+
+msgid "Skip"
+msgstr "Kihagyás"
+
+msgid "Send"
+msgstr "Küldés"
+
+msgid "Image of the captcha"
+msgstr "A captcha képe"
+
+msgid "Not Connected"
+msgstr "Nincs kapcsolat"
+
+msgid "Connected"
+msgstr "Kapcsolódva"
+
+msgid "Log In…"
+msgstr "Bejelentkezés…"
+
+msgid "Log In"
+msgstr "Bejelentkezés"
+
+msgid "Log Out"
+msgstr "Kijelentkezés"
+
+msgid "Log out of MyJDownloader?"
+msgstr "Kijelentkezik a MyJDownloaderből?"
+
+msgid "Captchas won't be asked any more: the downloads that need one will be skipped."
+msgstr "A program nem kér többé captchát: az ezt igénylő letöltések kimaradnak."
+
+msgid "With a free account, captchas with an image can be answered here. It also lets you control JDownloader from my.jdownloader.org."
+msgstr "Ingyenes fiókkal itt lehet válaszolni a képes captchákra. A JDownloader így a my.jdownloader.org oldalról is vezérelhető."
+
+msgid "Create an Account"
+msgstr "Fiók létrehozása"
+
+msgid "The e-mail or the password is wrong"
+msgstr "Az e-mail-cím vagy a jelszó hibás"
+
+msgid "The account isn't confirmed yet: follow the link in the e-mail you were sent"
+msgstr "A fiók még nincs megerősítve: kövesse a kapott e-mailben lévő hivatkozást"
+
+msgid "JDownloader has to be updated to connect"
+msgstr "A kapcsolódáshoz frissíteni kell a JDownloadert"
+
+msgid "Can't connect now. JDownloader will keep trying"
+msgstr "Most nem lehet kapcsolódni. A JDownloader tovább próbálkozik"
+
+msgid "JDownloader doesn't answer"
+msgstr "A JDownloader nem válaszol"
+
 msgid "Add to Downloads"
 msgstr "Hozzáadás a letöltésekhez"
 

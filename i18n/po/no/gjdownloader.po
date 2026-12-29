@@ -1606,6 +1606,81 @@ msgstr "Åpne nedlastingsmappe"
 msgid "Browse in Files"
 msgstr "Bla gjennom i Filer"
 
+msgid "Captcha"
+msgstr "Captcha"
+
+msgid "Captcha Needed"
+msgstr "Captcha må løses"
+
+msgid "Enter the text of the image"
+msgstr "Skriv inn teksten i bildet"
+
+msgid "Click where the image tells"
+msgstr "Klikk der bildet viser"
+
+msgid "This one can only be answered in the site of MyJDownloader"
+msgstr "Denne kan bare besvares på nettstedet til MyJDownloader"
+
+msgid "Open MyJDownloader"
+msgstr "Åpne MyJDownloader"
+
+msgid "If skipped, skip all those of {}"
+msgstr "Ved hopp over, hopp over alle fra {}"
+
+msgid "{} s left"
+msgstr "{} s igjen"
+
+msgid "Skip"
+msgstr "Hopp over"
+
+msgid "Send"
+msgstr "Send"
+
+msgid "Image of the captcha"
+msgstr "Bilde av captchaen"
+
+msgid "Not Connected"
+msgstr "Ikke tilkoblet"
+
+msgid "Connected"
+msgstr "Tilkoblet"
+
+msgid "Log In…"
+msgstr "Logg inn…"
+
+msgid "Log In"
+msgstr "Logg inn"
+
+msgid "Log Out"
+msgstr "Logg ut"
+
+msgid "Log out of MyJDownloader?"
+msgstr "Logge ut av MyJDownloader?"
+
+msgid "Captchas won't be asked any more: the downloads that need one will be skipped."
+msgstr "Du blir ikke lenger spurt om captchaer: nedlastinger som trenger en, hoppes over."
+
+msgid "With a free account, captchas with an image can be answered here. It also lets you control JDownloader from my.jdownloader.org."
+msgstr "Med en gratis konto kan captchaer med bilde besvares her. Du kan også styre JDownloader fra my.jdownloader.org."
+
+msgid "Create an Account"
+msgstr "Opprett en konto"
+
+msgid "The e-mail or the password is wrong"
+msgstr "E-posten eller passordet er feil"
+
+msgid "The account isn't confirmed yet: follow the link in the e-mail you were sent"
+msgstr "Kontoen er ikke bekreftet ennå: følg lenken i e-posten du har fått"
+
+msgid "JDownloader has to be updated to connect"
+msgstr "JDownloader må oppdateres for å koble til"
+
+msgid "Can't connect now. JDownloader will keep trying"
+msgstr "Kan ikke koble til nå. JDownloader fortsetter å prøve"
+
+msgid "JDownloader doesn't answer"
+msgstr "JDownloader svarer ikke"
+
 msgid "Add to Downloads"
 msgstr "Legg til i nedlastinger"
 

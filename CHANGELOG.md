@@ -55,6 +55,9 @@ All notable changes to gJDownloader are documented in this file.
 - The panel with the properties has buttons to move the package or link up and down in its
   list.
 - Link containers (DLC, CCF, RSDF...) can be opened with it.
+- Captchas with an image can be answered in a dialog, by writing their text or clicking on
+  them. JDownloader only asks for them with an account of MyJDownloader, which can be set in
+  the account manager.
 - GTK 4.18 and libadwaita 1.7 are enough.
 - All the languages have all the texts.
 - The hosters to filter by have their own page in the popover, which scrolls.

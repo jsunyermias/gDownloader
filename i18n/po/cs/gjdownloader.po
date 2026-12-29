@@ -1609,6 +1609,81 @@ msgstr "Otevřít složku pro stahování"
 msgid "Browse in Files"
 msgstr "Procházet v Souborech"
 
+msgid "Captcha"
+msgstr "Captcha"
+
+msgid "Captcha Needed"
+msgstr "Je potřeba vyřešit captchu"
+
+msgid "Enter the text of the image"
+msgstr "Zadejte text z obrázku"
+
+msgid "Click where the image tells"
+msgstr "Klikněte, kam ukazuje obrázek"
+
+msgid "This one can only be answered in the site of MyJDownloader"
+msgstr "Na tuto lze odpovědět jen na webu MyJDownloader"
+
+msgid "Open MyJDownloader"
+msgstr "Otevřít MyJDownloader"
+
+msgid "If skipped, skip all those of {}"
+msgstr "Při přeskočení přeskočit všechny z {}"
+
+msgid "{} s left"
+msgstr "Zbývá {} s"
+
+msgid "Skip"
+msgstr "Přeskočit"
+
+msgid "Send"
+msgstr "Odeslat"
+
+msgid "Image of the captcha"
+msgstr "Obrázek captchy"
+
+msgid "Not Connected"
+msgstr "Nepřipojeno"
+
+msgid "Connected"
+msgstr "Připojeno"
+
+msgid "Log In…"
+msgstr "Přihlásit se…"
+
+msgid "Log In"
+msgstr "Přihlásit se"
+
+msgid "Log Out"
+msgstr "Odhlásit se"
+
+msgid "Log out of MyJDownloader?"
+msgstr "Odhlásit se z MyJDownloader?"
+
+msgid "Captchas won't be asked any more: the downloads that need one will be skipped."
+msgstr "Captchy se už nebudou zobrazovat: stahování, která je vyžadují, budou přeskočena."
+
+msgid "With a free account, captchas with an image can be answered here. It also lets you control JDownloader from my.jdownloader.org."
+msgstr "S bezplatným účtem lze zde odpovídat na obrázkové captchy. Umožňuje také ovládat JDownloader z my.jdownloader.org."
+
+msgid "Create an Account"
+msgstr "Vytvořit účet"
+
+msgid "The e-mail or the password is wrong"
+msgstr "E-mail nebo heslo není správné"
+
+msgid "The account isn't confirmed yet: follow the link in the e-mail you were sent"
+msgstr "Účet ještě není potvrzen: použijte odkaz v e-mailu, který jste dostali"
+
+msgid "JDownloader has to be updated to connect"
+msgstr "Pro připojení je třeba aktualizovat JDownloader"
+
+msgid "Can't connect now. JDownloader will keep trying"
+msgstr "Nyní se nelze připojit. JDownloader to bude zkoušet dál"
+
+msgid "JDownloader doesn't answer"
+msgstr "JDownloader neodpovídá"
+
 msgid "Add to Downloads"
 msgstr "Přidat do stahování"
 

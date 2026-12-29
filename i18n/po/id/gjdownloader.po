@@ -1601,6 +1601,81 @@ msgstr "Buka folder unduhan"
 msgid "Browse in Files"
 msgstr "Jelajahi di Berkas"
 
+msgid "Captcha"
+msgstr "Captcha"
+
+msgid "Captcha Needed"
+msgstr "Captcha Diperlukan"
+
+msgid "Enter the text of the image"
+msgstr "Masukkan teks pada gambar"
+
+msgid "Click where the image tells"
+msgstr "Klik di tempat yang ditunjukkan gambar"
+
+msgid "This one can only be answered in the site of MyJDownloader"
+msgstr "Yang ini hanya dapat dijawab di situs MyJDownloader"
+
+msgid "Open MyJDownloader"
+msgstr "Buka MyJDownloader"
+
+msgid "If skipped, skip all those of {}"
+msgstr "Jika dilewati, lewati semua dari {}"
+
+msgid "{} s left"
+msgstr "Sisa {} dtk"
+
+msgid "Skip"
+msgstr "Lewati"
+
+msgid "Send"
+msgstr "Kirim"
+
+msgid "Image of the captcha"
+msgstr "Gambar captcha"
+
+msgid "Not Connected"
+msgstr "Tidak Terhubung"
+
+msgid "Connected"
+msgstr "Terhubung"
+
+msgid "Log In…"
+msgstr "Masuk…"
+
+msgid "Log In"
+msgstr "Masuk"
+
+msgid "Log Out"
+msgstr "Keluar"
+
+msgid "Log out of MyJDownloader?"
+msgstr "Keluar dari MyJDownloader?"
+
+msgid "Captchas won't be asked any more: the downloads that need one will be skipped."
+msgstr "Captcha tidak akan ditanyakan lagi: unduhan yang memerlukannya akan dilewati."
+
+msgid "With a free account, captchas with an image can be answered here. It also lets you control JDownloader from my.jdownloader.org."
+msgstr "Dengan akun gratis, captcha bergambar dapat dijawab di sini. Anda juga dapat mengendalikan JDownloader dari my.jdownloader.org."
+
+msgid "Create an Account"
+msgstr "Buat Akun"
+
+msgid "The e-mail or the password is wrong"
+msgstr "Email atau kata sandi salah"
+
+msgid "The account isn't confirmed yet: follow the link in the e-mail you were sent"
+msgstr "Akun belum dikonfirmasi: ikuti tautan dalam email yang Anda terima"
+
+msgid "JDownloader has to be updated to connect"
+msgstr "JDownloader harus diperbarui agar dapat terhubung"
+
+msgid "Can't connect now. JDownloader will keep trying"
+msgstr "Tidak dapat terhubung sekarang. JDownloader akan terus mencoba"
+
+msgid "JDownloader doesn't answer"
+msgstr "JDownloader tidak merespons"
+
 msgid "Add to Downloads"
 msgstr "Tambahkan ke Unduhan"
 

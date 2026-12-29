@@ -1615,6 +1615,81 @@ msgstr "Открыть папку загрузок"
 msgid "Browse in Files"
 msgstr "Просмотреть в «Файлах»"
 
+msgid "Captcha"
+msgstr "Капча"
+
+msgid "Captcha Needed"
+msgstr "Требуется ввод капчи"
+
+msgid "Enter the text of the image"
+msgstr "Введите текст с картинки"
+
+msgid "Click where the image tells"
+msgstr "Нажмите туда, куда указывает картинка"
+
+msgid "This one can only be answered in the site of MyJDownloader"
+msgstr "На эту можно ответить только на сайте MyJDownloader"
+
+msgid "Open MyJDownloader"
+msgstr "Открыть MyJDownloader"
+
+msgid "If skipped, skip all those of {}"
+msgstr "При пропуске пропустить все от {}"
+
+msgid "{} s left"
+msgstr "Осталось {} с"
+
+msgid "Skip"
+msgstr "Пропустить"
+
+msgid "Send"
+msgstr "Отправить"
+
+msgid "Image of the captcha"
+msgstr "Изображение капчи"
+
+msgid "Not Connected"
+msgstr "Не подключено"
+
+msgid "Connected"
+msgstr "Подключено"
+
+msgid "Log In…"
+msgstr "Войти…"
+
+msgid "Log In"
+msgstr "Войти"
+
+msgid "Log Out"
+msgstr "Выйти"
+
+msgid "Log out of MyJDownloader?"
+msgstr "Выйти из MyJDownloader?"
+
+msgid "Captchas won't be asked any more: the downloads that need one will be skipped."
+msgstr "Капчи больше не будут запрашиваться: загрузки, которым они нужны, будут пропущены."
+
+msgid "With a free account, captchas with an image can be answered here. It also lets you control JDownloader from my.jdownloader.org."
+msgstr "С бесплатной учётной записью здесь можно отвечать на капчи с картинкой. Она также позволяет управлять JDownloader с my.jdownloader.org."
+
+msgid "Create an Account"
+msgstr "Создать учётную запись"
+
+msgid "The e-mail or the password is wrong"
+msgstr "Неверный адрес эл. почты или пароль"
+
+msgid "The account isn't confirmed yet: follow the link in the e-mail you were sent"
+msgstr "Учётная запись ещё не подтверждена: перейдите по ссылке в полученном письме"
+
+msgid "JDownloader has to be updated to connect"
+msgstr "Для подключения нужно обновить JDownloader"
+
+msgid "Can't connect now. JDownloader will keep trying"
+msgstr "Сейчас подключиться нельзя. JDownloader продолжит попытки"
+
+msgid "JDownloader doesn't answer"
+msgstr "JDownloader не отвечает"
+
 msgid "Add to Downloads"
 msgstr "Добавить в загрузки"
 

@@ -1593,6 +1593,81 @@ msgstr "다운로드 폴더 열기"
 msgid "Browse in Files"
 msgstr "파일 앱에서 찾아보기"
 
+msgid "Captcha"
+msgstr "캡차"
+
+msgid "Captcha Needed"
+msgstr "캡차 입력 필요"
+
+msgid "Enter the text of the image"
+msgstr "이미지의 글자를 입력하세요"
+
+msgid "Click where the image tells"
+msgstr "이미지가 가리키는 곳을 클릭하세요"
+
+msgid "This one can only be answered in the site of MyJDownloader"
+msgstr "이 캡차는 MyJDownloader 사이트에서만 답할 수 있습니다"
+
+msgid "Open MyJDownloader"
+msgstr "MyJDownloader 열기"
+
+msgid "If skipped, skip all those of {}"
+msgstr "건너뛸 때 {}의 캡차 모두 건너뛰기"
+
+msgid "{} s left"
+msgstr "{}초 남음"
+
+msgid "Skip"
+msgstr "건너뛰기"
+
+msgid "Send"
+msgstr "보내기"
+
+msgid "Image of the captcha"
+msgstr "캡차 이미지"
+
+msgid "Not Connected"
+msgstr "연결되지 않음"
+
+msgid "Connected"
+msgstr "연결됨"
+
+msgid "Log In…"
+msgstr "로그인…"
+
+msgid "Log In"
+msgstr "로그인"
+
+msgid "Log Out"
+msgstr "로그아웃"
+
+msgid "Log out of MyJDownloader?"
+msgstr "MyJDownloader에서 로그아웃할까요?"
+
+msgid "Captchas won't be asked any more: the downloads that need one will be skipped."
+msgstr "더 이상 캡차를 묻지 않으며, 캡차가 필요한 다운로드는 건너뜁니다."
+
+msgid "With a free account, captchas with an image can be answered here. It also lets you control JDownloader from my.jdownloader.org."
+msgstr "무료 계정이 있으면 이미지 캡차에 여기에서 답할 수 있습니다. my.jdownloader.org에서 JDownloader를 제어할 수도 있습니다."
+
+msgid "Create an Account"
+msgstr "계정 만들기"
+
+msgid "The e-mail or the password is wrong"
+msgstr "이메일 또는 비밀번호가 잘못되었습니다"
+
+msgid "The account isn't confirmed yet: follow the link in the e-mail you were sent"
+msgstr "계정이 아직 확인되지 않았습니다. 받은 이메일의 링크를 여세요"
+
+msgid "JDownloader has to be updated to connect"
+msgstr "연결하려면 JDownloader를 업데이트해야 합니다"
+
+msgid "Can't connect now. JDownloader will keep trying"
+msgstr "지금은 연결할 수 없습니다. JDownloader가 계속 시도합니다"
+
+msgid "JDownloader doesn't answer"
+msgstr "JDownloader가 응답하지 않습니다"
+
 msgid "Add to Downloads"
 msgstr "다운로드에 추가"
 

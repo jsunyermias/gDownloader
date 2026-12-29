@@ -1,5 +1,6 @@
 mod appearance;
 pub mod archive_menu;
+pub mod captchas;
 pub mod cells;
 pub mod clipboard;
 pub mod components;
@@ -440,6 +441,7 @@ pub fn build_ui(app: &adw::Application) {
     );
     collector.start_refresh(Arc::clone(&api));
     pending_jd_dialogs::start(Arc::clone(&api), window.clone());
+    captchas::start(Arc::clone(&api), window.clone(), app.clone());
     let core_dot = core_status::CoreDot::new();
     core_dot.watch(Arc::clone(&api), Arc::clone(&process));
     core_dot.count_selected(
@@ -614,6 +616,7 @@ pub fn build_ui(app: &adw::Application) {
                         start_page.finish();
                         content.set_visible_child_name("main");
                         set_accels(&app);
+                        crate::jd::my_jdownloader::forget_account();
                         open_waiting();
                     }
                     JdMessage::Error(text) => start_page.show_error(&text),

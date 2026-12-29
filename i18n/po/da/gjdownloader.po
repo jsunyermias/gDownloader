@@ -1603,6 +1603,81 @@ msgstr "Åbn downloadmappe"
 msgid "Browse in Files"
 msgstr "Gennemse i Filer"
 
+msgid "Captcha"
+msgstr "Captcha"
+
+msgid "Captcha Needed"
+msgstr "En captcha skal løses"
+
+msgid "Enter the text of the image"
+msgstr "Indtast teksten i billedet"
+
+msgid "Click where the image tells"
+msgstr "Klik, hvor billedet angiver"
+
+msgid "This one can only be answered in the site of MyJDownloader"
+msgstr "Denne kan kun besvares på MyJDownloaders websted"
+
+msgid "Open MyJDownloader"
+msgstr "Åbn MyJDownloader"
+
+msgid "If skipped, skip all those of {}"
+msgstr "Hvis den springes over, så spring alle fra {} over"
+
+msgid "{} s left"
+msgstr "{} s tilbage"
+
+msgid "Skip"
+msgstr "Spring over"
+
+msgid "Send"
+msgstr "Send"
+
+msgid "Image of the captcha"
+msgstr "Billede af captchaen"
+
+msgid "Not Connected"
+msgstr "Ikke forbundet"
+
+msgid "Connected"
+msgstr "Forbundet"
+
+msgid "Log In…"
+msgstr "Log ind…"
+
+msgid "Log In"
+msgstr "Log ind"
+
+msgid "Log Out"
+msgstr "Log ud"
+
+msgid "Log out of MyJDownloader?"
+msgstr "Log ud af MyJDownloader?"
+
+msgid "Captchas won't be asked any more: the downloads that need one will be skipped."
+msgstr "Der bliver ikke længere spurgt om captchaer: downloads, der kræver en, springes over."
+
+msgid "With a free account, captchas with an image can be answered here. It also lets you control JDownloader from my.jdownloader.org."
+msgstr "Med en gratis konto kan captchaer med et billede besvares her. Du kan også styre JDownloader fra my.jdownloader.org."
+
+msgid "Create an Account"
+msgstr "Opret en konto"
+
+msgid "The e-mail or the password is wrong"
+msgstr "E-mailen eller adgangskoden er forkert"
+
+msgid "The account isn't confirmed yet: follow the link in the e-mail you were sent"
+msgstr "Kontoen er ikke bekræftet endnu: følg linket i den e-mail, du har fået"
+
+msgid "JDownloader has to be updated to connect"
+msgstr "JDownloader skal opdateres for at oprette forbindelse"
+
+msgid "Can't connect now. JDownloader will keep trying"
+msgstr "Kan ikke oprette forbindelse nu. JDownloader bliver ved med at prøve"
+
+msgid "JDownloader doesn't answer"
+msgstr "JDownloader svarer ikke"
+
 msgid "Add to Downloads"
 msgstr "Tilføj til downloads"
 

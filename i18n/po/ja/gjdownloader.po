@@ -1602,6 +1602,81 @@ msgstr "ダウンロードフォルダーを開く"
 msgid "Browse in Files"
 msgstr "“ファイル”で表示"
 
+msgid "Captcha"
+msgstr "CAPTCHA"
+
+msgid "Captcha Needed"
+msgstr "CAPTCHA の入力が必要です"
+
+msgid "Enter the text of the image"
+msgstr "画像の文字を入力してください"
+
+msgid "Click where the image tells"
+msgstr "画像の指示する場所をクリックしてください"
+
+msgid "This one can only be answered in the site of MyJDownloader"
+msgstr "これは MyJDownloader のサイトでのみ回答できます"
+
+msgid "Open MyJDownloader"
+msgstr "MyJDownloader を開く"
+
+msgid "If skipped, skip all those of {}"
+msgstr "スキップ時に {} のものをすべてスキップ"
+
+msgid "{} s left"
+msgstr "残り {} 秒"
+
+msgid "Skip"
+msgstr "スキップ"
+
+msgid "Send"
+msgstr "送信"
+
+msgid "Image of the captcha"
+msgstr "CAPTCHA の画像"
+
+msgid "Not Connected"
+msgstr "未接続"
+
+msgid "Connected"
+msgstr "接続済み"
+
+msgid "Log In…"
+msgstr "ログイン…"
+
+msgid "Log In"
+msgstr "ログイン"
+
+msgid "Log Out"
+msgstr "ログアウト"
+
+msgid "Log out of MyJDownloader?"
+msgstr "MyJDownloader からログアウトしますか?"
+
+msgid "Captchas won't be asked any more: the downloads that need one will be skipped."
+msgstr "CAPTCHA は表示されなくなり、必要なダウンロードはスキップされます。"
+
+msgid "With a free account, captchas with an image can be answered here. It also lets you control JDownloader from my.jdownloader.org."
+msgstr "無料アカウントがあれば、画像の CAPTCHA にここで回答できます。my.jdownloader.org から JDownloader を操作することもできます。"
+
+msgid "Create an Account"
+msgstr "アカウントを作成"
+
+msgid "The e-mail or the password is wrong"
+msgstr "メールアドレスまたはパスワードが間違っています"
+
+msgid "The account isn't confirmed yet: follow the link in the e-mail you were sent"
+msgstr "アカウントがまだ確認されていません。届いたメールのリンクを開いてください"
+
+msgid "JDownloader has to be updated to connect"
+msgstr "接続するには JDownloader の更新が必要です"
+
+msgid "Can't connect now. JDownloader will keep trying"
+msgstr "現在接続できません。JDownloader は再試行を続けます"
+
+msgid "JDownloader doesn't answer"
+msgstr "JDownloader が応答しません"
+
 msgid "Add to Downloads"
 msgstr "ダウンロードに追加"
 

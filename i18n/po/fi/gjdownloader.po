@@ -1607,6 +1607,81 @@ msgstr "Avaa latauskansio"
 msgid "Browse in Files"
 msgstr "Selaa Tiedostoissa"
 
+msgid "Captcha"
+msgstr "Captcha"
+
+msgid "Captcha Needed"
+msgstr "Captcha on ratkaistava"
+
+msgid "Enter the text of the image"
+msgstr "Kirjoita kuvan teksti"
+
+msgid "Click where the image tells"
+msgstr "Napsauta kuvan osoittamaa kohtaa"
+
+msgid "This one can only be answered in the site of MyJDownloader"
+msgstr "Tähän voi vastata vain MyJDownloaderin sivustolla"
+
+msgid "Open MyJDownloader"
+msgstr "Avaa MyJDownloader"
+
+msgid "If skipped, skip all those of {}"
+msgstr "Jos ohitetaan, ohita kaikki palvelun {} captchat"
+
+msgid "{} s left"
+msgstr "{} s jäljellä"
+
+msgid "Skip"
+msgstr "Ohita"
+
+msgid "Send"
+msgstr "Lähetä"
+
+msgid "Image of the captcha"
+msgstr "Captchan kuva"
+
+msgid "Not Connected"
+msgstr "Ei yhdistetty"
+
+msgid "Connected"
+msgstr "Yhdistetty"
+
+msgid "Log In…"
+msgstr "Kirjaudu sisään…"
+
+msgid "Log In"
+msgstr "Kirjaudu sisään"
+
+msgid "Log Out"
+msgstr "Kirjaudu ulos"
+
+msgid "Log out of MyJDownloader?"
+msgstr "Kirjaudutaanko ulos MyJDownloaderista?"
+
+msgid "Captchas won't be asked any more: the downloads that need one will be skipped."
+msgstr "Captchoja ei enää kysytä: lataukset, jotka tarvitsevat sellaisen, ohitetaan."
+
+msgid "With a free account, captchas with an image can be answered here. It also lets you control JDownloader from my.jdownloader.org."
+msgstr "Ilmaisella tilillä kuvallisiin captchoihin voi vastata täällä. Sen avulla voit myös ohjata JDownloaderia osoitteessa my.jdownloader.org."
+
+msgid "Create an Account"
+msgstr "Luo tili"
+
+msgid "The e-mail or the password is wrong"
+msgstr "Sähköposti tai salasana on väärin"
+
+msgid "The account isn't confirmed yet: follow the link in the e-mail you were sent"
+msgstr "Tiliä ei ole vielä vahvistettu: avaa saamasi sähköpostin linkki"
+
+msgid "JDownloader has to be updated to connect"
+msgstr "JDownloader on päivitettävä yhteyttä varten"
+
+msgid "Can't connect now. JDownloader will keep trying"
+msgstr "Yhteyttä ei voi muodostaa nyt. JDownloader yrittää edelleen"
+
+msgid "JDownloader doesn't answer"
+msgstr "JDownloader ei vastaa"
+
 msgid "Add to Downloads"
 msgstr "Lisää latauksiin"
 

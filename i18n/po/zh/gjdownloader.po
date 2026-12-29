@@ -1576,6 +1576,81 @@ msgstr "打开下载文件夹"
 msgid "Browse in Files"
 msgstr "在“文件”中浏览"
 
+msgid "Captcha"
+msgstr "验证码"
+
+msgid "Captcha Needed"
+msgstr "需要输入验证码"
+
+msgid "Enter the text of the image"
+msgstr "输入图片中的文字"
+
+msgid "Click where the image tells"
+msgstr "点击图片所指示的位置"
+
+msgid "This one can only be answered in the site of MyJDownloader"
+msgstr "此验证码只能在 MyJDownloader 网站上回答"
+
+msgid "Open MyJDownloader"
+msgstr "打开 MyJDownloader"
+
+msgid "If skipped, skip all those of {}"
+msgstr "跳过时，跳过 {} 的所有验证码"
+
+msgid "{} s left"
+msgstr "剩余 {} 秒"
+
+msgid "Skip"
+msgstr "跳过"
+
+msgid "Send"
+msgstr "发送"
+
+msgid "Image of the captcha"
+msgstr "验证码图片"
+
+msgid "Not Connected"
+msgstr "未连接"
+
+msgid "Connected"
+msgstr "已连接"
+
+msgid "Log In…"
+msgstr "登录…"
+
+msgid "Log In"
+msgstr "登录"
+
+msgid "Log Out"
+msgstr "退出登录"
+
+msgid "Log out of MyJDownloader?"
+msgstr "要退出 MyJDownloader 吗？"
+
+msgid "Captchas won't be asked any more: the downloads that need one will be skipped."
+msgstr "将不再询问验证码：需要验证码的下载会被跳过。"
+
+msgid "With a free account, captchas with an image can be answered here. It also lets you control JDownloader from my.jdownloader.org."
+msgstr "使用免费账户可以在此处回答图片验证码，还可以从 my.jdownloader.org 控制 JDownloader。"
+
+msgid "Create an Account"
+msgstr "创建账户"
+
+msgid "The e-mail or the password is wrong"
+msgstr "电子邮件或密码错误"
+
+msgid "The account isn't confirmed yet: follow the link in the e-mail you were sent"
+msgstr "账户尚未确认：请打开您收到的邮件中的链接"
+
+msgid "JDownloader has to be updated to connect"
+msgstr "需要更新 JDownloader 才能连接"
+
+msgid "Can't connect now. JDownloader will keep trying"
+msgstr "现在无法连接。JDownloader 会继续尝试"
+
+msgid "JDownloader doesn't answer"
+msgstr "JDownloader 没有响应"
+
 msgid "Add to Downloads"
 msgstr "添加到下载"
 

@@ -1616,6 +1616,81 @@ msgstr "Άνοιγμα φακέλου λήψεων"
 msgid "Browse in Files"
 msgstr "Περιήγηση στα Αρχεία"
 
+msgid "Captcha"
+msgstr "Captcha"
+
+msgid "Captcha Needed"
+msgstr "Απαιτείται captcha"
+
+msgid "Enter the text of the image"
+msgstr "Εισαγάγετε το κείμενο της εικόνας"
+
+msgid "Click where the image tells"
+msgstr "Κάντε κλικ εκεί που δείχνει η εικόνα"
+
+msgid "This one can only be answered in the site of MyJDownloader"
+msgstr "Αυτό μπορεί να απαντηθεί μόνο στον ιστότοπο του MyJDownloader"
+
+msgid "Open MyJDownloader"
+msgstr "Άνοιγμα MyJDownloader"
+
+msgid "If skipped, skip all those of {}"
+msgstr "Σε παράλειψη, παράλειψη όλων από {}"
+
+msgid "{} s left"
+msgstr "Απομένουν {} δ"
+
+msgid "Skip"
+msgstr "Παράλειψη"
+
+msgid "Send"
+msgstr "Αποστολή"
+
+msgid "Image of the captcha"
+msgstr "Εικόνα του captcha"
+
+msgid "Not Connected"
+msgstr "Χωρίς σύνδεση"
+
+msgid "Connected"
+msgstr "Συνδεδεμένο"
+
+msgid "Log In…"
+msgstr "Σύνδεση…"
+
+msgid "Log In"
+msgstr "Σύνδεση"
+
+msgid "Log Out"
+msgstr "Αποσύνδεση"
+
+msgid "Log out of MyJDownloader?"
+msgstr "Αποσύνδεση από το MyJDownloader;"
+
+msgid "Captchas won't be asked any more: the downloads that need one will be skipped."
+msgstr "Δεν θα ζητούνται πλέον captcha: οι λήψεις που τα χρειάζονται θα παραλείπονται."
+
+msgid "With a free account, captchas with an image can be answered here. It also lets you control JDownloader from my.jdownloader.org."
+msgstr "Με έναν δωρεάν λογαριασμό μπορείτε να απαντάτε εδώ σε captcha με εικόνα. Επιτρέπει επίσης τον έλεγχο του JDownloader από το my.jdownloader.org."
+
+msgid "Create an Account"
+msgstr "Δημιουργία λογαριασμού"
+
+msgid "The e-mail or the password is wrong"
+msgstr "Το e-mail ή ο κωδικός πρόσβασης είναι λάθος"
+
+msgid "The account isn't confirmed yet: follow the link in the e-mail you were sent"
+msgstr "Ο λογαριασμός δεν έχει επιβεβαιωθεί ακόμη: ακολουθήστε τον σύνδεσμο στο e-mail που λάβατε"
+
+msgid "JDownloader has to be updated to connect"
+msgstr "Το JDownloader πρέπει να ενημερωθεί για να συνδεθεί"
+
+msgid "Can't connect now. JDownloader will keep trying"
+msgstr "Δεν είναι δυνατή η σύνδεση τώρα. Το JDownloader θα συνεχίσει να προσπαθεί"
+
+msgid "JDownloader doesn't answer"
+msgstr "Το JDownloader δεν απαντά"
+
 msgid "Add to Downloads"
 msgstr "Προσθήκη στις λήψεις"
 

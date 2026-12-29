@@ -1617,6 +1617,81 @@ msgstr "افتح مجلد التنزيل"
 msgid "Browse in Files"
 msgstr "تصفح في «الملفات»"
 
+msgid "Captcha"
+msgstr "كابتشا"
+
+msgid "Captcha Needed"
+msgstr "مطلوب حل كابتشا"
+
+msgid "Enter the text of the image"
+msgstr "أدخل النص الظاهر في الصورة"
+
+msgid "Click where the image tells"
+msgstr "انقر حيث تشير الصورة"
+
+msgid "This one can only be answered in the site of MyJDownloader"
+msgstr "لا يمكن الإجابة عن هذه إلا في موقع MyJDownloader"
+
+msgid "Open MyJDownloader"
+msgstr "فتح MyJDownloader"
+
+msgid "If skipped, skip all those of {}"
+msgstr "عند التخطي، تخطَّ كل ما يخص {}"
+
+msgid "{} s left"
+msgstr "بقي {} ث"
+
+msgid "Skip"
+msgstr "تخطي"
+
+msgid "Send"
+msgstr "إرسال"
+
+msgid "Image of the captcha"
+msgstr "صورة الكابتشا"
+
+msgid "Not Connected"
+msgstr "غير متصل"
+
+msgid "Connected"
+msgstr "متصل"
+
+msgid "Log In…"
+msgstr "تسجيل الدخول…"
+
+msgid "Log In"
+msgstr "تسجيل الدخول"
+
+msgid "Log Out"
+msgstr "تسجيل الخروج"
+
+msgid "Log out of MyJDownloader?"
+msgstr "هل تريد تسجيل الخروج من MyJDownloader؟"
+
+msgid "Captchas won't be asked any more: the downloads that need one will be skipped."
+msgstr "لن تُطلب الكابتشا بعد الآن: سيتم تخطي التنزيلات التي تحتاج إليها."
+
+msgid "With a free account, captchas with an image can be answered here. It also lets you control JDownloader from my.jdownloader.org."
+msgstr "باستخدام حساب مجاني يمكن الإجابة هنا عن الكابتشا المصوّرة. كما يتيح لك التحكم في JDownloader من my.jdownloader.org."
+
+msgid "Create an Account"
+msgstr "إنشاء حساب"
+
+msgid "The e-mail or the password is wrong"
+msgstr "البريد الإلكتروني أو كلمة المرور غير صحيحة"
+
+msgid "The account isn't confirmed yet: follow the link in the e-mail you were sent"
+msgstr "لم يتم تأكيد الحساب بعد: اتبع الرابط في الرسالة التي وصلتك"
+
+msgid "JDownloader has to be updated to connect"
+msgstr "يجب تحديث JDownloader للاتصال"
+
+msgid "Can't connect now. JDownloader will keep trying"
+msgstr "لا يمكن الاتصال الآن. سيواصل JDownloader المحاولة"
+
+msgid "JDownloader doesn't answer"
+msgstr "JDownloader لا يستجيب"
+
 msgid "Add to Downloads"
 msgstr "إضافة إلى التنزيلات"
 

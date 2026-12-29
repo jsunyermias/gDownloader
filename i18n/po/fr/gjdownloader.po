@@ -1614,6 +1614,81 @@ msgstr "Ouvrir le dossier de téléchargement"
 msgid "Browse in Files"
 msgstr "Parcourir dans Fichiers"
 
+msgid "Captcha"
+msgstr "Captcha"
+
+msgid "Captcha Needed"
+msgstr "Captcha requis"
+
+msgid "Enter the text of the image"
+msgstr "Saisissez le texte de l’image"
+
+msgid "Click where the image tells"
+msgstr "Cliquez à l’endroit indiqué par l’image"
+
+msgid "This one can only be answered in the site of MyJDownloader"
+msgstr "Il n’est possible de répondre à celui-ci que sur le site de MyJDownloader"
+
+msgid "Open MyJDownloader"
+msgstr "Ouvrir MyJDownloader"
+
+msgid "If skipped, skip all those of {}"
+msgstr "Si ignoré, ignorer tous ceux de {}"
+
+msgid "{} s left"
+msgstr "{} s restantes"
+
+msgid "Skip"
+msgstr "Ignorer"
+
+msgid "Send"
+msgstr "Envoyer"
+
+msgid "Image of the captcha"
+msgstr "Image du captcha"
+
+msgid "Not Connected"
+msgstr "Non connecté"
+
+msgid "Connected"
+msgstr "Connecté"
+
+msgid "Log In…"
+msgstr "Se connecter…"
+
+msgid "Log In"
+msgstr "Se connecter"
+
+msgid "Log Out"
+msgstr "Se déconnecter"
+
+msgid "Log out of MyJDownloader?"
+msgstr "Se déconnecter de MyJDownloader ?"
+
+msgid "Captchas won't be asked any more: the downloads that need one will be skipped."
+msgstr "Les captchas ne seront plus demandés : les téléchargements qui en nécessitent un seront ignorés."
+
+msgid "With a free account, captchas with an image can be answered here. It also lets you control JDownloader from my.jdownloader.org."
+msgstr "Avec un compte gratuit, vous pouvez répondre ici aux captchas avec image. Il permet aussi de contrôler JDownloader depuis my.jdownloader.org."
+
+msgid "Create an Account"
+msgstr "Créer un compte"
+
+msgid "The e-mail or the password is wrong"
+msgstr "L’adresse e-mail ou le mot de passe est incorrect"
+
+msgid "The account isn't confirmed yet: follow the link in the e-mail you were sent"
+msgstr "Le compte n’est pas encore confirmé : suivez le lien de l’e-mail que vous avez reçu"
+
+msgid "JDownloader has to be updated to connect"
+msgstr "JDownloader doit être mis à jour pour se connecter"
+
+msgid "Can't connect now. JDownloader will keep trying"
+msgstr "Connexion impossible pour le moment. JDownloader continuera d’essayer"
+
+msgid "JDownloader doesn't answer"
+msgstr "JDownloader ne répond pas"
+
 msgid "Add to Downloads"
 msgstr "Ajouter aux téléchargements"
 

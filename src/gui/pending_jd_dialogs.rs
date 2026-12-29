@@ -7,7 +7,7 @@ use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use crate::jd::{DialogAnswer, FileExistsAction, JdApi, JdDialogs, PendingDialogInfo};
+use crate::jd::{my_jdownloader, DialogAnswer, FileExistsAction, JdApi, JdDialogs, PendingDialogInfo};
 
 /// A dialog currently shown by [`start`], along with its own
 /// answered-guard — see [`show_generic`]/[`show_file_exists`] — so a later
@@ -48,7 +48,12 @@ fn check(api: &JdApi, dialogs: &JdDialogs, answers: &Answers, silenced: &Silence
                 let Ok(info) = dialogs.get(id) else {
                     break;
                 };
-                let same = silenced.lock().unwrap().iter().find(|(other, _)| other.is_like(&info)).map(|(_, answer)| *answer);
+                if info.is_notice() && info.title() == "MyJDownloader" && my_jdownloader::is_logging_in() {
+                    let answer = DialogAnswer { allow: true, dont_show_again: false, action: None };
+                    answers.lock().unwrap().insert(id, answer);
+                }
+                let known = answers.lock().unwrap().get(&id).copied();
+                let same = known.or_else(|| silenced.lock().unwrap().iter().find(|(other, _)| other.is_like(&info)).map(|(_, answer)| *answer));
                 let Some(answer) = same else {
                     let details =
                         if info.is_file_exists() { FileExistsDetails::lookup(api, &info) } else { Default::default() };

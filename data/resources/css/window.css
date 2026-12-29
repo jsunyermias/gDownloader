@@ -102,3 +102,6 @@ popover.menu modelbutton > radio.at-end:checked { -gtk-icon-source: -gtk-iconthe
 .limits { margin: 6px 18px 24px 18px; }
 .frequent-value { min-height: 22px; padding: 5px 14px; border-radius: 9999px; font-weight: normal; }
 .frequent-value:checked { background-color: var(--accent-bg-color); color: var(--accent-fg-color); }
+
+/* Many are transparent, made for a white page. */
+.captcha { background-color: white; border-radius: 9px; }

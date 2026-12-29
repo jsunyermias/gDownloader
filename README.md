@@ -22,6 +22,8 @@ It's a fork of [gDownloader](https://github.com/xfuentes/gDownloader), by Xavier
 - **Link Containers:** opens DLC, CCF, RSDF, SFDL, Metalink and NZB files, also from the file manager
   once installed.
 - **Account Manager:** manage premium hoster accounts, with automatically fetched hoster favicons.
+- **MyJDownloader & Captchas:** with a free MyJDownloader account, captchas with an image can be
+  answered in a dialog.
 - **Package Manager (Packagizer):** rules that automatically set download settings (destination,
   auto-extract, auto-start...) based on a package or file's properties.
 - **Extension Manager & Scripts:** manage JDownloader extensions and run JavaScript automatically

@@ -1612,6 +1612,81 @@ msgstr "İndirme klasörünü aç"
 msgid "Browse in Files"
 msgstr "Dosyalar'da Göz At"
 
+msgid "Captcha"
+msgstr "Captcha"
+
+msgid "Captcha Needed"
+msgstr "Captcha Gerekli"
+
+msgid "Enter the text of the image"
+msgstr "Görseldeki metni girin"
+
+msgid "Click where the image tells"
+msgstr "Görselin gösterdiği yere tıklayın"
+
+msgid "This one can only be answered in the site of MyJDownloader"
+msgstr "Bu yalnızca MyJDownloader sitesinde yanıtlanabilir"
+
+msgid "Open MyJDownloader"
+msgstr "MyJDownloader’ı aç"
+
+msgid "If skipped, skip all those of {}"
+msgstr "Atlanırsa {} için olanların tümünü atla"
+
+msgid "{} s left"
+msgstr "{} sn kaldı"
+
+msgid "Skip"
+msgstr "Atla"
+
+msgid "Send"
+msgstr "Gönder"
+
+msgid "Image of the captcha"
+msgstr "Captcha görseli"
+
+msgid "Not Connected"
+msgstr "Bağlı Değil"
+
+msgid "Connected"
+msgstr "Bağlı"
+
+msgid "Log In…"
+msgstr "Oturum aç…"
+
+msgid "Log In"
+msgstr "Oturum aç"
+
+msgid "Log Out"
+msgstr "Oturumu kapat"
+
+msgid "Log out of MyJDownloader?"
+msgstr "MyJDownloader oturumu kapatılsın mı?"
+
+msgid "Captchas won't be asked any more: the downloads that need one will be skipped."
+msgstr "Captcha artık sorulmayacak: gerektiren indirmeler atlanacak."
+
+msgid "With a free account, captchas with an image can be answered here. It also lets you control JDownloader from my.jdownloader.org."
+msgstr "Ücretsiz bir hesapla görselli captchalar burada yanıtlanabilir. JDownloader’ı my.jdownloader.org üzerinden denetlemenizi de sağlar."
+
+msgid "Create an Account"
+msgstr "Hesap oluştur"
+
+msgid "The e-mail or the password is wrong"
+msgstr "E-posta veya parola yanlış"
+
+msgid "The account isn't confirmed yet: follow the link in the e-mail you were sent"
+msgstr "Hesap henüz doğrulanmadı: size gönderilen e-postadaki bağlantıyı izleyin"
+
+msgid "JDownloader has to be updated to connect"
+msgstr "Bağlanmak için JDownloader güncellenmeli"
+
+msgid "Can't connect now. JDownloader will keep trying"
+msgstr "Şu anda bağlanılamıyor. JDownloader denemeyi sürdürecek"
+
+msgid "JDownloader doesn't answer"
+msgstr "JDownloader yanıt vermiyor"
+
 msgid "Add to Downloads"
 msgstr "İndirmelere ekle"
 

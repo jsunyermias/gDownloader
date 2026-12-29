@@ -11,26 +11,23 @@ use gtk4::prelude::*;
 /// What it's opened with then.
 pub const HIDDEN_OPTION: &str = "hidden";
 
-/// Whether to start without showing the window, if there's a tray to show it from.
+/// Whether to start without showing the window, which it does if it's opened again.
 pub static START_HIDDEN: AtomicBool = AtomicBool::new(false);
 
 pub fn starts_hidden() -> bool {
     START_HIDDEN.load(Ordering::Relaxed)
 }
 
-/// The name that the extension of GNOME Shell has while it's there, which is another way to
-/// show the window.
-const INDICATOR: &str = "io.github.jsunyermias.gjdownloader.Indicator";
-
-/// Blocking.
-pub fn has_indicator() -> bool {
+/// Whether the extension of GNOME Shell is on, by the name that it has then. Blocking.
+pub fn has_extension() -> bool {
+    const NAME: &str = "io.github.jsunyermias.gjdownloader.Extension";
     let answer = gio::bus_get_sync(gio::BusType::Session, gio::Cancellable::NONE).and_then(|bus| {
         bus.call_sync(
             Some("org.freedesktop.DBus"),
             "/org/freedesktop/DBus",
             "org.freedesktop.DBus",
             "NameHasOwner",
-            Some(&(INDICATOR,).to_variant()),
+            Some(&(NAME,).to_variant()),
             None,
             gio::DBusCallFlags::NONE,
             2000,

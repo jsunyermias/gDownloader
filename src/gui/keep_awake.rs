@@ -40,7 +40,7 @@ impl KeepAwake {
     pub fn update(&self, is_busy: bool) {
         match (is_busy && ENABLED.get(), self.request.get()) {
             (true, None) => {
-                // Without a window, as it may be hidden in the tray.
+                // Without a window, as it may be hidden.
                 let request = self.app.inhibit(
                     None::<&gtk4::Window>,
                     gtk4::ApplicationInhibitFlags::SUSPEND,

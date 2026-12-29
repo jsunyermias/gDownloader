@@ -1587,12 +1587,6 @@ msgstr "Kommentar:"
 msgid "File Properties: {}"
 msgstr "Filegenskaper: {}"
 
-#. Mirrors JDownloader's own tray menu entry
-#. (`TrayOpenDefaultDownloadDirectory` / `IconKey.ICON_SAVE`).
-#: src/gui/tray.rs:171
-msgid "Open download folder"
-msgstr "Öppna nedladdningsmapp"
-
 #: src/gui/package_info.rs
 msgid "Browse in Files"
 msgstr "Bläddra i Filer"
@@ -1611,6 +1605,48 @@ msgstr "Vissa länkar saknar adress och togs inte med"
 
 msgid "From File"
 msgstr "Från fil"
+
+msgid "Location"
+msgstr "Plats"
+
+msgid "What is copied is captured even if they're hidden"
+msgstr "Det som kopieras fångas även om de är dolda"
+
+msgid "Top bar"
+msgstr "Systemraden"
+
+msgid "Quick Settings"
+msgstr "Snabbinställningar"
+
+msgid "Hidden"
+msgstr "Dolda"
+
+msgid "The downloads will go on. Open gJDownloader again to get its window back."
+msgstr "Nedladdningarna fortsätter. Öppna gJDownloader igen för att få tillbaka fönstret."
+
+msgid "Open gJDownloader again to get its window back"
+msgstr "Öppna gJDownloader igen för att få tillbaka fönstret"
+
+msgid "In the background, without its window"
+msgstr "I bakgrunden, utan fönster"
+
+msgid "Keep Running in the Background?"
+msgstr "Fortsätta i bakgrunden?"
+
+msgid "Remember my choice"
+msgstr "Kom ihåg mitt val"
+
+msgid "Keep Running"
+msgstr "Fortsätt"
+
+msgid "Ask again when closing"
+msgstr "Fråga igen vid stängning"
+
+msgid "It will be asked when the window is closed"
+msgstr "Frågan ställs när fönstret stängs"
+
+msgid "Panels"
+msgstr "Paneler"
 
 msgid "JDownloader is installing an update"
 msgstr "JDownloader installerar en uppdatering"
@@ -1954,9 +1990,6 @@ msgstr "JDownloaders tjänst är inte tillgänglig"
 msgid "Keep running when the window is closed"
 msgstr "Fortsätt köra när fönstret stängs"
 
-msgid "If it has an icon in the tray or the top bar"
-msgstr "Om det har en ikon i systemfältet eller topplisten"
-
 msgid "gJDownloader keeps running in the background"
 msgstr "gJDownloader fortsätter köra i bakgrunden"
 
@@ -2046,9 +2079,6 @@ msgstr "Visa {} till"
 
 msgid "Start when logging in"
 msgstr "Starta vid inloggning"
-
-msgid "Hidden in the tray, if the desktop has one"
-msgstr "Dolt i systemfältet, om skrivbordet har ett"
 
 msgid "Don't suspend while downloading"
 msgstr "Försätt inte datorn i vänteläge vid nedladdning"

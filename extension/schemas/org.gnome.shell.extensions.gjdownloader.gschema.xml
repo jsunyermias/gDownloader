@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <enum id="org.gnome.shell.extensions.gjdownloader.Appearance">
+    <value nick="system" value="0"/>
+    <value nick="light" value="1"/>
+    <value nick="dark" value="2"/>
+  </enum>
+  <enum id="org.gnome.shell.extensions.gjdownloader.Place">
+    <value nick="top-bar" value="0"/>
+    <value nick="quick-settings" value="1"/>
+    <value nick="hidden" value="2"/>
+  </enum>
+  <schema id="org.gnome.shell.extensions.gjdownloader" path="/org/gnome/shell/extensions/gjdownloader/">
+    <key name="appearance" enum="org.gnome.shell.extensions.gjdownloader.Appearance">
+      <default>"system"</default>
+      <summary>Whether the panels are light, dark or as the rest of the desktop</summary>
+    </key>
+    <key name="place" enum="org.gnome.shell.extensions.gjdownloader.Place">
+      <default>"top-bar"</default>
+      <summary>Where the panels open from while gJDownloader is running, if anywhere</summary>
+    </key>
+  </schema>
+</schemalist>

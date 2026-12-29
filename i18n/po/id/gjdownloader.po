@@ -1583,12 +1583,6 @@ msgstr "Komentar:"
 msgid "File Properties: {}"
 msgstr "Properti Berkas: {}"
 
-#. Mirrors JDownloader's own tray menu entry
-#. (`TrayOpenDefaultDownloadDirectory` / `IconKey.ICON_SAVE`).
-#: src/gui/tray.rs:171
-msgid "Open download folder"
-msgstr "Buka folder unduhan"
-
 #: src/gui/package_info.rs
 msgid "Browse in Files"
 msgstr "Jelajahi di Berkas"
@@ -1607,6 +1601,48 @@ msgstr "Beberapa tautan tidak memiliki alamat dan tidak disertakan"
 
 msgid "From File"
 msgstr "Dari berkas"
+
+msgid "Location"
+msgstr "Lokasi"
+
+msgid "What is copied is captured even if they're hidden"
+msgstr "Yang disalin tetap ditangkap meski disembunyikan"
+
+msgid "Top bar"
+msgstr "Bilah atas"
+
+msgid "Quick Settings"
+msgstr "Setelan Cepat"
+
+msgid "Hidden"
+msgstr "Tersembunyi"
+
+msgid "The downloads will go on. Open gJDownloader again to get its window back."
+msgstr "Unduhan akan berlanjut. Buka lagi gJDownloader untuk menampilkan jendelanya."
+
+msgid "Open gJDownloader again to get its window back"
+msgstr "Buka lagi gJDownloader untuk menampilkan jendelanya"
+
+msgid "In the background, without its window"
+msgstr "Di latar belakang, tanpa jendela"
+
+msgid "Keep Running in the Background?"
+msgstr "Tetap berjalan di latar belakang?"
+
+msgid "Remember my choice"
+msgstr "Ingat pilihan saya"
+
+msgid "Keep Running"
+msgstr "Tetap Berjalan"
+
+msgid "Ask again when closing"
+msgstr "Tanya lagi saat menutup"
+
+msgid "It will be asked when the window is closed"
+msgstr "Akan ditanyakan saat jendela ditutup"
+
+msgid "Panels"
+msgstr "Panel"
 
 msgid "JDownloader is installing an update"
 msgstr "JDownloader sedang memasang pembaruan"
@@ -1950,9 +1986,6 @@ msgstr "Layanan JDownloader tidak tersedia"
 msgid "Keep running when the window is closed"
 msgstr "Tetap berjalan saat jendela ditutup"
 
-msgid "If it has an icon in the tray or the top bar"
-msgstr "Jika punya ikon di baki sistem atau bilah atas"
-
 msgid "gJDownloader keeps running in the background"
 msgstr "gJDownloader tetap berjalan di latar belakang"
 
@@ -2042,9 +2075,6 @@ msgstr "Tampilkan {} lagi"
 
 msgid "Start when logging in"
 msgstr "Mulai saat masuk ke sesi"
-
-msgid "Hidden in the tray, if the desktop has one"
-msgstr "Tersembunyi di baki sistem, jika desktop memilikinya"
 
 msgid "Don't suspend while downloading"
 msgstr "Jangan suspensi saat mengunduh"

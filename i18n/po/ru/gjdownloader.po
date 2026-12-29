@@ -1597,12 +1597,6 @@ msgstr "Комментарий:"
 msgid "File Properties: {}"
 msgstr "Свойства файла: {}"
 
-#. Mirrors JDownloader's own tray menu entry
-#. (`TrayOpenDefaultDownloadDirectory` / `IconKey.ICON_SAVE`).
-#: src/gui/tray.rs:171
-msgid "Open download folder"
-msgstr "Открыть папку загрузок"
-
 #: src/gui/package_info.rs
 msgid "Browse in Files"
 msgstr "Просмотреть в «Файлах»"
@@ -1621,6 +1615,48 @@ msgstr "У некоторых ссылок нет адреса, они не вк
 
 msgid "From File"
 msgstr "Из файла"
+
+msgid "Location"
+msgstr "Расположение"
+
+msgid "What is copied is captured even if they're hidden"
+msgstr "Скопированное перехватывается, даже если они скрыты"
+
+msgid "Top bar"
+msgstr "Верхняя панель"
+
+msgid "Quick Settings"
+msgstr "Быстрые настройки"
+
+msgid "Hidden"
+msgstr "Скрыты"
+
+msgid "The downloads will go on. Open gJDownloader again to get its window back."
+msgstr "Загрузки продолжатся. Откройте gJDownloader снова, чтобы вернуть окно."
+
+msgid "Open gJDownloader again to get its window back"
+msgstr "Откройте gJDownloader снова, чтобы вернуть окно"
+
+msgid "In the background, without its window"
+msgstr "В фоне, без окна"
+
+msgid "Keep Running in the Background?"
+msgstr "Продолжить работу в фоне?"
+
+msgid "Remember my choice"
+msgstr "Запомнить мой выбор"
+
+msgid "Keep Running"
+msgstr "Продолжить"
+
+msgid "Ask again when closing"
+msgstr "Снова спрашивать при закрытии"
+
+msgid "It will be asked when the window is closed"
+msgstr "Вопрос появится при закрытии окна"
+
+msgid "Panels"
+msgstr "Панели"
 
 msgid "JDownloader is installing an update"
 msgstr "JDownloader устанавливает обновление"
@@ -1964,9 +2000,6 @@ msgstr "Сервис JDownloader недоступен"
 msgid "Keep running when the window is closed"
 msgstr "Продолжать работу при закрытии окна"
 
-msgid "If it has an icon in the tray or the top bar"
-msgstr "Если есть значок в трее или на верхней панели"
-
 msgid "gJDownloader keeps running in the background"
 msgstr "gJDownloader продолжает работать в фоне"
 
@@ -2056,9 +2089,6 @@ msgstr "Показать ещё {}"
 
 msgid "Start when logging in"
 msgstr "Запускать при входе в систему"
-
-msgid "Hidden in the tray, if the desktop has one"
-msgstr "Скрыто в области уведомлений, если она есть"
 
 msgid "Don't suspend while downloading"
 msgstr "Не переводить в спящий режим во время загрузки"

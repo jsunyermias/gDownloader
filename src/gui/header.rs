@@ -1,5 +1,5 @@
 use std::rc::Rc;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use std::time::Duration;
 
 use adw::prelude::*;
@@ -480,7 +480,6 @@ impl HeaderBar {
         downloads: Rc<DownloadsPanel>,
         collector: Rc<LinkGrabberPanel>,
         stack: &adw::ViewStack,
-        tray_handle: Arc<Mutex<Option<ksni::blocking::Handle<crate::gui::tray::GDownloaderTray>>>>,
         toast_overlay: &adw::ToastOverlay,
     ) {
         let general_settings = GeneralSettings::new(Arc::clone(&api));
@@ -703,7 +702,6 @@ impl HeaderBar {
                 let premium = premium.clone();
                 let auto_reconnect = auto_reconnect.clone();
                 let reconnect = reconnect.clone();
-                let tray_handle = tray_handle.clone();
 
                 spawn::api_call(
                     move || {
@@ -720,19 +718,6 @@ impl HeaderBar {
                         stop_btn.set_visible(status.running);
                         pause_btn.set_visible(status.running || status.pause);
                         pause_btn.set_active(status.pause);
-
-                        if let Some(handle) = tray_handle.lock().unwrap().clone() {
-                            let _ = handle.update(|tray| {
-                                tray.set_status(
-                                    status.running,
-                                    status.pause,
-                                    status.clipboard_monitored,
-                                    status.auto_reconnect,
-                                    reconnect_configured,
-                                    status.use_premium_accounts,
-                                )
-                            });
-                        }
 
                         clipboard.set_state(&status.clipboard_monitored.to_variant());
                         premium.set_state(&status.use_premium_accounts.to_variant());

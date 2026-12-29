@@ -1589,12 +1589,6 @@ msgstr "Kommentti:"
 msgid "File Properties: {}"
 msgstr "Tiedoston ominaisuudet: {}"
 
-#. Mirrors JDownloader's own tray menu entry
-#. (`TrayOpenDefaultDownloadDirectory` / `IconKey.ICON_SAVE`).
-#: src/gui/tray.rs:171
-msgid "Open download folder"
-msgstr "Avaa latauskansio"
-
 #: src/gui/package_info.rs
 msgid "Browse in Files"
 msgstr "Selaa Tiedostoissa"
@@ -1613,6 +1607,48 @@ msgstr "Joillakin linkeillä ei ole osoitetta, eikä niitä sisällytetty"
 
 msgid "From File"
 msgstr "Tiedostosta"
+
+msgid "Location"
+msgstr "Sijainti"
+
+msgid "What is copied is captured even if they're hidden"
+msgstr "Kopioitu kaapataan, vaikka ne olisi piilotettu"
+
+msgid "Top bar"
+msgstr "Yläpalkki"
+
+msgid "Quick Settings"
+msgstr "Pika-asetukset"
+
+msgid "Hidden"
+msgstr "Piilotettu"
+
+msgid "The downloads will go on. Open gJDownloader again to get its window back."
+msgstr "Lataukset jatkuvat. Avaa gJDownloader uudelleen, niin ikkuna palaa."
+
+msgid "Open gJDownloader again to get its window back"
+msgstr "Avaa gJDownloader uudelleen, niin ikkuna palaa"
+
+msgid "In the background, without its window"
+msgstr "Taustalla, ilman ikkunaa"
+
+msgid "Keep Running in the Background?"
+msgstr "Jatketaanko taustalla?"
+
+msgid "Remember my choice"
+msgstr "Muista valintani"
+
+msgid "Keep Running"
+msgstr "Jatka"
+
+msgid "Ask again when closing"
+msgstr "Kysy uudelleen suljettaessa"
+
+msgid "It will be asked when the window is closed"
+msgstr "Asiaa kysytään, kun ikkuna suljetaan"
+
+msgid "Panels"
+msgstr "Paneelit"
 
 msgid "JDownloader is installing an update"
 msgstr "JDownloader asentaa päivitystä"
@@ -1956,9 +1992,6 @@ msgstr "JDownloaderin palvelu ei ole käytettävissä"
 msgid "Keep running when the window is closed"
 msgstr "Jatka toimintaa, kun ikkuna suljetaan"
 
-msgid "If it has an icon in the tray or the top bar"
-msgstr "Jos sillä on kuvake ilmoitusalueella tai yläpalkissa"
-
 msgid "gJDownloader keeps running in the background"
 msgstr "gJDownloader toimii edelleen taustalla"
 
@@ -2048,9 +2081,6 @@ msgstr "Näytä {} lisää"
 
 msgid "Start when logging in"
 msgstr "Käynnistä kirjauduttaessa"
-
-msgid "Hidden in the tray, if the desktop has one"
-msgstr "Piilotettuna ilmoitusalueelle, jos työpöydällä on sellainen"
 
 msgid "Don't suspend while downloading"
 msgstr "Älä siirry valmiustilaan latauksen aikana"

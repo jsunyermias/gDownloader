@@ -1575,12 +1575,6 @@ msgstr "설명:"
 msgid "File Properties: {}"
 msgstr "파일 속성: {}"
 
-#. Mirrors JDownloader's own tray menu entry
-#. (`TrayOpenDefaultDownloadDirectory` / `IconKey.ICON_SAVE`).
-#: src/gui/tray.rs:171
-msgid "Open download folder"
-msgstr "다운로드 폴더 열기"
-
 #: src/gui/package_info.rs
 msgid "Browse in Files"
 msgstr "파일 앱에서 찾아보기"
@@ -1599,6 +1593,48 @@ msgstr "일부 링크는 주소가 없어 포함되지 않았습니다"
 
 msgid "From File"
 msgstr "파일에서"
+
+msgid "Location"
+msgstr "위치"
+
+msgid "What is copied is captured even if they're hidden"
+msgstr "숨겨져 있어도 복사한 내용을 캡처합니다"
+
+msgid "Top bar"
+msgstr "상단 바"
+
+msgid "Quick Settings"
+msgstr "빠른 설정"
+
+msgid "Hidden"
+msgstr "숨김"
+
+msgid "The downloads will go on. Open gJDownloader again to get its window back."
+msgstr "다운로드는 계속됩니다. gJDownloader를 다시 열면 창이 돌아옵니다."
+
+msgid "Open gJDownloader again to get its window back"
+msgstr "gJDownloader를 다시 열면 창이 돌아옵니다"
+
+msgid "In the background, without its window"
+msgstr "창 없이 백그라운드에서"
+
+msgid "Keep Running in the Background?"
+msgstr "백그라운드에서 계속 실행할까요?"
+
+msgid "Remember my choice"
+msgstr "내 선택 기억"
+
+msgid "Keep Running"
+msgstr "계속 실행"
+
+msgid "Ask again when closing"
+msgstr "닫을 때 다시 묻기"
+
+msgid "It will be asked when the window is closed"
+msgstr "창을 닫을 때 묻습니다"
+
+msgid "Panels"
+msgstr "패널"
 
 msgid "JDownloader is installing an update"
 msgstr "JDownloader가 업데이트를 설치하는 중입니다"
@@ -1942,9 +1978,6 @@ msgstr "JDownloader 서비스를 사용할 수 없습니다"
 msgid "Keep running when the window is closed"
 msgstr "창을 닫아도 계속 실행"
 
-msgid "If it has an icon in the tray or the top bar"
-msgstr "트레이나 상단 표시줄에 아이콘이 있는 경우"
-
 msgid "gJDownloader keeps running in the background"
 msgstr "gJDownloader가 백그라운드에서 계속 실행됩니다"
 
@@ -2034,9 +2067,6 @@ msgstr "{}개 더 보기"
 
 msgid "Start when logging in"
 msgstr "로그인할 때 시작"
-
-msgid "Hidden in the tray, if the desktop has one"
-msgstr "데스크톱에 트레이가 있으면 숨긴 채로 시작합니다"
 
 msgid "Don't suspend while downloading"
 msgstr "다운로드하는 동안 절전 모드로 전환하지 않기"

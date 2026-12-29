@@ -1584,12 +1584,6 @@ msgstr "コメント:"
 msgid "File Properties: {}"
 msgstr "ファイルのプロパティ: {}"
 
-#. Mirrors JDownloader's own tray menu entry
-#. (`TrayOpenDefaultDownloadDirectory` / `IconKey.ICON_SAVE`).
-#: src/gui/tray.rs:171
-msgid "Open download folder"
-msgstr "ダウンロードフォルダーを開く"
-
 #: src/gui/package_info.rs
 msgid "Browse in Files"
 msgstr "“ファイル”で表示"
@@ -1608,6 +1602,48 @@ msgstr "アドレスのない一部のリンクは含まれていません"
 
 msgid "From File"
 msgstr "ファイルから"
+
+msgid "Location"
+msgstr "場所"
+
+msgid "What is copied is captured even if they're hidden"
+msgstr "非表示でもコピーした内容は取り込まれます"
+
+msgid "Top bar"
+msgstr "トップバー"
+
+msgid "Quick Settings"
+msgstr "クイック設定"
+
+msgid "Hidden"
+msgstr "非表示"
+
+msgid "The downloads will go on. Open gJDownloader again to get its window back."
+msgstr "ダウンロードは続行されます。gJDownloader をもう一度開くとウィンドウが戻ります。"
+
+msgid "Open gJDownloader again to get its window back"
+msgstr "gJDownloader をもう一度開くとウィンドウが戻ります"
+
+msgid "In the background, without its window"
+msgstr "ウィンドウを表示せず、バックグラウンドで"
+
+msgid "Keep Running in the Background?"
+msgstr "バックグラウンドで実行し続けますか?"
+
+msgid "Remember my choice"
+msgstr "選択を記憶する"
+
+msgid "Keep Running"
+msgstr "実行し続ける"
+
+msgid "Ask again when closing"
+msgstr "閉じるときに再度確認する"
+
+msgid "It will be asked when the window is closed"
+msgstr "ウィンドウを閉じるときに確認します"
+
+msgid "Panels"
+msgstr "パネル"
 
 msgid "JDownloader is installing an update"
 msgstr "JDownloader が更新をインストールしています"
@@ -1951,9 +1987,6 @@ msgstr "JDownloader のサービスを利用できません"
 msgid "Keep running when the window is closed"
 msgstr "ウィンドウを閉じても実行を続ける"
 
-msgid "If it has an icon in the tray or the top bar"
-msgstr "トレイまたはトップバーにアイコンがある場合"
-
 msgid "gJDownloader keeps running in the background"
 msgstr "gJDownloader はバックグラウンドで実行中です"
 
@@ -2043,9 +2076,6 @@ msgstr "さらに {} 件表示"
 
 msgid "Start when logging in"
 msgstr "ログイン時に起動"
-
-msgid "Hidden in the tray, if the desktop has one"
-msgstr "デスクトップにトレイがあれば、そこに隠して起動します"
 
 msgid "Don't suspend while downloading"
 msgstr "ダウンロード中はサスペンドしない"

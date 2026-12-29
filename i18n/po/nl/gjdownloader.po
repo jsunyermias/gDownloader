@@ -1590,12 +1590,6 @@ msgstr "Opmerking:"
 msgid "File Properties: {}"
 msgstr "Bestandseigenschappen: {}"
 
-#. Mirrors JDownloader's own tray menu entry
-#. (`TrayOpenDefaultDownloadDirectory` / `IconKey.ICON_SAVE`).
-#: src/gui/tray.rs:171
-msgid "Open download folder"
-msgstr "Downloadmap openen"
-
 #: src/gui/package_info.rs
 msgid "Browse in Files"
 msgstr "Bladeren in Bestanden"
@@ -1614,6 +1608,48 @@ msgstr "Sommige links hebben geen adres en zijn niet opgenomen"
 
 msgid "From File"
 msgstr "Uit bestand"
+
+msgid "Location"
+msgstr "Locatie"
+
+msgid "What is copied is captured even if they're hidden"
+msgstr "Wat gekopieerd wordt, wordt ook opgevangen als ze verborgen zijn"
+
+msgid "Top bar"
+msgstr "Bovenbalk"
+
+msgid "Quick Settings"
+msgstr "Snelle instellingen"
+
+msgid "Hidden"
+msgstr "Verborgen"
+
+msgid "The downloads will go on. Open gJDownloader again to get its window back."
+msgstr "De downloads gaan door. Open gJDownloader opnieuw om het venster terug te krijgen."
+
+msgid "Open gJDownloader again to get its window back"
+msgstr "Open gJDownloader opnieuw om het venster terug te krijgen"
+
+msgid "In the background, without its window"
+msgstr "Op de achtergrond, zonder venster"
+
+msgid "Keep Running in the Background?"
+msgstr "Op de achtergrond doorgaan?"
+
+msgid "Remember my choice"
+msgstr "Mijn keuze onthouden"
+
+msgid "Keep Running"
+msgstr "Doorgaan"
+
+msgid "Ask again when closing"
+msgstr "Opnieuw vragen bij sluiten"
+
+msgid "It will be asked when the window is closed"
+msgstr "Er wordt gevraagd bij het sluiten van het venster"
+
+msgid "Panels"
+msgstr "Panelen"
 
 msgid "JDownloader is installing an update"
 msgstr "JDownloader installeert een update"
@@ -1957,9 +1993,6 @@ msgstr "De dienst van JDownloader is niet beschikbaar"
 msgid "Keep running when the window is closed"
 msgstr "Blijven draaien als het venster wordt gesloten"
 
-msgid "If it has an icon in the tray or the top bar"
-msgstr "Als het een pictogram in het systeemvak of de bovenbalk heeft"
-
 msgid "gJDownloader keeps running in the background"
 msgstr "gJDownloader blijft op de achtergrond draaien"
 
@@ -2049,9 +2082,6 @@ msgstr "Nog {} tonen"
 
 msgid "Start when logging in"
 msgstr "Starten bij aanmelden"
-
-msgid "Hidden in the tray, if the desktop has one"
-msgstr "Verborgen in het systeemvak, als het bureaublad dat heeft"
 
 msgid "Don't suspend while downloading"
 msgstr "Niet in pauzestand gaan tijdens het downloaden"

@@ -128,6 +128,15 @@ pub fn set_bool_entry(section: &str, key: &str, value: bool) {
     save(&root);
 }
 
+/// Forgets one of those that [`set_bool_entry`] saves.
+pub fn remove_entry(section: &str, key: &str) {
+    let mut root = load();
+    if let Some(section) = root.get_mut(section).and_then(Value::as_object_mut) {
+        section.remove(key);
+    }
+    save(&root);
+}
+
 /// Reads a `{uuid: expanded}` map stored under `section` (e.g. `"downloads"`
 /// or `"linkgrabber"`), for restoring package tree expand/collapse state.
 pub fn get_expanded_map(section: &str) -> HashMap<i64, bool> {

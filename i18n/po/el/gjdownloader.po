@@ -1598,12 +1598,6 @@ msgstr "Σχόλιο:"
 msgid "File Properties: {}"
 msgstr "Ιδιότητες αρχείου: {}"
 
-#. Mirrors JDownloader's own tray menu entry
-#. (`TrayOpenDefaultDownloadDirectory` / `IconKey.ICON_SAVE`).
-#: src/gui/tray.rs:171
-msgid "Open download folder"
-msgstr "Άνοιγμα φακέλου λήψεων"
-
 #: src/gui/package_info.rs
 msgid "Browse in Files"
 msgstr "Περιήγηση στα Αρχεία"
@@ -1622,6 +1616,48 @@ msgstr "Ορισμένοι σύνδεσμοι δεν έχουν διεύθυνσ
 
 msgid "From File"
 msgstr "Από αρχείο"
+
+msgid "Location"
+msgstr "Θέση"
+
+msgid "What is copied is captured even if they're hidden"
+msgstr "Ό,τι αντιγράφεται καταγράφεται ακόμη κι αν είναι κρυφοί"
+
+msgid "Top bar"
+msgstr "Επάνω γραμμή"
+
+msgid "Quick Settings"
+msgstr "Γρήγορες ρυθμίσεις"
+
+msgid "Hidden"
+msgstr "Κρυφοί"
+
+msgid "The downloads will go on. Open gJDownloader again to get its window back."
+msgstr "Οι λήψεις θα συνεχιστούν. Ανοίξτε ξανά το gJDownloader για να επανέλθει το παράθυρο."
+
+msgid "Open gJDownloader again to get its window back"
+msgstr "Ανοίξτε ξανά το gJDownloader για να επανέλθει το παράθυρο"
+
+msgid "In the background, without its window"
+msgstr "Στο παρασκήνιο, χωρίς παράθυρο"
+
+msgid "Keep Running in the Background?"
+msgstr "Συνέχεια στο παρασκήνιο;"
+
+msgid "Remember my choice"
+msgstr "Απομνημόνευση της επιλογής μου"
+
+msgid "Keep Running"
+msgstr "Συνέχεια"
+
+msgid "Ask again when closing"
+msgstr "Νέα ερώτηση κατά το κλείσιμο"
+
+msgid "It will be asked when the window is closed"
+msgstr "Θα ερωτηθείτε όταν κλείσει το παράθυρο"
+
+msgid "Panels"
+msgstr "Πίνακες"
 
 msgid "JDownloader is installing an update"
 msgstr "Το JDownloader εγκαθιστά μια ενημέρωση"
@@ -1965,9 +2001,6 @@ msgstr "Η υπηρεσία του JDownloader δεν είναι διαθέσι�
 msgid "Keep running when the window is closed"
 msgstr "Συνέχιση λειτουργίας όταν κλείνει το παράθυρο"
 
-msgid "If it has an icon in the tray or the top bar"
-msgstr "Αν έχει εικονίδιο στην περιοχή ειδοποιήσεων ή στην πάνω γραμμή"
-
 msgid "gJDownloader keeps running in the background"
 msgstr "Το gJDownloader συνεχίζει να εκτελείται στο παρασκήνιο"
 
@@ -2057,9 +2090,6 @@ msgstr "Εμφάνιση {} ακόμη"
 
 msgid "Start when logging in"
 msgstr "Εκκίνηση κατά τη σύνδεση"
-
-msgid "Hidden in the tray, if the desktop has one"
-msgstr "Κρυφό στην περιοχή ειδοποιήσεων, αν υπάρχει"
 
 msgid "Don't suspend while downloading"
 msgstr "Χωρίς αναστολή του υπολογιστή κατά τη λήψη"

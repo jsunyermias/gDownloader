@@ -1594,12 +1594,6 @@ msgstr "Yorum:"
 msgid "File Properties: {}"
 msgstr "Dosya Özellikleri: {}"
 
-#. Mirrors JDownloader's own tray menu entry
-#. (`TrayOpenDefaultDownloadDirectory` / `IconKey.ICON_SAVE`).
-#: src/gui/tray.rs:171
-msgid "Open download folder"
-msgstr "İndirme klasörünü aç"
-
 #: src/gui/package_info.rs
 msgid "Browse in Files"
 msgstr "Dosyalar'da Göz At"
@@ -1618,6 +1612,48 @@ msgstr "Bazı bağlantıların adresi yok ve dahil edilmedi"
 
 msgid "From File"
 msgstr "Dosyadan"
+
+msgid "Location"
+msgstr "Konum"
+
+msgid "What is copied is captured even if they're hidden"
+msgstr "Gizli olsalar bile kopyalananlar yakalanır"
+
+msgid "Top bar"
+msgstr "Üst çubuk"
+
+msgid "Quick Settings"
+msgstr "Hızlı Ayarlar"
+
+msgid "Hidden"
+msgstr "Gizli"
+
+msgid "The downloads will go on. Open gJDownloader again to get its window back."
+msgstr "İndirmeler sürecek. Pencereyi geri getirmek için gJDownloader'ı yeniden açın."
+
+msgid "Open gJDownloader again to get its window back"
+msgstr "Pencereyi geri getirmek için gJDownloader'ı yeniden açın"
+
+msgid "In the background, without its window"
+msgstr "Arka planda, penceresiz"
+
+msgid "Keep Running in the Background?"
+msgstr "Arka planda çalışmaya devam edilsin mi?"
+
+msgid "Remember my choice"
+msgstr "Seçimimi hatırla"
+
+msgid "Keep Running"
+msgstr "Devam Et"
+
+msgid "Ask again when closing"
+msgstr "Kapatırken yeniden sor"
+
+msgid "It will be asked when the window is closed"
+msgstr "Pencere kapatılırken sorulacak"
+
+msgid "Panels"
+msgstr "Paneller"
 
 msgid "JDownloader is installing an update"
 msgstr "JDownloader bir güncelleme yüklüyor"
@@ -1961,9 +1997,6 @@ msgstr "JDownloader hizmeti kullanılamıyor"
 msgid "Keep running when the window is closed"
 msgstr "Pencere kapatıldığında çalışmaya devam et"
 
-msgid "If it has an icon in the tray or the top bar"
-msgstr "Sistem tepsisinde veya üst çubukta simgesi varsa"
-
 msgid "gJDownloader keeps running in the background"
 msgstr "gJDownloader arka planda çalışmaya devam ediyor"
 
@@ -2053,9 +2086,6 @@ msgstr "{} tane daha göster"
 
 msgid "Start when logging in"
 msgstr "Oturum açılınca başlat"
-
-msgid "Hidden in the tray, if the desktop has one"
-msgstr "Masaüstünde varsa sistem tepsisinde gizli"
 
 msgid "Don't suspend while downloading"
 msgstr "İndirme sırasında askıya alma"

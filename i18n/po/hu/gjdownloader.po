@@ -1595,12 +1595,6 @@ msgstr "Megjegyzés:"
 msgid "File Properties: {}"
 msgstr "Fájl tulajdonságai: {}"
 
-#. Mirrors JDownloader's own tray menu entry
-#. (`TrayOpenDefaultDownloadDirectory` / `IconKey.ICON_SAVE`).
-#: src/gui/tray.rs:171
-msgid "Open download folder"
-msgstr "Letöltési mappa megnyitása"
-
 #: src/gui/package_info.rs
 msgid "Browse in Files"
 msgstr "Tallózás a Fájlokban"
@@ -1619,6 +1613,48 @@ msgstr "Néhány hivatkozásnak nincs címe, ezért kimaradt"
 
 msgid "From File"
 msgstr "Fájlból"
+
+msgid "Location"
+msgstr "Hely"
+
+msgid "What is copied is captured even if they're hidden"
+msgstr "A másolt tartalmat akkor is rögzíti, ha rejtettek"
+
+msgid "Top bar"
+msgstr "Felső sáv"
+
+msgid "Quick Settings"
+msgstr "Gyorsbeállítások"
+
+msgid "Hidden"
+msgstr "Rejtett"
+
+msgid "The downloads will go on. Open gJDownloader again to get its window back."
+msgstr "A letöltések folytatódnak. Nyissa meg újra a gJDownloadert az ablak visszahozásához."
+
+msgid "Open gJDownloader again to get its window back"
+msgstr "Nyissa meg újra a gJDownloadert az ablak visszahozásához"
+
+msgid "In the background, without its window"
+msgstr "A háttérben, ablak nélkül"
+
+msgid "Keep Running in the Background?"
+msgstr "Folytatja a háttérben?"
+
+msgid "Remember my choice"
+msgstr "Választás megjegyzése"
+
+msgid "Keep Running"
+msgstr "Folytatás"
+
+msgid "Ask again when closing"
+msgstr "Kérdezzen újra bezáráskor"
+
+msgid "It will be asked when the window is closed"
+msgstr "Az ablak bezárásakor megkérdezi"
+
+msgid "Panels"
+msgstr "Panelek"
 
 msgid "JDownloader is installing an update"
 msgstr "A JDownloader frissítést telepít"
@@ -1962,9 +1998,6 @@ msgstr "A JDownloader szolgáltatása nem érhető el"
 msgid "Keep running when the window is closed"
 msgstr "Futás folytatása az ablak bezárásakor"
 
-msgid "If it has an icon in the tray or the top bar"
-msgstr "Ha van ikonja az értesítési területen vagy a felső sávon"
-
 msgid "gJDownloader keeps running in the background"
 msgstr "A gJDownloader tovább fut a háttérben"
 
@@ -2054,9 +2087,6 @@ msgstr "További {} megjelenítése"
 
 msgid "Start when logging in"
 msgstr "Indítás bejelentkezéskor"
-
-msgid "Hidden in the tray, if the desktop has one"
-msgstr "Az értesítési területre rejtve, ha az asztali környezetben van ilyen"
 
 msgid "Don't suspend while downloading"
 msgstr "Ne függessze fel a gépet letöltés közben"

@@ -1591,12 +1591,6 @@ msgstr "Komentář:"
 msgid "File Properties: {}"
 msgstr "Vlastnosti souboru: {}"
 
-#. Mirrors JDownloader's own tray menu entry
-#. (`TrayOpenDefaultDownloadDirectory` / `IconKey.ICON_SAVE`).
-#: src/gui/tray.rs:171
-msgid "Open download folder"
-msgstr "Otevřít složku pro stahování"
-
 #: src/gui/package_info.rs
 msgid "Browse in Files"
 msgstr "Procházet v Souborech"
@@ -1615,6 +1609,48 @@ msgstr "Některé odkazy nemají adresu a nebyly zahrnuty"
 
 msgid "From File"
 msgstr "Ze souboru"
+
+msgid "Location"
+msgstr "Umístění"
+
+msgid "What is copied is captured even if they're hidden"
+msgstr "Zkopírovaný obsah se zachytává, i když jsou skryté"
+
+msgid "Top bar"
+msgstr "Horní lišta"
+
+msgid "Quick Settings"
+msgstr "Rychlá nastavení"
+
+msgid "Hidden"
+msgstr "Skryté"
+
+msgid "The downloads will go on. Open gJDownloader again to get its window back."
+msgstr "Stahování bude pokračovat. Okno se vrátí, když gJDownloader znovu otevřete."
+
+msgid "Open gJDownloader again to get its window back"
+msgstr "Okno se vrátí, když gJDownloader znovu otevřete"
+
+msgid "In the background, without its window"
+msgstr "Na pozadí, bez okna"
+
+msgid "Keep Running in the Background?"
+msgstr "Pokračovat na pozadí?"
+
+msgid "Remember my choice"
+msgstr "Zapamatovat si volbu"
+
+msgid "Keep Running"
+msgstr "Pokračovat"
+
+msgid "Ask again when closing"
+msgstr "Při zavření se znovu zeptat"
+
+msgid "It will be asked when the window is closed"
+msgstr "Při zavření okna se zobrazí dotaz"
+
+msgid "Panels"
+msgstr "Panely"
 
 msgid "JDownloader is installing an update"
 msgstr "JDownloader instaluje aktualizaci"
@@ -1958,9 +1994,6 @@ msgstr "Služba JDownloaderu není dostupná"
 msgid "Keep running when the window is closed"
 msgstr "Pokračovat v běhu po zavření okna"
 
-msgid "If it has an icon in the tray or the top bar"
-msgstr "Pokud má ikonu v oznamovací oblasti nebo horní liště"
-
 msgid "gJDownloader keeps running in the background"
 msgstr "gJDownloader běží dál na pozadí"
 
@@ -2050,9 +2083,6 @@ msgstr "Zobrazit dalších {}"
 
 msgid "Start when logging in"
 msgstr "Spustit po přihlášení"
-
-msgid "Hidden in the tray, if the desktop has one"
-msgstr "Skrytě v oznamovací oblasti, pokud ji prostředí má"
 
 msgid "Don't suspend while downloading"
 msgstr "Neuspávat počítač při stahování"

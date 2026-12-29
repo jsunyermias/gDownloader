@@ -14,6 +14,17 @@ use crate::gui::{autostart, background, keep_awake};
 use crate::gui::download_limits::{DownloadLimits, DownloadLimitsCache};
 use crate::jd::{GeneralSettings, JdApi, LinkgrabberSettings, INTERNAL_JD_PORT};
 
+/// Tells what was chosen to do when the window is closed, and lets it be asked again.
+fn show_background(row: &adw::SwitchRow, ask_again: Option<&gtk4::Button>, choice: Option<bool>) {
+    row.set_subtitle(&match choice {
+        Some(_) => tr!("Open gJDownloader again to get its window back"),
+        None => tr!("It will be asked when the window is closed"),
+    });
+    if let Some(button) = ask_again {
+        button.set_sensitive(choice.is_some());
+    }
+}
+
 /// Every General setting *except* chunks/parallel downloads/parallel per
 /// host, which live in the shared [`DownloadLimitsCache`] instead (also
 /// shown in the Downloads list's own Quick Settings menu).
@@ -227,7 +238,7 @@ impl GeneralSettingsPage {
         );
 
         let autostart = rows::switch_row(tr!("Start when logging in").as_ref());
-        autostart.set_subtitle(tr!("Hidden in the tray, if the desktop has one").as_ref());
+        autostart.set_subtitle(tr!("In the background, without its window").as_ref());
         autostart.set_active(autostart::is_enabled());
         autostart.connect_active_notify(|row| {
             let enabled = row.is_active();
@@ -240,9 +251,49 @@ impl GeneralSettingsPage {
             }
         });
         let in_background = rows::switch_row(tr!("Keep running when the window is closed").as_ref());
-        in_background.set_subtitle(tr!("If it has an icon in the tray or the top bar").as_ref());
-        in_background.set_active(background::is_enabled());
-        in_background.connect_active_notify(|row| background::set_enabled(row.is_active()));
+        let ask_again = gtk4::Button::builder()
+            .icon_name("edit-undo-symbolic")
+            .tooltip_text(tr!("Ask again when closing"))
+            .valign(gtk4::Align::Center)
+            .css_classes(["flat"])
+            .build();
+        in_background.add_suffix(&ask_again);
+        // Before the switch, for this to be in line with the others.
+        if let Some(suffixes) = ask_again.parent().and_downcast::<gtk4::Box>() {
+            suffixes.reorder_child_after(&ask_again, None::<&gtk4::Widget>);
+        }
+        // It also changes when it's asked.
+        let show_choice = {
+            let (row, ask_again) = (in_background.downgrade(), ask_again.downgrade());
+            let is_showing = Rc::new(Cell::new(false));
+            in_background.connect_active_notify({
+                let (is_showing, ask_again) = (is_showing.clone(), ask_again.clone());
+                move |row| {
+                    if !is_showing.get() {
+                        background::set_enabled(row.is_active());
+                        show_background(row, ask_again.upgrade().as_ref(), Some(row.is_active()));
+                    }
+                }
+            });
+            move || {
+                if let Some(row) = row.upgrade() {
+                    let choice = background::choice();
+                    is_showing.set(true);
+                    row.set_active(choice.unwrap_or(true));
+                    is_showing.set(false);
+                    show_background(&row, ask_again.upgrade().as_ref(), choice);
+                }
+            }
+        };
+        show_choice();
+        ask_again.connect_clicked({
+            let show_choice = show_choice.clone();
+            move |_| {
+                background::forget_choice();
+                show_choice();
+            }
+        });
+        in_background.connect_map(move |_| show_choice());
         let running_group = rows::group("gJDownloader", "", &[autostart.upcast_ref(), in_background.upcast_ref()]);
 
         let widget = rows::page(&[

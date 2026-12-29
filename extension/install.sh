@@ -4,10 +4,12 @@ set -e
 cd "$(dirname "$0")"
 uuid=gjdownloader@jsunyermias.github.io
 to="${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions/$uuid"
-mkdir -p "$to/icons"
+mkdir -p "$to/icons" "$to/schemas"
 # GNOME Shell has them open: written over, their texts would be mixed up until the next session
 cp --remove-destination metadata.json ./*.js ./*.css "$to/"
 cp --remove-destination icons/*.svg "$to/icons/"
+cp --remove-destination schemas/*.xml "$to/schemas/"
+glib-compile-schemas "$to/schemas"
 for mo in ../i18n/mo/*/gjdownloader.mo; do
     language=$(basename "$(dirname "$mo")")
     # As the system calls it

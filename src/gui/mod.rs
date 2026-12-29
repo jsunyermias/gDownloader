@@ -40,7 +40,6 @@ pub mod priority;
 pub mod row_click;
 pub mod row_drag;
 pub mod settings_panel;
-pub mod tray;
 pub mod remote_icon;
 pub mod window;
 
@@ -56,7 +55,7 @@ use gtk4::glib;
 use crate::app::{JdMessage, start_jd};
 use crate::jd::{
     download_jar, find_jar, GeneralSettings, GraphicalUserInterfaceSettings, JdApi, JdProcess,
-    ReconnectSettings, INTERNAL_JD_PORT,
+    INTERNAL_JD_PORT,
 };
 use crate::gui::downloads_panel::DownloadsPanel;
 use crate::gui::header::{HeaderBar, PAGE_COLLECTOR, PAGE_DOWNLOADS};
@@ -72,8 +71,6 @@ pub enum Next {
     JDownloader,
 }
 
-/// How long the tray is waited for to start hidden.
-const TRAY_TIMEOUT: Duration = Duration::from_secs(20);
 
 pub static NEXT: Mutex<Option<Next>> = Mutex::new(None);
 
@@ -106,123 +103,6 @@ pub fn build_ui(app: &adw::Application) {
     let api = Arc::new(JdApi::new(format!("http://localhost:{}", INTERNAL_JD_PORT)));
     let process = Arc::new(Mutex::new(JdProcess::new()));
     end_with_session(app, &api, &process);
-
-    // ── System tray ─────────────────────────────────────────────────────────
-    let (tray_tx, tray_rx) = async_channel::unbounded::<tray::TrayMessage>();
-    let tray_handle: Arc<Mutex<Option<ksni::blocking::Handle<tray::GDownloaderTray>>>> =
-        Arc::new(Mutex::new(None));
-    {
-        let tray_handle = Arc::clone(&tray_handle);
-        std::thread::spawn(move || {
-            let start = || {
-                ksni::blocking::TrayMethods::spawn_without_dbus_name(tray::GDownloaderTray::new(tray_tx.clone()))
-            };
-            let mut service = start();
-            if autostart::starts_hidden() {
-                // When logging in, the tray may come later than this.
-                let since = std::time::Instant::now();
-                let mut has_indicator = autostart::has_indicator();
-                while service.is_err() && !has_indicator && since.elapsed() < TRAY_TIMEOUT {
-                    std::thread::sleep(Duration::from_secs(1));
-                    service = start();
-                    has_indicator = autostart::has_indicator();
-                }
-                if service.is_err() && !has_indicator {
-                    // There would be no way to know that it's open.
-                    let _ = tray_tx.try_send(tray::TrayMessage::ShowWindow);
-                }
-            }
-            match service {
-                Ok(handle) => {
-                    *tray_handle.lock().unwrap() = Some(handle);
-                    loop {
-                        std::thread::sleep(Duration::from_secs(3600));
-                    }
-                }
-                Err(e) => log::warn!("Failed to start tray icon: {}", e),
-            }
-        });
-    }
-    {
-        let window = window.clone();
-        let api = Arc::clone(&api);
-        glib::MainContext::default().spawn_local(async move {
-            while let Ok(msg) = tray_rx.recv().await {
-                match msg {
-                    tray::TrayMessage::ShowWindow => window.present(),
-                    tray::TrayMessage::StartDownloads => {
-                        let api = api.clone();
-                        std::thread::spawn(move || { let _ = api.start_all_downloads(); });
-                    }
-                    tray::TrayMessage::StopDownloads => {
-                        let api = api.clone();
-                        std::thread::spawn(move || { let _ = api.stop_all_downloads(); });
-                    }
-                    tray::TrayMessage::TogglePause => {
-                        let api = api.clone();
-                        std::thread::spawn(move || { let _ = api.toggle_pause_downloads(); });
-                    }
-                    tray::TrayMessage::OpenDownloadFolder => {
-                        let api = api.clone();
-                        spawn::api_call(
-                            move || {
-                                let folder = GeneralSettings::new(api).get_default_download_folder().unwrap_or_default();
-                                // Mirrors JDownloader's own behavior (`OpenDefaultDownloadFolderAction`):
-                                // open the folder itself, walking up to the nearest
-                                // existing ancestor if it (or a dynamic-tag subpath) doesn't exist yet.
-                                let mut path = std::path::PathBuf::from(folder);
-                                while !path.as_os_str().is_empty() && !path.exists() {
-                                    if !path.pop() {
-                                        break;
-                                    }
-                                }
-                                path
-                            },
-                            |path| {
-                                if path.as_os_str().is_empty() {
-                                    log::warn!("No download folder configured, can't open it");
-                                    return;
-                                }
-                                let uri = gio::File::for_path(&path).uri();
-                                if let Err(e) = gio::AppInfo::launch_default_for_uri(
-                                    &uri,
-                                    gio::AppLaunchContext::NONE,
-                                ) {
-                                    log::warn!("Failed to open download folder {:?}: {}", path, e);
-                                }
-                            },
-                        );
-                    }
-                    tray::TrayMessage::ToggleClipboardMonitoring => {
-                        let api = api.clone();
-                        std::thread::spawn(move || {
-                            let settings = GraphicalUserInterfaceSettings::new(api);
-                            if let Ok(current) = settings.get_clipboard_monitored() {
-                                let _ = settings.set_clipboard_monitored(!current);
-                            }
-                        });
-                    }
-                    tray::TrayMessage::ToggleAutoReconnect => {
-                        let api = api.clone();
-                        std::thread::spawn(move || {
-                            let Ok(status) = api.get_toolbar_status() else { return };
-                            let settings = ReconnectSettings::new(api);
-                            let _ = settings.set_auto_reconnect_enabled(!status.auto_reconnect);
-                        });
-                    }
-                    tray::TrayMessage::TogglePremium => {
-                        let api = api.clone();
-                        std::thread::spawn(move || {
-                            let Ok(status) = api.get_toolbar_status() else { return };
-                            let settings = GeneralSettings::new(api);
-                            let _ = settings.set_use_available_accounts(!status.use_premium_accounts);
-                        });
-                    }
-                    tray::TrayMessage::Exit => background::exit(&window),
-                }
-            }
-        });
-    }
 
     // ── Panels ───────────────────────────────────────────────────────────────
     let gui_settings = GraphicalUserInterfaceSettings::new(Arc::clone(&api));
@@ -450,7 +330,6 @@ pub fn build_ui(app: &adw::Application) {
         &window,
         app,
         &toast_overlay,
-        &tray_handle,
     );
 
     header.wire(
@@ -458,7 +337,6 @@ pub fn build_ui(app: &adw::Application) {
         Rc::clone(&downloads),
         Rc::clone(&collector),
         &stack,
-        Arc::clone(&tray_handle),
         &toast_overlay,
     );
 
@@ -751,13 +629,11 @@ pub fn build_ui(app: &adw::Application) {
 
     // Close handler.
     background::setup(app, &window);
-    window::setup_close_handler(&window, Arc::clone(&api), Arc::clone(&process), move || {
-        tray_handle.lock().unwrap().is_some()
-    });
+    window::setup_close_handler(&window, Arc::clone(&api), Arc::clone(&process));
 
     launch();
     if autostart::starts_hidden() {
-        // Or it couldn't be closed from the tray before it's shown.
+        // Or it couldn't be closed before it's shown.
         gtk4::prelude::WidgetExt::realize(&window);
     } else {
         window.present();

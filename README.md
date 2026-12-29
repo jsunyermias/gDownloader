@@ -34,8 +34,8 @@ It's a fork of [gDownloader](https://github.com/xfuentes/gDownloader), by Xavier
   JDownloader, with a search.
 - **Clipboard Monitoring:** automatically detects and captures links copied to the clipboard, mirroring
   JDownloader's own detection behavior.
-- **System Tray Integration:** native tray icon, and desktop notifications with buttons to act on
-  what they tell: downloads complete or failed, new links, captchas... Each can be turned off.
+- **Notifications and Background:** it can go on with its window closed, and has desktop
+  notifications with buttons to act on what they tell: downloads complete or failed, new links, captchas... Each can be turned off.
 - **Adaptive:** follows the system's light or dark style, or the one you choose, and fits narrow windows.
 - **Multilingual:** available in 23 languages, which can be chosen from the main menu.
 

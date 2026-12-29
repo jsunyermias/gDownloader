@@ -17,7 +17,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use std::time::Duration;
 
 use adw::prelude::*;
@@ -32,10 +32,9 @@ use serde_json::Value;
 use super::header::is_on;
 use super::link_grabber_panel::is_online;
 use super::notifications::{Button, Kind, Notifier};
-use super::tray::GDownloaderTray;
 
 /// Sets up clipboard monitoring: detects URLs copied by the user, adds them to
-/// JDownloader's link collector, and notifies via toast or tray blink.
+/// JDownloader's link collector, and notifies.
 ///
 /// Returns a channel sender that can be used to disable/enable clipboard
 /// monitoring from outside (mirrors the menu item's state).
@@ -45,7 +44,6 @@ pub fn setup(
     window: &adw::ApplicationWindow,
     app: &adw::Application,
     toast_overlay: &adw::ToastOverlay,
-    tray_handle: &Arc<Mutex<Option<ksni::blocking::Handle<GDownloaderTray>>>>,
 ) {
     let (toast_tx, toast_rx) = async_channel::unbounded::<(usize, Vec<i64>, String)>();
     let last_clipboard = Rc::new(RefCell::new(String::new()));
@@ -71,8 +69,6 @@ pub fn setup(
         let api = Arc::clone(api);
         let last_clipboard = last_clipboard.clone();
         let toast_tx = toast_tx.clone();
-        let tray_handle = Arc::clone(tray_handle);
-        let window = window.clone();
         Rc::new(move |text| {
             if text == *last_clipboard.borrow() {
                 log::info!("Clipboard text unchanged, ignoring");
@@ -91,11 +87,7 @@ pub fn setup(
                 .map(str::to_string)
                 .unwrap_or_default();
             log::info!("Clipboard captured links from {}", host);
-            let (api, toast_tx, tray_handle) = (api.clone(), toast_tx.clone(), tray_handle.clone());
-            // Captured now (not re-checked after the wait below):
-            // `ApplicationWindow` isn't `Send`, so it can't be read
-            // from the background thread.
-            let window_hidden = !window.is_visible();
+            let (api, toast_tx) = (api.clone(), toast_tx.clone());
             std::thread::spawn(move || {
                 let _capture = Capture::new();
                 let job_id = match api.add_links(&links) {
@@ -139,23 +131,6 @@ pub fn setup(
                 log::info!("Clipboard added {} link(s) from {}", added, host);
                 if let Err(e) = toast_tx.try_send((added, usable, host)) {
                     log::warn!("toast send failed: {}", e);
-                }
-                // If the window is hidden, blink the tray icon.
-                if window_hidden {
-                    // Bound first so the lock isn't held while
-                    // blinking: the UI thread takes it too.
-                    let handle = tray_handle.lock().unwrap().clone();
-                    if let Some(handle) = handle {
-                        let _ = handle.update(|tray| {
-                            tray.trigger_alert(Duration::from_secs(3));
-                        });
-                        for _ in 0..10 {
-                            std::thread::sleep(Duration::from_millis(300));
-                            if !handle.update(|tray| tray.tick_alert()).unwrap_or(false) {
-                                break;
-                            }
-                        }
-                    }
                 }
             });
         })
@@ -210,7 +185,7 @@ pub fn setup(
             if is_on(action) {
                 // In Wayland, without the focus it's still what was there the last
                 // time that it had it. The extension sends the actual one.
-                if window.is_active() || !autostart::has_indicator() {
+                if window.is_active() || !autostart::has_extension() {
                     check_clipboard();
                 }
             } else {

@@ -33,7 +33,7 @@ fn main() -> glib::ExitCode {
         glib::Char::from(b'\0'),
         glib::OptionFlags::NONE,
         glib::OptionArg::None,
-        "Start in the tray, without showing the window",
+        "Start without showing the window",
         None,
     );
     app.connect_handle_local_options(move |_, options| {

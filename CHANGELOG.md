@@ -107,13 +107,13 @@ All notable changes to gJDownloader are documented in this file.
 - The passwords that are tried with every archive can be edited in the general settings.
 - The computer isn't suspended by itself while there are downloads or extractions under way,
   which can be turned off in the general settings.
-- It can start when logging in, from the general settings: hidden in the tray, if the desktop
-  has one. `--hidden` does the same from a terminal.
+- It can start when logging in, from the general settings: without its window, which
+  opening it again shows. `--hidden` does the same from a terminal.
 - The general settings tell how JDownloader is, and have buttons to open and restart it.
 - The silent mode of JDownloader is no longer in the settings: the notifications have their own.
 - A DLC file can be created with the chosen links, from their menu or their properties.
-- Closing the window keeps it running in the background if it has an icon in the tray or in
-  the top bar, which can be turned off in the general settings. Ctrl+Q exits.
+- Closing the window can keep it running in the background: it's asked, and the answer can be
+  remembered and reset in the general settings. Opening it again shows the window. Ctrl+Q exits.
 - The main menu has what is about JDownloader in a section of its own.
 - Notifications of many more things, each with its switch in the new Notifications section of
   the settings: downloads that start, stop, finish or fail, extractions, new and offline
@@ -247,6 +247,8 @@ All notable changes to gJDownloader are documented in this file.
 - Spanish: hosters are now called «Proveedor» instead of «Servidor».
 
 ### Removed
+- The icon in the system tray: opening the program again shows its window, and the extension of GNOME
+  Shell has one in the top bar.
 - Controls that had no effect: the search fields, the filter and "Clear
   list" of the Downloads bottom bar, the sample filter sidebar of the Link
   Collector, and permanently disabled menu entries.
@@ -282,6 +284,8 @@ All notable changes to gJDownloader are documented in this file.
 ## [0.5.0] - 2026-11-14
 
 ### Added
+- The extension has settings: its panels can be in the top bar, in the quick settings or hidden, for
+  those who only want what is copied to be captured, and always light or dark.
 - JDownloader.jar is now downloaded automatically on first launch when no
   copy is found, with progress shown on the splash screen.
 

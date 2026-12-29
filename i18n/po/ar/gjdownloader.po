@@ -1599,12 +1599,6 @@ msgstr "تعليق:"
 msgid "File Properties: {}"
 msgstr "خصائص الملف: {}"
 
-#. Mirrors JDownloader's own tray menu entry
-#. (`TrayOpenDefaultDownloadDirectory` / `IconKey.ICON_SAVE`).
-#: src/gui/tray.rs:171
-msgid "Open download folder"
-msgstr "افتح مجلد التنزيل"
-
 #: src/gui/package_info.rs
 msgid "Browse in Files"
 msgstr "تصفح في «الملفات»"
@@ -1623,6 +1617,48 @@ msgstr "بعض الروابط ليس لها عنوان ولم تُضمَّن"
 
 msgid "From File"
 msgstr "من ملف"
+
+msgid "Location"
+msgstr "الموقع"
+
+msgid "What is copied is captured even if they're hidden"
+msgstr "يُلتقط ما يُنسخ حتى لو كانت مخفية"
+
+msgid "Top bar"
+msgstr "الشريط العلوي"
+
+msgid "Quick Settings"
+msgstr "الإعدادات السريعة"
+
+msgid "Hidden"
+msgstr "مخفية"
+
+msgid "The downloads will go on. Open gJDownloader again to get its window back."
+msgstr "ستستمر التنزيلات. افتح gJDownloader مجددًا لاستعادة نافذته."
+
+msgid "Open gJDownloader again to get its window back"
+msgstr "افتح gJDownloader مجددًا لاستعادة نافذته"
+
+msgid "In the background, without its window"
+msgstr "في الخلفية، بدون نافذته"
+
+msgid "Keep Running in the Background?"
+msgstr "هل تريد الاستمرار في الخلفية؟"
+
+msgid "Remember my choice"
+msgstr "تذكّر اختياري"
+
+msgid "Keep Running"
+msgstr "الاستمرار"
+
+msgid "Ask again when closing"
+msgstr "السؤال مجددًا عند الإغلاق"
+
+msgid "It will be asked when the window is closed"
+msgstr "سيُطلب الاختيار عند إغلاق النافذة"
+
+msgid "Panels"
+msgstr "اللوحات"
 
 msgid "JDownloader is installing an update"
 msgstr "يقوم JDownloader بتثبيت تحديث"
@@ -1966,9 +2002,6 @@ msgstr "خدمة JDownloader غير متاحة"
 msgid "Keep running when the window is closed"
 msgstr "مواصلة التشغيل عند إغلاق النافذة"
 
-msgid "If it has an icon in the tray or the top bar"
-msgstr "إذا كانت له أيقونة في صينية النظام أو الشريط العلوي"
-
 msgid "gJDownloader keeps running in the background"
 msgstr "يستمر gJDownloader في العمل في الخلفية"
 
@@ -2058,9 +2091,6 @@ msgstr "عرض {} إضافية"
 
 msgid "Start when logging in"
 msgstr "البدء عند تسجيل الدخول إلى الجلسة"
-
-msgid "Hidden in the tray, if the desktop has one"
-msgstr "مخفي في شريط النظام إن وُجد في سطح المكتب"
 
 msgid "Don't suspend while downloading"
 msgstr "عدم تعليق الحاسوب أثناء التنزيل"

@@ -7,7 +7,6 @@ use gtk4::gio;
 use tr::tr;
 
 use crate::config;
-use crate::gui::autostart;
 use crate::gui::notifications::Kind;
 
 const SECTION: &str = "behavior";
@@ -17,10 +16,17 @@ const EXIT: &str = "exit";
 
 thread_local! {
     static IS_EXITING: Cell<bool> = const { Cell::new(false) };
+    static IS_ASKING: Cell<bool> = const { Cell::new(false) };
 }
 
-pub fn is_enabled() -> bool {
-    config::get_bool_map(SECTION).get(KEY).copied().unwrap_or(true)
+/// What was chosen, or `None` if it has to be asked.
+pub fn choice() -> Option<bool> {
+    config::get_bool_map(SECTION).get(KEY).copied()
+}
+
+/// Asks again the next time that the window is closed.
+pub fn forget_choice() {
+    config::remove_entry(SECTION, KEY);
 }
 
 pub fn set_enabled(enabled: bool) {
@@ -35,12 +41,55 @@ pub fn exit(window: &adw::ApplicationWindow) {
     window.close();
 }
 
-/// For the window that is being closed: hides it instead if the program has to go on.
-pub fn hide(window: &adw::ApplicationWindow, has_tray: bool) -> bool {
-    // Otherwise there would be no way to know that it's open.
-    if IS_EXITING.get() || !is_enabled() || !(has_tray || autostart::has_indicator()) {
+/// For the window that is being closed: tells whether it has to stay open, as it has been hidden
+/// for the program to go on or it's being asked.
+pub fn keep(window: &adw::ApplicationWindow) -> bool {
+    if IS_EXITING.get() || choice() == Some(false) {
         return false;
     }
+    if choice().is_some() {
+        hide(window);
+    } else if !IS_ASKING.replace(true) {
+        ask(window);
+    }
+    true
+}
+
+fn ask(window: &adw::ApplicationWindow) {
+    let dialog = adw::AlertDialog::new(
+        Some(tr!("Keep Running in the Background?").as_ref()),
+        Some(tr!("The downloads will go on. Open gJDownloader again to get its window back.").as_ref()),
+    );
+    let remember = gtk4::CheckButton::with_label(tr!("Remember my choice").as_ref());
+    remember.set_halign(gtk4::Align::Center);
+    dialog.set_extra_child(Some(&remember));
+    dialog.add_response("cancel", tr!("Cancel").as_ref());
+    dialog.add_response("exit", tr!("Exit").as_ref());
+    dialog.add_response("keep", tr!("Keep Running").as_ref());
+    dialog.set_response_appearance("exit", adw::ResponseAppearance::Destructive);
+    dialog.set_response_appearance("keep", adw::ResponseAppearance::Suggested);
+    dialog.set_default_response(Some("keep"));
+    dialog.set_close_response("cancel");
+    dialog.connect_response(None, {
+        let window = window.downgrade();
+        move |_, response| {
+            IS_ASKING.set(false);
+            let Some(window) = window.upgrade().filter(|_| response != "cancel") else { return };
+            let keeps = response == "keep";
+            if remember.is_active() {
+                set_enabled(keeps);
+            }
+            if keeps {
+                hide(&window);
+            } else {
+                exit(&window);
+            }
+        }
+    });
+    dialog.present(Some(window));
+}
+
+fn hide(window: &adw::ApplicationWindow) {
     window.set_visible(false);
     if Kind::Background.is_enabled() {
         if let Some(app) = window.application() {
@@ -49,7 +98,6 @@ pub fn hide(window: &adw::ApplicationWindow, has_tray: bool) -> bool {
             app.send_notification(Some(Kind::Background.id()), &notification);
         }
     }
-    true
 }
 
 pub fn setup(app: &adw::Application, window: &adw::ApplicationWindow) {

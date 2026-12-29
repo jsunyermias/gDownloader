@@ -18,19 +18,22 @@ import * as Main from "resource:///org/gnome/shell/ui/main.js";
 import * as ModalDialog from "resource:///org/gnome/shell/ui/modalDialog.js";
 import * as PanelMenu from "resource:///org/gnome/shell/ui/panelMenu.js";
 import * as PopupMenu from "resource:///org/gnome/shell/ui/popupMenu.js";
+import * as QuickSettings from "resource:///org/gnome/shell/ui/quickSettings.js";
 
 import {JDownloader} from "./jd.js";
 
 const NAME = "gJDownloader";
 const APP = "io.github.jsunyermias.gjdownloader";
 const APP_PATH = `/${APP.replaceAll(".", "/")}`;
-// The application looks for it: it only starts hidden if it can be shown from somewhere
-const INDICATOR = `${APP}.Indicator`;
+// The application looks for it, to know that it's told what is copied, even without the icon
+const BUS_NAME = `${APP}.Extension`;
 const INTERVAL = 2;
 /** Of the menu, from border to border. The names take what the rest leaves. */
 const WIDTH = 290;
 // Packages that fit without scrolling, those there are at first and how many more each time
 const VISIBLE = 8;
+/** The same in the quick settings, which take a part of the screen. */
+const VISIBLE_QUICK = 5;
 /** The same of the files of a package, which take more: half of one tells that there are others. */
 const VISIBLE_FILES = 5.5;
 /** How long something is pointed at before its tooltip appears, in ms, and how wide this can be. */
@@ -236,6 +239,38 @@ class Tooltip {
         this._label.destroy();
     }
 }
+
+/** Gives the panels the light or the dark style, whatever that of the desktop. Its colors are in schemes.css. */
+class Appearance {
+    constructor(settings) {
+        this._settings = settings;
+        this._panels = new Set();
+        this._changed = settings.connect("changed::appearance", () => this._panels.forEach(panel => this._apply(panel)));
+        // It has its own colors
+        this._contrast = St.Settings.get().connect("notify::high-contrast", () => this._panels.forEach(panel => this._apply(panel)));
+    }
+
+    add(panel) {
+        this._panels.add(panel);
+        panel.connect("destroy", () => this._panels.delete(panel));
+        this._apply(panel);
+    }
+
+    _apply(panel) {
+        const chosen = St.Settings.get().high_contrast ? "system" : this._settings.get_string("appearance");
+        for (const each of ["light", "dark"])
+            panel[each === chosen ? "add_style_class_name" : "remove_style_class_name"](`gjdownloader-${each}`);
+    }
+
+    destroy() {
+        this._settings.disconnect(this._changed);
+        St.Settings.get().disconnect(this._contrast);
+        this._panels.clear();
+    }
+}
+
+/** The [Appearance], while the extension is enabled. */
+let appearance = null;
 
 /** The [Tooltip], while the extension is enabled. */
 let tooltip = null;
@@ -688,6 +723,7 @@ class PriorityPanel {
             style_class: "popup-menu-content gjdownloader-priorities", orientation: Clutter.Orientation.VERTICAL,
             reactive: true, visible: false,
         });
+        appearance.add(this.actor);
         this.actor.set_pivot_point(.5, .5);
         for (const [key, name, icon] of PRIORITIES) {
             const isHere = icon.startsWith("priority");
@@ -969,6 +1005,7 @@ class GjdownloaderContentsDialog extends ModalDialog.ModalDialog {
     /** `contents` is what `read` gave: both have the files and whether the downloads are paused. */
     _init(name, icon, isLinks, contents, read) {
         super._init({styleClass: "gjdownloader-contents", destroyOnClose: true});
+        appearance.add(this);
         this.buttonLayout.hide();
         this._isLinks = isLinks;
         this._read = read;
@@ -1121,16 +1158,90 @@ class GjdownloaderContentsDialog extends ModalDialog.ModalDialog {
     }
 });
 
-const Indicator = GObject.registerClass(
-class GjdownloaderIndicator extends PanelMenu.Button {
-    _init(path) {
+/** Where the panels open from, in the top bar: an icon. */
+const BarButton = GObject.registerClass(
+class GjdownloaderBarButton extends PanelMenu.Button {
+    _init(gicon) {
         super._init(0.5, NAME);
         this.add_style_class_name("gjdownloader-indicator");
-        this._icon = new St.Icon({
-            gicon: Gio.icon_new_for_string(`${path}/icons/gjdownloader-symbolic.svg`),
-            style_class: "system-status-icon",
-        });
-        this.add_child(this._icon);
+        this.add_child(new St.Icon({gicon, style_class: "system-status-icon"}));
+        this.visibleRows = VISIBLE;
+    }
+
+    place(uuid) {
+        Main.panel.addToStatusArea(uuid, this);
+    }
+
+    /** Its panel hasn't got its size from anything else. */
+    fit() {
+        // Up to two thirds of the screen: the list scrolls. The panel has just set its own limit
+        const {height} = Main.layoutManager.findMonitorForActor(this) ?? Main.layoutManager.primaryMonitor;
+        const {scaleFactor} = St.ThemeContext.get_for_stage(global.stage);
+        this.menu.actor.style = `max-height: ${Math.floor(height * 2 / 3 / scaleFactor)}px;`;
+        this.menu.box.width = WIDTH * scaleFactor;
+    }
+
+    open() {
+        this.menu.open();
+    }
+
+    close() {
+        this.menu.close();
+    }
+
+    /** As wide as the bar is high: a circle. */
+    vfunc_get_preferred_width(forHeight) {
+        // That of the theme: asking for the actual one would ask for this width again
+        const height = forHeight > 0 ? forHeight : Main.panel.get_theme_node().get_height();
+        return height > 0 ? [height, height] : super.vfunc_get_preferred_width(forHeight);
+    }
+});
+
+/** The same in the quick settings, where the panels take the place of its menu. */
+const QuickButton = GObject.registerClass(
+class GjdownloaderQuickButton extends QuickSettings.QuickMenuToggle {
+    _init(gicon) {
+        // Without its arrow, which would leave no room for the name: all of it opens the menu
+        super._init({title: NAME, gicon, menu_enabled: false});
+        this.visibleRows = VISIBLE_QUICK;
+        this.menu.box.add_style_class_name("gjdownloader-quick");
+        this.connect("clicked", () => this.menu.open());
+    }
+
+    place() {
+        // It has no icon of its own in the bar
+        this._indicator = new QuickSettings.SystemIndicator();
+        this._indicator.quickSettingsItems.push(this);
+        Main.panel.statusArea.quickSettings.addExternalIndicator(this._indicator);
+    }
+
+    fit() {
+    }
+
+    open() {
+        Main.panel.statusArea.quickSettings.menu.open();
+        this.menu.open();
+    }
+
+    close() {
+        if (this.menu.isOpen)
+            Main.panel.closeQuickSettings();
+    }
+
+    destroy() {
+        this.menu.destroy();
+        this._indicator?.destroy();
+        super.destroy();
+    }
+});
+
+/** The panels, in the menu of `button`, and what they need. They also tell the application what is copied. */
+class Panels {
+    constructor(path, button, isShown) {
+        this._button = button;
+        this._isShown = isShown;
+        this.menu = button.menu;
+        appearance.add(this.menu.actor);
         this._jd = new JDownloader();
         this._picker = new ContainerPicker();
         this._shown = SHOWN;
@@ -1165,7 +1276,7 @@ class GjdownloaderIndicator extends PanelMenu.Button {
         const name = new St.BoxLayout({
             style_class: "gjdownloader-name-and-icon", x_expand: true, x_align: Clutter.ActorAlign.CENTER,
         });
-        name.add_child(new St.Icon({gicon: this._icon.gicon, y_align: Clutter.ActorAlign.CENTER}));
+        name.add_child(new St.Icon({gicon: icon("gjdownloader"), y_align: Clutter.ActorAlign.CENTER}));
         name.add_child(label("", {text: NAME}));
         const open = new St.Button({
             style_class: "button default gjdownloader-title-button", label: tr("Open"), accessible_name: tr("Open gJDownloader"),
@@ -1217,7 +1328,7 @@ class GjdownloaderIndicator extends PanelMenu.Button {
 
         this._watch = Gio.bus_watch_name(Gio.BusType.SESSION, APP, Gio.BusNameWatcherFlags.NONE,
             () => this._setOpen(true), () => this._setOpen(false));
-        this._name = Gio.DBus.session.own_name(INDICATOR, Gio.BusNameOwnerFlags.NONE, null, null);
+        this._name = Gio.DBus.session.own_name(BUS_NAME, Gio.BusNameOwnerFlags.NONE, null, null);
         this._setOpen(false);
         this._selection = global.display.get_selection();
         this._copied = this._selection.connect("owner-changed", (_, type) => {
@@ -1239,11 +1350,7 @@ class GjdownloaderIndicator extends PanelMenu.Button {
                 settle(this._content.actor, this._scroll);
                 return;
             }
-            // Up to two thirds of the screen: the list scrolls. The panel has just set its own limit
-            const {height} = Main.layoutManager.findMonitorForActor(this) ?? Main.layoutManager.primaryMonitor;
-            const {scaleFactor} = St.ThemeContext.get_for_stage(global.stage);
-            this.menu.actor.style = `max-height: ${Math.floor(height * 2 / 3 / scaleFactor)}px;`;
-            this.menu.box.width = WIDTH * scaleFactor;
+            this._button.fit();
             this._shown = SHOWN;
             this._scroll.vadjustment.value = 0;
             this._redraw(); // what it had, until the answer arrives
@@ -1255,13 +1362,6 @@ class GjdownloaderIndicator extends PanelMenu.Button {
         });
     }
 
-    /** As wide as the bar is high: a circle. */
-    vfunc_get_preferred_width(forHeight) {
-        // That of the theme: asking for the actual one would ask for this width again
-        const height = forHeight > 0 ? forHeight : Main.panel.get_theme_node().get_height();
-        return height > 0 ? [height, height] : super.vfunc_get_preferred_width(forHeight);
-    }
-
     destroy() {
         this._destroyed = true;
         this._stopTimer();
@@ -1270,8 +1370,9 @@ class GjdownloaderIndicator extends PanelMenu.Button {
         Gio.DBus.session.unown_name(this._name);
         this._contents?.destroy();
         this._jd.destroy();
+        this._form.closePanels();
         this._picker.destroy();
-        super.destroy();
+        this._button.destroy();
     }
 
     _stopTimer() {
@@ -1282,9 +1383,9 @@ class GjdownloaderIndicator extends PanelMenu.Button {
 
     _setOpen(isOpen) {
         this._isOpen = isOpen;
-        this.visible = isOpen;
+        this._button.visible = isOpen && this._isShown;
         if (!isOpen) {
-            this.menu.close();
+            this._button.close();
             this._contents?.close();
             this._data = null;
             this._view = "downloads";
@@ -1369,18 +1470,18 @@ class GjdownloaderIndicator extends PanelMenu.Button {
 
     _pickContainers() {
         // The dialog couldn't be used with the menu open
-        this.menu.close();
+        this._button.close();
         this._picker.open(async addresses => {
             // To the links if they're added, and back to the form if not
             if (addresses.length > 0 && await this._addLinks({links: addresses.join("\n"), name: this._form.name, priority: this._form.priority}))
                 this._form.clearOptions();
             if (!this._destroyed && this._isOpen)
-                this.menu.open();
+                this._button.open();
         });
     }
 
     _openApp() {
-        this.menu.close();
+        this._button.close();
         activate("show");
     }
 
@@ -1467,7 +1568,7 @@ class GjdownloaderIndicator extends PanelMenu.Button {
         }
         for (const item of this._list.box.get_children())
             followFocus(this._scroll, item);
-        limitHeight(this._scroll, this._rows);
+        limitHeight(this._scroll, this._rows, this._button.visibleRows);
     }
 
     _downloadRow(uuid) {
@@ -1515,7 +1616,7 @@ class GjdownloaderIndicator extends PanelMenu.Button {
         const isLinks = this._view === "links";
         const name = this._data?.[this._view].find(each => each.uuid === uuid)?.name;
         const read = () => this._jd.readPackage(uuid, isLinks);
-        this.menu.close();
+        this._button.close();
         try {
             // Not empty at first, or it would change its size
             const contents = await read();
@@ -1536,7 +1637,7 @@ class GjdownloaderIndicator extends PanelMenu.Button {
 
     /** The folder of a package or, if it isn't there yet, the one that it will be in. */
     _explore(path) {
-        this.menu.close();
+        this._button.close();
         let folder = Gio.File.new_for_path(path || GLib.get_home_dir());
         while (!folder.query_exists(null) && folder.get_parent())
             folder = folder.get_parent();
@@ -1547,19 +1648,36 @@ class GjdownloaderIndicator extends PanelMenu.Button {
             failed(error);
         }
     }
-});
+}
 
 export default class GjdownloaderExtension extends Extension {
     enable() {
+        const settings = this.getSettings();
+        appearance = new Appearance(settings);
         tooltip = new Tooltip();
-        this._indicator = new Indicator(this.path);
-        Main.panel.addToStatusArea(this.uuid, this._indicator);
+        this._settings = settings;
+        this._placed = settings.connect("changed::place", () => this._place());
+        this._place();
+    }
+
+    /** Puts the panels where they're wanted. */
+    _place() {
+        this._panels?.destroy();
+        const place = this._settings.get_string("place");
+        const icon = Gio.icon_new_for_string(`${this.path}/icons/gjdownloader-symbolic.svg`);
+        const button = place === "quick-settings" ? new QuickButton(icon) : new BarButton(icon);
+        this._panels = new Panels(this.path, button, place !== "hidden");
+        button.place(this.uuid);
     }
 
     disable() {
-        this._indicator?.destroy();
-        this._indicator = null;
+        this._settings?.disconnect(this._placed);
+        this._settings = null;
+        this._panels?.destroy();
+        this._panels = null;
         tooltip?.destroy();
         tooltip = null;
+        appearance?.destroy();
+        appearance = null;
     }
 }

@@ -194,7 +194,6 @@ pub fn setup_close_handler(
     window: &adw::ApplicationWindow,
     api: Arc<JdApi>,
     process: Arc<Mutex<JdProcess>>,
-    has_tray: impl Fn() -> bool + 'static,
 ) {
     let closing = Rc::new(Cell::new(false));
     window.connect_close_request({
@@ -203,7 +202,7 @@ pub fn setup_close_handler(
             if closing.get() {
                 return glib::Propagation::Proceed;
             }
-            if background::hide(&window, has_tray()) {
+            if background::keep(&window) {
                 return glib::Propagation::Stop;
             }
             closing.set(true);

@@ -1596,12 +1596,6 @@ msgstr "Commentaire :"
 msgid "File Properties: {}"
 msgstr "Propriétés du fichier : {}"
 
-#. Mirrors JDownloader's own tray menu entry
-#. (`TrayOpenDefaultDownloadDirectory` / `IconKey.ICON_SAVE`).
-#: src/gui/tray.rs:171
-msgid "Open download folder"
-msgstr "Ouvrir le dossier de téléchargement"
-
 #: src/gui/package_info.rs
 msgid "Browse in Files"
 msgstr "Parcourir dans Fichiers"
@@ -1620,6 +1614,48 @@ msgstr "Certains liens n’ont pas d’adresse et n’ont pas été inclus"
 
 msgid "From File"
 msgstr "Depuis un fichier"
+
+msgid "Location"
+msgstr "Emplacement"
+
+msgid "What is copied is captured even if they're hidden"
+msgstr "Ce qui est copié est capturé même s'ils sont masqués"
+
+msgid "Top bar"
+msgstr "Barre supérieure"
+
+msgid "Quick Settings"
+msgstr "Paramètres rapides"
+
+msgid "Hidden"
+msgstr "Masqués"
+
+msgid "The downloads will go on. Open gJDownloader again to get its window back."
+msgstr "Les téléchargements continueront. Ouvrez de nouveau gJDownloader pour retrouver sa fenêtre."
+
+msgid "Open gJDownloader again to get its window back"
+msgstr "Ouvrez de nouveau gJDownloader pour retrouver sa fenêtre"
+
+msgid "In the background, without its window"
+msgstr "En arrière-plan, sans sa fenêtre"
+
+msgid "Keep Running in the Background?"
+msgstr "Continuer en arrière-plan ?"
+
+msgid "Remember my choice"
+msgstr "Se souvenir de mon choix"
+
+msgid "Keep Running"
+msgstr "Continuer"
+
+msgid "Ask again when closing"
+msgstr "Redemander à la fermeture"
+
+msgid "It will be asked when the window is closed"
+msgstr "La question sera posée à la fermeture de la fenêtre"
+
+msgid "Panels"
+msgstr "Panneaux"
 
 msgid "JDownloader is installing an update"
 msgstr "JDownloader installe une mise à jour"
@@ -1963,9 +1999,6 @@ msgstr "Le service de JDownloader n’est pas disponible"
 msgid "Keep running when the window is closed"
 msgstr "Continuer à fonctionner à la fermeture de la fenêtre"
 
-msgid "If it has an icon in the tray or the top bar"
-msgstr "S’il a une icône dans la zone de notification ou la barre supérieure"
-
 msgid "gJDownloader keeps running in the background"
 msgstr "gJDownloader continue en arrière-plan"
 
@@ -2055,9 +2088,6 @@ msgstr "En afficher {} de plus"
 
 msgid "Start when logging in"
 msgstr "Démarrer à l’ouverture de session"
-
-msgid "Hidden in the tray, if the desktop has one"
-msgstr "Masqué dans la zone de notification, si le bureau en a une"
 
 msgid "Don't suspend while downloading"
 msgstr "Ne pas mettre en veille pendant les téléchargements"

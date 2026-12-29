@@ -1558,12 +1558,6 @@ msgstr "备注："
 msgid "File Properties: {}"
 msgstr "文件属性：{}"
 
-#. Mirrors JDownloader's own tray menu entry
-#. (`TrayOpenDefaultDownloadDirectory` / `IconKey.ICON_SAVE`).
-#: src/gui/tray.rs:171
-msgid "Open download folder"
-msgstr "打开下载文件夹"
-
 #: src/gui/package_info.rs
 msgid "Browse in Files"
 msgstr "在“文件”中浏览"
@@ -1582,6 +1576,48 @@ msgstr "部分链接没有地址，未包含在内"
 
 msgid "From File"
 msgstr "从文件"
+
+msgid "Location"
+msgstr "位置"
+
+msgid "What is copied is captured even if they're hidden"
+msgstr "即使隐藏也会捕获复制的内容"
+
+msgid "Top bar"
+msgstr "顶栏"
+
+msgid "Quick Settings"
+msgstr "快速设置"
+
+msgid "Hidden"
+msgstr "隐藏"
+
+msgid "The downloads will go on. Open gJDownloader again to get its window back."
+msgstr "下载将继续。再次打开 gJDownloader 即可恢复窗口。"
+
+msgid "Open gJDownloader again to get its window back"
+msgstr "再次打开 gJDownloader 即可恢复窗口"
+
+msgid "In the background, without its window"
+msgstr "在后台,不显示窗口"
+
+msgid "Keep Running in the Background?"
+msgstr "在后台继续运行吗?"
+
+msgid "Remember my choice"
+msgstr "记住我的选择"
+
+msgid "Keep Running"
+msgstr "继续运行"
+
+msgid "Ask again when closing"
+msgstr "关闭时再次询问"
+
+msgid "It will be asked when the window is closed"
+msgstr "关闭窗口时将会询问"
+
+msgid "Panels"
+msgstr "面板"
 
 msgid "JDownloader is installing an update"
 msgstr "JDownloader 正在安装更新"
@@ -1925,9 +1961,6 @@ msgstr "JDownloader 服务不可用"
 msgid "Keep running when the window is closed"
 msgstr "关闭窗口后继续运行"
 
-msgid "If it has an icon in the tray or the top bar"
-msgstr "如果托盘或顶栏中有它的图标"
-
 msgid "gJDownloader keeps running in the background"
 msgstr "gJDownloader 继续在后台运行"
 
@@ -2017,9 +2050,6 @@ msgstr "再显示 {} 个"
 
 msgid "Start when logging in"
 msgstr "登录时启动"
-
-msgid "Hidden in the tray, if the desktop has one"
-msgstr "如果桌面有托盘，则隐藏在其中"
 
 msgid "Don't suspend while downloading"
 msgstr "下载时不挂起计算机"

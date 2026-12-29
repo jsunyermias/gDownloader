@@ -1,5 +1,5 @@
 /* The look follows Wisp, tighter, as in Checkpoints. Greys and opacities are used so
-   that there is little to change for the light style (stylesheet-light.css). */
+   that there is little to change for the light style (light.css). After changing any, run make-schemes.py. */
 
 #panel .panel-button.gjdownloader-indicator { -natural-hpadding: 0; -minimum-hpadding: 0; }
 #panel .panel-button.gjdownloader-indicator .system-status-icon { padding: 0; margin: 0; }
@@ -54,6 +54,10 @@
 .gjdownloader-text-button { height: 2.6em; padding: 0 4px; border-radius: 99px; font-weight: bold; }
 .gjdownloader-text-button-content { spacing: 8px; }
 .gjdownloader-text-button-content StIcon { icon-size: 16px; }
+/* The menu of the quick settings has the color of the buttons. Before those that are checked, which go over them */
+.gjdownloader-quick .gjdownloader-switch, .gjdownloader-quick .gjdownloader-containers, .gjdownloader-quick .gjdownloader-text-button, .gjdownloader-quick .gjdownloader-round { background-color: rgba(128, 128, 128, 0.3); }
+.gjdownloader-quick .gjdownloader-switch:hover, .gjdownloader-quick .gjdownloader-containers:hover, .gjdownloader-quick .gjdownloader-text-button:hover, .gjdownloader-quick .gjdownloader-round:hover { background-color: rgba(128, 128, 128, 0.42); }
+.gjdownloader-quick .gjdownloader-switch:active, .gjdownloader-quick .gjdownloader-containers:active, .gjdownloader-quick .gjdownloader-text-button:active, .gjdownloader-quick .gjdownloader-round:active { background-color: rgba(128, 128, 128, 0.55); }
 .gjdownloader-text-button:checked, .gjdownloader-text-button:checked:focus, .gjdownloader-round:checked, .gjdownloader-round:checked:focus { background-color: -st-accent-color; color: -st-accent-fg-color; }
 .gjdownloader-text-button:checked:hover, .gjdownloader-text-button:checked:active, .gjdownloader-round:checked:hover, .gjdownloader-round:checked:active { background-color: st-lighten(-st-accent-color, 5%); color: -st-accent-fg-color; }
 .gjdownloader-round { width: 2.6em; height: 2.6em; padding: 0; border-radius: 99px; }

@@ -1605,6 +1605,12 @@ msgstr "Öppna nedladdningsmapp"
 msgid "Browse in Files"
 msgstr "Bläddra i Filer"
 
+msgid "Don't suspend while downloading"
+msgstr "Försätt inte datorn i vänteläge vid nedladdning"
+
+msgid "Downloading files"
+msgstr "Laddar ner filer"
+
 msgid "Passwords"
 msgstr "Lösenord"
 

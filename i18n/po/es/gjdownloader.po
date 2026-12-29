@@ -1605,6 +1605,12 @@ msgstr "Abrir carpeta de descargas"
 msgid "Browse in Files"
 msgstr "Explorar en Archivos"
 
+msgid "Don't suspend while downloading"
+msgstr "No suspender el equipo mientras se descarga"
+
+msgid "Downloading files"
+msgstr "Descargando archivos"
+
 msgid "Passwords"
 msgstr "Contraseñas"
 

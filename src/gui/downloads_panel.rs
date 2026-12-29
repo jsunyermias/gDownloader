@@ -15,6 +15,7 @@ use crate::gui::cells::row_columns::{
 };
 use crate::gui::cells::row_progress::{set_row_progress, setup_view, RowState, SELECTING};
 use crate::gui::file_hash;
+use crate::gui::keep_awake::KeepAwake;
 use crate::gui::notifications::{CompletionWatch, LinkProgress};
 use crate::gui::priority::{priority_icons, priority_name, PRIORITIES};
 use crate::gui::details_panel::{Details, Item, Source};
@@ -1883,6 +1884,7 @@ impl DownloadsPanel {
         let rows = self.shown.clone();
         let speed_limited = self.speed_limited.clone();
         let completion = Rc::new(RefCell::new(CompletionWatch::default()));
+        let keep_awake = Rc::new(KeepAwake::new(&app));
 
         // How many were started, and which one the table shows.
         let (started_count, shown) = (Cell::new(0u64), Rc::new(Cell::new(0u64)));
@@ -1895,12 +1897,13 @@ impl DownloadsPanel {
             let rows = rows.clone();
             let speed_limited = speed_limited.clone();
             let completion = completion.clone();
+            let keep_awake = keep_awake.clone();
             let window = window.clone();
             let app = app.clone();
             let toast_overlay = toast_overlay.clone();
             let refresh = after_check.clone();
 
-            let (tx, rx) = async_channel::bounded::<(Vec<Value>, Vec<Value>, bool, bool, bool)>(1);
+            let (tx, rx) = async_channel::bounded::<(Vec<Value>, Vec<Value>, bool, bool, bool, bool)>(1);
             let api_fetch = api.clone();
             std::thread::spawn(move || {
                 if let Ok((packages, links)) = api_fetch.query_downloads() {
@@ -1909,13 +1912,19 @@ impl DownloadsPanel {
                         .unwrap_or(false);
                     let status = api_fetch.get_toolbar_status().ok();
                     let paused = status.as_ref().is_some_and(|status| status.pause);
+                    let is_running = status.as_ref().is_some_and(|status| status.running);
                     let started = status.is_none_or(|status| status.running);
-                    let _ = tx.try_send((packages, links, limit_enabled, paused, started));
+                    let _ = tx.try_send((packages, links, limit_enabled, paused, started, is_running));
                 }
             });
 
             glib::MainContext::default().spawn_local(async move {
-                if let Ok((packages_json, links_json, limit_enabled, paused, started)) = rx.recv().await {
+                let fetched = rx.recv().await;
+                if fetched.is_err() && number >= shown.get() {
+                    // JDownloader doesn't answer.
+                    keep_awake.update(false);
+                }
+                if let Ok((packages_json, links_json, limit_enabled, paused, started, is_running)) = fetched {
                     // They may take more or less.
                     if number < shown.replace(number.max(shown.get())) {
                         return;
@@ -1959,6 +1968,10 @@ impl DownloadsPanel {
                             row
                         })
                         .collect();
+
+                    // Those that wait for their turn, or to try again, count too.
+                    let is_extracting = new_links.iter().any(|link| link.extraction_progress.is_some());
+                    keep_awake.update(is_running || is_extracting);
 
                     // "All downloads complete" notification.
                     let progress: Vec<_> = new_links

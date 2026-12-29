@@ -11,6 +11,7 @@ use crate::gui::spawn::{api_call, api_fire};
 use crate::gui::components::rows;
 use crate::gui::components::speed_row::SpeedRow;
 use crate::gui::dialogs::passwords_dialog;
+use crate::gui::keep_awake;
 use crate::gui::download_limits::{DownloadLimits, DownloadLimitsCache};
 use crate::jd::{ExtractionSettings, GeneralSettings, JdApi, LinkgrabberSettings, SilentModeSettings, INTERNAL_JD_PORT};
 
@@ -178,6 +179,9 @@ impl GeneralSettingsPage {
                 tr!("Ask for each file").to_string(),
             ],
         );
+        let awake = rows::switch_row(tr!("Don't suspend while downloading").as_ref());
+        awake.set_active(keep_awake::is_enabled());
+        awake.connect_active_notify(|row| keep_awake::set_enabled(row.is_active()));
         let management_group = rows::group(
             tr!("Download Management").as_ref(),
             tr!("Connection limits, Download order, Priorities, ... Set up the Download controller details.").as_ref(),
@@ -189,6 +193,7 @@ impl GeneralSettingsPage {
                 pause_speed.row.upcast_ref(),
                 remove_combo.upcast_ref(),
                 exists_combo.upcast_ref(),
+                awake.upcast_ref(),
             ],
         );
 

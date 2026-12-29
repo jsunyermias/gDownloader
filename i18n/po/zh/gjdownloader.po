@@ -1576,6 +1576,12 @@ msgstr "打开下载文件夹"
 msgid "Browse in Files"
 msgstr "在“文件”中浏览"
 
+msgid "Don't suspend while downloading"
+msgstr "下载时不挂起计算机"
+
+msgid "Downloading files"
+msgstr "正在下载文件"
+
 msgid "Passwords"
 msgstr "密码"
 

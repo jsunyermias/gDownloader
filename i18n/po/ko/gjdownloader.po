@@ -1593,6 +1593,12 @@ msgstr "다운로드 폴더 열기"
 msgid "Browse in Files"
 msgstr "파일 앱에서 찾아보기"
 
+msgid "Don't suspend while downloading"
+msgstr "다운로드하는 동안 절전 모드로 전환하지 않기"
+
+msgid "Downloading files"
+msgstr "파일 다운로드 중"
+
 msgid "Passwords"
 msgstr "비밀번호"
 

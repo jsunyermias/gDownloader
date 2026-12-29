@@ -1609,6 +1609,12 @@ msgstr "Otevřít složku pro stahování"
 msgid "Browse in Files"
 msgstr "Procházet v Souborech"
 
+msgid "Don't suspend while downloading"
+msgstr "Neuspávat počítač při stahování"
+
+msgid "Downloading files"
+msgstr "Stahují se soubory"
+
 msgid "Passwords"
 msgstr "Hesla"
 

@@ -1612,6 +1612,12 @@ msgstr "İndirme klasörünü aç"
 msgid "Browse in Files"
 msgstr "Dosyalar'da Göz At"
 
+msgid "Don't suspend while downloading"
+msgstr "İndirme sırasında askıya alma"
+
+msgid "Downloading files"
+msgstr "Dosyalar indiriliyor"
+
 msgid "Passwords"
 msgstr "Parolalar"
 

@@ -1610,6 +1610,12 @@ msgstr "Apri cartella di download"
 msgid "Browse in Files"
 msgstr "Esplora in File"
 
+msgid "Don't suspend while downloading"
+msgstr "Non sospendere durante i download"
+
+msgid "Downloading files"
+msgstr "Download di file in corso"
+
 msgid "Passwords"
 msgstr "Password"
 

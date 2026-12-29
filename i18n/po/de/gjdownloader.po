@@ -1618,6 +1618,12 @@ msgstr "Download-Ordner öffnen"
 msgid "Browse in Files"
 msgstr "In Dateien anzeigen"
 
+msgid "Don't suspend while downloading"
+msgstr "Während Downloads nicht in Bereitschaft gehen"
+
+msgid "Downloading files"
+msgstr "Dateien werden heruntergeladen"
+
 msgid "Passwords"
 msgstr "Passwörter"
 

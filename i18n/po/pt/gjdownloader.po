@@ -1610,6 +1610,12 @@ msgstr "Abrir pasta de transferências"
 msgid "Browse in Files"
 msgstr "Explorar em Ficheiros"
 
+msgid "Don't suspend while downloading"
+msgstr "Não suspender durante as transferências"
+
+msgid "Downloading files"
+msgstr "A transferir ficheiros"
+
 msgid "Passwords"
 msgstr "Palavras-passe"
 

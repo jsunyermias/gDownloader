@@ -1602,6 +1602,12 @@ msgstr "ダウンロードフォルダーを開く"
 msgid "Browse in Files"
 msgstr "“ファイル”で表示"
 
+msgid "Don't suspend while downloading"
+msgstr "ダウンロード中はサスペンドしない"
+
+msgid "Downloading files"
+msgstr "ファイルをダウンロード中"
+
 msgid "Passwords"
 msgstr "パスワード"
 

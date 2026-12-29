@@ -1614,6 +1614,12 @@ msgstr "Ouvrir le dossier de téléchargement"
 msgid "Browse in Files"
 msgstr "Parcourir dans Fichiers"
 
+msgid "Don't suspend while downloading"
+msgstr "Ne pas mettre en veille pendant les téléchargements"
+
+msgid "Downloading files"
+msgstr "Téléchargement de fichiers"
+
 msgid "Passwords"
 msgstr "Mots de passe"
 

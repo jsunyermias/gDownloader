@@ -1603,6 +1603,12 @@ msgstr "Åbn downloadmappe"
 msgid "Browse in Files"
 msgstr "Gennemse i Filer"
 
+msgid "Don't suspend while downloading"
+msgstr "Sæt ikke computeren i hvile under download"
+
+msgid "Downloading files"
+msgstr "Downloader filer"
+
 msgid "Passwords"
 msgstr "Adgangskoder"
 

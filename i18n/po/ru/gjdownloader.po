@@ -1615,6 +1615,12 @@ msgstr "Открыть папку загрузок"
 msgid "Browse in Files"
 msgstr "Просмотреть в «Файлах»"
 
+msgid "Don't suspend while downloading"
+msgstr "Не переводить в спящий режим во время загрузки"
+
+msgid "Downloading files"
+msgstr "Загрузка файлов"
+
 msgid "Passwords"
 msgstr "Пароли"
 

@@ -1613,6 +1613,12 @@ msgstr "Letöltési mappa megnyitása"
 msgid "Browse in Files"
 msgstr "Tallózás a Fájlokban"
 
+msgid "Don't suspend while downloading"
+msgstr "Ne függessze fel a gépet letöltés közben"
+
+msgid "Downloading files"
+msgstr "Fájlok letöltése"
+
 msgid "Passwords"
 msgstr "Jelszavak"
 

@@ -1617,6 +1617,12 @@ msgstr "افتح مجلد التنزيل"
 msgid "Browse in Files"
 msgstr "تصفح في «الملفات»"
 
+msgid "Don't suspend while downloading"
+msgstr "عدم تعليق الحاسوب أثناء التنزيل"
+
+msgid "Downloading files"
+msgstr "جارٍ تنزيل الملفات"
+
 msgid "Passwords"
 msgstr "كلمات المرور"
 

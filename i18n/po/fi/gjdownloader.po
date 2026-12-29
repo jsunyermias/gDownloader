@@ -1607,6 +1607,12 @@ msgstr "Avaa latauskansio"
 msgid "Browse in Files"
 msgstr "Selaa Tiedostoissa"
 
+msgid "Don't suspend while downloading"
+msgstr "Älä siirry valmiustilaan latauksen aikana"
+
+msgid "Downloading files"
+msgstr "Ladataan tiedostoja"
+
 msgid "Passwords"
 msgstr "Salasanat"
 

@@ -1619,6 +1619,12 @@ msgstr "Відкрити папку завантажень"
 msgid "Browse in Files"
 msgstr "Переглянути у «Файлах»"
 
+msgid "Don't suspend while downloading"
+msgstr "Не призупиняти комп’ютер під час завантаження"
+
+msgid "Downloading files"
+msgstr "Завантаження файлів"
+
 msgid "Passwords"
 msgstr "Паролі"
 

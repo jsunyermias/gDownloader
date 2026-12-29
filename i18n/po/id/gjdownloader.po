@@ -1601,6 +1601,12 @@ msgstr "Buka folder unduhan"
 msgid "Browse in Files"
 msgstr "Jelajahi di Berkas"
 
+msgid "Don't suspend while downloading"
+msgstr "Jangan suspensi saat mengunduh"
+
+msgid "Downloading files"
+msgstr "Mengunduh berkas"
+
 msgid "Passwords"
 msgstr "Kata Sandi"
 

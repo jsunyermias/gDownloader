@@ -1608,6 +1608,12 @@ msgstr "Downloadmap openen"
 msgid "Browse in Files"
 msgstr "Bladeren in Bestanden"
 
+msgid "Don't suspend while downloading"
+msgstr "Niet in pauzestand gaan tijdens het downloaden"
+
+msgid "Downloading files"
+msgstr "Bestanden downloaden"
+
 msgid "Passwords"
 msgstr "Wachtwoorden"
 

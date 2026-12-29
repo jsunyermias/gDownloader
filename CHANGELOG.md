@@ -59,6 +59,8 @@ All notable changes to gJDownloader are documented in this file.
   them. JDownloader only asks for them with an account of MyJDownloader, which can be set in
   the account manager.
 - The passwords that are tried with every archive can be edited in the general settings.
+- The computer isn't suspended by itself while there are downloads or extractions under way,
+  which can be turned off in the general settings.
 - GTK 4.18 and libadwaita 1.7 are enough.
 - All the languages have all the texts.
 - The hosters to filter by have their own page in the popover, which scrolls.

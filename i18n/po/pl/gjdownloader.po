@@ -1613,6 +1613,12 @@ msgstr "Otwórz folder pobierania"
 msgid "Browse in Files"
 msgstr "Przeglądaj w Plikach"
 
+msgid "Don't suspend while downloading"
+msgstr "Nie usypiaj komputera podczas pobierania"
+
+msgid "Downloading files"
+msgstr "Pobieranie plików"
+
 msgid "Passwords"
 msgstr "Hasła"
 

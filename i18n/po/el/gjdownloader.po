@@ -1616,6 +1616,12 @@ msgstr "Άνοιγμα φακέλου λήψεων"
 msgid "Browse in Files"
 msgstr "Περιήγηση στα Αρχεία"
 
+msgid "Don't suspend while downloading"
+msgstr "Χωρίς αναστολή του υπολογιστή κατά τη λήψη"
+
+msgid "Downloading files"
+msgstr "Λήψη αρχείων"
+
 msgid "Passwords"
 msgstr "Κωδικοί πρόσβασης"
 

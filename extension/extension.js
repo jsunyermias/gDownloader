@@ -4,6 +4,7 @@
 
 import Clutter from "gi://Clutter";
 import Gio from "gi://Gio";
+import Graphene from "gi://Graphene";
 import GLib from "gi://GLib";
 import GObject from "gi://GObject";
 import Meta from "gi://Meta";
@@ -414,11 +415,11 @@ class GjdownloaderStateIcon extends St.Bin {
     }
 });
 
-/** A package, or one of its files: its name, which can `open` it, and, below, `details` of how it is. */
+/** A package, or one of its files: its name and, below, `details` of how it is. All of it can `open` it. */
 const PackageItem = GObject.registerClass(
 class GjdownloaderPackageItem extends PopupMenu.PopupBaseMenuItem {
     _init(stateActor, details, open = null) {
-        super._init({reactive: false, can_focus: false, style_class: "gjdownloader-package"});
+        super._init({reactive: open !== null, hover: false, can_focus: false, style_class: "gjdownloader-package"});
         const rows = new St.BoxLayout({
             style_class: "gjdownloader-rows", orientation: Clutter.Orientation.VERTICAL, x_expand: true,
         });
@@ -432,7 +433,18 @@ class GjdownloaderPackageItem extends PopupMenu.PopupBaseMenuItem {
             const button = new St.Button({
                 style_class: "gjdownloader-name-button", child: this._name, can_focus: true, x_expand: true, label_actor: this._name,
             });
+            // For the keyboard: with the mouse, all the row does the same
             button.connect("clicked", open);
+            this.connect("activate", open);
+            const update = () => {
+                // The state has its own action, and shows it
+                const isFramed = this.hover && !stateActor.hover || button.has_key_focus();
+                this[isFramed ? "add_style_class_name" : "remove_style_class_name"]("framed");
+            };
+            this.connect("notify::hover", update);
+            stateActor.connect("notify::hover", update);
+            button.connect("key-focus-in", update);
+            button.connect("key-focus-out", update);
             rows.add_child(button);
             this.focusables.push(button);
         } else {
@@ -665,6 +677,22 @@ class GjdownloaderContentsDialog extends ModalDialog.ModalDialog {
                 return Clutter.EVENT_PROPAGATE;
             this.close();
             return Clutter.EVENT_STOP;
+        });
+        // With a click that is all of it outside, not with what is dragged from inside
+        let isPressedOutside = false;
+        this.connect("captured-event", (_, event) => {
+            const type = event.type();
+            const isPress = type === Clutter.EventType.BUTTON_PRESS || type === Clutter.EventType.TOUCH_BEGIN;
+            if (!isPress && type !== Clutter.EventType.BUTTON_RELEASE && type !== Clutter.EventType.TOUCH_END)
+                return Clutter.EVENT_PROPAGATE;
+            // By its place, as the margins inside aren't reactive
+            const isOutside = !this.contentLayout.get_parent().get_transformed_extents()
+                .contains_point(new Graphene.Point({x: event.get_coords()[0], y: event.get_coords()[1]}));
+            if (isPress)
+                isPressedOutside = isOutside;
+            else if (isOutside && isPressedOutside)
+                this.close();
+            return isOutside && isPressedOutside ? Clutter.EVENT_STOP : Clutter.EVENT_PROPAGATE;
         });
         // What a row measures isn't known until it's going to be seen
         this.connect("notify::mapped", () => limitHeight(this._scroll, this._rows));

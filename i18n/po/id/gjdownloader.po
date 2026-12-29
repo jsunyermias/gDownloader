@@ -1601,6 +1601,36 @@ msgstr "Buka folder unduhan"
 msgid "Browse in Files"
 msgstr "Jelajahi di Berkas"
 
+msgid "Slow Mode"
+msgstr "Lambat"
+
+msgid "Stop"
+msgstr "Hentikan"
+
+msgid "Start"
+msgstr "Mulai"
+
+msgid "Clipboard"
+msgstr "Papan klip"
+
+msgid "Open gJDownloader"
+msgstr "Buka gJDownloader"
+
+msgid "gJDownloader isn't open"
+msgstr "gJDownloader tidak terbuka"
+
+msgid "gJDownloader isn't installed"
+msgstr "gJDownloader tidak terpasang"
+
+msgid "Show {} more"
+msgstr "Tampilkan {} lagi"
+
+msgid "Start when logging in"
+msgstr "Mulai saat masuk ke sesi"
+
+msgid "Hidden in the tray, if the desktop has one"
+msgstr "Tersembunyi di baki sistem, jika desktop memilikinya"
+
 msgid "Don't suspend while downloading"
 msgstr "Jangan suspensi saat mengunduh"
 

@@ -38,5 +38,5 @@ assets = [
     ["data/io.github.jsunyermias.gjdownloader.desktop", "usr/share/applications/io.github.jsunyermias.gjdownloader.desktop", "644"],
     ["data/io.github.jsunyermias.gjdownloader.metainfo.xml", "usr/share/metainfo/io.github.jsunyermias.gjdownloader.metainfo.xml", "644"],
     ["data/io.github.jsunyermias.gjdownloader.mime.xml", "usr/share/mime/packages/io.github.jsunyermias.gjdownloader.xml", "644"],
-    ["data/jdownloader.svg", "usr/share/icons/hicolor/scalable/apps/io.github.jsunyermias.gjdownloader.svg", "644"],
+    ["data/resources/icons/hicolor/scalable/apps/io.github.jsunyermias.gjdownloader.svg", "usr/share/icons/hicolor/scalable/apps/io.github.jsunyermias.gjdownloader.svg", "644"],
 ]

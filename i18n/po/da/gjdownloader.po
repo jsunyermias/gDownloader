@@ -1603,6 +1603,36 @@ msgstr "Åbn downloadmappe"
 msgid "Browse in Files"
 msgstr "Gennemse i Filer"
 
+msgid "Slow Mode"
+msgstr "Langsom"
+
+msgid "Stop"
+msgstr "Stop"
+
+msgid "Start"
+msgstr "Start"
+
+msgid "Clipboard"
+msgstr "Udklipsholder"
+
+msgid "Open gJDownloader"
+msgstr "Åbn gJDownloader"
+
+msgid "gJDownloader isn't open"
+msgstr "gJDownloader er ikke åben"
+
+msgid "gJDownloader isn't installed"
+msgstr "gJDownloader er ikke installeret"
+
+msgid "Show {} more"
+msgstr "Vis {} mere"
+
+msgid "Start when logging in"
+msgstr "Start ved login"
+
+msgid "Hidden in the tray, if the desktop has one"
+msgstr "Skjult i systembakken, hvis skrivebordet har en"
+
 msgid "Don't suspend while downloading"
 msgstr "Sæt ikke computeren i hvile under download"
 

@@ -1610,6 +1610,36 @@ msgstr "Apri cartella di download"
 msgid "Browse in Files"
 msgstr "Esplora in File"
 
+msgid "Slow Mode"
+msgstr "Lento"
+
+msgid "Stop"
+msgstr "Ferma"
+
+msgid "Start"
+msgstr "Avvia"
+
+msgid "Clipboard"
+msgstr "Appunti"
+
+msgid "Open gJDownloader"
+msgstr "Apri gJDownloader"
+
+msgid "gJDownloader isn't open"
+msgstr "gJDownloader non è aperto"
+
+msgid "gJDownloader isn't installed"
+msgstr "gJDownloader non è installato"
+
+msgid "Show {} more"
+msgstr "Mostra altri {}"
+
+msgid "Start when logging in"
+msgstr "Avvia all’accesso"
+
+msgid "Hidden in the tray, if the desktop has one"
+msgstr "Nascosto nell’area di notifica, se il desktop ne ha una"
+
 msgid "Don't suspend while downloading"
 msgstr "Non sospendere durante i download"
 

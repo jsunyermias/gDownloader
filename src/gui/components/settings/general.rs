@@ -11,7 +11,7 @@ use crate::gui::spawn::{api_call, api_fire};
 use crate::gui::components::rows;
 use crate::gui::components::speed_row::SpeedRow;
 use crate::gui::dialogs::passwords_dialog;
-use crate::gui::keep_awake;
+use crate::gui::{autostart, keep_awake};
 use crate::gui::download_limits::{DownloadLimits, DownloadLimitsCache};
 use crate::jd::{ExtractionSettings, GeneralSettings, JdApi, LinkgrabberSettings, SilentModeSettings, INTERNAL_JD_PORT};
 
@@ -232,7 +232,20 @@ impl GeneralSettingsPage {
         let extraction_group = extraction_group(ExtractionSettings::new(Arc::clone(&api)));
 
         let silent = rows::switch_row(tr!("Silent mode").as_ref());
-        let silent_group = rows::group("", "", &[silent.upcast_ref()]);
+        let autostart = rows::switch_row(tr!("Start when logging in").as_ref());
+        autostart.set_subtitle(tr!("Hidden in the tray, if the desktop has one").as_ref());
+        autostart.set_active(autostart::is_enabled());
+        autostart.connect_active_notify(|row| {
+            let enabled = row.is_active();
+            if enabled == autostart::is_enabled() {
+                return;
+            }
+            if let Err(e) = autostart::set_enabled(enabled) {
+                log::warn!("starting when logging in couldn't be changed: {e}");
+                row.set_active(!enabled);
+            }
+        });
+        let silent_group = rows::group("", "", &[autostart.upcast_ref(), silent.upcast_ref()]);
 
         let widget = rows::page(&[
             &folder_group,

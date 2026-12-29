@@ -61,6 +61,15 @@ All notable changes to gJDownloader are documented in this file.
 - The passwords that are tried with every archive can be edited in the general settings.
 - The computer isn't suspended by itself while there are downloads or extractions under way,
   which can be turned off in the general settings.
+- It can start when logging in, from the general settings: hidden in the tray, if the desktop
+  has one. `--hidden` does the same from a terminal.
+- It has an icon of its own.
+- Adding a format to a link tells whether it was added or the package already had it.
+- There's an extension for GNOME Shell, in `extension/`, with an icon in the top bar that opens
+  a menu with the downloads: how they go, and buttons to start, pause and stop them and to open
+  their folders. It also shows the links, to add more, also from DLC files,
+  and to download them. With it, the program can also start hidden, and the clipboard
+  is monitored while using other windows, which Wayland doesn't let the program do.
 - GTK 4.18 and libadwaita 1.7 are enough.
 - All the languages have all the texts.
 - The hosters to filter by have their own page in the popover, which scrolls.

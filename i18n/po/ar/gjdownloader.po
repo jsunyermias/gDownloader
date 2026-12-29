@@ -1617,6 +1617,36 @@ msgstr "افتح مجلد التنزيل"
 msgid "Browse in Files"
 msgstr "تصفح في «الملفات»"
 
+msgid "Slow Mode"
+msgstr "وضع بطيء"
+
+msgid "Stop"
+msgstr "إيقاف"
+
+msgid "Start"
+msgstr "بدء"
+
+msgid "Clipboard"
+msgstr "الحافظة"
+
+msgid "Open gJDownloader"
+msgstr "فتح gJDownloader"
+
+msgid "gJDownloader isn't open"
+msgstr "gJDownloader غير مفتوح"
+
+msgid "gJDownloader isn't installed"
+msgstr "gJDownloader غير مثبّت"
+
+msgid "Show {} more"
+msgstr "عرض {} إضافية"
+
+msgid "Start when logging in"
+msgstr "البدء عند تسجيل الدخول إلى الجلسة"
+
+msgid "Hidden in the tray, if the desktop has one"
+msgstr "مخفي في شريط النظام إن وُجد في سطح المكتب"
+
 msgid "Don't suspend while downloading"
 msgstr "عدم تعليق الحاسوب أثناء التنزيل"
 

@@ -1,5 +1,6 @@
 mod appearance;
 pub mod archive_menu;
+pub mod autostart;
 pub mod captchas;
 pub mod cells;
 pub mod clipboard;
@@ -65,6 +66,9 @@ pub enum Next {
     JDownloader,
 }
 
+/// How long the tray is waited for to start hidden.
+const TRAY_TIMEOUT: Duration = Duration::from_secs(20);
+
 pub static NEXT: Mutex<Option<Next>> = Mutex::new(None);
 
 /// Opens the window to add links with those in `files`, once JDownloader is ready for them.
@@ -103,9 +107,24 @@ pub fn build_ui(app: &adw::Application) {
     {
         let tray_handle = Arc::clone(&tray_handle);
         std::thread::spawn(move || {
-            let service = ksni::blocking::TrayMethods::spawn_without_dbus_name(
-                tray::GDownloaderTray::new(tray_tx),
-            );
+            let start = || {
+                ksni::blocking::TrayMethods::spawn_without_dbus_name(tray::GDownloaderTray::new(tray_tx.clone()))
+            };
+            let mut service = start();
+            if autostart::starts_hidden() {
+                // When logging in, the tray may come later than this.
+                let since = std::time::Instant::now();
+                let mut has_indicator = autostart::has_indicator();
+                while service.is_err() && !has_indicator && since.elapsed() < TRAY_TIMEOUT {
+                    std::thread::sleep(Duration::from_secs(1));
+                    service = start();
+                    has_indicator = autostart::has_indicator();
+                }
+                if service.is_err() && !has_indicator {
+                    // There would be no way to know that it's open.
+                    let _ = tray_tx.try_send(tray::TrayMessage::ShowWindow);
+                }
+            }
             match service {
                 Ok(handle) => {
                     *tray_handle.lock().unwrap() = Some(handle);
@@ -609,7 +628,7 @@ pub fn build_ui(app: &adw::Application) {
     window.add_action(&open_files);
 
     glib::MainContext::default().spawn_local({
-        let app = app.clone();
+        let (app, window) = (app.clone(), window.clone());
         async move {
             while let Ok(msg) = rx.recv().await {
                 match msg {
@@ -620,7 +639,12 @@ pub fn build_ui(app: &adw::Application) {
                         crate::jd::my_jdownloader::forget_account();
                         open_waiting();
                     }
-                    JdMessage::Error(text) => start_page.show_error(&text),
+                    JdMessage::Error(text) => {
+                        start_page.show_error(&text);
+                        if !window.is_visible() {
+                            window.present();
+                        }
+                    }
                     JdMessage::Status(text, fraction) => {
                         log::info!("{text}");
                         start_page.show_progress(&text, fraction);
@@ -630,11 +654,24 @@ pub fn build_ui(app: &adw::Application) {
         }
     });
 
+    // For the extension of GNOME Shell.
+    let show = gio::SimpleAction::new("show", None);
+    show.connect_activate({
+        let window = window.clone();
+        move |_, _| window.present()
+    });
+    app.add_action(&show);
+
     // Close handler.
     window::setup_close_handler(&window, Arc::clone(&api), Arc::clone(&process));
 
     launch();
-    window.present();
+    if autostart::starts_hidden() {
+        // Or it couldn't be closed from the tray before it's shown.
+        gtk4::prelude::WidgetExt::realize(&window);
+    } else {
+        window.present();
+    }
 }
 
 /// Chooses the view as the switcher of the header bar does, but in much less space: a box

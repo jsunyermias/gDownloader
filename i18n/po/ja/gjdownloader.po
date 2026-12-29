@@ -1602,6 +1602,36 @@ msgstr "ダウンロードフォルダーを開く"
 msgid "Browse in Files"
 msgstr "“ファイル”で表示"
 
+msgid "Slow Mode"
+msgstr "低速モード"
+
+msgid "Stop"
+msgstr "停止"
+
+msgid "Start"
+msgstr "開始"
+
+msgid "Clipboard"
+msgstr "クリップボード"
+
+msgid "Open gJDownloader"
+msgstr "gJDownloader を開く"
+
+msgid "gJDownloader isn't open"
+msgstr "gJDownloader は起動していません"
+
+msgid "gJDownloader isn't installed"
+msgstr "gJDownloader はインストールされていません"
+
+msgid "Show {} more"
+msgstr "さらに {} 件表示"
+
+msgid "Start when logging in"
+msgstr "ログイン時に起動"
+
+msgid "Hidden in the tray, if the desktop has one"
+msgstr "デスクトップにトレイがあれば、そこに隠して起動します"
+
 msgid "Don't suspend while downloading"
 msgstr "ダウンロード中はサスペンドしない"
 

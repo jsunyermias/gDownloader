@@ -1593,6 +1593,36 @@ msgstr "다운로드 폴더 열기"
 msgid "Browse in Files"
 msgstr "파일 앱에서 찾아보기"
 
+msgid "Slow Mode"
+msgstr "저속 모드"
+
+msgid "Stop"
+msgstr "중지"
+
+msgid "Start"
+msgstr "시작"
+
+msgid "Clipboard"
+msgstr "클립보드"
+
+msgid "Open gJDownloader"
+msgstr "gJDownloader 열기"
+
+msgid "gJDownloader isn't open"
+msgstr "gJDownloader가 열려 있지 않습니다"
+
+msgid "gJDownloader isn't installed"
+msgstr "gJDownloader가 설치되어 있지 않습니다"
+
+msgid "Show {} more"
+msgstr "{}개 더 보기"
+
+msgid "Start when logging in"
+msgstr "로그인할 때 시작"
+
+msgid "Hidden in the tray, if the desktop has one"
+msgstr "데스크톱에 트레이가 있으면 숨긴 채로 시작합니다"
+
 msgid "Don't suspend while downloading"
 msgstr "다운로드하는 동안 절전 모드로 전환하지 않기"
 

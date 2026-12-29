@@ -2,6 +2,7 @@
 //! of a video, for those whose hoster offers several.
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use gtk4::gio;
 use gtk4::prelude::*;
@@ -21,7 +22,29 @@ pub struct Current {
 }
 
 /// What to do with a variant that the user chooses.
-type Choose = fn(&JdApi, &Current, &str) -> anyhow::Result<()>;
+#[derive(Clone, Copy, PartialEq)]
+enum Purpose {
+    Change,
+    Add,
+}
+
+/// Returns whether it's there now: JDownloader says nothing when the package already had it.
+fn add_variant(api: &JdApi, current: &Current, variant: &str) -> anyhow::Result<bool> {
+    let count = || -> anyhow::Result<usize> {
+        let links = api.query_linkcollector_links()?;
+        Ok(links.iter().filter(|link| link.get("packageUUID").and_then(Value::as_i64) == Some(current.package)).count())
+    };
+    let before = count()?;
+    api.add_link_variant(current.link, current.package, variant)?;
+    // It may take a moment.
+    for _ in 0..8 {
+        if count()? > before {
+            return Ok(true);
+        }
+        std::thread::sleep(Duration::from_millis(250));
+    }
+    Ok(false)
+}
 
 /// Hidden until it's given a variant by [`show`]. `on_chosen` is called once JDownloader
 /// knows about another one.
@@ -43,8 +66,7 @@ pub fn new(
     button.add_css_class("variant-button");
     button.set_valign(gtk4::Align::Center);
     button.set_visible(false);
-    let choose: Choose = |api, current, variant| api.set_link_variant(current.link, variant);
-    button.set_popover(Some(&variants_popover(api, current, choose, on_chosen)));
+    button.set_popover(Some(&variants_popover(api, current, Purpose::Change, on_chosen)));
     button
 }
 
@@ -57,15 +79,14 @@ pub fn new_adding(
     let button = gtk4::MenuButton::new();
     button.add_css_class("variant-button");
     button.set_valign(gtk4::Align::Center);
-    let choose: Choose = |api, current, variant| api.add_link_variant(current.link, current.package, variant);
-    button.set_popover(Some(&variants_popover(api, current, choose, on_added)));
+    button.set_popover(Some(&variants_popover(api, current, Purpose::Add, on_added)));
     button
 }
 
 fn variants_popover(
     api: &Arc<JdApi>,
     current: impl Fn() -> Option<Current> + 'static,
-    choose: Choose,
+    purpose: Purpose,
     on_chosen: impl Fn() + Clone + 'static,
 ) -> gtk4::Popover {
     let popover = gtk4::Popover::new();
@@ -89,7 +110,7 @@ fn variants_popover(
                     };
                     match variants {
                         Ok(variants) if !variants.is_empty() => {
-                            let list = variant_list(&set_api, current, choose, &variants, &popover, on_chosen);
+                            let list = variant_list(&set_api, current, purpose, &variants, &popover, on_chosen);
                             popover.set_child(Some(&list));
                         }
                         other => {
@@ -108,7 +129,7 @@ fn variants_popover(
 fn variant_list(
     api: &Arc<JdApi>,
     current: Current,
-    choose: Choose,
+    purpose: Purpose,
     variants: &[Value],
     popover: &gtk4::Popover,
     on_chosen: impl Fn() + Clone + 'static,
@@ -117,32 +138,64 @@ fn variant_list(
     let mut group: Option<gtk4::CheckButton> = None;
     for variant in variants {
         let id = get_str_at(variant, "id");
-        let check = gtk4::CheckButton::with_label(&variant_name(&get_str_at(variant, "name")));
-        check.set_group(group.as_ref());
-        check.set_active(id == current.variant);
-        group.get_or_insert_with(|| check.clone());
-        let (api, popover, on_chosen) = (api.clone(), popover.downgrade(), on_chosen.clone());
-        let current = current.clone();
-        check.connect_toggled(move |check| {
-            if !check.is_active() {
-                return;
-            }
-            let (api, id, on_chosen) = (api.clone(), id.clone(), on_chosen.clone());
-            let (current, link) = (current.clone(), current.link);
-            crate::gui::spawn::api_call(
-                move || choose(&api, &current, &id),
-                move |result| {
-                    if let Err(e) = result {
-                        log::warn!("choosing the variant of link {}: {}", link, e);
-                    }
-                    on_chosen();
-                },
-            );
-            if let Some(popover) = popover.upgrade() {
+        let name = variant_name(&get_str_at(variant, "name"));
+        let is_current = id == current.variant;
+        let choose = {
+            let (api, popover, on_chosen) = (api.clone(), popover.downgrade(), on_chosen.clone());
+            let (current, name) = (current.clone(), name.clone());
+            move || {
+                let Some(popover) = popover.upgrade() else { return };
                 popover.popdown();
+                let overlay = popover.ancestor(adw::ToastOverlay::static_type()).and_downcast::<adw::ToastOverlay>();
+                let (api, id, on_chosen) = (api.clone(), id.clone(), on_chosen.clone());
+                let (current, link, name) = (current.clone(), current.link, name.clone());
+                crate::gui::spawn::api_call(
+                    move || match purpose {
+                        Purpose::Change => api.set_link_variant(current.link, &id).map(|_| true),
+                        Purpose::Add => add_variant(&api, &current, &id),
+                    },
+                    move |result| {
+                        let outcome = match &result {
+                            // The new one looks like the others in the list.
+                            Ok(true) => (purpose == Purpose::Add).then(|| tr!("Added").to_string()),
+                            Ok(false) => Some(tr!("File already exists").to_string()),
+                            Err(e) => {
+                                log::warn!("choosing the variant of link {}: {}", link, e);
+                                Some(e.to_string())
+                            }
+                        };
+                        if let Some((outcome, overlay)) = outcome.zip(overlay) {
+                            let toast = adw::Toast::new(&format!("{outcome}: {name}"));
+                            toast.set_use_markup(false);
+                            overlay.add_toast(toast);
+                        }
+                        on_chosen();
+                    },
+                );
             }
-        });
-        list.append(&check);
+        };
+        match purpose {
+            Purpose::Change => {
+                let check = gtk4::CheckButton::with_label(&name);
+                check.set_group(group.as_ref());
+                check.set_active(is_current);
+                group.get_or_insert_with(|| check.clone());
+                check.connect_toggled(move |check| {
+                    if check.is_active() {
+                        choose();
+                    }
+                });
+                list.append(&check);
+            }
+            // It's the one that there is.
+            Purpose::Add if is_current => {}
+            Purpose::Add => {
+                let label = gtk4::Label::builder().label(&name).xalign(0.0).build();
+                let button = gtk4::Button::builder().child(&label).css_classes(["flat", "body"]).build();
+                button.connect_clicked(move |_| choose());
+                list.append(&button);
+            }
+        }
     }
     gtk4::ScrolledWindow::builder()
         .child(&list)

@@ -1619,6 +1619,36 @@ msgstr "Відкрити папку завантажень"
 msgid "Browse in Files"
 msgstr "Переглянути у «Файлах»"
 
+msgid "Slow Mode"
+msgstr "Повільно"
+
+msgid "Stop"
+msgstr "Стоп"
+
+msgid "Start"
+msgstr "Старт"
+
+msgid "Clipboard"
+msgstr "Буфер обміну"
+
+msgid "Open gJDownloader"
+msgstr "Відкрити gJDownloader"
+
+msgid "gJDownloader isn't open"
+msgstr "gJDownloader не запущено"
+
+msgid "gJDownloader isn't installed"
+msgstr "gJDownloader не встановлено"
+
+msgid "Show {} more"
+msgstr "Показати ще {}"
+
+msgid "Start when logging in"
+msgstr "Запускати під час входу в систему"
+
+msgid "Hidden in the tray, if the desktop has one"
+msgstr "Приховано в області сповіщень, якщо вона є"
+
 msgid "Don't suspend while downloading"
 msgstr "Не призупиняти комп’ютер під час завантаження"
 

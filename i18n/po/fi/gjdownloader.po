@@ -1607,6 +1607,36 @@ msgstr "Avaa latauskansio"
 msgid "Browse in Files"
 msgstr "Selaa Tiedostoissa"
 
+msgid "Slow Mode"
+msgstr "Hidas tila"
+
+msgid "Stop"
+msgstr "Pysäytä"
+
+msgid "Start"
+msgstr "Käynnistä"
+
+msgid "Clipboard"
+msgstr "Leikepöytä"
+
+msgid "Open gJDownloader"
+msgstr "Avaa gJDownloader"
+
+msgid "gJDownloader isn't open"
+msgstr "gJDownloader ei ole auki"
+
+msgid "gJDownloader isn't installed"
+msgstr "gJDownloader ei ole asennettu"
+
+msgid "Show {} more"
+msgstr "Näytä {} lisää"
+
+msgid "Start when logging in"
+msgstr "Käynnistä kirjauduttaessa"
+
+msgid "Hidden in the tray, if the desktop has one"
+msgstr "Piilotettuna ilmoitusalueelle, jos työpöydällä on sellainen"
+
 msgid "Don't suspend while downloading"
 msgstr "Älä siirry valmiustilaan latauksen aikana"
 

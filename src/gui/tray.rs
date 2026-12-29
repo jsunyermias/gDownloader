@@ -132,7 +132,7 @@ impl ksni::Tray for GDownloaderTray {
             StandardItem {
                 // DBusMenu only carries plain text: fake bold with Unicode
                 // sans-serif bold letters, centering is not supported.
-                label: "        𝗴𝗗𝗼𝘄𝗻𝗹𝗼𝗮𝗱𝗲𝗿        ".into(),
+                label: "        𝗴𝗝𝗗𝗼𝘄𝗻𝗹𝗼𝗮𝗱𝗲𝗿        ".into(),
                 disposition: ksni::menu::Disposition::Informative,
                 activate: Box::new(|tray: &mut Self| tray.send(TrayMessage::ShowWindow)),
                 ..Default::default()

@@ -201,7 +201,8 @@ pub fn setup_close_handler(
             closing.set(true);
 
             let message = tr!("Waiting for JDownloader to exit...");
-            let wait = WaitDialog::show(&window, message.as_ref());
+            // There's nobody to tell if it's hidden.
+            let wait = window.is_visible().then(|| WaitDialog::show(&window, message.as_ref()));
 
             let (tx, rx) = async_channel::bounded(1);
             let api_thread = api.clone();
@@ -219,7 +220,9 @@ pub fn setup_close_handler(
             let window2 = window.clone();
             glib::MainContext::default().spawn_local(async move {
                 let _ = rx.recv().await;
-                wait.close();
+                if let Some(wait) = wait {
+                    wait.close();
+                }
                 window2.close();
             });
 

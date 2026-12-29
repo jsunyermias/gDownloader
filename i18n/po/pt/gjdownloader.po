@@ -1610,6 +1610,36 @@ msgstr "Abrir pasta de transferências"
 msgid "Browse in Files"
 msgstr "Explorar em Ficheiros"
 
+msgid "Slow Mode"
+msgstr "Modo lento"
+
+msgid "Stop"
+msgstr "Parar"
+
+msgid "Start"
+msgstr "Iniciar"
+
+msgid "Clipboard"
+msgstr "Área de transf."
+
+msgid "Open gJDownloader"
+msgstr "Abrir o gJDownloader"
+
+msgid "gJDownloader isn't open"
+msgstr "O gJDownloader não está aberto"
+
+msgid "gJDownloader isn't installed"
+msgstr "O gJDownloader não está instalado"
+
+msgid "Show {} more"
+msgstr "Mostrar mais {}"
+
+msgid "Start when logging in"
+msgstr "Iniciar ao entrar na sessão"
+
+msgid "Hidden in the tray, if the desktop has one"
+msgstr "Oculto na área de notificação, se o ambiente de trabalho tiver uma"
+
 msgid "Don't suspend while downloading"
 msgstr "Não suspender durante as transferências"
 

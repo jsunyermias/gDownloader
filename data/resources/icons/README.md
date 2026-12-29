@@ -13,5 +13,8 @@ this app. `gdl-status-unknown` is
 their circle with a question mark, and `gdl-globe` a plain globe, both also drawn for this app. `gdl-funnel` is the `funnel-outline` of an older version of the kit, taken
 from [Icon Library](https://gitlab.gnome.org/World/design/icon-library) 0.0.22.
 
+`io.github.jsunyermias.gjdownloader` is the icon of the program itself, not from the kit.
+The extension of GNOME Shell has a copy of the symbolic one in `extension/icons/`.
+
 Every other icon used by the app comes from the standard Adwaita symbolic set.
 The mapping from JDownloader's icon keys lives in `src/gui/jd_icon.rs`.

@@ -301,6 +301,14 @@ fn countdown_bar(answered: &Rc<Cell<bool>>) -> gtk4::ProgressBar {
     bar
 }
 
+/// Shows the window too if it's hidden, as JDownloader waits for the answer.
+fn present(dialog: &adw::AlertDialog, window: &adw::ApplicationWindow) {
+    if !window.is_visible() {
+        window.present();
+    }
+    dialog.present(Some(window));
+}
+
 /// A question with two responses, "cancel" and "accept". Dismissing it is the
 /// former, as JDownloader's protocol has no answer of its own for that.
 fn question(title: &str, message: &str, cancel: &str, accept: &str) -> adw::AlertDialog {
@@ -394,7 +402,7 @@ fn show_generic(
             });
         }
     });
-    dialog.present(Some(parent));
+    present(&dialog, parent);
     ShownDialog { dialog, answered }
 }
 
@@ -537,7 +545,7 @@ fn show_file_exists(
             on_answer(DialogAnswer { allow, dont_show_again: dont_show_again.is_active(), action: Some(action) });
         }
     });
-    dialog.present(Some(parent));
+    present(&dialog, parent);
     ShownDialog { dialog, answered }
 }
 

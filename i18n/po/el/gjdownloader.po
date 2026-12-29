@@ -1616,6 +1616,36 @@ msgstr "Άνοιγμα φακέλου λήψεων"
 msgid "Browse in Files"
 msgstr "Περιήγηση στα Αρχεία"
 
+msgid "Slow Mode"
+msgstr "Αργά"
+
+msgid "Stop"
+msgstr "Διακοπή"
+
+msgid "Start"
+msgstr "Έναρξη"
+
+msgid "Clipboard"
+msgstr "Πρόχειρο"
+
+msgid "Open gJDownloader"
+msgstr "Άνοιγμα gJDownloader"
+
+msgid "gJDownloader isn't open"
+msgstr "Το gJDownloader δεν είναι ανοιχτό"
+
+msgid "gJDownloader isn't installed"
+msgstr "Το gJDownloader δεν είναι εγκατεστημένο"
+
+msgid "Show {} more"
+msgstr "Εμφάνιση {} ακόμη"
+
+msgid "Start when logging in"
+msgstr "Εκκίνηση κατά τη σύνδεση"
+
+msgid "Hidden in the tray, if the desktop has one"
+msgstr "Κρυφό στην περιοχή ειδοποιήσεων, αν υπάρχει"
+
 msgid "Don't suspend while downloading"
 msgstr "Χωρίς αναστολή του υπολογιστή κατά τη λήψη"
 

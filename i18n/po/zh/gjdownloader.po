@@ -1576,6 +1576,36 @@ msgstr "打开下载文件夹"
 msgid "Browse in Files"
 msgstr "在“文件”中浏览"
 
+msgid "Slow Mode"
+msgstr "慢速模式"
+
+msgid "Stop"
+msgstr "停止"
+
+msgid "Start"
+msgstr "开始"
+
+msgid "Clipboard"
+msgstr "剪贴板"
+
+msgid "Open gJDownloader"
+msgstr "打开 gJDownloader"
+
+msgid "gJDownloader isn't open"
+msgstr "gJDownloader 未打开"
+
+msgid "gJDownloader isn't installed"
+msgstr "未安装 gJDownloader"
+
+msgid "Show {} more"
+msgstr "再显示 {} 个"
+
+msgid "Start when logging in"
+msgstr "登录时启动"
+
+msgid "Hidden in the tray, if the desktop has one"
+msgstr "如果桌面有托盘，则隐藏在其中"
+
 msgid "Don't suspend while downloading"
 msgstr "下载时不挂起计算机"
 

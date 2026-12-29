@@ -1609,6 +1609,36 @@ msgstr "Otevřít složku pro stahování"
 msgid "Browse in Files"
 msgstr "Procházet v Souborech"
 
+msgid "Slow Mode"
+msgstr "Pomalu"
+
+msgid "Stop"
+msgstr "Zastavit"
+
+msgid "Start"
+msgstr "Spustit"
+
+msgid "Clipboard"
+msgstr "Schránka"
+
+msgid "Open gJDownloader"
+msgstr "Otevřít gJDownloader"
+
+msgid "gJDownloader isn't open"
+msgstr "gJDownloader není spuštěný"
+
+msgid "gJDownloader isn't installed"
+msgstr "gJDownloader není nainstalovaný"
+
+msgid "Show {} more"
+msgstr "Zobrazit dalších {}"
+
+msgid "Start when logging in"
+msgstr "Spustit po přihlášení"
+
+msgid "Hidden in the tray, if the desktop has one"
+msgstr "Skrytě v oznamovací oblasti, pokud ji prostředí má"
+
 msgid "Don't suspend while downloading"
 msgstr "Neuspávat počítač při stahování"
 

@@ -1613,6 +1613,36 @@ msgstr "Letöltési mappa megnyitása"
 msgid "Browse in Files"
 msgstr "Tallózás a Fájlokban"
 
+msgid "Slow Mode"
+msgstr "Lassú mód"
+
+msgid "Stop"
+msgstr "Leállítás"
+
+msgid "Start"
+msgstr "Indítás"
+
+msgid "Clipboard"
+msgstr "Vágólap"
+
+msgid "Open gJDownloader"
+msgstr "gJDownloader megnyitása"
+
+msgid "gJDownloader isn't open"
+msgstr "A gJDownloader nincs megnyitva"
+
+msgid "gJDownloader isn't installed"
+msgstr "A gJDownloader nincs telepítve"
+
+msgid "Show {} more"
+msgstr "További {} megjelenítése"
+
+msgid "Start when logging in"
+msgstr "Indítás bejelentkezéskor"
+
+msgid "Hidden in the tray, if the desktop has one"
+msgstr "Az értesítési területre rejtve, ha az asztali környezetben van ilyen"
+
 msgid "Don't suspend while downloading"
 msgstr "Ne függessze fel a gépet letöltés közben"
 

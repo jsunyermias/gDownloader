@@ -1613,6 +1613,36 @@ msgstr "Otwórz folder pobierania"
 msgid "Browse in Files"
 msgstr "Przeglądaj w Plikach"
 
+msgid "Slow Mode"
+msgstr "Tryb wolny"
+
+msgid "Stop"
+msgstr "Zatrzymaj"
+
+msgid "Start"
+msgstr "Uruchom"
+
+msgid "Clipboard"
+msgstr "Schowek"
+
+msgid "Open gJDownloader"
+msgstr "Otwórz gJDownloader"
+
+msgid "gJDownloader isn't open"
+msgstr "gJDownloader nie jest otwarty"
+
+msgid "gJDownloader isn't installed"
+msgstr "gJDownloader nie jest zainstalowany"
+
+msgid "Show {} more"
+msgstr "Pokaż kolejne {}"
+
+msgid "Start when logging in"
+msgstr "Uruchamiaj po zalogowaniu"
+
+msgid "Hidden in the tray, if the desktop has one"
+msgstr "Ukryty w zasobniku, jeśli środowisko go ma"
+
 msgid "Don't suspend while downloading"
 msgstr "Nie usypiaj komputera podczas pobierania"
 

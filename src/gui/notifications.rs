@@ -41,7 +41,8 @@ pub fn send(
     }
 }
 
-/// Like `send`, but attaches a button label + callback on the toast (window visible only).
+/// Like `send`, but attaches a button label + callback on the toast, which is only
+/// used if the window has the focus: this is for what happens while using another one.
 pub fn send_with_action(
     window: &adw::ApplicationWindow,
     app: &adw::Application,
@@ -52,7 +53,7 @@ pub fn send_with_action(
     button_label: &str,
     on_button: impl Fn() + 'static,
 ) {
-    if window.is_visible() {
+    if window.is_active() {
         let toast = adw::Toast::new(&format!("{}: {}", title, body));
         toast.set_button_label(Some(button_label));
         toast.connect_button_clicked(move |_| on_button());

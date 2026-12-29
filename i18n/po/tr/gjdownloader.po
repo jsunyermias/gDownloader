@@ -1612,6 +1612,36 @@ msgstr "İndirme klasörünü aç"
 msgid "Browse in Files"
 msgstr "Dosyalar'da Göz At"
 
+msgid "Slow Mode"
+msgstr "Yavaş mod"
+
+msgid "Stop"
+msgstr "Durdur"
+
+msgid "Start"
+msgstr "Başlat"
+
+msgid "Clipboard"
+msgstr "Pano"
+
+msgid "Open gJDownloader"
+msgstr "gJDownloader’ı aç"
+
+msgid "gJDownloader isn't open"
+msgstr "gJDownloader açık değil"
+
+msgid "gJDownloader isn't installed"
+msgstr "gJDownloader kurulu değil"
+
+msgid "Show {} more"
+msgstr "{} tane daha göster"
+
+msgid "Start when logging in"
+msgstr "Oturum açılınca başlat"
+
+msgid "Hidden in the tray, if the desktop has one"
+msgstr "Masaüstünde varsa sistem tepsisinde gizli"
+
 msgid "Don't suspend while downloading"
 msgstr "İndirme sırasında askıya alma"
 

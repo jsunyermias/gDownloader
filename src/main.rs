@@ -22,6 +22,19 @@ fn main() -> glib::ExitCode {
 
     let app = adw::Application::builder().application_id(APP_ID).flags(gio::ApplicationFlags::HANDLES_OPEN).build();
 
+    let hidden = gui::autostart::HIDDEN_OPTION;
+    app.add_main_option(
+        hidden,
+        glib::Char::from(b'\0'),
+        glib::OptionFlags::NONE,
+        glib::OptionArg::None,
+        "Start in the tray, without showing the window",
+        None,
+    );
+    app.connect_handle_local_options(move |_, options| {
+        gui::autostart::START_HIDDEN.store(options.contains(hidden), std::sync::atomic::Ordering::Relaxed);
+        std::ops::ControlFlow::Continue(())
+    });
     app.connect_activate(|app| {
         gui::build_ui(app);
     });

@@ -77,6 +77,19 @@ cargo install cargo-deb
 cargo deb
 ```
 
+### Extension for GNOME Shell
+
+An icon in the top bar that opens a menu with the downloads, to start, pause and stop them
+and open their folders, and with the links, to add more, also from DLC files, and download them. It also monitors the clipboard while
+using other windows, which Wayland doesn't let the program do by itself, and lets it start
+hidden. It's for GNOME 48:
+
+```bash
+extension/install.sh
+# Log out and in again, and then:
+gnome-extensions enable gjdownloader@jsunyermias.github.io
+```
+
 ## License
 
 gJDownloader is licensed under the [GPL-3.0-or-later](LICENSE).

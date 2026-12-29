@@ -1608,6 +1608,36 @@ msgstr "Downloadmap openen"
 msgid "Browse in Files"
 msgstr "Bladeren in Bestanden"
 
+msgid "Slow Mode"
+msgstr "Langzaam"
+
+msgid "Stop"
+msgstr "Stoppen"
+
+msgid "Start"
+msgstr "Starten"
+
+msgid "Clipboard"
+msgstr "Klembord"
+
+msgid "Open gJDownloader"
+msgstr "gJDownloader openen"
+
+msgid "gJDownloader isn't open"
+msgstr "gJDownloader is niet geopend"
+
+msgid "gJDownloader isn't installed"
+msgstr "gJDownloader is niet geïnstalleerd"
+
+msgid "Show {} more"
+msgstr "Nog {} tonen"
+
+msgid "Start when logging in"
+msgstr "Starten bij aanmelden"
+
+msgid "Hidden in the tray, if the desktop has one"
+msgstr "Verborgen in het systeemvak, als het bureaublad dat heeft"
+
 msgid "Don't suspend while downloading"
 msgstr "Niet in pauzestand gaan tijdens het downloaden"
 

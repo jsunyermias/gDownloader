@@ -1605,6 +1605,36 @@ msgstr "Öppna nedladdningsmapp"
 msgid "Browse in Files"
 msgstr "Bläddra i Filer"
 
+msgid "Slow Mode"
+msgstr "Långsamt"
+
+msgid "Stop"
+msgstr "Stoppa"
+
+msgid "Start"
+msgstr "Starta"
+
+msgid "Clipboard"
+msgstr "Urklipp"
+
+msgid "Open gJDownloader"
+msgstr "Öppna gJDownloader"
+
+msgid "gJDownloader isn't open"
+msgstr "gJDownloader är inte öppet"
+
+msgid "gJDownloader isn't installed"
+msgstr "gJDownloader är inte installerat"
+
+msgid "Show {} more"
+msgstr "Visa {} till"
+
+msgid "Start when logging in"
+msgstr "Starta vid inloggning"
+
+msgid "Hidden in the tray, if the desktop has one"
+msgstr "Dolt i systemfältet, om skrivbordet har ett"
+
 msgid "Don't suspend while downloading"
 msgstr "Försätt inte datorn i vänteläge vid nedladdning"
 

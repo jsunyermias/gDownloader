@@ -227,6 +227,8 @@ mod tests {
             .unwrap()
             .map(|e| e.unwrap().file_name().into_string().unwrap())
             .filter_map(|f| f.strip_suffix(".svg").map(str::to_string))
+            // Not that of the program, which is there too.
+            .filter(|name| name.starts_with("gdl-"))
             .collect();
         bundled.sort_unstable();
         assert_eq!(named, bundled);

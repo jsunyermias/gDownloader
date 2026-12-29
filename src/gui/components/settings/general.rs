@@ -10,7 +10,7 @@ use crate::gui::spawn::api_fire;
 
 use crate::gui::components::rows;
 use crate::gui::components::speed_row::SpeedRow;
-use crate::gui::{autostart, background, keep_awake};
+use crate::gui::{autostart, background, details_place, keep_awake};
 use crate::gui::download_limits::{DownloadLimits, DownloadLimitsCache};
 use crate::jd::{GeneralSettings, JdApi, LinkgrabberSettings, INTERNAL_JD_PORT};
 
@@ -294,7 +294,17 @@ impl GeneralSettingsPage {
             }
         });
         in_background.connect_map(move |_| show_choice());
-        let running_group = rows::group("gJDownloader", "", &[autostart.upcast_ref(), in_background.upcast_ref()]);
+        let details = rows::combo_row(
+            tr!("Properties Panel").as_ref(),
+            &[tr!("Beside the list").to_string(), tr!("Below the list").to_string()],
+        );
+        details.set_selected(details_place::is_below().into());
+        details.connect_selected_notify(|row| details_place::set_below(row.selected() == 1));
+        let running_group = rows::group(
+            "gJDownloader",
+            "",
+            &[details.upcast_ref(), autostart.upcast_ref(), in_background.upcast_ref()],
+        );
 
         let widget = rows::page(&[
             &folder_group,

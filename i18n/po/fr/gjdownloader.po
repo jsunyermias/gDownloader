@@ -1615,6 +1615,87 @@ msgstr "Certains liens n’ont pas d’adresse et n’ont pas été inclus"
 msgid "From File"
 msgstr "Depuis un fichier"
 
+msgid "It's added as a new link in the same package. The current one doesn't change."
+msgstr "Il est ajouté comme nouveau lien dans le même paquet. L’actuel ne change pas."
+
+msgid "Properties Panel"
+msgstr "Panneau des propriétés"
+
+msgid "Beside the list"
+msgstr "À côté de la liste"
+
+msgid "Below the list"
+msgstr "Sous la liste"
+
+msgid "Save To…"
+msgstr "Enregistrer dans…"
+
+msgid "Move What Was Downloaded?"
+msgstr "Déplacer ce qui est déjà téléchargé ?"
+
+msgid "There are already files, finished or not, in the current folder."
+msgstr "Il y a déjà des fichiers, terminés ou non, dans le dossier actuel."
+
+msgid "If they aren't moved, they stay there in their own package, and only the rest is saved in the new folder."
+msgstr "S’ils ne sont pas déplacés, ils y restent dans leur propre paquet, et seul le reste est enregistré dans le nouveau dossier."
+
+msgid "Don't Move"
+msgstr "Ne pas déplacer"
+
+msgid "gJDownloader began as a fork of gDownloader, by Xavier Fuentes. It has changed a lot since then, in how it looks and in what it does."
+msgstr "gJDownloader a commencé comme un fork de gDownloader, de Xavier Fuentes. Il a beaucoup changé depuis, dans son apparence comme dans ce qu’il fait."
+
+msgid "Based on gDownloader"
+msgstr "Basé sur gDownloader"
+
+msgid "By Xavier Fuentes, with many changes since then"
+msgstr "De Xavier Fuentes, avec de nombreux changements depuis"
+
+msgid "Extension for GNOME Shell"
+msgstr "Extension pour GNOME Shell"
+
+msgid "Not available"
+msgstr "Non disponible"
+
+msgid "It's for GNOME {}"
+msgstr "Elle est pour GNOME {}"
+
+msgid "Not installed"
+msgstr "Non installée"
+
+msgid "There's a new version"
+msgstr "Il y a une nouvelle version"
+
+msgid "Installed"
+msgstr "Installée"
+
+msgid "Log out and in again to start using it"
+msgstr "Fermez la session et rouvrez-la pour commencer à l’utiliser"
+
+msgid "It shows the downloads and the links in the top bar or in the quick settings, to follow and control them and to add more without opening the window.\n\nIt also captures the links that are copied in other windows, which Wayland doesn't let gJDownloader do by itself."
+msgstr "Elle affiche les téléchargements et les liens dans la barre supérieure ou dans les paramètres rapides, pour les suivre, les contrôler et en ajouter sans ouvrir la fenêtre.\n\nElle capture aussi les liens copiés dans d’autres fenêtres, ce que Wayland ne permet pas à gJDownloader de faire lui-même."
+
+msgid "Installation"
+msgstr "Installation"
+
+msgid "It's installed only for you. GNOME loads it when you log in, and its settings are in the Extensions application."
+msgstr "Elle n’est installée que pour vous. GNOME la charge à l’ouverture de session, et ses paramètres sont dans l’application Extensions."
+
+msgid "The extension couldn't be installed"
+msgstr "L’extension n’a pas pu être installée"
+
+msgid "Download speed"
+msgstr "Vitesse de téléchargement"
+
+msgid "Beside the icon of the top bar, while downloading"
+msgstr "À côté de l’icône de la barre supérieure, pendant les téléchargements"
+
+msgid "Some options may have no effect: gJDownloader uses JDownloader without its window, and they depend on it."
+msgstr "Certaines options peuvent être sans effet : gJDownloader utilise JDownloader sans sa fenêtre, dont elles dépendent."
+
+msgid "Hide"
+msgstr "Masquer"
+
 msgid "Location"
 msgstr "Emplacement"
 

@@ -59,9 +59,6 @@
     transition: margin-left 200ms ease-out;
 }
 .progress-rows > listview > row.progress-live { transition: margin-left 200ms ease-out, background-size 500ms ease-out; }
-/* The links of a package that is expanded come out of it. */
-@keyframes appear { from { opacity: 0; transform: translateY(-10px); } }
-.progress-rows > listview > row.appearing { animation: appear 200ms ease-out; }
 .progress-rows button.expander-button.expanded > image { transform: rotate(180deg); }
 .progress-rows button.expander-button.turning > image { transition: transform 200ms ease-out; }
 /* The card starts after the circle that selects it, though that's in the first
@@ -165,6 +162,7 @@
 
 /* The panel with the details. */
 .details-content { padding: 6px 14px 24px; }
+.details-below { background-color: var(--sidebar-bg-color); color: var(--sidebar-fg-color); }
 .details-buttons { margin-top: 4px; }
 .details-buttons .remove-button { color: var(--destructive-color); }
 .hosters-row, .halves-row { padding: 10px 12px; }

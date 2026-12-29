@@ -127,7 +127,7 @@ pub fn enable(
     count.add_css_class("dragged-count");
     count.set_halign(gtk4::Align::Start);
     let overlay = gtk4::Overlay::new();
-    overlay.set_child(Some(scroll));
+    overlay.set_child(Some(&super::unfold::Unfold::new(scroll, name_column)));
     for widget in [line.upcast_ref::<gtk4::Widget>(), card.upcast_ref(), count.upcast_ref()] {
         widget.set_valign(gtk4::Align::Start);
         widget.set_can_target(false);

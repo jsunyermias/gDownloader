@@ -1,9 +1,9 @@
 //! The details of a package or link, in a panel at the side of the list. What can be
 //! edited is saved as it's changed, or when confirmed if it's a text.
 
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::path::PathBuf;
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 use std::time::{Duration, Instant};
 
 use adw::prelude::*;
@@ -19,7 +19,7 @@ use crate::gui::package_info::{
 };
 use crate::gui::context_menu::priority_symbol;
 use crate::gui::priority::{priority_name, PRIORITIES};
-use crate::gui::{file_hash, icon_key, jd_icon, media_format};
+use crate::gui::{file_hash, icon_key, jd_icon, media_format, save_to};
 
 /// How long what was saved is shown instead of what JDownloader says, which may
 /// not know about it yet.
@@ -99,6 +99,12 @@ impl Details {
             }
         });
         details
+    }
+
+    pub fn set_columns(&self, columns: Columns) {
+        for (_, pane) in [&self.package, &self.link] {
+            pane.set_columns(columns);
+        }
     }
 
     pub fn shown(&self) -> Option<Item> {
@@ -391,9 +397,20 @@ fn group(title: Option<&str>, rows: &[&gtk4::Widget]) -> adw::PreferencesGroup {
     group
 }
 
+/// How the details are laid out.
+#[derive(Clone, Copy, PartialEq)]
+pub enum Columns {
+    One,
+    Two,
+    Three,
+}
+
 /// The details of a package, or those of a link.
 struct Pane {
     widget: gtk4::ScrolledWindow,
+    clamp: adw::Clamp,
+    /// The parts of the details, which can be one below another or in columns.
+    parts: gtk4::Grid,
     actions: Rc<PackageActions>,
     is_link: bool,
     uuid: Rc<Cell<i64>>,
@@ -405,7 +422,6 @@ struct Pane {
     name: Rc<TextField>,
     save_to: Rc<TextField>,
     /// The same in a collected link, which can't have one of its own.
-    folder: adw::ActionRow,
     priority: adw::ComboRow,
     saved_priority: Saved<u32>,
     enabled: gtk4::Switch,
@@ -461,7 +477,7 @@ impl Pane {
         let any = |text: &str| Some(text.to_string());
         let not_empty = |text: &str| (!text.trim().is_empty()).then(|| text.to_string());
         let name = text_field(adw::EntryRow::new(), tr!("Name").as_ref(), |a| &a.set_name, not_empty);
-        let save_to = text_field(adw::EntryRow::new(), tr!("Save To").as_ref(), |a| &a.set_directory, not_empty);
+        let save_to = folder_field(&actions, &uuid);
         let comment = text_field(adw::EntryRow::new(), tr!("Comment").as_ref(), |a| &a.set_comment, any);
         let tags = text_field(adw::EntryRow::new(), tr!("Tags").as_ref(), |a| &a.set_tags, |tags| {
             Some(crate::gui::link_tags::tidy(tags))
@@ -491,7 +507,6 @@ impl Pane {
         let browse = icon_button(icon_key::ICON_FOLDER_OPEN, tr!("Browse…").as_ref());
         browse.add_css_class("flat");
         save_to.row.add_suffix(&browse);
-        let folder = property(tr!("Save To").as_ref());
 
         let priorities = gtk4::StringList::new(&[]);
         for key in PRIORITIES {
@@ -531,6 +546,7 @@ impl Pane {
             add.add_css_class("flat");
             row.add_suffix(&add);
             row.set_activatable_widget(Some(&add));
+            row.set_subtitle(&variant_button::adding_note());
             format.bind_property("visible", &row, "visible").sync_create().build();
             add_format = Some(row);
             choose
@@ -604,14 +620,12 @@ impl Pane {
         max_chunks.set_tooltip_text(Some(tr!("It counts from the next time the download starts").as_ref()));
 
         // The rows that don't apply are left out.
-        save_to.row.set_visible(!is_link);
         hash.row.set_visible(is_link);
         let basics = group(
             None,
             &[
                 name.row.upcast_ref(),
                 save_to.row.upcast_ref(),
-                folder.upcast_ref(),
                 priority.upcast_ref(),
             ],
         );
@@ -676,13 +690,21 @@ impl Pane {
             head.append(widget);
         }
 
-        let content = gtk4::Box::new(gtk4::Orientation::Vertical, 18);
-        content.add_css_class("details-content");
-        content.append(&head);
-        for group in [&basics, &origin, &media, &archive, &notes, &dates] {
-            content.append(group);
+        let parts = gtk4::Grid::builder().row_spacing(18).column_spacing(18).column_homogeneous(true).build();
+        parts.add_css_class("details-content");
+        let groups: [&[&gtk4::Widget]; 3] = [
+            &[head.upcast_ref(), basics.upcast_ref()],
+            &[origin.upcast_ref(), media.upcast_ref()],
+            &[archive.upcast_ref(), notes.upcast_ref(), dates.upcast_ref()],
+        ];
+        for (row, groups) in groups.into_iter().enumerate() {
+            let part = gtk4::Box::new(gtk4::Orientation::Vertical, 18);
+            part.set_valign(gtk4::Align::Start);
+            part.set_hexpand(true);
+            groups.iter().for_each(|group| part.append(*group));
+            parts.attach(&part, 0, row as i32, 1, 1);
         }
-        let clamp = adw::Clamp::builder().maximum_size(600).child(&content).build();
+        let clamp = adw::Clamp::builder().maximum_size(600).child(&parts).build();
         let widget = gtk4::ScrolledWindow::builder()
             .hscrollbar_policy(gtk4::PolicyType::Never)
             .vexpand(true)
@@ -691,6 +713,8 @@ impl Pane {
 
         let pane = Rc::new(Self {
             widget,
+            clamp,
+            parts,
             actions,
             is_link,
             uuid,
@@ -700,7 +724,6 @@ impl Pane {
             progress,
             name,
             save_to,
-            folder,
             priority,
             saved_priority: Saved::new(),
             enabled,
@@ -867,6 +890,27 @@ impl Pane {
         ]
     }
 
+    fn set_columns(&self, columns: Columns) {
+        // The column, the row and how many rows each one takes.
+        let (places, width) = match columns {
+            Columns::One => ([(0, 0, 1), (0, 1, 1), (0, 2, 1)], 600),
+            Columns::Two => ([(0, 0, 2), (1, 0, 1), (1, 1, 1)], 1000),
+            Columns::Three => ([(0, 0, 1), (1, 0, 1), (2, 0, 1)], 1500),
+        };
+        self.clamp.set_maximum_size(width);
+        let Some(layout) = self.parts.layout_manager() else {
+            return;
+        };
+        let parts = std::iter::successors(self.parts.first_child(), |part| part.next_sibling());
+        for (part, (column, row, rows)) in parts.zip(places) {
+            if let Ok(place) = layout.layout_child(&part).downcast::<gtk4::GridLayoutChild>() {
+                place.set_column(column);
+                place.set_row(row);
+                place.set_row_span(rows);
+            }
+        }
+    }
+
     /// To show the package or link `uuid` from now on.
     fn clear(&self, uuid: i64) {
         self.uuid.set(uuid);
@@ -895,9 +939,6 @@ impl Pane {
         self.title.set_text(&name);
         self.title.set_tooltip_text(Some(&name));
         self.save_to.show(&info.save_to);
-        if self.is_link {
-            show_property(&self.folder, &info.save_to);
-        }
         self.comment.show(&info.comment);
         self.tags.show(&info.tags);
         self.download_password.show(&info.download_password);
@@ -1040,28 +1081,45 @@ impl Pane {
         }
     }
 
-    /// Lets the user choose the folder of the package.
+    /// Lets the user choose where to save the package or link.
     fn choose_folder(self: &Rc<Self>) {
-        let dialog = gtk4::FileDialog::new();
-        dialog.set_title(tr!("Select Folder").as_ref());
-        let current = PathBuf::from(self.save_to.row.text());
-        if current.is_dir() {
-            dialog.set_initial_folder(Some(&gio::File::for_path(current)));
-        }
-        let window = self.widget.root().and_downcast::<gtk4::Window>();
         let (pane, uuid) = (Rc::downgrade(self), self.uuid.get());
-        glib::MainContext::default().spawn_local(async move {
-            let Ok(folder) = dialog.select_folder_future(window.as_ref()).await else {
-                return;
-            };
-            // It may be showing another package by now.
-            let pane = pane.upgrade().filter(|pane| pane.uuid.get() == uuid);
-            if let Some((pane, path)) = pane.zip(folder.path()) {
-                pane.save_to.row.set_text(&path.to_string_lossy());
+        save_to::choose(&self.widget, &self.save_to.row.text(), move |folder| {
+            // It may be showing another one by now.
+            if let Some(pane) = pane.upgrade().filter(|pane| pane.uuid.get() == uuid) {
+                pane.save_to.row.set_text(&folder);
                 pane.save_to.row.emit_by_name::<()>("apply", &[]);
             }
         });
     }
+}
+
+/// Where a package or link is saved. What the user writes stays unless it can't be changed, or
+/// they change their mind when they're asked about what's downloaded.
+fn folder_field(actions: &Rc<PackageActions>, uuid: &Rc<Cell<i64>>) -> Rc<TextField> {
+    let (actions, uuid) = (actions.clone(), uuid.clone());
+    let this: Rc<OnceCell<Weak<TextField>>> = Rc::default();
+    let field = TextField::new(adw::EntryRow::new(), tr!("Save To").as_ref(), {
+        let this = this.clone();
+        move |text| {
+            let folder = save_to::tidy(text)?;
+            let field = this.get()?.upgrade()?;
+            let (before, id) = (field.text.borrow().clone(), uuid.get());
+            let row = field.row.clone().upcast::<gtk4::Widget>();
+            let (field, uuid) = (Rc::downgrade(&field), uuid.clone());
+            let on_done = move |done: bool| {
+                if let Some(field) = field.upgrade().filter(|_| !done && uuid.get() == id) {
+                    field.saved.forget();
+                    field.text.replace(before.clone());
+                    field.set_text(&before);
+                }
+            };
+            (actions.set_directory)(&row, id, folder.clone(), Box::new(on_done));
+            Some(folder)
+        }
+    });
+    let _ = this.set(Rc::downgrade(&field));
+    field
 }
 
 /// The button to check again whether a link, or those of a package, are online.

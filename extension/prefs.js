@@ -2,6 +2,7 @@
 // The settings of the extension, which the manager of extensions opens.
 
 import Adw from "gi://Adw";
+import Gio from "gi://Gio";
 import Gtk from "gi://Gtk";
 
 import {ExtensionPreferences, gettext as tr} from "resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js";
@@ -26,18 +27,23 @@ export default class GjdownloaderPreferences extends ExtensionPreferences {
         const group = new Adw.PreferencesGroup({title: tr("Panels")});
         addRow("place", {title: tr("Location"), subtitle: tr("What is copied is captured even if they're hidden")},
             [tr("Top bar"), tr("Quick Settings"), tr("Hidden")], ["top-bar", "quick-settings", "hidden"]);
+        const speed = new Adw.SwitchRow({title: tr("Download speed"), subtitle: tr("Beside the icon of the top bar, while downloading")});
+        settings.bind("show-speed", speed, "active", Gio.SettingsBindFlags.DEFAULT);
+        group.add(speed);
         const appearance = addRow("appearance", {title: tr("Appearance")},
             [tr("Follow system"), tr("Light"), tr("Dark")], ["system", "light", "dark"]);
         // There's nothing to see without them
         const allow = () => {
-            appearance.sensitive = settings.get_string("place") !== "hidden";
+            const place = settings.get_string("place");
+            appearance.sensitive = place !== "hidden";
+            speed.sensitive = place === "top-bar";
         };
         allow();
         settings.connect("changed::place", allow);
 
         const page = new Adw.PreferencesPage();
         page.add(group);
-        window.set_default_size(560, 360);
+        window.set_default_size(560, 420);
         window.add(page);
     }
 }

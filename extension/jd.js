@@ -80,6 +80,12 @@ export class JDownloader {
         };
     }
 
+    /** In bytes per second, or null if it isn't downloading. */
+    async readSpeed() {
+        const status = await this._call("toolbar/getStatus");
+        return status?.running ? status.speed ?? 0 : null;
+    }
+
     /** The files of a package, collected or among the downloads. */
     async readPackage(uuid, isCollected) {
         const [status, links] = await Promise.all([

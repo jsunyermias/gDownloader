@@ -9,11 +9,12 @@ use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
 use std::rc::Rc;
-use std::time::{Duration, Instant};
 
 use adw::prelude::*;
 use gtk4::gio;
 use gtk4::glib;
+
+use crate::gui::unfold::Unfold;
 
 /// Returns the item at `list_item`'s position unwrapped from its
 /// `TreeListRow`, along with the row itself (for depth/expander access).
@@ -290,35 +291,6 @@ impl PackageTree {
     }
 }
 
-thread_local! {
-    /// The last package that was expanded, and when, for its links to appear smoothly.
-    static LAST_EXPANDED: RefCell<Option<(gtk4::TreeListRow, Instant)>> = const { RefCell::new(None) };
-}
-
-/// Whether `row` is a link that is seen because its package has just been expanded.
-fn is_appearing(row: &gtk4::TreeListRow) -> bool {
-    let package = row.parent();
-    LAST_EXPANDED.with_borrow(|last| {
-        last.as_ref().is_some_and(|(row, when)| Some(row) == package.as_ref() && when.elapsed() < Duration::from_millis(100))
-    })
-}
-
-/// Makes the links that have just been shown appear, which the style sheet does.
-fn appear(list_item: &gtk4::ListItem) {
-    const APPEARING: &str = "appearing";
-    let is_link = list_item.item().and_downcast::<gtk4::TreeListRow>().is_some_and(|row| is_appearing(&row));
-    let Some(widget) = crate::gui::cells::row_progress::row_widget(list_item).filter(|_| is_link) else {
-        return;
-    };
-    widget.add_css_class(APPEARING);
-    let widget = widget.downgrade();
-    glib::timeout_add_local_once(Duration::from_millis(300), move || {
-        if let Some(widget) = widget.upgrade() {
-            widget.remove_css_class(APPEARING);
-        }
-    });
-}
-
 /// The arrow of `button`, which the style sheet turns.
 fn turn(button: &gtk4::Button, expanded: bool) {
     if expanded {
@@ -369,10 +341,11 @@ pub(crate) fn append_expander_column(view: &gtk4::ColumnView) -> gtk4::ColumnVie
             turn(&button, row.is_expanded());
             let button = button.downgrade();
             let handler = row.connect_expanded_notify(move |row| {
-                if row.is_expanded() {
-                    LAST_EXPANDED.set(Some((row.clone(), Instant::now())));
-                }
                 if let Some(button) = button.upgrade() {
+                    // Not one that is being replaced.
+                    if row.is_expandable() {
+                        Unfold::toggled(&button, row);
+                    }
                     button.add_css_class("turning");
                     turn(&button, row.is_expanded());
                 }
@@ -445,15 +418,6 @@ pub(crate) fn mark_blocks(view: &gtk4::ColumnView, name_column: &gtk4::ColumnVie
             let list_item = list_item.downcast_ref::<gtk4::ListItem>().unwrap();
             bound.borrow_mut().insert(list_item.clone());
             schedule();
-            // Once it's in the view, and it's known what was expanded.
-            let is_link = list_item.item().and_downcast::<gtk4::TreeListRow>().is_some_and(|row| row.depth() > 0);
-            if is_link {
-                let list_item = list_item.clone();
-                glib::idle_add_local_full(glib::Priority::HIGH, move || {
-                    appear(&list_item);
-                    glib::ControlFlow::Break
-                });
-            }
         }
     });
     factory.connect_unbind(move |_, list_item| {

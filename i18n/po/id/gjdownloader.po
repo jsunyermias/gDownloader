@@ -1602,6 +1602,87 @@ msgstr "Beberapa tautan tidak memiliki alamat dan tidak disertakan"
 msgid "From File"
 msgstr "Dari berkas"
 
+msgid "It's added as a new link in the same package. The current one doesn't change."
+msgstr "Ditambahkan sebagai tautan baru di paket yang sama. Tautan saat ini tidak berubah."
+
+msgid "Properties Panel"
+msgstr "Panel properti"
+
+msgid "Beside the list"
+msgstr "Di samping daftar"
+
+msgid "Below the list"
+msgstr "Di bawah daftar"
+
+msgid "Save To…"
+msgstr "Simpan ke…"
+
+msgid "Move What Was Downloaded?"
+msgstr "Pindahkan yang sudah diunduh?"
+
+msgid "There are already files, finished or not, in the current folder."
+msgstr "Sudah ada berkas, selesai atau belum, di folder saat ini."
+
+msgid "If they aren't moved, they stay there in their own package, and only the rest is saved in the new folder."
+msgstr "Jika tidak dipindahkan, berkas itu tetap di sana dalam paketnya sendiri, dan hanya sisanya yang disimpan di folder baru."
+
+msgid "Don't Move"
+msgstr "Jangan Pindahkan"
+
+msgid "gJDownloader began as a fork of gDownloader, by Xavier Fuentes. It has changed a lot since then, in how it looks and in what it does."
+msgstr "gJDownloader bermula sebagai fork dari gDownloader, karya Xavier Fuentes. Sejak itu sudah banyak berubah, baik tampilan maupun fungsinya."
+
+msgid "Based on gDownloader"
+msgstr "Berdasarkan gDownloader"
+
+msgid "By Xavier Fuentes, with many changes since then"
+msgstr "Oleh Xavier Fuentes, dengan banyak perubahan sejak itu"
+
+msgid "Extension for GNOME Shell"
+msgstr "Ekstensi untuk GNOME Shell"
+
+msgid "Not available"
+msgstr "Tidak tersedia"
+
+msgid "It's for GNOME {}"
+msgstr "Ini untuk GNOME {}"
+
+msgid "Not installed"
+msgstr "Belum terpasang"
+
+msgid "There's a new version"
+msgstr "Ada versi baru"
+
+msgid "Installed"
+msgstr "Terpasang"
+
+msgid "Log out and in again to start using it"
+msgstr "Keluar lalu masuk lagi untuk mulai memakainya"
+
+msgid "It shows the downloads and the links in the top bar or in the quick settings, to follow and control them and to add more without opening the window.\n\nIt also captures the links that are copied in other windows, which Wayland doesn't let gJDownloader do by itself."
+msgstr "Menampilkan unduhan dan tautan di bilah atas atau di pengaturan cepat, untuk memantau, mengendalikan, dan menambahnya tanpa membuka jendela.\n\nJuga menangkap tautan yang disalin di jendela lain, yang tidak diizinkan Wayland untuk dilakukan gJDownloader sendiri."
+
+msgid "Installation"
+msgstr "Pemasangan"
+
+msgid "It's installed only for you. GNOME loads it when you log in, and its settings are in the Extensions application."
+msgstr "Dipasang hanya untuk Anda. GNOME memuatnya saat Anda masuk, dan pengaturannya ada di aplikasi Ekstensi."
+
+msgid "The extension couldn't be installed"
+msgstr "Ekstensi tidak dapat dipasang"
+
+msgid "Download speed"
+msgstr "Kecepatan unduh"
+
+msgid "Beside the icon of the top bar, while downloading"
+msgstr "Di samping ikon bilah atas, saat mengunduh"
+
+msgid "Some options may have no effect: gJDownloader uses JDownloader without its window, and they depend on it."
+msgstr "Beberapa opsi mungkin tidak berpengaruh: gJDownloader memakai JDownloader tanpa jendelanya, padahal opsi itu bergantung padanya."
+
+msgid "Hide"
+msgstr "Sembunyikan"
+
 msgid "Location"
 msgstr "Lokasi"
 

@@ -1618,6 +1618,87 @@ msgstr "بعض الروابط ليس لها عنوان ولم تُضمَّن"
 msgid "From File"
 msgstr "من ملف"
 
+msgid "It's added as a new link in the same package. The current one doesn't change."
+msgstr "يُضاف كرابط جديد في الحزمة نفسها. ولا يتغير الرابط الحالي."
+
+msgid "Properties Panel"
+msgstr "لوحة الخصائص"
+
+msgid "Beside the list"
+msgstr "بجانب القائمة"
+
+msgid "Below the list"
+msgstr "أسفل القائمة"
+
+msgid "Save To…"
+msgstr "حفظ في…"
+
+msgid "Move What Was Downloaded?"
+msgstr "هل تريد نقل ما تم تنزيله؟"
+
+msgid "There are already files, finished or not, in the current folder."
+msgstr "توجد بالفعل ملفات، مكتملة أو غير مكتملة، في المجلد الحالي."
+
+msgid "If they aren't moved, they stay there in their own package, and only the rest is saved in the new folder."
+msgstr "إذا لم تُنقل، فستبقى هناك في حزمتها الخاصة، ولن يُحفظ في المجلد الجديد سوى الباقي."
+
+msgid "Don't Move"
+msgstr "عدم النقل"
+
+msgid "gJDownloader began as a fork of gDownloader, by Xavier Fuentes. It has changed a lot since then, in how it looks and in what it does."
+msgstr "بدأ gJDownloader كتفرع من gDownloader لـ Xavier Fuentes. وقد تغيّر كثيرًا منذ ذلك الحين، في مظهره وفي ما يفعله."
+
+msgid "Based on gDownloader"
+msgstr "مبني على gDownloader"
+
+msgid "By Xavier Fuentes, with many changes since then"
+msgstr "من Xavier Fuentes، مع تغييرات كثيرة منذ ذلك الحين"
+
+msgid "Extension for GNOME Shell"
+msgstr "إضافة GNOME Shell"
+
+msgid "Not available"
+msgstr "غير متاحة"
+
+msgid "It's for GNOME {}"
+msgstr "مخصصة لـ GNOME {}"
+
+msgid "Not installed"
+msgstr "غير مثبتة"
+
+msgid "There's a new version"
+msgstr "يوجد إصدار جديد"
+
+msgid "Installed"
+msgstr "مثبتة"
+
+msgid "Log out and in again to start using it"
+msgstr "سجّل الخروج ثم الدخول لبدء استخدامها"
+
+msgid "It shows the downloads and the links in the top bar or in the quick settings, to follow and control them and to add more without opening the window.\n\nIt also captures the links that are copied in other windows, which Wayland doesn't let gJDownloader do by itself."
+msgstr "تعرض التنزيلات والروابط في الشريط العلوي أو في الإعدادات السريعة، لمتابعتها والتحكم فيها وإضافة المزيد دون فتح النافذة.\n\nكما تلتقط الروابط المنسوخة في النوافذ الأخرى، وهو ما لا يسمح Wayland لـ gJDownloader بفعله بنفسه."
+
+msgid "Installation"
+msgstr "التثبيت"
+
+msgid "It's installed only for you. GNOME loads it when you log in, and its settings are in the Extensions application."
+msgstr "تُثبَّت لك وحدك. يحمّلها GNOME عند تسجيل الدخول، وإعداداتها في تطبيق الإضافات."
+
+msgid "The extension couldn't be installed"
+msgstr "تعذر تثبيت الإضافة"
+
+msgid "Download speed"
+msgstr "سرعة التنزيل"
+
+msgid "Beside the icon of the top bar, while downloading"
+msgstr "بجانب أيقونة الشريط العلوي، أثناء التنزيل"
+
+msgid "Some options may have no effect: gJDownloader uses JDownloader without its window, and they depend on it."
+msgstr "قد لا يكون لبعض الخيارات تأثير: يستخدم gJDownloader برنامج JDownloader بدون نافذته، وهي تعتمد عليها."
+
+msgid "Hide"
+msgstr "إخفاء"
+
 msgid "Location"
 msgstr "الموقع"
 

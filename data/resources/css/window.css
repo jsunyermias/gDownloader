@@ -49,10 +49,11 @@ columnview listview button.expander-button { min-width: 28px; min-height: 28px; 
 }
 /* How many rows are selected, in line with the dot. It floats over the list like a toast or a
  * popover. */
-.selected-count {
+.corner-notes { margin-left: 28px; }
+.corner-note {
     min-height: 22px;
     padding: 0 10px;
-    margin: 12px 18px 4px 34px;
+    margin: 12px 0 4px 6px;
     border-radius: 9999px;
     font-size: 13px;
     background-color: var(--popover-bg-color);
@@ -115,3 +116,14 @@ popover.menu modelbutton > radio.at-end:checked { -gtk-icon-source: -gtk-iconthe
 /* The title of the section of JDownloader is enough to tell it from the first one. */
 popover.main-menu box > box:nth-child(2) > box > separator,
 popover.main-menu box > box:nth-child(2) > separator { min-height: 0; margin: 0; background: none; }
+
+/* Tells that some options of a section may have no effect. */
+.scope-banner {
+    padding: 4px 6px 4px 12px;
+    border-radius: 12px;
+    background-color: color-mix(in srgb, var(--accent-bg-color) 15%, transparent);
+}
+
+.scope-banner > image {
+    color: var(--accent-color);
+}

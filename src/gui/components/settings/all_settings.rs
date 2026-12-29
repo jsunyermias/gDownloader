@@ -155,6 +155,8 @@ impl Browser {
         search.set_margin_bottom(6);
         let clamp = adw::Clamp::builder().maximum_size(600).child(&search).build();
         view.add_top_bar(&clamp);
+        // Of the whole section: opening one of its pages isn't leaving it.
+        view.add_top_bar(&super::scope_banner(&toasts));
         let navigation = adw::NavigationView::new();
         navigation.add(&root);
         toasts.set_child(Some(&navigation));

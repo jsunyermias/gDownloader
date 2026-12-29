@@ -44,12 +44,22 @@ impl RowFinder {
         self.find(x, y).and_then(|(list_item, _)| list_item.item().and_downcast())
     }
 
+    /// The row that has the keyboard focus, or that something inside it has.
+    pub fn focused(&self) -> Option<gtk4::TreeListRow> {
+        let focus = self.view.upgrade()?.root()?.focus()?;
+        self.containing(focus).and_then(|(list_item, _)| list_item.item().and_downcast())
+    }
+
     /// The name's item of the row at a point of the view, and the widgets there,
     /// from the innermost to the one before the row.
     fn find(&self, x: f64, y: f64) -> Option<(gtk4::ListItem, Vec<gtk4::Widget>)> {
-        let picked = self.view.upgrade()?.pick(x, y, gtk4::PickFlags::DEFAULT)?;
+        self.containing(self.view.upgrade()?.pick(x, y, gtk4::PickFlags::DEFAULT)?)
+    }
+
+    /// The same for the row that has `widget`.
+    fn containing(&self, widget: gtk4::Widget) -> Option<(gtk4::ListItem, Vec<gtk4::Widget>)> {
         let mut inside = Vec::new();
-        for widget in std::iter::successors(Some(picked), |widget| widget.parent()) {
+        for widget in std::iter::successors(Some(widget), |widget| widget.parent()) {
             let bound = self.bound.borrow();
             let found = bound.iter().find(|item| row_widget(item).as_ref() == Some(&widget));
             if let Some(list_item) = found {

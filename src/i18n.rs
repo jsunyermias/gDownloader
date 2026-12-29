@@ -11,6 +11,14 @@ use rust_embed::RustEmbed;
 #[folder = "i18n/mo"]
 struct Localizations;
 
+/// The translations, compiled, with the codes of their languages.
+pub fn catalogs() -> impl Iterator<Item = (String, Vec<u8>)> {
+    Localizations::iter().filter_map(|path| {
+        let language = path.strip_suffix("/gjdownloader.mo")?.to_string();
+        Some((language, Localizations::get(&path)?.data.into_owned()))
+    })
+}
+
 /// The key of the language in the configuration.
 pub const KEY: &str = "language";
 

@@ -93,8 +93,11 @@ impl CoreStatus {
 pub struct CoreDot {
     /// Its button, which opens the menu.
     pub widget: gtk4::MenuButton,
-    /// How many rows are selected, in `selected`, next to the button. It isn't part of it.
-    pub count: gtk4::Revealer,
+    /// The speed of the downloads and how many rows are selected, next to the button. They aren't
+    /// part of it.
+    pub notes: gtk4::Box,
+    speed: (gtk4::Revealer, gtk4::Label),
+    count: gtk4::Revealer,
     selected: gtk4::Label,
     dot: gtk4::Box,
     /// The same as the dot, in the menu.
@@ -110,17 +113,25 @@ impl CoreDot {
         let dot = gtk4::Box::builder().accessible_role(gtk4::AccessibleRole::Img).build();
         dot.set_valign(gtk4::Align::Center);
         circle.append(&dot);
-        let selected = gtk4::Label::new(None);
-        selected.set_css_classes(&["selected-count", "numeric"]);
-        // The rows below it can be clicked.
-        let count = gtk4::Revealer::builder()
-            .transition_type(gtk4::RevealerTransitionType::Crossfade)
-            .transition_duration(200)
-            .child(&selected)
+        let note = |transition: gtk4::RevealerTransitionType| {
+            let label = gtk4::Label::new(None);
+            label.set_css_classes(&["corner-note", "numeric"]);
+            let revealer =
+                gtk4::Revealer::builder().transition_type(transition).transition_duration(200).child(&label).build();
+            (revealer, label)
+        };
+        // It leaves its place to the other one.
+        let speed = note(gtk4::RevealerTransitionType::SlideRight);
+        let (count, selected) = note(gtk4::RevealerTransitionType::Crossfade);
+        // The rows below them can be clicked.
+        let notes = gtk4::Box::builder()
             .halign(gtk4::Align::Start)
             .valign(gtk4::Align::End)
             .can_target(false)
+            .css_classes(["corner-notes"])
             .build();
+        notes.append(&speed.0);
+        notes.append(&count);
         let status = gtk4::Label::builder().xalign(0.0).build();
         let widget = gtk4::MenuButton::builder()
             .child(&circle)
@@ -132,7 +143,7 @@ impl CoreDot {
             .build();
         let row_dot = gtk4::Box::builder().valign(gtk4::Align::Center).build();
         let row_text = gtk4::Label::new(None);
-        let dot = Self { widget, count, selected, dot, status, row: (row_dot, row_text) };
+        let dot = Self { widget, notes, speed, count, selected, dot, status, row: (row_dot, row_text) };
         dot.show(CoreStatus::Changing);
         dot
     }
@@ -176,6 +187,16 @@ impl CoreDot {
         group.add(&status);
         group.add(&buttons);
         group
+    }
+
+    /// Shows the speed of all the downloads, or nothing if there are none.
+    pub fn show_speed(&self, speed: Option<&str>) {
+        let (revealer, label) = &self.speed;
+        // Otherwise it keeps the text while it disappears.
+        if let Some(speed) = speed {
+            label.set_text(speed);
+        }
+        revealer.set_reveal_child(speed.is_some());
     }
 
     /// Tells how many rows are selected in the list that `stack` shows, while its button

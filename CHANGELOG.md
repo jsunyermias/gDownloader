@@ -5,6 +5,17 @@ All notable changes to gJDownloader are documented in this file.
 ## [Unreleased]
 
 ### Changed
+- The links of a package unfold from under it, moving down what's below, and fold back.
+- The total speed is next to the dot of the bottom corner while something is being downloaded.
+- The properties panel can go below the list, in columns, instead of beside it: it's in the General
+  settings.
+- Where a package or a link is saved can be changed in its properties and in the context menu
+  (Save To…), asking whether to move what's already downloaded. If it isn't moved it stays in its
+  own package, and only the rest goes to the new folder. Moving turns on JDownloader's setting to
+  move the files, if it was off.
+- The context menu of a link has its format, and adding another, when it has several. It's told that
+  the added one is a new link in the same package.
+- A double click on a package expands or collapses it, rather than selecting it.
 - There's never more than one JDownloader running: it's closed when the session ends, one that was
   left running is closed before starting another, and it's also found after it updates itself. Its
   .jar is no longer replaced by the one that comes with the program.
@@ -284,8 +295,17 @@ All notable changes to gJDownloader are documented in this file.
 ## [0.5.0] - 2026-11-14
 
 ### Added
+- The plugins, the advanced settings and the extension manager tell that some options may have no
+  effect, as JDownloader is used without its window.
 - The extension has settings: its panels can be in the top bar, in the quick settings or hidden, for
-  those who only want what is copied to be captured, and always light or dark.
+  those who only want what is copied to be captured, and always light or dark. The top bar can also
+  show the download speed beside the icon.
+- A double click on a package expands or collapses it, instead of selecting it.
+- The menu of the collected links can change their format, or add another one, if they have several.
+- While the properties are in sight, moving through the lists with the keyboard shows those of each
+  package or link.
+- About gJDownloader tells what the GNOME Shell extension is for and installs it, and that the program
+  began as a fork of gDownloader but has changed a lot since then.
 - JDownloader.jar is now downloaded automatically on first launch when no
   copy is found, with progress shown on the splash screen.
 

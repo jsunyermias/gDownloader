@@ -1603,6 +1603,87 @@ msgstr "アドレスのない一部のリンクは含まれていません"
 msgid "From File"
 msgstr "ファイルから"
 
+msgid "It's added as a new link in the same package. The current one doesn't change."
+msgstr "同じパッケージに新しいリンクとして追加されます。現在のリンクは変わりません。"
+
+msgid "Properties Panel"
+msgstr "プロパティパネル"
+
+msgid "Beside the list"
+msgstr "リストの横"
+
+msgid "Below the list"
+msgstr "リストの下"
+
+msgid "Save To…"
+msgstr "保存先…"
+
+msgid "Move What Was Downloaded?"
+msgstr "ダウンロード済みのものを移動しますか?"
+
+msgid "There are already files, finished or not, in the current folder."
+msgstr "現在のフォルダーには、完了または途中のファイルがすでにあります。"
+
+msgid "If they aren't moved, they stay there in their own package, and only the rest is saved in the new folder."
+msgstr "移動しない場合、それらは専用のパッケージとしてそこに残り、残りだけが新しいフォルダーに保存されます。"
+
+msgid "Don't Move"
+msgstr "移動しない"
+
+msgid "gJDownloader began as a fork of gDownloader, by Xavier Fuentes. It has changed a lot since then, in how it looks and in what it does."
+msgstr "gJDownloader は Xavier Fuentes 氏の gDownloader のフォークとして始まりました。それ以来、見た目も機能も大きく変わっています。"
+
+msgid "Based on gDownloader"
+msgstr "gDownloader に基づく"
+
+msgid "By Xavier Fuentes, with many changes since then"
+msgstr "Xavier Fuentes 作。その後多くの変更があります"
+
+msgid "Extension for GNOME Shell"
+msgstr "GNOME Shell 拡張機能"
+
+msgid "Not available"
+msgstr "利用できません"
+
+msgid "It's for GNOME {}"
+msgstr "GNOME {} 用です"
+
+msgid "Not installed"
+msgstr "未インストール"
+
+msgid "There's a new version"
+msgstr "新しいバージョンがあります"
+
+msgid "Installed"
+msgstr "インストール済み"
+
+msgid "Log out and in again to start using it"
+msgstr "使い始めるにはログアウトして再度ログインしてください"
+
+msgid "It shows the downloads and the links in the top bar or in the quick settings, to follow and control them and to add more without opening the window.\n\nIt also captures the links that are copied in other windows, which Wayland doesn't let gJDownloader do by itself."
+msgstr "トップバーまたはクイック設定にダウンロードとリンクを表示し、ウィンドウを開かずに確認、操作、追加ができます。\n\nまた、他のウィンドウでコピーしたリンクも取り込みます。これは Wayland では gJDownloader 自身にはできません。"
+
+msgid "Installation"
+msgstr "インストール"
+
+msgid "It's installed only for you. GNOME loads it when you log in, and its settings are in the Extensions application."
+msgstr "あなた専用にインストールされます。GNOME がログイン時に読み込み、設定は「拡張機能」アプリにあります。"
+
+msgid "The extension couldn't be installed"
+msgstr "拡張機能をインストールできませんでした"
+
+msgid "Download speed"
+msgstr "ダウンロード速度"
+
+msgid "Beside the icon of the top bar, while downloading"
+msgstr "ダウンロード中、トップバーのアイコンの横に表示"
+
+msgid "Some options may have no effect: gJDownloader uses JDownloader without its window, and they depend on it."
+msgstr "一部のオプションは機能しない場合があります。gJDownloader は JDownloader をウィンドウなしで使用しており、それらはウィンドウに依存するためです。"
+
+msgid "Hide"
+msgstr "隠す"
+
 msgid "Location"
 msgstr "場所"
 

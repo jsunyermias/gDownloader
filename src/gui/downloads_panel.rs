@@ -22,7 +22,7 @@ use crate::gui::notifications::{list_names, Button, Kind, Notifier};
 use crate::gui::priority::{priority_icons, priority_name, PRIORITIES};
 use crate::gui::details_panel::{Details, Item, Source};
 use crate::gui::package_info::{
-    ArchiveOptions, DetailValue, PackageActions, PackageExtras, PackageInfo, SavedDetails,
+    ArchiveOptions, DetailValue, PackageActions, PackageExtras, PackageInfo, SavedDetails, SetDirectory,
 };
 use crate::gui::list_search::{ListSearch, Filters};
 use crate::gui::list_sort::{ListSort, Sorters};
@@ -740,6 +740,15 @@ pub(crate) fn action(
     })
 }
 
+/// Changes where a package or link is saved.
+pub(crate) fn directory_action(list: ListKind, api: &Arc<JdApi>, refresh: &Refresh, is_link: bool) -> SetDirectory {
+    let (api, refresh) = (api.clone(), refresh.clone());
+    Box::new(move |parent, id, folder, on_done| {
+        let (links, packages) = if is_link { (vec![id], Vec::new()) } else { (Vec::new(), vec![id]) };
+        crate::gui::save_to::change(parent, list, &api, &refresh, links, packages, folder, on_done);
+    })
+}
+
 /// Enables or disables a package or link, given its id.
 pub(crate) fn enable_action(
     api: &Arc<JdApi>,
@@ -793,8 +802,7 @@ fn link_actions(api: &Arc<JdApi>, refresh: &Refresh, remove: impl Fn(i64) + 'sta
         set_download_password: action(api, |api, link, password| api.set_download_password(&[link], &[], password)),
         ..PackageActions::new(
             action(api, |api, link, name| api.rename_download_link(link, name)),
-            // It's the package's.
-            Box::new(|_, _| {}),
+            directory_action(ListKind::Downloads, api, refresh, true),
             action(api, |api, link, priority| api.set_download_priority(&[link], &[], priority)),
             action(api, |api, link, comment| api.set_download_comment(&[link], &[], false, comment)),
         )
@@ -841,7 +849,7 @@ fn package_actions(
         links: None,
         check: None,
         set_name: action(api, |api, package, name| api.rename_download_package(package, name)),
-        set_directory: action(api, |api, package, dir| api.set_download_directory(dir, &[package])),
+        set_directory: directory_action(ListKind::Downloads, api, refresh, false),
         set_priority: action(api, |api, package, priority| {
             api.set_download_priority(&[], &[package], priority)
         }),
@@ -901,7 +909,8 @@ pub(crate) fn find_row(
 }
 
 /// What clicks on the rows of `view` do. One shows the details of the row or, while
-/// selecting, selects it. Two select it, and start selecting through `select`.
+/// selecting, selects it. Two expand or collapse a package instead, and select a link, which
+/// starts selecting through `select`.
 pub(crate) fn enable_clicks(
     view: &gtk4::ColumnView,
     rows: &crate::gui::row_click::RowFinder,
@@ -914,6 +923,7 @@ pub(crate) fn enable_clicks(
     let waiting: Rc<RefCell<Option<glib::SourceId>>> = Rc::default();
     // What a second click goes back to.
     let shown_before: Rc<Cell<Option<Item>>> = Rc::default();
+    let selected_before: Rc<RefCell<Option<gtk4::Bitset>>> = Rc::default();
     let toggle = {
         let selection = selection.clone();
         move |row: &gtk4::TreeListRow| crate::gui::cells::selection_circle::toggle(&selection, row)
@@ -921,11 +931,14 @@ pub(crate) fn enable_clicks(
     let on_click = {
         let (select, details, toggle) = (select.clone(), details.clone(), toggle.clone());
         let (waiting, shown_before) = (waiting.clone(), shown_before.clone());
+        let (selection, selected_before) = (selection.clone(), selected_before.clone());
         move |row: &gtk4::TreeListRow| {
             if let Some(source) = waiting.take() {
                 source.remove();
             }
             if select.is_active() {
+                // A copy, as what it has changes.
+                selected_before.replace(Some(selection.selection().copy()));
                 toggle(row);
                 return;
             }
@@ -943,15 +956,25 @@ pub(crate) fn enable_clicks(
         }
     };
     let on_double_click = {
-        let (select, details) = (select.clone(), details.clone());
+        let (select, details, selection) = (select.clone(), details.clone(), selection.clone());
         move |row: &gtk4::TreeListRow| {
-            // The first click already did it.
+            let is_package = row.is_expandable();
             if select.is_active() {
+                // The first click already selected it.
+                if let Some(before) = selected_before.take().filter(|_| is_package) {
+                    let all = gtk4::Bitset::new_range(0, selection.n_items());
+                    selection.set_selection(&before, &all);
+                    row.set_expanded(!row.is_expanded());
+                }
                 return;
             }
             match waiting.take() {
                 Some(source) => source.remove(),
                 None => details.show(shown_before.get()),
+            }
+            if is_package {
+                row.set_expanded(!row.is_expanded());
+                return;
             }
             select.set_active(true);
             toggle(row);
@@ -1903,13 +1926,16 @@ impl DownloadsPanel {
     /// Starts the periodic refresh loop (every 2 s).
     ///
     /// Fetches downloads from JDownloader, updates the package/link tree, and
-    /// fires a notification when all active downloads complete.
+    /// fires a notification when all active downloads complete. `on_speed` is given
+    /// that of all the downloads each time, or `None` while there are none.
     pub fn start_refresh(
         &self,
         api: Arc<JdApi>,
         app: &adw::Application,
         notifier: Notifier,
+        on_speed: impl Fn(Option<&str>) + 'static,
     ) {
+        let on_speed = Rc::new(on_speed);
         let rows = self.shown.clone();
         let speed_limited = self.speed_limited.clone();
         let watches = Rc::new(RefCell::new(DownloadWatches::default()));
@@ -1925,6 +1951,7 @@ impl DownloadsPanel {
             let api = api.clone();
             let rows = rows.clone();
             let speed_limited = speed_limited.clone();
+            let on_speed = on_speed.clone();
             let keep_awake = keep_awake.clone();
             let watches = watches.clone();
             let notifier = notifier.clone();
@@ -1951,6 +1978,7 @@ impl DownloadsPanel {
                 if fetched.is_err() && number >= shown.get() {
                     // JDownloader doesn't answer.
                     keep_awake.update(false);
+                    on_speed(None);
                 }
                 if watches.borrow_mut().answers.update(fetched.is_ok(), Instant::now()) {
                     notifier.send(Kind::Unreachable, &Kind::Unreachable.title(), "", &[Button::RestartJDownloader]);
@@ -1961,6 +1989,7 @@ impl DownloadsPanel {
                         return;
                     }
                     speed_limited.set(limit_enabled);
+                    on_speed(total_speed(&links_json).as_deref());
                     let stop_mark = stop_mark.map(|link| link.to_string());
                     let new_links: Vec<DownloadRow> = links_json
                         .iter()
@@ -2019,6 +2048,13 @@ impl DownloadsPanel {
             glib::ControlFlow::Continue
         });
     }
+}
+
+/// The speed of all the links that are being downloaded, if there's any.
+fn total_speed(links: &[Value]) -> Option<String> {
+    let running = links.iter().filter(|link| get_bool_at(link, "running"));
+    let total = running.map(|link| get_num_at(link, "speed").unwrap_or(0).max(0)).reduce(|total, speed| total + speed)?;
+    Some(format!("{}/s", short_size(total)))
 }
 
 /// Walks the flattened tree and collects `(uuid, bytes_loaded)` for every

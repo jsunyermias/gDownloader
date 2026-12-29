@@ -93,24 +93,6 @@ pub fn create_main_window(
     window
 }
 
-/// Shows the "About" dialog.
-pub fn show_about(parent: &adw::ApplicationWindow) {
-    let about = adw::AboutDialog::builder()
-        .application_name("gJDownloader")
-        .application_icon("io.github.jsunyermias.gjdownloader")
-        .version(env!("CARGO_PKG_VERSION"))
-        .developer_name("Xavier Fuentes")
-        .comments(tr!("The power of JDownloader, the elegance of GNOME").to_string())
-        .copyright("© 2026 Xavier Fuentes")
-        .website("https://github.com/jsunyermias/gJDownloader")
-        .issue_url("https://github.com/jsunyermias/gJDownloader/issues")
-        .license_type(gtk4::License::Gpl30)
-        .build();
-    // The program that this one is a fork of.
-    about.add_link("gDownloader", "https://github.com/xfuentes/gDownloader");
-    about.present(Some(parent));
-}
-
 /// What the window shows until JDownloader is ready, or if it can't start.
 pub struct StartPage {
     pub widget: adw::ToolbarView,

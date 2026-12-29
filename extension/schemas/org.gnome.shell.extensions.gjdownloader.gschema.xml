@@ -19,5 +19,9 @@
       <default>"top-bar"</default>
       <summary>Where the panels open from while gJDownloader is running, if anywhere</summary>
     </key>
+    <key name="show-speed" type="b">
+      <default>false</default>
+      <summary>Whether the speed is shown in the top bar, beside the icon, while downloading</summary>
+    </key>
   </schema>
 </schemalist>

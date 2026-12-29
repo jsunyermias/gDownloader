@@ -362,7 +362,7 @@ function filledPart(actor, content, fraction) {
     return bar;
 }
 
-/** How far something is, with its figures inside: others when it's pointed at or touched. */
+/** How far something is, with its figures inside: others, but for the percentage, when it's pointed at or touched. */
 const Progress = GObject.registerClass(
 class GjdownloaderProgress extends St.Widget {
     _init() {
@@ -400,7 +400,6 @@ class GjdownloaderProgress extends St.Widget {
     _update() {
         const others = this.hover || this._touched || this.has_key_focus();
         this._figures.text = (others ? this._sizes : this._pace) ?? "";
-        this._percent.visible = !others;
     }
 
     show({fraction, state, figures, sizes, dimmed}) {
@@ -1164,8 +1163,23 @@ class GjdownloaderBarButton extends PanelMenu.Button {
     _init(gicon) {
         super._init(0.5, NAME);
         this.add_style_class_name("gjdownloader-indicator");
-        this.add_child(new St.Icon({gicon, style_class: "system-status-icon"}));
+        this._speed = new St.Label({
+            style_class: "gjdownloader-speed", y_align: Clutter.ActorAlign.CENTER, visible: false,
+        });
+        const box = new St.BoxLayout();
+        box.add_child(this._speed);
+        box.add_child(new St.Icon({
+            gicon, style_class: "system-status-icon", x_expand: true, x_align: Clutter.ActorAlign.CENTER,
+        }));
+        this.add_child(box);
         this.visibleRows = VISIBLE;
+    }
+
+    /** At the left of the icon: none if it's null. */
+    showSpeed(speed) {
+        this._speed.visible = speed !== null;
+        if (speed !== null)
+            this._speed.text = pace(speed);
     }
 
     place(uuid) {
@@ -1189,11 +1203,14 @@ class GjdownloaderBarButton extends PanelMenu.Button {
         this.menu.close();
     }
 
-    /** As wide as the bar is high: a circle. */
+    /** As wide as the bar is high: a circle, after the speed if it's shown. */
     vfunc_get_preferred_width(forHeight) {
         // That of the theme: asking for the actual one would ask for this width again
         const height = forHeight > 0 ? forHeight : Main.panel.get_theme_node().get_height();
-        return height > 0 ? [height, height] : super.vfunc_get_preferred_width(forHeight);
+        if (height <= 0)
+            return super.vfunc_get_preferred_width(forHeight);
+        const width = height + (this._speed.visible ? this._speed.get_preferred_width(-1)[1] : 0);
+        return [width, width];
     }
 });
 
@@ -1237,8 +1254,9 @@ class GjdownloaderQuickButton extends QuickSettings.QuickMenuToggle {
 
 /** The panels, in the menu of `button`, and what they need. They also tell the application what is copied. */
 class Panels {
-    constructor(path, button, isShown) {
+    constructor(path, button, isShown, showsSpeed) {
         this._button = button;
+        this._showsSpeed = showsSpeed;
         this._isShown = isShown;
         this.menu = button.menu;
         appearance.add(this.menu.actor);
@@ -1342,7 +1360,7 @@ class Panels {
             if (this._form.actor.visible)
                 this._beginForm();
         });
-        // Nothing is asked to JDownloader until the menu opens
+        // Nothing is asked to JDownloader until the menu opens, but for the speed in the bar
         this.menu.connect("open-state-changed", (_, isOpen) => {
             this._stopTimer();
             if (!isOpen) {
@@ -1365,6 +1383,7 @@ class Panels {
     destroy() {
         this._destroyed = true;
         this._stopTimer();
+        this._followSpeed(false);
         this._selection.disconnect(this._copied);
         Gio.bus_unwatch_name(this._watch);
         Gio.DBus.session.unown_name(this._name);
@@ -1381,8 +1400,43 @@ class Panels {
         this._timer = 0;
     }
 
+    /** Shows it in the bar from now on, if it's wanted, or stops doing it. */
+    _followSpeed(isFollowed) {
+        if (this._speedTimer)
+            GLib.source_remove(this._speedTimer);
+        this._speedTimer = 0;
+        if (!this._showsSpeed)
+            return;
+        if (!isFollowed) {
+            this._button.showSpeed(null);
+            return;
+        }
+        this._readSpeed();
+        this._speedTimer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, INTERVAL, () => {
+            this._readSpeed();
+            return GLib.SOURCE_CONTINUE;
+        });
+    }
+
+    async _readSpeed() {
+        if (this._readingSpeed)
+            return;
+        this._readingSpeed = true;
+        let speed = null;
+        try {
+            speed = await this._jd.readSpeed();
+        } catch (error) {
+            console.debug(`${NAME}: ${error.message}`);
+        }
+        this._readingSpeed = false;
+        // It may have been closed meanwhile
+        if (this._speedTimer)
+            this._button.showSpeed(speed);
+    }
+
     _setOpen(isOpen) {
         this._isOpen = isOpen;
+        this._followSpeed(isOpen);
         this._button.visible = isOpen && this._isShown;
         if (!isOpen) {
             this._button.close();
@@ -1656,7 +1710,7 @@ export default class GjdownloaderExtension extends Extension {
         appearance = new Appearance(settings);
         tooltip = new Tooltip();
         this._settings = settings;
-        this._placed = settings.connect("changed::place", () => this._place());
+        this._placed = ["place", "show-speed"].map(key => settings.connect(`changed::${key}`, () => this._place()));
         this._place();
     }
 
@@ -1666,12 +1720,14 @@ export default class GjdownloaderExtension extends Extension {
         const place = this._settings.get_string("place");
         const icon = Gio.icon_new_for_string(`${this.path}/icons/gjdownloader-symbolic.svg`);
         const button = place === "quick-settings" ? new QuickButton(icon) : new BarButton(icon);
-        this._panels = new Panels(this.path, button, place !== "hidden");
+        const showsSpeed = place === "top-bar" && this._settings.get_boolean("show-speed");
+        this._panels = new Panels(this.path, button, place !== "hidden", showsSpeed);
         button.place(this.uuid);
     }
 
     disable() {
-        this._settings?.disconnect(this._placed);
+        this._placed?.forEach(id => this._settings.disconnect(id));
+        this._placed = null;
         this._settings = null;
         this._panels?.destroy();
         this._panels = null;

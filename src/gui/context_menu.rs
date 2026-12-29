@@ -25,12 +25,13 @@ use gtk4::prelude::*;
 use gtk4::{gdk, gio, glib};
 
 use crate::gui::details_panel::{Details, Item};
-use crate::gui::{dialogs, dlc};
+use crate::gui::{dialogs, dlc, save_to};
 use crate::gui::downloads_panel::{
     cleanup_rows, id_of, remove_links, Cleanup, DownloadRow, ListKind, PackageRow, Refresh, Removed, ShownRows,
 };
 use crate::gui::package_info::show_in_files;
 use crate::gui::capabilities;
+use crate::gui::cells::variant_button::{self, Purpose};
 use crate::gui::priority::{priority_icons, priority_name, PRIORITIES};
 use crate::gui::row_click::RowFinder;
 use crate::jd::JdApi;
@@ -42,6 +43,13 @@ type Activate = Rc<dyn Fn(&Chosen)>;
 /// the menu shows.
 const SHORTCUTS: [(&str, &str); 3] =
     [("properties", "<Alt>Return"), ("copy", "<Control>c"), ("rename", "F2")];
+
+/// A collected link whose format can be chosen.
+#[derive(Clone)]
+struct WithFormats {
+    name: String,
+    current: variant_button::Current,
+}
 
 /// What the menu, or a shortcut, is about.
 #[derive(Clone, Default)]
@@ -77,6 +85,9 @@ struct Chosen {
     last_unfinished: Option<i64>,
     /// The downloads stop after one of the links.
     has_stop_mark: bool,
+    /// If it's just a link, and it has several formats. Not for a package, as it's never clear which
+    /// of its links it would be about.
+    with_formats: Option<WithFormats>,
 }
 
 impl Chosen {
@@ -146,6 +157,11 @@ impl Chosen {
             chosen.finished &= link.finished;
             chosen.resettable |= link.finished || link.skipped || link.bytes_loaded > 0;
             chosen.has_archives |= is_archive(&link.name);
+            if let Some(variant) = link.variant.as_ref().filter(|_| chosen.only.is_some_and(|item| item.is_link)) {
+                let current =
+                    variant_button::Current { link: uuid, package: link.package_uuid, variant: variant.id.clone() };
+                chosen.with_formats = Some(WithFormats { name: link.name.clone(), current });
+            }
         }
         chosen
     }
@@ -281,6 +297,17 @@ pub(crate) fn build(
             });
         })
     });
+    add("save-to", {
+        let (view, api, refresh) = (rows.view.clone(), api.clone(), refresh.clone());
+        Box::new(move |chosen| {
+            let (view, api, refresh, chosen) = (view.clone(), api.clone(), refresh.clone(), chosen.clone());
+            let (parent, folder) = (view.clone(), chosen.folder.clone());
+            save_to::choose(&parent, &folder, move |folder| {
+                let (links, packages) = (chosen.links, chosen.packages);
+                save_to::change(&view, list, &api, &refresh, links, packages, folder, |_| {});
+            });
+        })
+    });
     add("split", {
         let (api, refresh) = (api.clone(), refresh.clone());
         Box::new(move |chosen| {
@@ -368,6 +395,19 @@ pub(crate) fn build(
         }
     });
     actions.add_action(&priority);
+    if !is_download {
+        for (name, purpose) in [("format", Purpose::Change), ("add-format", Purpose::Add)] {
+            let (api, refresh, rows) = (api.clone(), refresh.clone(), Rc::downgrade(rows));
+            add(
+                name,
+                Box::new(move |chosen| {
+                    if let Some((rows, link)) = rows.upgrade().zip(chosen.with_formats.as_ref()) {
+                        choose_format(&api, &refresh, &rows, link, purpose);
+                    }
+                }),
+            );
+        }
+    }
     // As those that clean up the whole list, but only in the packages.
     let cleanups: Vec<(Cleanup, gio::SimpleAction)> = Cleanup::every(list)
         .iter()
@@ -451,6 +491,15 @@ pub(crate) fn build(
             let submenu = gio::MenuItem::new_submenu(Some(tr!("Priority").as_ref()), &priorities);
             set_icon(&submenu, priority_symbol(key));
             change.append_item(&submenu);
+            if now.with_formats.is_some() && capabilities::has_ffmpeg() {
+                let formats = section(&[
+                    (true, &format!("{}…", tr!("Format")), "video-x-generic-symbolic", "rows.format"),
+                    (true, &format!("{}…", tr!("Add Format")), "list-add-symbolic", "rows.add-format"),
+                ]);
+                for position in 0..formats.n_items() {
+                    change.append_item(&gio::MenuItem::from_model(&formats, position));
+                }
+            }
             if let Some(archives) = archives.as_ref().filter(|_| now.has_archives && capabilities::extracts()) {
                 let submenu = gio::MenuItem::new_submenu(Some(tr!("Extraction").as_ref()), archives);
                 set_icon(&submenu, "gdl-archive-symbolic");
@@ -462,6 +511,7 @@ pub(crate) fn build(
             let texts = section(&[
                 (links > 0, tr!("Copy Link" | "Copy Links" % links).as_ref(), "edit-copy-symbolic", "rows.copy"),
                 (is_one, tr!("Rename…").as_ref(), "document-edit-symbolic", "rows.rename"),
+                (!now.all_links.is_empty(), tr!("Save To…").as_ref(), "folder-symbolic", "rows.save-to"),
             ]);
             // What's used less.
             let more = section(&[
@@ -507,6 +557,20 @@ pub(crate) fn build(
         }
     };
     ContextMenu { menu, update: Box::new(update) }
+}
+
+/// Lets the user choose another format of a link, or one more.
+fn choose_format(api: &Arc<JdApi>, refresh: &Refresh, rows: &Rc<ShownRows>, link: &WithFormats, purpose: Purpose) {
+    let on_chosen = {
+        let (refresh, search) = (refresh.clone(), Rc::downgrade(&rows.search));
+        move |added: Option<(i64, i64)>| {
+            if let Some(((package, link), search)) = added.zip(search.upgrade()) {
+                search.mark_added(package, link);
+            }
+            refresh.now();
+        }
+    };
+    variant_button::ask_variant(&rows.view, api, &link.name, link.current.clone(), purpose, on_chosen);
 }
 
 pub(crate) fn priority_symbol(key: &str) -> &'static str {

@@ -104,6 +104,10 @@ pub struct ArchiveOptions {
     pub auto_extract: bool,
 }
 
+/// Changes where a package or link is saved, asking about what's downloaded in a dialog over the
+/// widget. Calls the function with whether it changed.
+pub type SetDirectory = Box<dyn Fn(&gtk4::Widget, i64, String, Box<dyn FnOnce(bool)>)>;
+
 /// Called with the uuid of a package, or of a link, and the new value when the
 /// user edits it.
 pub struct PackageActions {
@@ -111,7 +115,7 @@ pub struct PackageActions {
     /// It's just shown without them.
     pub media_buttons: Option<Box<dyn Fn(CurrentVariant) -> MediaButtons>>,
     pub set_name: Box<dyn Fn(i64, String)>,
-    pub set_directory: Box<dyn Fn(i64, String)>,
+    pub set_directory: SetDirectory,
     pub set_priority: Box<dyn Fn(i64, String)>,
     pub set_comment: Box<dyn Fn(i64, String)>,
     /// The one its file should have. Only of a download.
@@ -151,7 +155,7 @@ impl PackageActions {
     /// if it's a package.
     pub fn new(
         set_name: Box<dyn Fn(i64, String)>,
-        set_directory: Box<dyn Fn(i64, String)>,
+        set_directory: SetDirectory,
         set_priority: Box<dyn Fn(i64, String)>,
         set_comment: Box<dyn Fn(i64, String)>,
     ) -> Self {

@@ -1608,6 +1608,87 @@ msgstr "Joillakin linkeillä ei ole osoitetta, eikä niitä sisällytetty"
 msgid "From File"
 msgstr "Tiedostosta"
 
+msgid "It's added as a new link in the same package. The current one doesn't change."
+msgstr "Se lisätään uutena linkkinä samaan pakettiin. Nykyinen ei muutu."
+
+msgid "Properties Panel"
+msgstr "Ominaisuuspaneeli"
+
+msgid "Beside the list"
+msgstr "Luettelon vieressä"
+
+msgid "Below the list"
+msgstr "Luettelon alla"
+
+msgid "Save To…"
+msgstr "Tallenna kohteeseen…"
+
+msgid "Move What Was Downloaded?"
+msgstr "Siirretäänkö jo ladattu?"
+
+msgid "There are already files, finished or not, in the current folder."
+msgstr "Nykyisessä kansiossa on jo tiedostoja, valmiita tai keskeneräisiä."
+
+msgid "If they aren't moved, they stay there in their own package, and only the rest is saved in the new folder."
+msgstr "Jos niitä ei siirretä, ne jäävät sinne omaan pakettiinsa, ja vain loput tallennetaan uuteen kansioon."
+
+msgid "Don't Move"
+msgstr "Älä siirrä"
+
+msgid "gJDownloader began as a fork of gDownloader, by Xavier Fuentes. It has changed a lot since then, in how it looks and in what it does."
+msgstr "gJDownloader sai alkunsa Xavier Fuentesin gDownloaderin haarautumana. Se on sittemmin muuttunut paljon, sekä ulkoasultaan että toiminnoiltaan."
+
+msgid "Based on gDownloader"
+msgstr "Perustuu gDownloaderiin"
+
+msgid "By Xavier Fuentes, with many changes since then"
+msgstr "Tekijä Xavier Fuentes, monin muutoksin sen jälkeen"
+
+msgid "Extension for GNOME Shell"
+msgstr "GNOME Shell -laajennus"
+
+msgid "Not available"
+msgstr "Ei saatavilla"
+
+msgid "It's for GNOME {}"
+msgstr "Se on GNOME-versiolle {}"
+
+msgid "Not installed"
+msgstr "Ei asennettu"
+
+msgid "There's a new version"
+msgstr "Uusi versio on saatavilla"
+
+msgid "Installed"
+msgstr "Asennettu"
+
+msgid "Log out and in again to start using it"
+msgstr "Kirjaudu ulos ja takaisin sisään, niin voit käyttää sitä"
+
+msgid "It shows the downloads and the links in the top bar or in the quick settings, to follow and control them and to add more without opening the window.\n\nIt also captures the links that are copied in other windows, which Wayland doesn't let gJDownloader do by itself."
+msgstr "Se näyttää lataukset ja linkit yläpalkissa tai pika-asetuksissa, jotta voit seurata ja hallita niitä ja lisätä uusia avaamatta ikkunaa.\n\nSe myös poimii muissa ikkunoissa kopioidut linkit, mitä Wayland ei salli gJDownloaderin itse tehdä."
+
+msgid "Installation"
+msgstr "Asennus"
+
+msgid "It's installed only for you. GNOME loads it when you log in, and its settings are in the Extensions application."
+msgstr "Se asennetaan vain sinulle. GNOME lataa sen kirjautuessasi, ja sen asetukset ovat Laajennukset-sovelluksessa."
+
+msgid "The extension couldn't be installed"
+msgstr "Laajennusta ei voitu asentaa"
+
+msgid "Download speed"
+msgstr "Latausnopeus"
+
+msgid "Beside the icon of the top bar, while downloading"
+msgstr "Yläpalkin kuvakkeen vieressä latauksen aikana"
+
+msgid "Some options may have no effect: gJDownloader uses JDownloader without its window, and they depend on it."
+msgstr "Kaikki asetukset eivät ehkä vaikuta: gJDownloader käyttää JDownloaderia ilman sen ikkunaa, josta ne riippuvat."
+
+msgid "Hide"
+msgstr "Piilota"
+
 msgid "Location"
 msgstr "Sijainti"
 

@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 use adw::prelude::*;
 
 use crate::gui::components::settings::{
-    advanced_page, extension_page, link_filter_page, plugins_page, reconnection_page, AccountManagerPage, ExtensionManagerPage, GeneralSettingsPage, NotificationsPage,
+    advanced_page, scope_banner, extension_page, link_filter_page, plugins_page, reconnection_page, AccountManagerPage, ExtensionManagerPage, GeneralSettingsPage, NotificationsPage,
     PackageManagerPage,
 };
 use crate::gui::download_limits::DownloadLimitsCache;
@@ -116,6 +116,13 @@ impl SettingsPanel {
                 extensions.show(list);
             }
         });
+        let manager = {
+            let page = Self::section(&manager, tr!("Extension Manager").as_ref());
+            if let Some(view) = page.child().and_downcast::<adw::ToolbarView>() {
+                view.add_top_bar(&scope_banner(&page));
+            }
+            page
+        };
         let general = GeneralSettingsPage::build(download_limits, jdownloader).widget;
         use crate::gui::icon_key::*;
         let sections = [
@@ -127,7 +134,7 @@ impl SettingsPanel {
             (ICON_PACKAGIZER, Self::section(&PackageManagerPage::build(), tr!("Package Manager").as_ref())),
             (ICON_PLUGIN, plugins_page()),
             (ICON_ADVANCEDCONFIG, advanced_page()),
-            (ICON_EXTENSIONMANAGER, Self::section(&manager, tr!("Extension Manager").as_ref())),
+            (ICON_EXTENSIONMANAGER, manager),
         ]
         .map(|(icon, page)| Section { row: Self::sidebar_row(icon, page.title().as_ref()), page });
         for section in &sections {

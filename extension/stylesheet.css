@@ -3,6 +3,9 @@
 
 #panel .panel-button.gjdownloader-indicator { -natural-hpadding: 0; -minimum-hpadding: 0; }
 #panel .panel-button.gjdownloader-indicator .system-status-icon { padding: 0; margin: 0; }
+/* Always as wide, or the icons beside it would move with every change */
+.gjdownloader-speed { min-width: 5.4em; padding-left: 10px; text-align: right; font-feature-settings: "tnum"; }
+.gjdownloader-speed:rtl { padding-left: 0; padding-right: 10px; }
 
 .gjdownloader-list StScrollBar { padding: 0 2px; }
 

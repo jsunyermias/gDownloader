@@ -1606,6 +1606,87 @@ msgstr "Vissa länkar saknar adress och togs inte med"
 msgid "From File"
 msgstr "Från fil"
 
+msgid "It's added as a new link in the same package. The current one doesn't change."
+msgstr "Det läggs till som en ny länk i samma paket. Den nuvarande ändras inte."
+
+msgid "Properties Panel"
+msgstr "Egenskapspanel"
+
+msgid "Beside the list"
+msgstr "Bredvid listan"
+
+msgid "Below the list"
+msgstr "Under listan"
+
+msgid "Save To…"
+msgstr "Spara i…"
+
+msgid "Move What Was Downloaded?"
+msgstr "Flytta det som har hämtats?"
+
+msgid "There are already files, finished or not, in the current folder."
+msgstr "Det finns redan filer, färdiga eller inte, i den aktuella mappen."
+
+msgid "If they aren't moved, they stay there in their own package, and only the rest is saved in the new folder."
+msgstr "Om de inte flyttas stannar de där i ett eget paket, och bara resten sparas i den nya mappen."
+
+msgid "Don't Move"
+msgstr "Flytta inte"
+
+msgid "gJDownloader began as a fork of gDownloader, by Xavier Fuentes. It has changed a lot since then, in how it looks and in what it does."
+msgstr "gJDownloader började som en fork av gDownloader, av Xavier Fuentes. Det har ändrats mycket sedan dess, både till utseende och funktion."
+
+msgid "Based on gDownloader"
+msgstr "Baserat på gDownloader"
+
+msgid "By Xavier Fuentes, with many changes since then"
+msgstr "Av Xavier Fuentes, med många ändringar sedan dess"
+
+msgid "Extension for GNOME Shell"
+msgstr "Tillägg för GNOME Shell"
+
+msgid "Not available"
+msgstr "Inte tillgängligt"
+
+msgid "It's for GNOME {}"
+msgstr "Det är för GNOME {}"
+
+msgid "Not installed"
+msgstr "Inte installerat"
+
+msgid "There's a new version"
+msgstr "Det finns en ny version"
+
+msgid "Installed"
+msgstr "Installerat"
+
+msgid "Log out and in again to start using it"
+msgstr "Logga ut och in igen för att börja använda det"
+
+msgid "It shows the downloads and the links in the top bar or in the quick settings, to follow and control them and to add more without opening the window.\n\nIt also captures the links that are copied in other windows, which Wayland doesn't let gJDownloader do by itself."
+msgstr "Det visar hämtningarna och länkarna i systemraden eller i snabbinställningarna, så att du kan följa och styra dem och lägga till fler utan att öppna fönstret.\n\nDet fångar också länkar som kopieras i andra fönster, vilket Wayland inte låter gJDownloader göra själv."
+
+msgid "Installation"
+msgstr "Installation"
+
+msgid "It's installed only for you. GNOME loads it when you log in, and its settings are in the Extensions application."
+msgstr "Det installeras bara för dig. GNOME läser in det när du loggar in, och dess inställningar finns i programmet Tillägg."
+
+msgid "The extension couldn't be installed"
+msgstr "Tillägget kunde inte installeras"
+
+msgid "Download speed"
+msgstr "Hämtningshastighet"
+
+msgid "Beside the icon of the top bar, while downloading"
+msgstr "Bredvid ikonen i systemraden, under hämtning"
+
+msgid "Some options may have no effect: gJDownloader uses JDownloader without its window, and they depend on it."
+msgstr "Vissa alternativ kanske inte har någon effekt: gJDownloader använder JDownloader utan dess fönster, som de är beroende av."
+
+msgid "Hide"
+msgstr "Dölj"
+
 msgid "Location"
 msgstr "Plats"
 

@@ -1577,6 +1577,87 @@ msgstr "部分链接没有地址，未包含在内"
 msgid "From File"
 msgstr "从文件"
 
+msgid "It's added as a new link in the same package. The current one doesn't change."
+msgstr "将作为新链接添加到同一个包中。当前链接不会改变。"
+
+msgid "Properties Panel"
+msgstr "属性面板"
+
+msgid "Beside the list"
+msgstr "列表旁边"
+
+msgid "Below the list"
+msgstr "列表下方"
+
+msgid "Save To…"
+msgstr "保存到…"
+
+msgid "Move What Was Downloaded?"
+msgstr "移动已下载的内容?"
+
+msgid "There are already files, finished or not, in the current folder."
+msgstr "当前文件夹中已有完成或未完成的文件。"
+
+msgid "If they aren't moved, they stay there in their own package, and only the rest is saved in the new folder."
+msgstr "如果不移动,它们将留在原处并归入自己的包,只有其余的会保存到新文件夹。"
+
+msgid "Don't Move"
+msgstr "不移动"
+
+msgid "gJDownloader began as a fork of gDownloader, by Xavier Fuentes. It has changed a lot since then, in how it looks and in what it does."
+msgstr "gJDownloader 最初是 Xavier Fuentes 的 gDownloader 的一个分支。此后,它在外观和功能上都有了很大变化。"
+
+msgid "Based on gDownloader"
+msgstr "基于 gDownloader"
+
+msgid "By Xavier Fuentes, with many changes since then"
+msgstr "作者 Xavier Fuentes,此后有许多改动"
+
+msgid "Extension for GNOME Shell"
+msgstr "GNOME Shell 扩展"
+
+msgid "Not available"
+msgstr "不可用"
+
+msgid "It's for GNOME {}"
+msgstr "适用于 GNOME {}"
+
+msgid "Not installed"
+msgstr "未安装"
+
+msgid "There's a new version"
+msgstr "有新版本"
+
+msgid "Installed"
+msgstr "已安装"
+
+msgid "Log out and in again to start using it"
+msgstr "注销并重新登录后即可使用"
+
+msgid "It shows the downloads and the links in the top bar or in the quick settings, to follow and control them and to add more without opening the window.\n\nIt also captures the links that are copied in other windows, which Wayland doesn't let gJDownloader do by itself."
+msgstr "在顶栏或快速设置中显示下载和链接,无需打开窗口即可查看、控制和添加。\n\n它还会捕获在其他窗口中复制的链接,而 Wayland 不允许 gJDownloader 自己这样做。"
+
+msgid "Installation"
+msgstr "安装"
+
+msgid "It's installed only for you. GNOME loads it when you log in, and its settings are in the Extensions application."
+msgstr "仅为您安装。GNOME 会在您登录时加载它,其设置位于“扩展”应用中。"
+
+msgid "The extension couldn't be installed"
+msgstr "无法安装扩展"
+
+msgid "Download speed"
+msgstr "下载速度"
+
+msgid "Beside the icon of the top bar, while downloading"
+msgstr "下载时显示在顶栏图标旁边"
+
+msgid "Some options may have no effect: gJDownloader uses JDownloader without its window, and they depend on it."
+msgstr "某些选项可能不起作用:gJDownloader 使用没有窗口的 JDownloader,而这些选项依赖于该窗口。"
+
+msgid "Hide"
+msgstr "隐藏"
+
 msgid "Location"
 msgstr "位置"
 

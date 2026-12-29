@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use gtk4::gio;
-use gtk4::prelude::*;
+use adw::prelude::*;
 use serde_json::Value;
 
 use crate::gui::downloads_panel::{get_str_at, Variant};
@@ -23,7 +23,7 @@ pub struct Current {
 
 /// What to do with a variant that the user chooses.
 #[derive(Clone, Copy, PartialEq)]
-enum Purpose {
+pub enum Purpose {
     Change,
     Add,
 }
@@ -86,7 +86,9 @@ pub fn new_adding(
     button
 }
 
-fn variants_popover(
+/// The variants to choose from, for `purpose`. `on_chosen` is given the package and the new link,
+/// if there's one.
+pub fn variants_popover(
     api: &Arc<JdApi>,
     current: impl Fn() -> Option<Current> + 'static,
     purpose: Purpose,
@@ -113,7 +115,15 @@ fn variants_popover(
                     };
                     match variants {
                         Ok(variants) if !variants.is_empty() => {
-                            let list = variant_list(&set_api, current, purpose, &variants, &popover, on_chosen);
+                            let close = {
+                                let popover = popover.downgrade();
+                                move || {
+                                    if let Some(popover) = popover.upgrade() {
+                                        popover.popdown();
+                                    }
+                                }
+                            };
+                            let list = variant_list(&set_api, current, purpose, &variants, &popover, close, on_chosen);
                             popover.set_child(Some(&list));
                         }
                         other => {
@@ -128,13 +138,67 @@ fn variants_popover(
     popover
 }
 
+/// What adding a format does, as it could seem that the link would have both.
+pub fn adding_note() -> String {
+    tr!("It's added as a new link in the same package. The current one doesn't change.").to_string()
+}
+
+/// The same in a dialog about the link `name`, over `parent`.
+pub fn ask_variant(
+    parent: &impl IsA<gtk4::Widget>,
+    api: &Arc<JdApi>,
+    name: &str,
+    current: Current,
+    purpose: Purpose,
+    on_chosen: impl Fn(Option<(i64, i64)>) + Clone + 'static,
+) {
+    let (heading, body) = match purpose {
+        Purpose::Add => (tr!("Add Format"), format!("{name}\n\n{}", adding_note())),
+        Purpose::Change => (tr!("Format"), name.to_string()),
+    };
+    let dialog = adw::AlertDialog::new(Some(heading.as_ref()), Some(&body));
+    dialog.add_response("cancel", tr!("Cancel").as_ref());
+    dialog.set_close_response("cancel");
+    dialog.set_extra_child(Some(&adw::Spinner::new()));
+    dialog.present(Some(parent));
+    let (parent, dialog) = (parent.as_ref().clone(), dialog.downgrade());
+    let (set_api, api, link) = (api.clone(), api.clone(), current.link);
+    crate::gui::spawn::api_call(
+        move || api.get_link_variants(link),
+        move |variants| {
+            let Some(dialog) = dialog.upgrade() else {
+                return;
+            };
+            match variants {
+                Ok(variants) if !variants.is_empty() => {
+                    let close = {
+                        let dialog = dialog.downgrade();
+                        move || {
+                            if let Some(dialog) = dialog.upgrade() {
+                                dialog.close();
+                            }
+                        }
+                    };
+                    let list = variant_list(&set_api, current, purpose, &variants, &parent, close, on_chosen);
+                    dialog.set_extra_child(Some(&list));
+                }
+                other => {
+                    log::warn!("no variants for link {}: {:?}", link, other.err());
+                    dialog.close();
+                }
+            }
+        },
+    );
+}
+
 /// The variants to choose from, which may be dozens.
 fn variant_list(
     api: &Arc<JdApi>,
     current: Current,
     purpose: Purpose,
     variants: &[Value],
-    popover: &gtk4::Popover,
+    parent: &impl IsA<gtk4::Widget>,
+    close: impl Fn() + Clone + 'static,
     on_chosen: impl Fn(Option<(i64, i64)>) + Clone + 'static,
 ) -> gtk4::ScrolledWindow {
     let list = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
@@ -144,12 +208,13 @@ fn variant_list(
         let name = variant_name(&get_str_at(variant, "name"));
         let is_current = id == current.variant;
         let choose = {
-            let (api, popover, on_chosen) = (api.clone(), popover.downgrade(), on_chosen.clone());
+            let (api, parent, on_chosen) = (api.clone(), parent.as_ref().downgrade(), on_chosen.clone());
+            let close = close.clone();
             let (current, name) = (current.clone(), name.clone());
             move || {
-                let Some(popover) = popover.upgrade() else { return };
-                popover.popdown();
-                let overlay = popover.ancestor(adw::ToastOverlay::static_type()).and_downcast::<adw::ToastOverlay>();
+                close();
+                let Some(parent) = parent.upgrade() else { return };
+                let overlay = parent.ancestor(adw::ToastOverlay::static_type()).and_downcast::<adw::ToastOverlay>();
                 let (api, id, on_chosen) = (api.clone(), id.clone(), on_chosen.clone());
                 let (current, link, package) = (current.clone(), current.link, current.package);
                 let name = name.clone();

@@ -23,6 +23,7 @@ use crate::gui::cells::row_progress::{setup_view, RowState};
 use crate::gui::cells::variant_button;
 use crate::gui::dialogs::links_dialog::Link;
 use crate::gui::downloads_panel::{
+    directory_action,
     action, archive_actions, archive_options, availability, cleanup_button, cleanup_rows, enable_moving, mover, find_row, format_size_jd, get_num_at,
     get_str_at, id_of, enable_clicks, hoster, link_availability, link_info, name_column, package_info, package_row_from_json,
     ids_of, packages_heading, remove_link, remove_links, remove_package, row_from_json, row_size, selected_rows, set_link_hash, text_column,
@@ -126,7 +127,7 @@ fn package_actions(
         remove: Some(Box::new(remove)),
         ..PackageActions::new(
             action(api, |api, package, name| api.rename_linkgrabber_package(package, name)),
-            action(api, |api, package, dir| api.set_linkgrabber_directory(dir, &[package])),
+            directory_action(ListKind::Collector, api, refresh, false),
             action(api, |api, package, priority| api.set_linkgrabber_priority(&[], &[package], priority)),
             action(api, |api, package, comment| api.set_linkgrabber_comment(&[], &[package], false, comment)),
         )
@@ -192,8 +193,7 @@ fn link_actions(
         },
         ..PackageActions::new(
             action(api, |api, link, name| api.rename_linkgrabber_link(link, name)),
-            // It's the package's.
-            Box::new(|_, _| {}),
+            directory_action(ListKind::Collector, api, refresh, true),
             action(api, |api, link, priority| api.set_linkgrabber_priority(&[link], &[], priority)),
             action(api, |api, link, comment| api.set_linkgrabber_comment(&[link], &[], false, comment)),
         )
@@ -600,7 +600,15 @@ impl LinkGrabberPanel {
             let (watch, notifier) = (watch.clone(), notifier.clone());
             let (api, fetch_api) = (api.clone(), api.clone());
             crate::gui::spawn::api_call(
-                move || api.query_collector(),
+                move || {
+                    let (packages, links) = api.query_collector()?;
+                    // For the menu to offer other formats.
+                    let has_formats = || links.iter().any(|link| !get_str_at(link, "variant/id").is_empty());
+                    if !crate::gui::capabilities::has_ffmpeg() && has_formats() {
+                        crate::gui::capabilities::refresh_ffmpeg(&api);
+                    }
+                    anyhow::Ok((packages, links))
+                },
                 move |result| {
                     let Ok((packages, links)) = result else {
                         return;

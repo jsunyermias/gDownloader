@@ -1620,6 +1620,87 @@ msgstr "Деякі посилання не мають адреси й не вк�
 msgid "From File"
 msgstr "З файлу"
 
+msgid "It's added as a new link in the same package. The current one doesn't change."
+msgstr "Додається як нове посилання в тому самому пакунку. Поточне не змінюється."
+
+msgid "Properties Panel"
+msgstr "Панель властивостей"
+
+msgid "Beside the list"
+msgstr "Поруч зі списком"
+
+msgid "Below the list"
+msgstr "Під списком"
+
+msgid "Save To…"
+msgstr "Зберегти в…"
+
+msgid "Move What Was Downloaded?"
+msgstr "Перемістити вже завантажене?"
+
+msgid "There are already files, finished or not, in the current folder."
+msgstr "У поточній теці вже є файли, завершені чи ні."
+
+msgid "If they aren't moved, they stay there in their own package, and only the rest is saved in the new folder."
+msgstr "Якщо їх не перемістити, вони залишаться там у власному пакунку, а в нову теку збережеться лише решта."
+
+msgid "Don't Move"
+msgstr "Не переміщувати"
+
+msgid "gJDownloader began as a fork of gDownloader, by Xavier Fuentes. It has changed a lot since then, in how it looks and in what it does."
+msgstr "gJDownloader починався як форк gDownloader, автор якого Xavier Fuentes. Відтоді він дуже змінився — і зовні, і за можливостями."
+
+msgid "Based on gDownloader"
+msgstr "На основі gDownloader"
+
+msgid "By Xavier Fuentes, with many changes since then"
+msgstr "Автор — Xavier Fuentes; відтоді багато змінено"
+
+msgid "Extension for GNOME Shell"
+msgstr "Розширення для GNOME Shell"
+
+msgid "Not available"
+msgstr "Недоступне"
+
+msgid "It's for GNOME {}"
+msgstr "Воно для GNOME {}"
+
+msgid "Not installed"
+msgstr "Не встановлено"
+
+msgid "There's a new version"
+msgstr "Є нова версія"
+
+msgid "Installed"
+msgstr "Встановлено"
+
+msgid "Log out and in again to start using it"
+msgstr "Вийдіть із сеансу й увійдіть знову, щоб почати ним користуватися"
+
+msgid "It shows the downloads and the links in the top bar or in the quick settings, to follow and control them and to add more without opening the window.\n\nIt also captures the links that are copied in other windows, which Wayland doesn't let gJDownloader do by itself."
+msgstr "Показує завантаження й посилання на верхній панелі або у швидких налаштуваннях, щоб стежити за ними, керувати ними й додавати нові, не відкриваючи вікно.\n\nТакож перехоплює посилання, скопійовані в інших вікнах, чого Wayland не дозволяє робити самому gJDownloader."
+
+msgid "Installation"
+msgstr "Встановлення"
+
+msgid "It's installed only for you. GNOME loads it when you log in, and its settings are in the Extensions application."
+msgstr "Встановлюється лише для вас. GNOME завантажує його під час входу, а його налаштування — у програмі «Розширення»."
+
+msgid "The extension couldn't be installed"
+msgstr "Не вдалося встановити розширення"
+
+msgid "Download speed"
+msgstr "Швидкість завантаження"
+
+msgid "Beside the icon of the top bar, while downloading"
+msgstr "Поруч зі значком на верхній панелі, під час завантаження"
+
+msgid "Some options may have no effect: gJDownloader uses JDownloader without its window, and they depend on it."
+msgstr "Деякі параметри можуть не працювати: gJDownloader використовує JDownloader без його вікна, від якого вони залежать."
+
+msgid "Hide"
+msgstr "Приховати"
+
 msgid "Location"
 msgstr "Розташування"
 

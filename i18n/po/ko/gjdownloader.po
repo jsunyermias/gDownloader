@@ -1594,6 +1594,87 @@ msgstr "일부 링크는 주소가 없어 포함되지 않았습니다"
 msgid "From File"
 msgstr "파일에서"
 
+msgid "It's added as a new link in the same package. The current one doesn't change."
+msgstr "같은 패키지에 새 링크로 추가됩니다. 현재 링크는 바뀌지 않습니다."
+
+msgid "Properties Panel"
+msgstr "속성 패널"
+
+msgid "Beside the list"
+msgstr "목록 옆"
+
+msgid "Below the list"
+msgstr "목록 아래"
+
+msgid "Save To…"
+msgstr "저장 위치…"
+
+msgid "Move What Was Downloaded?"
+msgstr "지금까지 다운로드한 것을 이동할까요?"
+
+msgid "There are already files, finished or not, in the current folder."
+msgstr "현재 폴더에 완료되었거나 진행 중인 파일이 이미 있습니다."
+
+msgid "If they aren't moved, they stay there in their own package, and only the rest is saved in the new folder."
+msgstr "이동하지 않으면 해당 파일은 별도의 패키지로 그곳에 남고, 나머지만 새 폴더에 저장됩니다."
+
+msgid "Don't Move"
+msgstr "이동 안 함"
+
+msgid "gJDownloader began as a fork of gDownloader, by Xavier Fuentes. It has changed a lot since then, in how it looks and in what it does."
+msgstr "gJDownloader는 Xavier Fuentes의 gDownloader에서 포크로 시작했습니다. 그 후 모양과 기능이 많이 바뀌었습니다."
+
+msgid "Based on gDownloader"
+msgstr "gDownloader 기반"
+
+msgid "By Xavier Fuentes, with many changes since then"
+msgstr "Xavier Fuentes 제작, 이후 많은 변경이 있음"
+
+msgid "Extension for GNOME Shell"
+msgstr "GNOME Shell 확장"
+
+msgid "Not available"
+msgstr "사용할 수 없음"
+
+msgid "It's for GNOME {}"
+msgstr "GNOME {}용입니다"
+
+msgid "Not installed"
+msgstr "설치되지 않음"
+
+msgid "There's a new version"
+msgstr "새 버전이 있습니다"
+
+msgid "Installed"
+msgstr "설치됨"
+
+msgid "Log out and in again to start using it"
+msgstr "사용하려면 로그아웃한 후 다시 로그인하세요"
+
+msgid "It shows the downloads and the links in the top bar or in the quick settings, to follow and control them and to add more without opening the window.\n\nIt also captures the links that are copied in other windows, which Wayland doesn't let gJDownloader do by itself."
+msgstr "상단 바나 빠른 설정에 다운로드와 링크를 표시하여, 창을 열지 않고도 확인하고 제어하고 추가할 수 있습니다.\n\n다른 창에서 복사한 링크도 가져오는데, Wayland에서는 gJDownloader가 직접 할 수 없는 일입니다."
+
+msgid "Installation"
+msgstr "설치"
+
+msgid "It's installed only for you. GNOME loads it when you log in, and its settings are in the Extensions application."
+msgstr "현재 사용자에게만 설치됩니다. GNOME이 로그인할 때 불러오며, 설정은 확장 앱에 있습니다."
+
+msgid "The extension couldn't be installed"
+msgstr "확장을 설치할 수 없습니다"
+
+msgid "Download speed"
+msgstr "다운로드 속도"
+
+msgid "Beside the icon of the top bar, while downloading"
+msgstr "다운로드 중 상단 바 아이콘 옆에 표시"
+
+msgid "Some options may have no effect: gJDownloader uses JDownloader without its window, and they depend on it."
+msgstr "일부 옵션은 작동하지 않을 수 있습니다. gJDownloader는 JDownloader를 창 없이 사용하는데, 해당 옵션은 그 창에 의존합니다."
+
+msgid "Hide"
+msgstr "숨기기"
+
 msgid "Location"
 msgstr "위치"
 

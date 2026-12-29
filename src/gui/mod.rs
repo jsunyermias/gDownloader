@@ -1,3 +1,4 @@
+mod about;
 mod accounts_watch;
 mod appearance;
 pub mod archive_menu;
@@ -12,6 +13,7 @@ pub mod context_menu;
 pub mod core_status;
 pub mod spawn;
 pub mod details_panel;
+mod details_place;
 pub mod dialogs;
 mod dlc;
 pub mod donate;
@@ -38,8 +40,11 @@ pub mod package_tree;
 pub mod pending_jd_dialogs;
 pub mod priority;
 pub mod row_click;
+mod save_to;
 pub mod row_drag;
 pub mod settings_panel;
+mod shell_extension;
+mod unfold;
 pub mod remote_icon;
 pub mod window;
 
@@ -57,6 +62,7 @@ use crate::jd::{
     download_jar, find_jar, GeneralSettings, GraphicalUserInterfaceSettings, JdApi, JdProcess,
     INTERNAL_JD_PORT,
 };
+use crate::gui::details_place::DetailsPlace;
 use crate::gui::downloads_panel::DownloadsPanel;
 use crate::gui::header::{HeaderBar, PAGE_COLLECTOR, PAGE_DOWNLOADS};
 use crate::gui::link_grabber_panel::LinkGrabberPanel;
@@ -175,7 +181,7 @@ pub fn build_ui(app: &adw::Application) {
     });
     add_action("about", {
         let window = window.clone();
-        Box::new(move || window::show_about(&window))
+        Box::new(move || about::show(&window))
     });
     add_action("shortcuts", {
         let window = window.clone();
@@ -346,6 +352,10 @@ pub fn build_ui(app: &adw::Application) {
         Arc::clone(&api),
         app,
         notifier.clone(),
+        {
+            let core_dot = core_dot.clone();
+            move |speed| core_dot.show_speed(speed)
+        },
     );
     collector.start_refresh(Arc::clone(&api), notifier.clone());
     pending_jd_dialogs::start(Arc::clone(&api), window.clone(), notifier.clone());
@@ -407,11 +417,18 @@ pub fn build_ui(app: &adw::Application) {
     // Over the margin of the list.
     let content = gtk4::Overlay::builder().child(&stack).build();
     content.add_overlay(&core_dot.widget);
-    content.add_overlay(&core_dot.count);
-    toolbar_view.set_content(Some(&content));
-    let split = with_details(&toolbar_view, &stack, &header.details_btn, &downloads, &collector);
+    content.add_overlay(&core_dot.notes);
+    let place = with_details(&toolbar_view, &content, &stack, &header.details_btn, &downloads, &collector);
 
-    // The details go over the list when there's no space for both and, in the narrowest
+    let split = place.split.clone();
+
+    // First, for the others to count more.
+    window.add_breakpoint(adw::Breakpoint::new(adw::BreakpointCondition::new_length(
+        adw::BreakpointConditionLengthType::MaxWidth,
+        details_place::WIDE,
+        adw::LengthUnit::Sp,
+    )));
+    // When they're beside the list, the details go over it when there's no space for both and, in the narrowest
     // windows, take all of it.
     let collapse = |width: f64| {
         let breakpoint = adw::Breakpoint::new(adw::BreakpointCondition::new_length(
@@ -434,7 +451,8 @@ pub fn build_ui(app: &adw::Application) {
         narrow.add_setter(&header.details_btn, "visible", Some(&false.to_value()));
         narrow
     };
-    window.add_breakpoint(narrow(640.0));
+    let narrower = narrow(640.0);
+    window.add_breakpoint(narrower.clone());
     // Then there's no space for the search in the headings of the lists either.
     let narrowest = narrow(520.0);
     let place_searches = |is_own: bool| {
@@ -443,7 +461,8 @@ pub fn build_ui(app: &adw::Application) {
     };
     narrowest.connect_apply(place_searches(true));
     narrowest.connect_unapply(place_searches(false));
-    window.add_breakpoint(narrowest);
+    window.add_breakpoint(narrowest.clone());
+    details_place::follow_space(&place, &window, vec![narrower, narrowest]);
 
     toast_overlay.set_child(Some(&split));
 
@@ -805,15 +824,16 @@ fn move_buttons(
     buttons
 }
 
-/// `content` with the details of what's chosen in the current list at its side, which are
+/// `content` with the details of what's chosen in the current list beside or below it, which are
 /// shown when the user clicks on a row, and with `button`.
 fn with_details(
-    content: &adw::ToolbarView,
+    window: &adw::ToolbarView,
+    content: &gtk4::Overlay,
     stack: &adw::ViewStack,
     button: &gtk4::ToggleButton,
     downloads: &Rc<DownloadsPanel>,
     collector: &Rc<LinkGrabberPanel>,
-) -> adw::OverlaySplitView {
+) -> Rc<DetailsPlace> {
     let details = [(PAGE_DOWNLOADS, downloads.details.clone()), (PAGE_COLLECTOR, collector.details.clone())];
     let pages = gtk4::Stack::builder().transition_type(gtk4::StackTransitionType::Crossfade).build();
     for (name, details) in &details {
@@ -830,27 +850,13 @@ fn with_details(
     let panel = adw::ToolbarView::new();
     panel.add_top_bar(&bar);
     panel.set_content(Some(&pages));
-    let split = adw::OverlaySplitView::builder()
-        .content(content)
-        .sidebar(&panel)
-        .sidebar_position(gtk4::PackType::End)
-        .min_sidebar_width(320.0)
-        .max_sidebar_width(460.0)
-        .sidebar_width_fraction(0.34)
-        .pin_sidebar(true)
-        .show_sidebar(false)
-        .build();
-    split.bind_property("show-sidebar", button, "active").bidirectional().sync_create().build();
-    // Next to the list, there's already the other button.
-    split.bind_property("collapsed", &back, "visible").sync_create().build();
-    back.connect_clicked({
-        let split = split.downgrade();
-        move |_| {
-            if let Some(split) = split.upgrade() {
-                split.set_show_sidebar(false);
-            }
-        }
-    });
+    let place = DetailsPlace::new(
+        window,
+        content,
+        (panel, bar, back),
+        button,
+        details.iter().map(|(_, details)| details.clone()).collect(),
+    );
 
     let current = {
         let (stack, details) = (stack.downgrade(), details.clone());
@@ -866,28 +872,27 @@ fn with_details(
     for (name, details) in &details {
         let name = *name;
         details.connect_shown({
-            let (split, stack) = (split.downgrade(), stack.downgrade());
+            let stack = stack.downgrade();
             let (button, details) = (button.downgrade(), Rc::downgrade(details));
             move || {
-                let (Some(split), Some(stack), Some(button), Some(details)) =
-                    (split.upgrade(), stack.upgrade(), button.upgrade(), details.upgrade())
+                let (Some(stack), Some(button), Some(details)) =
+                    (stack.upgrade(), button.upgrade(), details.upgrade())
                 else {
                     return;
                 };
                 if stack.visible_child_name().as_deref() == Some(name) {
                     let has_details = details.shown().is_some();
                     button.set_sensitive(has_details);
-                    split.set_show_sidebar(has_details);
+                    button.set_active(has_details);
                 }
             }
         });
     }
     button.set_sensitive(false);
     stack.connect_visible_child_name_notify({
-        let (split, pages, button) = (split.downgrade(), pages.downgrade(), button.downgrade());
+        let (pages, button) = (pages.downgrade(), button.downgrade());
         move |stack| {
-            let (Some(split), Some(pages), Some(button)) = (split.upgrade(), pages.upgrade(), button.upgrade())
-            else {
+            let (Some(pages), Some(button)) = (pages.upgrade(), button.upgrade()) else {
                 return;
             };
             if let Some(name) = stack.visible_child_name() {
@@ -895,11 +900,71 @@ fn with_details(
             }
             button.set_sensitive(has_details());
             if !has_details() {
-                split.set_show_sidebar(false);
+                button.set_active(false);
             }
         }
     });
-    split
+    follow_keyboard(
+        &place.split,
+        button,
+        stack,
+        [
+            (PAGE_DOWNLOADS, downloads.rows.clone(), downloads.details.clone()),
+            (PAGE_COLLECTOR, collector.rows.clone(), collector.details.clone()),
+        ],
+    );
+    place
+}
+
+/// While the details are in sight, they're those of the row that the keyboard goes to.
+fn follow_keyboard(
+    window: &adw::OverlaySplitView,
+    button: &gtk4::ToggleButton,
+    stack: &adw::ViewStack,
+    lists: [(&'static str, row_click::RowFinder, Rc<details_panel::Details>); 2],
+) {
+    // Not at once, or going through the list by holding a key would read all of them.
+    const DELAY: Duration = Duration::from_millis(120);
+    let key = gtk4::EventControllerKey::new();
+    // Before the list, to know where the focus was.
+    key.set_propagation_phase(gtk4::PropagationPhase::Capture);
+    let pending: Rc<Cell<Option<glib::SourceId>>> = Rc::default();
+    let left: Rc<RefCell<Option<gtk4::TreeListRow>>> = Rc::default();
+    let (weak_button, stack) = (button.downgrade(), stack.downgrade());
+    key.connect_key_pressed(move |_, _, _, _| {
+        let (Some(button), Some(stack)) = (weak_button.upgrade(), stack.upgrade()) else {
+            return glib::Propagation::Proceed;
+        };
+        let page = stack.visible_child_name();
+        let Some((_, rows, details)) = lists.iter().find(|(name, ..)| page.as_deref() == Some(*name)) else {
+            return glib::Propagation::Proceed;
+        };
+        if !button.is_active() {
+            return glib::Propagation::Proceed;
+        }
+        match pending.take() {
+            // The one before the first of several keys.
+            Some(pending) => pending.remove(),
+            None => {
+                left.replace(rows.focused());
+            }
+        }
+        let source = glib::timeout_add_local_once(DELAY, {
+            let (rows, details, button) = (rows.clone(), Rc::downgrade(details), button.downgrade());
+            let (pending, left) = (pending.clone(), left.clone());
+            move || {
+                pending.take();
+                let left = left.take();
+                let (Some(details), Some(button)) = (details.upgrade(), button.upgrade()) else { return };
+                if let Some(row) = rows.focused().filter(|row| button.is_active() && left.as_ref() != Some(row)) {
+                    details.open(&row);
+                }
+            }
+        });
+        pending.set(Some(source));
+        glib::Propagation::Proceed
+    });
+    window.add_controller(key);
 }
 
 /// Opens `menu` with a secondary click on a row of a list, by holding the primary one, or

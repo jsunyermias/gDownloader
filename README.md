@@ -10,7 +10,8 @@ for [JDownloader](https://jdownloader.org/), built in Rust. It drives a bundled 
 the background and exposes it through a clean, modern GNOME interface, instead of JDownloader's own
 Swing-based UI.
 
-It's a fork of [gDownloader](https://github.com/xfuentes/gDownloader), by Xavier Fuentes.
+It began as a fork of [gDownloader](https://github.com/xfuentes/gDownloader), by Xavier Fuentes, and has
+changed a lot since then, in how it looks and in what it does.
 
 #### Core Features
 
@@ -87,7 +88,10 @@ An icon in the top bar, while the program is running, that opens a menu with the
 and open their folders, and with the links, to add more, also from DLC files, and download them.
 A click on a package shows its files. It also monitors the clipboard while
 using other windows, which Wayland doesn't let the program do by itself, and lets it start
-hidden and keep running with its window closed. It's for GNOME 48:
+hidden and keep running with its window closed. It can also show the download speed beside its icon.
+
+It's for GNOME 48. The program installs it from **About gJDownloader → Extension for GNOME Shell**, and
+GNOME loads it the next time that you log in. From the sources, it can also be installed with:
 
 ```bash
 extension/install.sh

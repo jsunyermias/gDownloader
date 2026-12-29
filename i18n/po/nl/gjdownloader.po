@@ -1609,6 +1609,87 @@ msgstr "Sommige links hebben geen adres en zijn niet opgenomen"
 msgid "From File"
 msgstr "Uit bestand"
 
+msgid "It's added as a new link in the same package. The current one doesn't change."
+msgstr "Het wordt als nieuwe link in hetzelfde pakket toegevoegd. De huidige verandert niet."
+
+msgid "Properties Panel"
+msgstr "Eigenschappenpaneel"
+
+msgid "Beside the list"
+msgstr "Naast de lijst"
+
+msgid "Below the list"
+msgstr "Onder de lijst"
+
+msgid "Save To…"
+msgstr "Opslaan in…"
+
+msgid "Move What Was Downloaded?"
+msgstr "Verplaatsen wat al is gedownload?"
+
+msgid "There are already files, finished or not, in the current folder."
+msgstr "Er staan al bestanden, voltooid of niet, in de huidige map."
+
+msgid "If they aren't moved, they stay there in their own package, and only the rest is saved in the new folder."
+msgstr "Als ze niet worden verplaatst, blijven ze daar in hun eigen pakket en wordt alleen de rest in de nieuwe map opgeslagen."
+
+msgid "Don't Move"
+msgstr "Niet verplaatsen"
+
+msgid "gJDownloader began as a fork of gDownloader, by Xavier Fuentes. It has changed a lot since then, in how it looks and in what it does."
+msgstr "gJDownloader begon als een fork van gDownloader, van Xavier Fuentes. Sindsdien is er veel veranderd, in uiterlijk en in functies."
+
+msgid "Based on gDownloader"
+msgstr "Gebaseerd op gDownloader"
+
+msgid "By Xavier Fuentes, with many changes since then"
+msgstr "Van Xavier Fuentes, met veel wijzigingen sindsdien"
+
+msgid "Extension for GNOME Shell"
+msgstr "Extensie voor GNOME Shell"
+
+msgid "Not available"
+msgstr "Niet beschikbaar"
+
+msgid "It's for GNOME {}"
+msgstr "Ze is voor GNOME {}"
+
+msgid "Not installed"
+msgstr "Niet geïnstalleerd"
+
+msgid "There's a new version"
+msgstr "Er is een nieuwe versie"
+
+msgid "Installed"
+msgstr "Geïnstalleerd"
+
+msgid "Log out and in again to start using it"
+msgstr "Meld u af en weer aan om haar te gebruiken"
+
+msgid "It shows the downloads and the links in the top bar or in the quick settings, to follow and control them and to add more without opening the window.\n\nIt also captures the links that are copied in other windows, which Wayland doesn't let gJDownloader do by itself."
+msgstr "Ze toont de downloads en de links in de bovenbalk of in de snelle instellingen, om ze te volgen, te bedienen en er meer toe te voegen zonder het venster te openen.\n\nZe vangt ook links op die in andere vensters worden gekopieerd, wat Wayland gJDownloader zelf niet toestaat."
+
+msgid "Installation"
+msgstr "Installatie"
+
+msgid "It's installed only for you. GNOME loads it when you log in, and its settings are in the Extensions application."
+msgstr "Ze wordt alleen voor u geïnstalleerd. GNOME laadt haar bij het aanmelden en de instellingen staan in de toepassing Extensies."
+
+msgid "The extension couldn't be installed"
+msgstr "De extensie kon niet worden geïnstalleerd"
+
+msgid "Download speed"
+msgstr "Downloadsnelheid"
+
+msgid "Beside the icon of the top bar, while downloading"
+msgstr "Naast het pictogram in de bovenbalk, tijdens het downloaden"
+
+msgid "Some options may have no effect: gJDownloader uses JDownloader without its window, and they depend on it."
+msgstr "Sommige opties werken mogelijk niet: gJDownloader gebruikt JDownloader zonder het venster waar ze van afhangen."
+
+msgid "Hide"
+msgstr "Verbergen"
+
 msgid "Location"
 msgstr "Locatie"
 

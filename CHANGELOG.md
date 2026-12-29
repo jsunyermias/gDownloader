@@ -5,6 +5,15 @@ All notable changes to gJDownloader are documented in this file.
 ## [Unreleased]
 
 ### Changed
+- There's never more than one JDownloader running: it's closed when the session ends, one that was
+  left running is closed before starting another, and it's also found after it updates itself. Its
+  .jar is no longer replaced by the one that comes with the program.
+- JDownloader is never interrupted while it installs an update: closing the program waits for it, and
+  the desktop warns if the session is going to be closed meanwhile.
+- Checking for updates of JDownloader tells what it found, and offers to install them.
+  gJDownloader stays open meanwhile, and can be used again as soon as JDownloader is back, also
+  when it restarts by itself.
+- What JDownloader calls a pause is now the slow mode everywhere, as it goes on downloading.
 - The extensions of JDownloader that are enabled have their own section in the settings, below
   the Extension Manager: how archives are extracted (with their passwords, that were in General),
   the scripts, the watched folders, the plans of the scheduler, and what to do once the downloads

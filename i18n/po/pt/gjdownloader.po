@@ -1490,10 +1490,6 @@ msgstr ""
 msgid "Start downloads"
 msgstr "Iniciar transferências"
 
-#: src/gui/main_tool_bar.rs:131 src/gui/tray.rs:159
-msgid "Pause downloads"
-msgstr "Pausar transferências"
-
 #: src/gui/main_tool_bar.rs:140 src/gui/tray.rs:151
 msgid "Stop downloads"
 msgstr "Parar transferências"
@@ -1620,6 +1616,33 @@ msgstr "Alguns links não têm endereço e não foram incluídos"
 
 msgid "From File"
 msgstr "De arquivo"
+
+msgid "JDownloader is installing an update"
+msgstr "O JDownloader está instalando uma atualização"
+
+msgid "Update Now"
+msgstr "Atualizar agora"
+
+msgid "Updating JDownloader…"
+msgstr "Atualizando o JDownloader…"
+
+msgid "Restarting JDownloader…"
+msgstr "Reiniciando o JDownloader…"
+
+msgid "Speed limit in slow mode"
+msgstr "Limite de velocidade no modo lento"
+
+msgid "Looking for updates of JDownloader…"
+msgstr "Procurando atualizações do JDownloader…"
+
+msgid "No updates of JDownloader found"
+msgstr "Nenhuma atualização do JDownloader encontrada"
+
+msgid "There's an update of JDownloader"
+msgstr "Há uma atualização do JDownloader"
+
+msgid "The updates couldn't be checked"
+msgstr "Não foi possível procurar atualizações"
 
 msgid "Use This Account"
 msgstr "Usar esta conta"
@@ -2178,10 +2201,6 @@ msgstr "O gJDownloader será fechado, porque ambos usam as mesmas transferência
 msgid "JDownloader is open in its own window. Close it to use gJDownloader."
 msgstr "O JDownloader está aberto na sua própria janela. Feche-o para usar o gJDownloader."
 
-#: src/gui/components/settings/general.rs
-msgid "Speed limit while paused"
-msgstr "Limite de velocidade durante a pausa"
-
 #: src/gui/dialogs/limits_dialog.rs
 msgid "Limit speed"
 msgstr "Limitar a velocidade"
@@ -2189,10 +2208,6 @@ msgstr "Limitar a velocidade"
 #: src/gui/dialogs/limits_dialog.rs
 msgid "Frequent values"
 msgstr "Valores frequentes"
-
-#: src/gui/dialogs/limits_dialog.rs
-msgid "While paused"
-msgstr "Durante a pausa"
 
 #: src/gui/dialogs/limits_dialog.rs
 msgid "In total"
@@ -2976,9 +2991,6 @@ msgstr "Etiquetas"
 
 msgid "Download Password"
 msgstr "Palavra-passe de transferência"
-
-msgid "Paused"
-msgstr "Em pausa"
 
 msgid "Stopped"
 msgstr "Paradas"

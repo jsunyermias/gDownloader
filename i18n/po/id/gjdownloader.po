@@ -1481,10 +1481,6 @@ msgstr ""
 msgid "Start downloads"
 msgstr "Mulai unduhan"
 
-#: src/gui/main_tool_bar.rs:131 src/gui/tray.rs:159
-msgid "Pause downloads"
-msgstr "Jeda unduhan"
-
 #: src/gui/main_tool_bar.rs:140 src/gui/tray.rs:151
 msgid "Stop downloads"
 msgstr "Hentikan unduhan"
@@ -1611,6 +1607,33 @@ msgstr "Beberapa tautan tidak memiliki alamat dan tidak disertakan"
 
 msgid "From File"
 msgstr "Dari berkas"
+
+msgid "JDownloader is installing an update"
+msgstr "JDownloader sedang memasang pembaruan"
+
+msgid "Update Now"
+msgstr "Perbarui Sekarang"
+
+msgid "Updating JDownloader…"
+msgstr "Memperbarui JDownloader…"
+
+msgid "Restarting JDownloader…"
+msgstr "Memulai ulang JDownloader…"
+
+msgid "Speed limit in slow mode"
+msgstr "Batas kecepatan dalam mode lambat"
+
+msgid "Looking for updates of JDownloader…"
+msgstr "Mencari pembaruan JDownloader…"
+
+msgid "No updates of JDownloader found"
+msgstr "Tidak ada pembaruan JDownloader"
+
+msgid "There's an update of JDownloader"
+msgstr "Ada pembaruan JDownloader"
+
+msgid "The updates couldn't be checked"
+msgstr "Pembaruan tidak dapat diperiksa"
 
 msgid "Use This Account"
 msgstr "Gunakan Akun Ini"
@@ -2169,10 +2192,6 @@ msgstr "gJDownloader akan ditutup karena keduanya memakai unduhan yang sama. Buk
 msgid "JDownloader is open in its own window. Close it to use gJDownloader."
 msgstr "JDownloader terbuka di jendelanya sendiri. Tutup untuk memakai gJDownloader."
 
-#: src/gui/components/settings/general.rs
-msgid "Speed limit while paused"
-msgstr "Batas kecepatan saat dijeda"
-
 #: src/gui/dialogs/limits_dialog.rs
 msgid "Limit speed"
 msgstr "Batasi kecepatan"
@@ -2180,10 +2199,6 @@ msgstr "Batasi kecepatan"
 #: src/gui/dialogs/limits_dialog.rs
 msgid "Frequent values"
 msgstr "Nilai yang sering dipakai"
-
-#: src/gui/dialogs/limits_dialog.rs
-msgid "While paused"
-msgstr "Saat dijeda"
 
 #: src/gui/dialogs/limits_dialog.rs
 msgid "In total"
@@ -2956,9 +2971,6 @@ msgstr "Tag"
 
 msgid "Download Password"
 msgstr "Kata sandi unduhan"
-
-msgid "Paused"
-msgstr "Dijeda"
 
 msgid "Stopped"
 msgstr "Dihentikan"

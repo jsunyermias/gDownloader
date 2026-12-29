@@ -1485,10 +1485,6 @@ msgstr ""
 msgid "Start downloads"
 msgstr "Starta nedladdningar"
 
-#: src/gui/main_tool_bar.rs:131 src/gui/tray.rs:159
-msgid "Pause downloads"
-msgstr "Pausa nedladdningar"
-
 #: src/gui/main_tool_bar.rs:140 src/gui/tray.rs:151
 msgid "Stop downloads"
 msgstr "Stoppa nedladdningar"
@@ -1615,6 +1611,33 @@ msgstr "Vissa länkar saknar adress och togs inte med"
 
 msgid "From File"
 msgstr "Från fil"
+
+msgid "JDownloader is installing an update"
+msgstr "JDownloader installerar en uppdatering"
+
+msgid "Update Now"
+msgstr "Uppdatera nu"
+
+msgid "Updating JDownloader…"
+msgstr "Uppdaterar JDownloader…"
+
+msgid "Restarting JDownloader…"
+msgstr "Startar om JDownloader…"
+
+msgid "Speed limit in slow mode"
+msgstr "Hastighetsgräns i långsamt läge"
+
+msgid "Looking for updates of JDownloader…"
+msgstr "Söker efter uppdateringar av JDownloader…"
+
+msgid "No updates of JDownloader found"
+msgstr "Inga uppdateringar av JDownloader hittades"
+
+msgid "There's an update of JDownloader"
+msgstr "Det finns en uppdatering av JDownloader"
+
+msgid "The updates couldn't be checked"
+msgstr "Det gick inte att söka efter uppdateringar"
 
 msgid "Use This Account"
 msgstr "Använd detta konto"
@@ -2173,10 +2196,6 @@ msgstr "gJDownloader stängs, eftersom båda använder samma nedladdningar. Öpp
 msgid "JDownloader is open in its own window. Close it to use gJDownloader."
 msgstr "JDownloader är öppet i ett eget fönster. Stäng det för att använda gJDownloader."
 
-#: src/gui/components/settings/general.rs
-msgid "Speed limit while paused"
-msgstr "Hastighetsgräns under paus"
-
 #: src/gui/dialogs/limits_dialog.rs
 msgid "Limit speed"
 msgstr "Begränsa hastigheten"
@@ -2184,10 +2203,6 @@ msgstr "Begränsa hastigheten"
 #: src/gui/dialogs/limits_dialog.rs
 msgid "Frequent values"
 msgstr "Vanliga värden"
-
-#: src/gui/dialogs/limits_dialog.rs
-msgid "While paused"
-msgstr "Under paus"
 
 #: src/gui/dialogs/limits_dialog.rs
 msgid "In total"
@@ -2971,9 +2986,6 @@ msgstr "Taggar"
 
 msgid "Download Password"
 msgstr "Nedladdningslösenord"
-
-msgid "Paused"
-msgstr "Pausad"
 
 msgid "Stopped"
 msgstr "Stoppad"

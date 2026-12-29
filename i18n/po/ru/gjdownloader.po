@@ -1495,10 +1495,6 @@ msgstr ""
 msgid "Start downloads"
 msgstr "Начать загрузки"
 
-#: src/gui/main_tool_bar.rs:131 src/gui/tray.rs:159
-msgid "Pause downloads"
-msgstr "Приостановить загрузки"
-
 #: src/gui/main_tool_bar.rs:140 src/gui/tray.rs:151
 msgid "Stop downloads"
 msgstr "Остановить загрузки"
@@ -1625,6 +1621,33 @@ msgstr "У некоторых ссылок нет адреса, они не вк
 
 msgid "From File"
 msgstr "Из файла"
+
+msgid "JDownloader is installing an update"
+msgstr "JDownloader устанавливает обновление"
+
+msgid "Update Now"
+msgstr "Обновить сейчас"
+
+msgid "Updating JDownloader…"
+msgstr "Обновление JDownloader…"
+
+msgid "Restarting JDownloader…"
+msgstr "Перезапуск JDownloader…"
+
+msgid "Speed limit in slow mode"
+msgstr "Ограничение скорости в медленном режиме"
+
+msgid "Looking for updates of JDownloader…"
+msgstr "Поиск обновлений JDownloader…"
+
+msgid "No updates of JDownloader found"
+msgstr "Обновлений JDownloader не найдено"
+
+msgid "There's an update of JDownloader"
+msgstr "Есть обновление JDownloader"
+
+msgid "The updates couldn't be checked"
+msgstr "Не удалось проверить обновления"
 
 msgid "Use This Account"
 msgstr "Использовать этот аккаунт"
@@ -2183,10 +2206,6 @@ msgstr "gJDownloader закроется, так как обе программы
 msgid "JDownloader is open in its own window. Close it to use gJDownloader."
 msgstr "JDownloader открыт в собственном окне. Закройте его, чтобы использовать gJDownloader."
 
-#: src/gui/components/settings/general.rs
-msgid "Speed limit while paused"
-msgstr "Ограничение скорости во время паузы"
-
 #: src/gui/dialogs/limits_dialog.rs
 msgid "Limit speed"
 msgstr "Ограничить скорость"
@@ -2194,10 +2213,6 @@ msgstr "Ограничить скорость"
 #: src/gui/dialogs/limits_dialog.rs
 msgid "Frequent values"
 msgstr "Частые значения"
-
-#: src/gui/dialogs/limits_dialog.rs
-msgid "While paused"
-msgstr "Во время паузы"
 
 #: src/gui/dialogs/limits_dialog.rs
 msgid "In total"
@@ -2992,9 +3007,6 @@ msgstr "Метки"
 
 msgid "Download Password"
 msgstr "Пароль для загрузки"
-
-msgid "Paused"
-msgstr "Приостановлено"
 
 msgid "Stopped"
 msgstr "Остановлено"

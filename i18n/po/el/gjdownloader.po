@@ -1496,10 +1496,6 @@ msgstr ""
 msgid "Start downloads"
 msgstr "Έναρξη λήψεων"
 
-#: src/gui/main_tool_bar.rs:131 src/gui/tray.rs:159
-msgid "Pause downloads"
-msgstr "Παύση λήψεων"
-
 #: src/gui/main_tool_bar.rs:140 src/gui/tray.rs:151
 msgid "Stop downloads"
 msgstr "Διακοπή λήψεων"
@@ -1626,6 +1622,33 @@ msgstr "Ορισμένοι σύνδεσμοι δεν έχουν διεύθυνσ
 
 msgid "From File"
 msgstr "Από αρχείο"
+
+msgid "JDownloader is installing an update"
+msgstr "Το JDownloader εγκαθιστά μια ενημέρωση"
+
+msgid "Update Now"
+msgstr "Ενημέρωση τώρα"
+
+msgid "Updating JDownloader…"
+msgstr "Ενημέρωση του JDownloader…"
+
+msgid "Restarting JDownloader…"
+msgstr "Επανεκκίνηση του JDownloader…"
+
+msgid "Speed limit in slow mode"
+msgstr "Όριο ταχύτητας σε αργή λειτουργία"
+
+msgid "Looking for updates of JDownloader…"
+msgstr "Αναζήτηση ενημερώσεων του JDownloader…"
+
+msgid "No updates of JDownloader found"
+msgstr "Δεν βρέθηκαν ενημερώσεις του JDownloader"
+
+msgid "There's an update of JDownloader"
+msgstr "Υπάρχει ενημέρωση του JDownloader"
+
+msgid "The updates couldn't be checked"
+msgstr "Δεν ήταν δυνατός ο έλεγχος για ενημερώσεις"
 
 msgid "Use This Account"
 msgstr "Χρήση αυτού του λογαριασμού"
@@ -2184,10 +2207,6 @@ msgstr "Το gJDownloader θα κλείσει, καθώς και τα δύο χ�
 msgid "JDownloader is open in its own window. Close it to use gJDownloader."
 msgstr "Το JDownloader είναι ανοιχτό στο δικό του παράθυρο. Κλείστε το για να χρησιμοποιήσετε το gJDownloader."
 
-#: src/gui/components/settings/general.rs
-msgid "Speed limit while paused"
-msgstr "Όριο ταχύτητας κατά την παύση"
-
 #: src/gui/dialogs/limits_dialog.rs
 msgid "Limit speed"
 msgstr "Περιορισμός ταχύτητας"
@@ -2195,10 +2214,6 @@ msgstr "Περιορισμός ταχύτητας"
 #: src/gui/dialogs/limits_dialog.rs
 msgid "Frequent values"
 msgstr "Συχνές τιμές"
-
-#: src/gui/dialogs/limits_dialog.rs
-msgid "While paused"
-msgstr "Κατά την παύση"
 
 #: src/gui/dialogs/limits_dialog.rs
 msgid "In total"
@@ -2983,9 +2998,6 @@ msgstr "Ετικέτες"
 
 msgid "Download Password"
 msgstr "Κωδικός λήψης"
-
-msgid "Paused"
-msgstr "Σε παύση"
 
 msgid "Stopped"
 msgstr "Σταματημένα"

@@ -156,7 +156,7 @@ impl ksni::Tray for GDownloaderTray {
             }
             .into(),
             CheckmarkItem {
-                label: tr!("Pause downloads").to_string(),
+                label: tr!("Slow Mode").to_string(),
                 icon_name: Self::menu_icon(crate::gui::icon_key::ICON_MEDIA_PLAYBACK_PAUSE),
                 visible: self.running || self.paused,
                 checked: self.paused,

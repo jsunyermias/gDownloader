@@ -350,14 +350,14 @@ impl HeaderBar {
         pause_btn.set_child(Some(&gtk4::Image::from_gicon(&jd_icon::resolve(
             icon_key::ICON_MEDIA_PLAYBACK_PAUSE,
         ))));
-        pause_btn.set_tooltip_text(Some(tr!("Pause downloads").as_ref()));
+        pause_btn.set_tooltip_text(Some(tr!("Slow Mode").as_ref()));
         // With the limit that it sets.
         limits.subscribe({
             let pause_btn = pause_btn.downgrade();
             move |limits| {
                 if let Some(pause_btn) = pause_btn.upgrade() {
                     let speed = format_size_jd(limits.pause_speed.into());
-                    let text = format!("{}\n{}: {speed}/s", tr!("Pause downloads"), tr!("Speed limit"));
+                    let text = format!("{}\n{}: {speed}/s", tr!("Slow Mode"), tr!("Speed limit"));
                     pause_btn.set_tooltip_text(Some(&text));
                 }
             }
@@ -425,7 +425,7 @@ impl HeaderBar {
         widget.pack_end(&downloads_search_btn);
         widget.pack_end(&collector_search_btn);
 
-        let update_btn = icon_button(icon_key::ICON_UPDATE_B, tr!("Check for updates").as_ref());
+        let update_btn = icon_button(icon_key::ICON_UPDATE_B, tr!("There's an update of JDownloader").as_ref());
         update_btn.set_action_name(Some("win.check-updates"));
         update_btn.set_visible(false);
         widget.pack_end(&update_btn);
@@ -481,6 +481,7 @@ impl HeaderBar {
         collector: Rc<LinkGrabberPanel>,
         stack: &adw::ViewStack,
         tray_handle: Arc<Mutex<Option<ksni::blocking::Handle<crate::gui::tray::GDownloaderTray>>>>,
+        toast_overlay: &adw::ToastOverlay,
     ) {
         let general_settings = GeneralSettings::new(Arc::clone(&api));
         let reconnect_settings = ReconnectSettings::new(Arc::clone(&api));
@@ -572,11 +573,34 @@ impl HeaderBar {
         });
         self.check_updates.connect_activate({
             let api = api.clone();
-            move |_, _| {
-                let api = api.clone();
-                spawn::api_fire(move || {
-                    let _ = api.run_update_check();
-                });
+            let toast_overlay = toast_overlay.clone();
+            move |action, _| {
+                // Not twice at once.
+                action.set_enabled(false);
+                let searching = adw::Toast::new(tr!("Looking for updates of JDownloader…").as_ref());
+                searching.set_timeout(0);
+                toast_overlay.add_toast(searching.clone());
+                let (api, action, toast_overlay) = (api.clone(), action.clone(), toast_overlay.clone());
+                spawn::api_call(
+                    move || find_update(&api),
+                    move |found| {
+                        action.set_enabled(true);
+                        searching.dismiss();
+                        toast_overlay.add_toast(match found {
+                            Ok(true) => adw::Toast::builder()
+                                .title(tr!("There's an update of JDownloader").to_string())
+                                .button_label(tr!("Update Now").to_string())
+                                .action_name("win.update-jdownloader")
+                                .timeout(0)
+                                .build(),
+                            Ok(false) => adw::Toast::new(tr!("No updates of JDownloader found").as_ref()),
+                            Err(e) => {
+                                log::warn!("the updates couldn't be checked: {e:#}");
+                                adw::Toast::new(tr!("The updates couldn't be checked").as_ref())
+                            }
+                        });
+                    },
+                );
             }
         });
 
@@ -722,6 +746,26 @@ impl HeaderBar {
             });
         }
     }
+}
+
+/// Makes JDownloader look for updates, and tells whether there's one to install, which it does
+/// when it restarts.
+fn find_update(api: &JdApi) -> anyhow::Result<bool> {
+    /// JDownloader doesn't tell when it's done. It usually takes a couple of seconds, and if it
+    /// finds something later, the header shows it too.
+    const TIME: Duration = Duration::from_secs(8);
+    if api.is_update_available()? {
+        return Ok(true);
+    }
+    api.run_update_check()?;
+    let start = std::time::Instant::now();
+    while start.elapsed() < TIME {
+        std::thread::sleep(Duration::from_millis(500));
+        if api.is_update_available()? {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 /// Computes `movePackages`'s `afterDestPackageId` for moving `selected`

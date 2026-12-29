@@ -17,6 +17,7 @@
 //! A dot that tells how JDownloader itself is, whatever its downloads do, with a menu to
 //! restart it.
 
+use std::path::PathBuf;
 use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex, TryLockError};
@@ -26,7 +27,7 @@ use gtk4::{gio, glib};
 use adw::prelude::*;
 
 use crate::gui::context_menu::{set_icon, show_icons};
-use crate::jd::{JdApi, JdProcess};
+use crate::jd::{has_update_to_install, JdApi, JdProcess};
 
 /// How often it's checked.
 const PERIOD: Duration = Duration::from_secs(2);
@@ -222,14 +223,23 @@ impl CoreDot {
         stack.connect_visible_child_name_notify(move |_| schedule());
     }
 
-    /// Keeps it up to date from now on.
-    pub fn watch(&self, api: Arc<JdApi>, process: Arc<Mutex<JdProcess>>) {
+    /// Keeps it up to date from now on. Tells `on_replace` when JDownloader starts itself again, as it
+    /// does to update, and when it's over, and `on_install` the same about installing an update.
+    pub fn watch(
+        &self,
+        api: Arc<JdApi>,
+        process: Arc<Mutex<JdProcess>>,
+        on_replace: impl Fn(bool) + 'static,
+        on_install: impl Fn(bool) + 'static,
+    ) {
         let (tx, rx) = async_channel::unbounded();
         std::thread::spawn(move || {
             let mut watch = Watch::default();
             let mut last = None;
             loop {
                 let status = watch.check(&api, &process);
+                let is_changing = status == CoreStatus::Changing;
+                let status = (status, is_changing && watch.is_replacing(), is_changing && watch.is_installing());
                 if last.replace(status) != Some(status) && tx.send_blocking(status).is_err() {
                     return;
                 }
@@ -238,8 +248,15 @@ impl CoreDot {
         });
         let dot = self.clone();
         glib::MainContext::default().spawn_local(async move {
-            while let Ok(status) = rx.recv().await {
+            let (mut was_replacing, mut was_installing) = (false, false);
+            while let Ok((status, is_replacing, is_installing)) = rx.recv().await {
                 dot.show(status);
+                if std::mem::replace(&mut was_replacing, is_replacing) != is_replacing {
+                    on_replace(is_replacing);
+                }
+                if std::mem::replace(&mut was_installing, is_installing) != is_installing {
+                    on_install(is_installing);
+                }
             }
         });
     }
@@ -275,18 +292,31 @@ fn menu(status: &gtk4::Label) -> gtk4::PopoverMenu {
 
 #[derive(Default)]
 struct Watch {
-    /// When it was started, and whether that process is the one that's running, as it
-    /// replaces itself by another one to update.
-    run: Option<(Instant, bool)>,
+    /// When it was started, and the process that has replaced that one, as it does to update.
+    run: Option<(Instant, Option<u32>)>,
     /// When this run was first seen.
     since: Option<Instant>,
     answered: Option<Instant>,
+    folder: Option<PathBuf>,
 }
 
 impl Watch {
+    /// If it's starting or closing, which is when it does it.
+    fn is_installing(&self) -> bool {
+        self.folder.as_deref().is_some_and(has_update_to_install)
+    }
+
+    /// Whether another process has taken the place of the one that was started, and isn't ready.
+    fn is_replacing(&self) -> bool {
+        self.run.is_some_and(|(_, replaced_by)| replaced_by.is_some()) && self.answered.is_none()
+    }
+
     fn check(&mut self, api: &JdApi, process: &Mutex<JdProcess>) -> CoreStatus {
         let (run, alive) = match process.try_lock() {
-            Ok(mut process) => (process.run(), process.is_alive()),
+            Ok(mut process) => {
+                self.folder = process.folder().map(Into::into);
+                (process.run(), process.is_alive())
+            }
             // It's locked for as long as it takes to start or to close.
             Err(TryLockError::WouldBlock) => return CoreStatus::Changing,
             Err(TryLockError::Poisoned(_)) => return CoreStatus::Trouble,
@@ -296,7 +326,7 @@ impl Watch {
             return CoreStatus::Changing;
         }
         if self.run != run {
-            *self = Self { run, since: Some(Instant::now()), answered: None };
+            *self = Self { run, since: Some(Instant::now()), answered: None, folder: self.folder.take() };
         }
         if api.is_ready() {
             self.answered = Some(Instant::now());

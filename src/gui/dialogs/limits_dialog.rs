@@ -35,7 +35,7 @@ pub fn speed_dialog(limits: &DownloadLimitsCache) -> impl Fn(&adw::ApplicationWi
             });
         }
     });
-    let paused = SpeedRow::new(tr!("While paused").as_ref(), {
+    let paused = SpeedRow::new(tr!("Slow Mode").as_ref(), {
         let limits = limits.clone();
         move |speed| limits.update(|limits| limits.pause_speed = speed)
     });

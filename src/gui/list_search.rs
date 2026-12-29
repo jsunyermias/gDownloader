@@ -538,7 +538,7 @@ impl ListSearch {
         add_title(tr!("Status").as_ref());
         let in_downloads = [
             (tr!("In Progress"), RowState::Active),
-            (tr!("Paused"), RowState::Paused),
+            (tr!("Slow Mode"), RowState::Paused),
             (tr!("Stopped"), RowState::Stopped),
             (tr!("Not Started"), RowState::Waiting),
             (tr!("Finished"), RowState::Finished),

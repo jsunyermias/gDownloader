@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
@@ -10,7 +10,27 @@ const JD_INTERNAL_FLAG: &str = "-Dgdownloader.internal=1";
 const HEADLESS_FLAG: &str = "-Djava.awt.headless=true";
 /// The variable that tells Java how many times bigger to draw.
 const JAVA_SCALE: &str = "J2D_UISCALE";
-const JD_INTERNAL_PKILL: &str = r"^java.*gdownloader.internal=1";
+/// How long it has to end by itself, after it's asked to or it starts another process to update.
+const EXIT_TIME: Duration = Duration::from_secs(20);
+/// The same once it's told to with a signal.
+const TERM_TIME: Duration = Duration::from_secs(5);
+/// How long it can go without doing anything while it installs an update, and how long that can take.
+const INSTALL_PATIENCE: Duration = Duration::from_secs(60);
+const INSTALL_TIME: Duration = Duration::from_secs(15 * 60);
+/// What it still does once it's installed, such as writing down its version.
+const INSTALL_END: Duration = Duration::from_secs(3);
+
+/// Whether the JDownloader in `folder` has downloaded an update that isn't completely installed yet.
+/// It deletes it afterwards.
+pub fn has_update_to_install(folder: &Path) -> bool {
+    let updates = folder.join("tmp/update");
+    let has = |folder: &Path, is_one: fn(&Path) -> bool| {
+        std::fs::read_dir(folder).is_ok_and(|files| files.flatten().any(|file| is_one(&file.path())))
+    };
+    has(&updates, |file| file.extension().is_some_and(|extension| extension == "awf"))
+        // The one of its updater.
+        || has(&updates.join("self/JDU"), |_| true)
+}
 
 /// Opens the same JDownloader with its own window. It must not be running.
 pub fn window_command() -> anyhow::Result<Command> {
@@ -46,32 +66,73 @@ fn scale_in(resources: &str) -> Option<u32> {
     (scale > 1).then_some(scale)
 }
 
-/// Whether the JDownloader in `folder` is running, other than by this program.
-fn is_open_in(folder: &Path) -> bool {
-    let Ok(folder) = folder.canonicalize() else { return false };
-    let Ok(processes) = std::fs::read_dir("/proc") else { return false };
-    processes.flatten().map(|process| process.path()).any(|process| {
+/// The JDownloaders that run in `folder`: those that this program started, even if they have
+/// replaced themselves to update, or the others. They are told apart by where they run, as how they
+/// were started changes.
+fn running_in(folder: &Path, ours: bool) -> Vec<u32> {
+    let Ok(folder) = folder.canonicalize() else { return Vec::new() };
+    let Ok(processes) = std::fs::read_dir("/proc") else { return Vec::new() };
+    let is_one = |process: &Path| {
         std::fs::read_link(process.join("cwd")).is_ok_and(|cwd| cwd == folder)
             && std::fs::read(process.join("cmdline")).is_ok_and(|command| {
                 let command = String::from_utf8_lossy(&command);
                 let mut args = command.split('\0');
                 args.next().is_some_and(|program| program.rsplit('/').next() == Some("java"))
-                    && args.all(|arg| arg != JD_INTERNAL_FLAG)
+                    && args.any(|arg| arg == JD_INTERNAL_FLAG) == ours
             })
+    };
+    processes
+        .flatten()
+        .filter_map(|process| process.file_name().to_str()?.parse().ok())
+        .filter(|id: &u32| is_one(&Path::new("/proc").join(id.to_string())))
+        .collect()
+}
+
+/// Which of the processes listens on the port of the API.
+fn api_owner(processes: &[u32]) -> Option<u32> {
+    let listening = |table: &str| -> Vec<String> {
+        let table = std::fs::read_to_string(table).unwrap_or_default();
+        table.lines().filter_map(|line| listener_at(line, INTERNAL_JD_PORT)).map(|id| format!("socket:[{id}]")).collect()
+    };
+    let sockets = [listening("/proc/net/tcp"), listening("/proc/net/tcp6")].concat();
+    processes.iter().copied().find(|id| {
+        std::fs::read_dir(format!("/proc/{id}/fd")).is_ok_and(|files| {
+            files
+                .flatten()
+                .filter_map(|file| std::fs::read_link(file.path()).ok())
+                .any(|file| sockets.iter().any(|socket| file == Path::new(socket)))
+        })
     })
+}
+
+/// The socket that a line of `/proc/net/tcp` is about, if it listens on `port`.
+fn listener_at(line: &str, port: u16) -> Option<&str> {
+    const LISTENING: &str = "0A";
+    let fields: Vec<&str> = line.split_whitespace().collect();
+    let (_, own_port) = fields.get(1)?.rsplit_once(':')?;
+    let is_it = u16::from_str_radix(own_port, 16) == Ok(port) && fields.get(3) == Some(&LISTENING);
+    fields.get(9).copied().filter(|_| is_it)
+}
+
+fn signal(name: &str, processes: &[u32]) {
+    if !processes.is_empty() {
+        let _ = Command::new("kill").arg(name).args(processes.iter().map(u32::to_string)).stderr(Stdio::null()).status();
+    }
 }
 
 /// Controls the headless JDownloader process.
 pub struct JdProcess {
     child: Option<Child>,
     started: Option<Instant>,
+    /// Where it runs, once it has been started.
+    folder: Option<PathBuf>,
     /// It can't be started anymore, as the program is closing.
     closed: bool,
 }
 
 impl JdProcess {
     pub fn new() -> Self {
-        Self { child: None, started: None, closed: false }
+        Self { child: None, started: None, folder: None, closed: false }
     }
 
     pub fn start(&mut self, jar: &Path) -> anyhow::Result<()> {
@@ -90,9 +151,12 @@ impl JdProcess {
             .ok_or_else(|| anyhow::anyhow!("{}", tr!("JDownloader.jar has no file name")))?;
 
         // Two of them would spoil the data that they share.
-        if is_open_in(cwd) {
+        if !running_in(cwd, false).is_empty() {
             anyhow::bail!("{}", tr!("JDownloader is open in its own window. Close it to use gJDownloader."));
         }
+
+        self.folder = Some(cwd.to_path_buf());
+        self.end_leftovers(cwd)?;
 
         let cfg_dir = cwd.join("cfg");
         std::fs::create_dir_all(&cfg_dir)?;
@@ -154,27 +218,95 @@ impl JdProcess {
         Ok(())
     }
 
-    /// When it was last started, and whether it's still the same process, or `None`
-    /// if it never was.
-    pub fn run(&mut self) -> Option<(Instant, bool)> {
-        let same = self.is_child_alive();
-        self.started.map(|started| (started, same))
+    /// When it was last started, and which process has replaced that one, if any, or 0 if there's
+    /// none anymore. `None` if it never was.
+    pub fn run(&mut self) -> Option<(Instant, Option<u32>)> {
+        let replaced_by =
+            (!self.is_child_alive()).then(|| self.processes().first().copied().unwrap_or_default());
+        self.started.map(|started| (started, replaced_by))
     }
 
     /// Whether it's running, maybe as another process: it starts a new one when it
     /// updates itself.
     pub fn is_alive(&mut self) -> bool {
-        self.is_child_alive()
-            || Command::new("pgrep")
-                .arg("-f")
-                .arg(JD_INTERNAL_PKILL)
-                .stdout(Stdio::null())
-                .status()
-                .is_ok_and(|status| status.success())
+        self.is_child_alive() || !self.processes().is_empty()
     }
 
     fn is_child_alive(&mut self) -> bool {
         self.child.as_mut().is_some_and(|child| matches!(child.try_wait(), Ok(None)))
+    }
+
+    fn processes(&self) -> Vec<u32> {
+        self.folder.as_deref().map(|folder| running_in(folder, true)).unwrap_or_default()
+    }
+
+    /// Ends those that a previous run of the program left, as when the session ended without
+    /// closing it.
+    fn end_leftovers(&mut self, folder: &Path) -> anyhow::Result<()> {
+        let leftovers = running_in(folder, true);
+        if leftovers.is_empty() {
+            return Ok(());
+        }
+        log::warn!("JDownloader was still running: {leftovers:?}");
+        let owner = api_owner(&leftovers);
+        if owner.is_some() {
+            // Nobody could use the others, and they would save the lists that they had over its own.
+            let others: Vec<u32> = leftovers.into_iter().filter(|id| Some(*id) != owner).collect();
+            signal("-KILL", &others);
+            let _ = super::JdApi::new(format!("http://localhost:{INTERNAL_JD_PORT}")).system_exit();
+        }
+        self.stop(owner.is_some())?;
+        anyhow::ensure!(running_in(folder, true).is_empty(), "{}", tr!("JDownloader is already running"));
+        Ok(())
+    }
+
+    /// Whether they have all ended in `time`, that starts again when one replaces another.
+    fn wait_for_end(&mut self, time: Duration) -> bool {
+        let (mut since, mut last) = (Instant::now(), self.processes());
+        while self.is_alive() {
+            if since.elapsed() > time {
+                return false;
+            }
+            std::thread::sleep(Duration::from_millis(200));
+            let now = self.processes();
+            if now.iter().any(|id| !last.contains(id)) {
+                since = Instant::now();
+            }
+            last = now;
+        }
+        true
+    }
+
+    /// Lets it finish the update that it may be installing, which would be left halfway, as long as
+    /// it does something.
+    fn wait_for_install(&mut self) {
+        let Some(folder) = self.folder.clone() else { return };
+        if !has_update_to_install(&folder) {
+            return;
+        }
+        let watcher = super::LogWatcher::new(folder.join("logs"));
+        let (start, mut active, mut size) = (Instant::now(), Instant::now(), watcher.size());
+        while self.is_alive() && has_update_to_install(&folder) {
+            if active.elapsed() > INSTALL_PATIENCE || start.elapsed() > INSTALL_TIME {
+                log::warn!("JDownloader doesn't finish installing its update");
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(200));
+            let now = watcher.size();
+            if std::mem::replace(&mut size, now) != now {
+                active = Instant::now();
+            }
+        }
+        self.wait_for_end(INSTALL_END);
+    }
+
+    /// Where it runs, once it has been started.
+    pub fn folder(&self) -> Option<&Path> {
+        self.folder.as_deref()
+    }
+
+    pub fn is_closed(&self) -> bool {
+        self.closed
     }
 
     /// Like [`Self::stop`], but for good: it may be about to be started from another thread.
@@ -202,44 +334,25 @@ impl JdProcess {
     /// SIGTERM/SIGKILL if it doesn't. Pass `false` when no such graceful
     /// request was made (e.g. JDownloader never came up in the first
     /// place), where waiting could only add dead time.
+    ///
+    /// It isn't over until all of its processes end, as it may be updating itself, and it's never
+    /// interrupted while it installs an update.
     pub fn stop(&mut self, graceful: bool) -> anyhow::Result<()> {
-        if let Some(mut child) = self.child.take() {
-            let mut exited = false;
-            if graceful {
-                let natural_exit_deadline = Instant::now() + Duration::from_secs(8);
-                while Instant::now() < natural_exit_deadline {
-                    if child.try_wait()?.is_some() {
-                        exited = true;
-                        break;
-                    }
-                    std::thread::sleep(Duration::from_millis(200));
-                }
-            }
-
-            if !exited {
-                let _ = Command::new("pkill")
-                    .arg("-TERM")
-                    .arg("-f")
-                    .arg(JD_INTERNAL_PKILL)
-                    .output();
-                let start = Instant::now();
-                while start.elapsed() < Duration::from_secs(5) {
-                    if child.try_wait()?.is_some() {
-                        break;
-                    }
-                    std::thread::sleep(Duration::from_millis(200));
-                }
-                if child.try_wait()?.is_none() {
+        if !(graceful && self.wait_for_end(EXIT_TIME)) && self.is_alive() {
+            self.wait_for_install();
+            signal("-TERM", &self.processes());
+            if !self.wait_for_end(TERM_TIME) {
+                self.wait_for_install();
+                signal("-KILL", &self.processes());
+                if let Some(child) = &mut self.child {
                     let _ = child.kill();
                 }
+                self.wait_for_end(TERM_TIME);
             }
+        }
+        if let Some(mut child) = self.child.take() {
             let _ = child.wait();
         }
-        let _ = Command::new("pkill")
-            .arg("-9")
-            .arg("-f")
-            .arg(JD_INTERNAL_PKILL)
-            .output();
         Ok(())
     }
 }
@@ -253,5 +366,76 @@ mod tests {
         assert_eq!(scale_in("Xcursor.size:\t48\nXft.dpi:\t192\n"), Some(2));
         assert_eq!(scale_in("Xft.dpi:\t96\n"), None);
         assert_eq!(scale_in("Xcursor.size:\t24\n"), None);
+    }
+
+    /// One that looks like JDownloader, in `folder`.
+    fn fake(folder: &Path, program: &str, flags: &[&str]) -> Child {
+        use std::os::unix::process::CommandExt;
+        let mut command = Command::new("sh");
+        command.arg0(program).current_dir(folder).args(["-c", "while :; do sleep 0.1; done", "x"]).args(flags);
+        let child = command.spawn().unwrap();
+        // Until it's no longer a copy of this one.
+        std::thread::sleep(Duration::from_millis(300));
+        child
+    }
+
+    #[test]
+    fn finds_and_ends_those_in_its_folder() {
+        let folder = std::env::temp_dir().join(format!("gjdownloader-process-{}", std::process::id()));
+        let other = folder.join("other");
+        std::fs::create_dir_all(&other).unwrap();
+        // As it restarts after an update.
+        let mut updated = fake(&folder, "/usr/lib/jvm/bin/java", &[JD_INTERNAL_FLAG]);
+        let mut windowed = fake(&folder, "java", &[]);
+        let mut elsewhere = fake(&other, "java", &[JD_INTERNAL_FLAG]);
+        assert_eq!(running_in(&folder, true), [updated.id()]);
+        assert_eq!(running_in(&folder, false), [windowed.id()]);
+
+        let mut process = JdProcess::new();
+        process.folder = Some(folder.clone());
+        assert!(process.is_alive());
+        process.stop(false).unwrap();
+        assert!(!process.is_alive());
+        assert!(windowed.try_wait().unwrap().is_none() && elsewhere.try_wait().unwrap().is_none());
+        updated.wait().unwrap();
+        for mut child in [windowed, elsewhere] {
+            child.kill().unwrap();
+            child.wait().unwrap();
+        }
+        std::fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn waits_for_an_update_to_be_installed() {
+        let folder = std::env::temp_dir().join(format!("gjdownloader-update-{}", std::process::id()));
+        let updates = folder.join("tmp/update");
+        std::fs::create_dir_all(updates.join("self/JDU")).unwrap();
+        // It's kept once it's installed.
+        std::fs::write(updates.join("package_1.awf.info"), "").unwrap();
+        assert!(!has_update_to_install(&folder));
+        let package = updates.join("package_1.awf");
+        std::fs::write(&package, "").unwrap();
+        assert!(has_update_to_install(&folder));
+
+        let mut java = fake(&folder, "java", &[JD_INTERNAL_FLAG]);
+        let mut process = JdProcess::new();
+        process.folder = Some(folder.clone());
+        let stopping = std::thread::spawn(move || process.stop(false).unwrap());
+        std::thread::sleep(Duration::from_secs(1));
+        assert!(java.try_wait().unwrap().is_none());
+        std::fs::remove_file(package).unwrap();
+        let since = Instant::now();
+        java.wait().unwrap();
+        assert!(since.elapsed() >= INSTALL_END);
+        stopping.join().unwrap();
+        std::fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn finds_who_listens_on_a_port() {
+        let line = |state| format!("   3: 0100007F:1408 00000000:0000 {state} 00000000:00000000 00:00000000 00000000  1001        0 987 1");
+        assert_eq!(listener_at(&line("0A"), 5128), Some("987"));
+        assert_eq!(listener_at(&line("0A"), 5129), None);
+        assert_eq!(listener_at(&line("01"), 5128), None);
     }
 }

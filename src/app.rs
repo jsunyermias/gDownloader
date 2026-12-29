@@ -22,8 +22,13 @@ pub fn start_jd(path: PathBuf, process: Arc<Mutex<JdProcess>>, tx: async_channel
         let api = JdApi::new(format!("http://localhost:{}", INTERNAL_JD_PORT));
         let log_root = path.parent().map(|p| p.join("logs")).unwrap_or_default();
         let watcher = LogWatcher::new(log_root);
-        let start = Instant::now();
-        while start.elapsed() < Duration::from_secs(60) {
+        // It may have to download and install an update, so it's only given up on when it does nothing.
+        let (start, mut active, mut size) = (Instant::now(), Instant::now(), 0);
+        while active.elapsed() < Duration::from_secs(60) && start.elapsed() < Duration::from_secs(900) {
+            let now = watcher.size();
+            if std::mem::replace(&mut size, now) != now {
+                active = Instant::now();
+            }
             if let Some(st) = watcher.poll() {
                 let _ = tx.try_send(JdMessage::Status(st.text, st.progress));
             }

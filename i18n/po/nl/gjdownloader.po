@@ -1488,10 +1488,6 @@ msgstr ""
 msgid "Start downloads"
 msgstr "Downloads starten"
 
-#: src/gui/main_tool_bar.rs:131 src/gui/tray.rs:159
-msgid "Pause downloads"
-msgstr "Downloads pauzeren"
-
 #: src/gui/main_tool_bar.rs:140 src/gui/tray.rs:151
 msgid "Stop downloads"
 msgstr "Downloads stoppen"
@@ -1618,6 +1614,33 @@ msgstr "Sommige links hebben geen adres en zijn niet opgenomen"
 
 msgid "From File"
 msgstr "Uit bestand"
+
+msgid "JDownloader is installing an update"
+msgstr "JDownloader installeert een update"
+
+msgid "Update Now"
+msgstr "Nu bijwerken"
+
+msgid "Updating JDownloader…"
+msgstr "JDownloader wordt bijgewerkt…"
+
+msgid "Restarting JDownloader…"
+msgstr "JDownloader wordt herstart…"
+
+msgid "Speed limit in slow mode"
+msgstr "Snelheidslimiet in langzame modus"
+
+msgid "Looking for updates of JDownloader…"
+msgstr "Zoeken naar updates van JDownloader…"
+
+msgid "No updates of JDownloader found"
+msgstr "Geen updates van JDownloader gevonden"
+
+msgid "There's an update of JDownloader"
+msgstr "Er is een update van JDownloader"
+
+msgid "The updates couldn't be checked"
+msgstr "De updates konden niet worden gecontroleerd"
 
 msgid "Use This Account"
 msgstr "Dit account gebruiken"
@@ -2176,10 +2199,6 @@ msgstr "gJDownloader wordt gesloten, omdat beide dezelfde downloads gebruiken. O
 msgid "JDownloader is open in its own window. Close it to use gJDownloader."
 msgstr "JDownloader is geopend in een eigen venster. Sluit het om gJDownloader te gebruiken."
 
-#: src/gui/components/settings/general.rs
-msgid "Speed limit while paused"
-msgstr "Snelheidslimiet tijdens pauze"
-
 #: src/gui/dialogs/limits_dialog.rs
 msgid "Limit speed"
 msgstr "Snelheid beperken"
@@ -2187,10 +2206,6 @@ msgstr "Snelheid beperken"
 #: src/gui/dialogs/limits_dialog.rs
 msgid "Frequent values"
 msgstr "Veelgebruikte waarden"
-
-#: src/gui/dialogs/limits_dialog.rs
-msgid "While paused"
-msgstr "Tijdens pauze"
 
 #: src/gui/dialogs/limits_dialog.rs
 msgid "In total"
@@ -2974,9 +2989,6 @@ msgstr "Labels"
 
 msgid "Download Password"
 msgstr "Downloadwachtwoord"
-
-msgid "Paused"
-msgstr "Gepauzeerd"
 
 msgid "Stopped"
 msgstr "Gestopt"

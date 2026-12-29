@@ -1493,10 +1493,6 @@ msgstr ""
 msgid "Start downloads"
 msgstr "Letöltések indítása"
 
-#: src/gui/main_tool_bar.rs:131 src/gui/tray.rs:159
-msgid "Pause downloads"
-msgstr "Letöltések szüneteltetése"
-
 #: src/gui/main_tool_bar.rs:140 src/gui/tray.rs:151
 msgid "Stop downloads"
 msgstr "Letöltések leállítása"
@@ -1623,6 +1619,33 @@ msgstr "Néhány hivatkozásnak nincs címe, ezért kimaradt"
 
 msgid "From File"
 msgstr "Fájlból"
+
+msgid "JDownloader is installing an update"
+msgstr "A JDownloader frissítést telepít"
+
+msgid "Update Now"
+msgstr "Frissítés most"
+
+msgid "Updating JDownloader…"
+msgstr "A JDownloader frissítése…"
+
+msgid "Restarting JDownloader…"
+msgstr "A JDownloader újraindítása…"
+
+msgid "Speed limit in slow mode"
+msgstr "Sebességkorlát lassú módban"
+
+msgid "Looking for updates of JDownloader…"
+msgstr "JDownloader-frissítések keresése…"
+
+msgid "No updates of JDownloader found"
+msgstr "Nem található JDownloader-frissítés"
+
+msgid "There's an update of JDownloader"
+msgstr "Frissítés érhető el a JDownloaderhez"
+
+msgid "The updates couldn't be checked"
+msgstr "A frissítéseket nem sikerült ellenőrizni"
 
 msgid "Use This Account"
 msgstr "Fiók használata"
@@ -2181,10 +2204,6 @@ msgstr "A gJDownloader bezárul, mert mindkettő ugyanazokat a letöltéseket ha
 msgid "JDownloader is open in its own window. Close it to use gJDownloader."
 msgstr "A JDownloader a saját ablakában van megnyitva. Zárja be a gJDownloader használatához."
 
-#: src/gui/components/settings/general.rs
-msgid "Speed limit while paused"
-msgstr "Sebességkorlát szüneteltetés közben"
-
 #: src/gui/dialogs/limits_dialog.rs
 msgid "Limit speed"
 msgstr "Sebesség korlátozása"
@@ -2192,10 +2211,6 @@ msgstr "Sebesség korlátozása"
 #: src/gui/dialogs/limits_dialog.rs
 msgid "Frequent values"
 msgstr "Gyakori értékek"
-
-#: src/gui/dialogs/limits_dialog.rs
-msgid "While paused"
-msgstr "Szüneteltetés közben"
 
 #: src/gui/dialogs/limits_dialog.rs
 msgid "In total"
@@ -2980,9 +2995,6 @@ msgstr "Címkék"
 
 msgid "Download Password"
 msgstr "Letöltési jelszó"
-
-msgid "Paused"
-msgstr "Szünetel"
 
 msgid "Stopped"
 msgstr "Leállítva"

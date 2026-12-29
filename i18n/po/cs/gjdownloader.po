@@ -1489,10 +1489,6 @@ msgstr ""
 msgid "Start downloads"
 msgstr "Spustit stahování"
 
-#: src/gui/main_tool_bar.rs:131 src/gui/tray.rs:159
-msgid "Pause downloads"
-msgstr "Pozastavit stahování"
-
 #: src/gui/main_tool_bar.rs:140 src/gui/tray.rs:151
 msgid "Stop downloads"
 msgstr "Zastavit stahování"
@@ -1619,6 +1615,33 @@ msgstr "Některé odkazy nemají adresu a nebyly zahrnuty"
 
 msgid "From File"
 msgstr "Ze souboru"
+
+msgid "JDownloader is installing an update"
+msgstr "JDownloader instaluje aktualizaci"
+
+msgid "Update Now"
+msgstr "Aktualizovat"
+
+msgid "Updating JDownloader…"
+msgstr "Aktualizuje se JDownloader…"
+
+msgid "Restarting JDownloader…"
+msgstr "Restartuje se JDownloader…"
+
+msgid "Speed limit in slow mode"
+msgstr "Omezení rychlosti v pomalém režimu"
+
+msgid "Looking for updates of JDownloader…"
+msgstr "Hledají se aktualizace JDownloaderu…"
+
+msgid "No updates of JDownloader found"
+msgstr "Žádné aktualizace JDownloaderu nenalezeny"
+
+msgid "There's an update of JDownloader"
+msgstr "Je k dispozici aktualizace JDownloaderu"
+
+msgid "The updates couldn't be checked"
+msgstr "Aktualizace se nepodařilo zkontrolovat"
 
 msgid "Use This Account"
 msgstr "Používat tento účet"
@@ -2177,10 +2200,6 @@ msgstr "gJDownloader se zavře, protože oba používají stejná stahování. Z
 msgid "JDownloader is open in its own window. Close it to use gJDownloader."
 msgstr "JDownloader je otevřený ve vlastním okně. Chcete-li používat gJDownloader, zavřete ho."
 
-#: src/gui/components/settings/general.rs
-msgid "Speed limit while paused"
-msgstr "Omezení rychlosti při pozastavení"
-
 #: src/gui/dialogs/limits_dialog.rs
 msgid "Limit speed"
 msgstr "Omezit rychlost"
@@ -2188,10 +2207,6 @@ msgstr "Omezit rychlost"
 #: src/gui/dialogs/limits_dialog.rs
 msgid "Frequent values"
 msgstr "Časté hodnoty"
-
-#: src/gui/dialogs/limits_dialog.rs
-msgid "While paused"
-msgstr "Při pozastavení"
 
 #: src/gui/dialogs/limits_dialog.rs
 msgid "In total"
@@ -2986,9 +3001,6 @@ msgstr "Štítky"
 
 msgid "Download Password"
 msgstr "Heslo ke stažení"
-
-msgid "Paused"
-msgstr "Pozastaveno"
 
 msgid "Stopped"
 msgstr "Zastaveno"

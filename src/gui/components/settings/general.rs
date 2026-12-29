@@ -158,7 +158,7 @@ impl GeneralSettingsPage {
             move |speed| limits.update(|limits| limits.speed_limit = speed)
         });
         let speed = rows::optional_row(tr!("Speed limit").as_ref(), &[speed_value.row.upcast_ref()]);
-        let pause_speed = SpeedRow::new(tr!("Speed limit while paused").as_ref(), {
+        let pause_speed = SpeedRow::new(tr!("Speed limit in slow mode").as_ref(), {
             let limits = download_limits.clone();
             move |speed| limits.update(|limits| limits.pause_speed = speed)
         });

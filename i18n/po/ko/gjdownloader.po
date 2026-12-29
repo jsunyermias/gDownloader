@@ -1473,10 +1473,6 @@ msgstr ""
 msgid "Start downloads"
 msgstr "다운로드 시작"
 
-#: src/gui/main_tool_bar.rs:131 src/gui/tray.rs:159
-msgid "Pause downloads"
-msgstr "다운로드 일시 중지"
-
 #: src/gui/main_tool_bar.rs:140 src/gui/tray.rs:151
 msgid "Stop downloads"
 msgstr "다운로드 중지"
@@ -1603,6 +1599,33 @@ msgstr "일부 링크는 주소가 없어 포함되지 않았습니다"
 
 msgid "From File"
 msgstr "파일에서"
+
+msgid "JDownloader is installing an update"
+msgstr "JDownloader가 업데이트를 설치하는 중입니다"
+
+msgid "Update Now"
+msgstr "지금 업데이트"
+
+msgid "Updating JDownloader…"
+msgstr "JDownloader 업데이트 중…"
+
+msgid "Restarting JDownloader…"
+msgstr "JDownloader 다시 시작 중…"
+
+msgid "Speed limit in slow mode"
+msgstr "저속 모드 속도 제한"
+
+msgid "Looking for updates of JDownloader…"
+msgstr "JDownloader 업데이트를 찾는 중…"
+
+msgid "No updates of JDownloader found"
+msgstr "JDownloader 업데이트가 없습니다"
+
+msgid "There's an update of JDownloader"
+msgstr "JDownloader 업데이트가 있습니다"
+
+msgid "The updates couldn't be checked"
+msgstr "업데이트를 확인할 수 없습니다"
 
 msgid "Use This Account"
 msgstr "이 계정 사용"
@@ -2161,10 +2184,6 @@ msgstr "둘 다 같은 다운로드를 사용하므로 gJDownloader가 종료됩
 msgid "JDownloader is open in its own window. Close it to use gJDownloader."
 msgstr "JDownloader가 자체 창에서 열려 있습니다. gJDownloader를 사용하려면 닫으세요."
 
-#: src/gui/components/settings/general.rs
-msgid "Speed limit while paused"
-msgstr "일시 중지 중 속도 제한"
-
 #: src/gui/dialogs/limits_dialog.rs
 msgid "Limit speed"
 msgstr "속도 제한하기"
@@ -2172,10 +2191,6 @@ msgstr "속도 제한하기"
 #: src/gui/dialogs/limits_dialog.rs
 msgid "Frequent values"
 msgstr "자주 쓰는 값"
-
-#: src/gui/dialogs/limits_dialog.rs
-msgid "While paused"
-msgstr "일시 중지 중"
 
 #: src/gui/dialogs/limits_dialog.rs
 msgid "In total"
@@ -2948,9 +2963,6 @@ msgstr "태그"
 
 msgid "Download Password"
 msgstr "다운로드 비밀번호"
-
-msgid "Paused"
-msgstr "일시 중지"
 
 msgid "Stopped"
 msgstr "중지됨"

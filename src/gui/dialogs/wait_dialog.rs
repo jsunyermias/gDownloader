@@ -3,6 +3,7 @@ use adw::prelude::*;
 /// Shown while something that can't be cancelled is being done.
 pub struct WaitDialog {
     dialog: adw::Dialog,
+    detail: gtk4::Label,
 }
 
 impl WaitDialog {
@@ -20,6 +21,13 @@ impl WaitDialog {
         content.set_margin_bottom(36);
         content.append(&spinner);
         content.append(&label);
+        let detail = gtk4::Label::builder()
+            .wrap(true)
+            .justify(gtk4::Justification::Center)
+            .css_classes(["dimmed", "caption"])
+            .visible(false)
+            .build();
+        content.append(&detail);
 
         let dialog = adw::Dialog::builder()
             .title(message)
@@ -28,7 +36,13 @@ impl WaitDialog {
             .child(&content)
             .build();
         dialog.present(Some(parent));
-        Self { dialog }
+        Self { dialog, detail }
+    }
+
+    /// Tells how it goes, below the message.
+    pub fn set_detail(&self, text: &str) {
+        self.detail.set_text(text);
+        self.detail.set_visible(!text.is_empty());
     }
 
     pub fn close(&self) {

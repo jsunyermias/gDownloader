@@ -1485,10 +1485,6 @@ msgstr ""
 msgid "Start downloads"
 msgstr "Iniciar descargas"
 
-#: src/gui/main_tool_bar.rs:131 src/gui/tray.rs:159
-msgid "Pause downloads"
-msgstr "Modo pausado"
-
 #: src/gui/main_tool_bar.rs:140 src/gui/tray.rs:151
 msgid "Stop downloads"
 msgstr "Detener descargas"
@@ -1615,6 +1611,33 @@ msgstr "Algunos enlaces no tienen dirección y no se han incluido"
 
 msgid "From File"
 msgstr "Desde archivo"
+
+msgid "JDownloader is installing an update"
+msgstr "JDownloader está instalando una actualización"
+
+msgid "Update Now"
+msgstr "Actualizar ahora"
+
+msgid "Updating JDownloader…"
+msgstr "Actualizando JDownloader…"
+
+msgid "Restarting JDownloader…"
+msgstr "Reiniciando JDownloader…"
+
+msgid "Speed limit in slow mode"
+msgstr "Límite de velocidad en modo lento"
+
+msgid "Looking for updates of JDownloader…"
+msgstr "Buscando actualizaciones de JDownloader…"
+
+msgid "No updates of JDownloader found"
+msgstr "No se han encontrado actualizaciones de JDownloader"
+
+msgid "There's an update of JDownloader"
+msgstr "Hay una actualización de JDownloader"
+
+msgid "The updates couldn't be checked"
+msgstr "No se han podido buscar actualizaciones"
 
 msgid "Use This Account"
 msgstr "Usar esta cuenta"
@@ -2169,10 +2192,6 @@ msgstr "gJDownloader se cerrará, porque los dos usan las mismas descargas. Vuel
 msgid "JDownloader is open in its own window. Close it to use gJDownloader."
 msgstr "JDownloader está abierto en su propia ventana. Ciérrelo para usar gJDownloader."
 
-#: src/gui/components/settings/general.rs
-msgid "Speed limit while paused"
-msgstr "Límite de velocidad en modo pausado"
-
 #: src/gui/dialogs/limits_dialog.rs
 msgid "Limit speed"
 msgstr "Limitar la velocidad"
@@ -2180,10 +2199,6 @@ msgstr "Limitar la velocidad"
 #: src/gui/dialogs/limits_dialog.rs
 msgid "Frequent values"
 msgstr "Valores frecuentes"
-
-#: src/gui/dialogs/limits_dialog.rs
-msgid "While paused"
-msgstr "En modo pausado"
 
 #: src/gui/dialogs/limits_dialog.rs
 msgid "In total"
@@ -2974,9 +2989,6 @@ msgstr "Etiquetas"
 
 msgid "Download Password"
 msgstr "Contraseña de descarga"
-
-msgid "Paused"
-msgstr "En pausa"
 
 msgid "Stopped"
 msgstr "Detenidas"

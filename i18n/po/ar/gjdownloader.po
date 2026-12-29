@@ -1497,10 +1497,6 @@ msgstr ""
 msgid "Start downloads"
 msgstr "بدء التنزيلات"
 
-#: src/gui/main_tool_bar.rs:131 src/gui/tray.rs:159
-msgid "Pause downloads"
-msgstr "إيقاف التنزيلات مؤقتًا"
-
 #: src/gui/main_tool_bar.rs:140 src/gui/tray.rs:151
 msgid "Stop downloads"
 msgstr "إيقاف التنزيلات"
@@ -1627,6 +1623,33 @@ msgstr "بعض الروابط ليس لها عنوان ولم تُضمَّن"
 
 msgid "From File"
 msgstr "من ملف"
+
+msgid "JDownloader is installing an update"
+msgstr "يقوم JDownloader بتثبيت تحديث"
+
+msgid "Update Now"
+msgstr "التحديث الآن"
+
+msgid "Updating JDownloader…"
+msgstr "جارٍ تحديث JDownloader…"
+
+msgid "Restarting JDownloader…"
+msgstr "جارٍ إعادة تشغيل JDownloader…"
+
+msgid "Speed limit in slow mode"
+msgstr "حد السرعة في الوضع البطيء"
+
+msgid "Looking for updates of JDownloader…"
+msgstr "جارٍ البحث عن تحديثات JDownloader…"
+
+msgid "No updates of JDownloader found"
+msgstr "لم يُعثر على تحديثات لـ JDownloader"
+
+msgid "There's an update of JDownloader"
+msgstr "يوجد تحديث لـ JDownloader"
+
+msgid "The updates couldn't be checked"
+msgstr "تعذّر البحث عن التحديثات"
 
 msgid "Use This Account"
 msgstr "استخدام هذا الحساب"
@@ -2185,10 +2208,6 @@ msgstr "سيُغلق gJDownloader لأن كليهما يستخدم التنزي�
 msgid "JDownloader is open in its own window. Close it to use gJDownloader."
 msgstr "JDownloader مفتوح في نافذته الخاصة. أغلقه لاستخدام gJDownloader."
 
-#: src/gui/components/settings/general.rs
-msgid "Speed limit while paused"
-msgstr "حد السرعة أثناء الإيقاف المؤقت"
-
 #: src/gui/dialogs/limits_dialog.rs
 msgid "Limit speed"
 msgstr "تحديد السرعة"
@@ -2196,10 +2215,6 @@ msgstr "تحديد السرعة"
 #: src/gui/dialogs/limits_dialog.rs
 msgid "Frequent values"
 msgstr "قيم شائعة"
-
-#: src/gui/dialogs/limits_dialog.rs
-msgid "While paused"
-msgstr "أثناء الإيقاف المؤقت"
 
 #: src/gui/dialogs/limits_dialog.rs
 msgid "In total"
@@ -3027,9 +3042,6 @@ msgstr "الوسوم"
 
 msgid "Download Password"
 msgstr "كلمة مرور التنزيل"
-
-msgid "Paused"
-msgstr "متوقف مؤقتًا"
 
 msgid "Stopped"
 msgstr "متوقف"

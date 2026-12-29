@@ -17,6 +17,12 @@ impl LogWatcher {
         Self { log_root }
     }
 
+    /// How much there is in the logs of the last run, which changes as long as it does something.
+    pub fn size(&self) -> u64 {
+        let files = latest_session_dir(&self.log_root).and_then(|dir| fs::read_dir(dir).ok());
+        files.into_iter().flatten().flatten().filter_map(|file| Some(file.metadata().ok()?.len())).sum()
+    }
+
     pub fn poll(&self) -> Option<LogStatus> {
         let dir = latest_session_dir(&self.log_root)?;
         let mut combined = String::new();

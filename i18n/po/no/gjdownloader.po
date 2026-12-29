@@ -1486,10 +1486,6 @@ msgstr ""
 msgid "Start downloads"
 msgstr "Start nedlastinger"
 
-#: src/gui/main_tool_bar.rs:131 src/gui/tray.rs:159
-msgid "Pause downloads"
-msgstr "Sett nedlastinger på pause"
-
 #: src/gui/main_tool_bar.rs:140 src/gui/tray.rs:151
 msgid "Stop downloads"
 msgstr "Stopp nedlastinger"
@@ -1616,6 +1612,33 @@ msgstr "Noen lenker har ingen adresse og ble ikke tatt med"
 
 msgid "From File"
 msgstr "Fra fil"
+
+msgid "JDownloader is installing an update"
+msgstr "JDownloader installerer en oppdatering"
+
+msgid "Update Now"
+msgstr "Oppdater nå"
+
+msgid "Updating JDownloader…"
+msgstr "Oppdaterer JDownloader…"
+
+msgid "Restarting JDownloader…"
+msgstr "Starter JDownloader på nytt…"
+
+msgid "Speed limit in slow mode"
+msgstr "Hastighetsgrense i sakte modus"
+
+msgid "Looking for updates of JDownloader…"
+msgstr "Ser etter oppdateringer for JDownloader…"
+
+msgid "No updates of JDownloader found"
+msgstr "Fant ingen oppdateringer for JDownloader"
+
+msgid "There's an update of JDownloader"
+msgstr "Det finnes en oppdatering for JDownloader"
+
+msgid "The updates couldn't be checked"
+msgstr "Kunne ikke se etter oppdateringer"
 
 msgid "Use This Account"
 msgstr "Bruk denne kontoen"
@@ -2174,10 +2197,6 @@ msgstr "gJDownloader lukkes, siden begge bruker de samme nedlastingene. Åpne de
 msgid "JDownloader is open in its own window. Close it to use gJDownloader."
 msgstr "JDownloader er åpen i sitt eget vindu. Lukk det for å bruke gJDownloader."
 
-#: src/gui/components/settings/general.rs
-msgid "Speed limit while paused"
-msgstr "Hastighetsgrense under pause"
-
 #: src/gui/dialogs/limits_dialog.rs
 msgid "Limit speed"
 msgstr "Begrens hastigheten"
@@ -2185,10 +2204,6 @@ msgstr "Begrens hastigheten"
 #: src/gui/dialogs/limits_dialog.rs
 msgid "Frequent values"
 msgstr "Vanlige verdier"
-
-#: src/gui/dialogs/limits_dialog.rs
-msgid "While paused"
-msgstr "Under pause"
 
 #: src/gui/dialogs/limits_dialog.rs
 msgid "In total"
@@ -2972,9 +2987,6 @@ msgstr "Etiketter"
 
 msgid "Download Password"
 msgstr "Nedlastingspassord"
-
-msgid "Paused"
-msgstr "På pause"
 
 msgid "Stopped"
 msgstr "Stoppet"

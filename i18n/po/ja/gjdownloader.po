@@ -1482,10 +1482,6 @@ msgstr ""
 msgid "Start downloads"
 msgstr "ダウンロードを開始"
 
-#: src/gui/main_tool_bar.rs:131 src/gui/tray.rs:159
-msgid "Pause downloads"
-msgstr "ダウンロードを一時停止"
-
 #: src/gui/main_tool_bar.rs:140 src/gui/tray.rs:151
 msgid "Stop downloads"
 msgstr "ダウンロードを停止"
@@ -1612,6 +1608,33 @@ msgstr "アドレスのない一部のリンクは含まれていません"
 
 msgid "From File"
 msgstr "ファイルから"
+
+msgid "JDownloader is installing an update"
+msgstr "JDownloader が更新をインストールしています"
+
+msgid "Update Now"
+msgstr "今すぐ更新"
+
+msgid "Updating JDownloader…"
+msgstr "JDownloader を更新しています…"
+
+msgid "Restarting JDownloader…"
+msgstr "JDownloader を再起動しています…"
+
+msgid "Speed limit in slow mode"
+msgstr "低速モードの速度制限"
+
+msgid "Looking for updates of JDownloader…"
+msgstr "JDownloader の更新を確認しています…"
+
+msgid "No updates of JDownloader found"
+msgstr "JDownloader の更新は見つかりませんでした"
+
+msgid "There's an update of JDownloader"
+msgstr "JDownloader の更新があります"
+
+msgid "The updates couldn't be checked"
+msgstr "更新を確認できませんでした"
 
 msgid "Use This Account"
 msgstr "このアカウントを使用"
@@ -2170,10 +2193,6 @@ msgstr "どちらも同じダウンロードを使用するため、gJDownloader
 msgid "JDownloader is open in its own window. Close it to use gJDownloader."
 msgstr "JDownloader が独自のウィンドウで開いています。gJDownloader を使用するには閉じてください。"
 
-#: src/gui/components/settings/general.rs
-msgid "Speed limit while paused"
-msgstr "一時停止中の速度制限"
-
 #: src/gui/dialogs/limits_dialog.rs
 msgid "Limit speed"
 msgstr "速度を制限"
@@ -2181,10 +2200,6 @@ msgstr "速度を制限"
 #: src/gui/dialogs/limits_dialog.rs
 msgid "Frequent values"
 msgstr "よく使う値"
-
-#: src/gui/dialogs/limits_dialog.rs
-msgid "While paused"
-msgstr "一時停止中"
 
 #: src/gui/dialogs/limits_dialog.rs
 msgid "In total"
@@ -2958,9 +2973,6 @@ msgstr "タグ"
 
 msgid "Download Password"
 msgstr "ダウンロードパスワード"
-
-msgid "Paused"
-msgstr "一時停止中"
 
 msgid "Stopped"
 msgstr "停止"

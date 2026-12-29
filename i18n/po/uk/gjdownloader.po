@@ -1499,10 +1499,6 @@ msgstr ""
 msgid "Start downloads"
 msgstr "Почати завантаження"
 
-#: src/gui/main_tool_bar.rs:131 src/gui/tray.rs:159
-msgid "Pause downloads"
-msgstr "Призупинити завантаження"
-
 #: src/gui/main_tool_bar.rs:140 src/gui/tray.rs:151
 msgid "Stop downloads"
 msgstr "Зупинити завантаження"
@@ -1629,6 +1625,33 @@ msgstr "Деякі посилання не мають адреси й не вк�
 
 msgid "From File"
 msgstr "З файлу"
+
+msgid "JDownloader is installing an update"
+msgstr "JDownloader встановлює оновлення"
+
+msgid "Update Now"
+msgstr "Оновити зараз"
+
+msgid "Updating JDownloader…"
+msgstr "Оновлення JDownloader…"
+
+msgid "Restarting JDownloader…"
+msgstr "Перезапуск JDownloader…"
+
+msgid "Speed limit in slow mode"
+msgstr "Обмеження швидкості в повільному режимі"
+
+msgid "Looking for updates of JDownloader…"
+msgstr "Пошук оновлень JDownloader…"
+
+msgid "No updates of JDownloader found"
+msgstr "Оновлень JDownloader не знайдено"
+
+msgid "There's an update of JDownloader"
+msgstr "Є оновлення JDownloader"
+
+msgid "The updates couldn't be checked"
+msgstr "Не вдалося перевірити оновлення"
 
 msgid "Use This Account"
 msgstr "Використовувати цей обліковий запис"
@@ -2187,10 +2210,6 @@ msgstr "gJDownloader закриється, оскільки обидві про�
 msgid "JDownloader is open in its own window. Close it to use gJDownloader."
 msgstr "JDownloader відкрито у власному вікні. Закрийте його, щоб використовувати gJDownloader."
 
-#: src/gui/components/settings/general.rs
-msgid "Speed limit while paused"
-msgstr "Обмеження швидкості під час паузи"
-
 #: src/gui/dialogs/limits_dialog.rs
 msgid "Limit speed"
 msgstr "Обмежити швидкість"
@@ -2198,10 +2217,6 @@ msgstr "Обмежити швидкість"
 #: src/gui/dialogs/limits_dialog.rs
 msgid "Frequent values"
 msgstr "Часті значення"
-
-#: src/gui/dialogs/limits_dialog.rs
-msgid "While paused"
-msgstr "Під час паузи"
 
 #: src/gui/dialogs/limits_dialog.rs
 msgid "In total"
@@ -2996,9 +3011,6 @@ msgstr "Мітки"
 
 msgid "Download Password"
 msgstr "Пароль для завантаження"
-
-msgid "Paused"
-msgstr "Призупинено"
 
 msgid "Stopped"
 msgstr "Зупинено"

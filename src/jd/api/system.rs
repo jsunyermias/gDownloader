@@ -39,16 +39,15 @@ impl JdApi {
         false
     }
 
-    /// Asks JDownloader to shut down via `/system/exitJD`.
+    /// Asks JDownloader to shut down via `/system/exitJD`. It fails if it isn't up, and
+    /// so hasn't been asked; it may not answer when it has.
     pub fn system_exit(&self) -> Result<()> {
         let url = format!("{}/system/exitJD", self.base_url);
         debug!("JDownloader API request: {}", url);
-        let _ = self
-            .client
-            .get(&url)
-            .timeout(Duration::from_secs(2))
-            .send();
-        Ok(())
+        match self.client.get(&url).timeout(Duration::from_secs(2)).send() {
+            Err(e) if e.is_connect() => Err(e.into()),
+            _ => Ok(()),
+        }
     }
 
     /// Triggers a reconnect via `/reconnect/doReconnect`.

@@ -1492,10 +1492,6 @@ msgstr ""
 msgid "Start downloads"
 msgstr "İndirmeleri başlat"
 
-#: src/gui/main_tool_bar.rs:131 src/gui/tray.rs:159
-msgid "Pause downloads"
-msgstr "İndirmeleri duraklat"
-
 #: src/gui/main_tool_bar.rs:140 src/gui/tray.rs:151
 msgid "Stop downloads"
 msgstr "İndirmeleri durdur"
@@ -1622,6 +1618,33 @@ msgstr "Bazı bağlantıların adresi yok ve dahil edilmedi"
 
 msgid "From File"
 msgstr "Dosyadan"
+
+msgid "JDownloader is installing an update"
+msgstr "JDownloader bir güncelleme yüklüyor"
+
+msgid "Update Now"
+msgstr "Şimdi Güncelle"
+
+msgid "Updating JDownloader…"
+msgstr "JDownloader güncelleniyor…"
+
+msgid "Restarting JDownloader…"
+msgstr "JDownloader yeniden başlatılıyor…"
+
+msgid "Speed limit in slow mode"
+msgstr "Yavaş modda hız sınırı"
+
+msgid "Looking for updates of JDownloader…"
+msgstr "JDownloader güncellemeleri aranıyor…"
+
+msgid "No updates of JDownloader found"
+msgstr "JDownloader güncellemesi bulunamadı"
+
+msgid "There's an update of JDownloader"
+msgstr "JDownloader için bir güncelleme var"
+
+msgid "The updates couldn't be checked"
+msgstr "Güncellemeler denetlenemedi"
 
 msgid "Use This Account"
 msgstr "Bu Hesabı Kullan"
@@ -2180,10 +2203,6 @@ msgstr "İkisi de aynı indirmeleri kullandığı için gJDownloader kapanacak. 
 msgid "JDownloader is open in its own window. Close it to use gJDownloader."
 msgstr "JDownloader kendi penceresinde açık. gJDownloader'ı kullanmak için onu kapatın."
 
-#: src/gui/components/settings/general.rs
-msgid "Speed limit while paused"
-msgstr "Duraklatılmışken hız sınırı"
-
 #: src/gui/dialogs/limits_dialog.rs
 msgid "Limit speed"
 msgstr "Hızı sınırla"
@@ -2191,10 +2210,6 @@ msgstr "Hızı sınırla"
 #: src/gui/dialogs/limits_dialog.rs
 msgid "Frequent values"
 msgstr "Sık kullanılan değerler"
-
-#: src/gui/dialogs/limits_dialog.rs
-msgid "While paused"
-msgstr "Duraklatılmışken"
 
 #: src/gui/dialogs/limits_dialog.rs
 msgid "In total"
@@ -2978,9 +2993,6 @@ msgstr "Etiketler"
 
 msgid "Download Password"
 msgstr "İndirme parolası"
-
-msgid "Paused"
-msgstr "Duraklatıldı"
 
 msgid "Stopped"
 msgstr "Durduruldu"

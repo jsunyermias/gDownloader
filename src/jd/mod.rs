@@ -21,7 +21,7 @@ pub use extensions::{ExtensionQuery, ExtensionStorable, JdExtensions};
 pub use jar::{download_jar, find_jar};
 pub use log_watcher::LogWatcher;
 pub use my_jdownloader::{MyJDownloader, MyJdError};
-pub use process::{window_command, JdProcess, INTERNAL_JD_PORT};
+pub use process::{has_update_to_install, window_command, JdProcess, INTERNAL_JD_PORT};
 pub use settings::{
     AllSettings, BooleanFilter, EventScripterSettings, EventTrigger, ExtractionSettings, FilesizeFilter, FiletypeFilter,
     GeneralSettings, GraphicalUserInterfaceSettings, LinkFilterRule, LinkFilterSettings, LinkgrabberSettings, OnlineMatchType, OnlineStatus,

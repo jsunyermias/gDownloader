@@ -1483,10 +1483,6 @@ msgstr ""
 msgid "Start downloads"
 msgstr "Start downloads"
 
-#: src/gui/main_tool_bar.rs:131 src/gui/tray.rs:159
-msgid "Pause downloads"
-msgstr "Sæt downloads på pause"
-
 #: src/gui/main_tool_bar.rs:140 src/gui/tray.rs:151
 msgid "Stop downloads"
 msgstr "Stop downloads"
@@ -1613,6 +1609,33 @@ msgstr "Nogle links har ingen adresse og er ikke medtaget"
 
 msgid "From File"
 msgstr "Fra fil"
+
+msgid "JDownloader is installing an update"
+msgstr "JDownloader installerer en opdatering"
+
+msgid "Update Now"
+msgstr "Opdater nu"
+
+msgid "Updating JDownloader…"
+msgstr "Opdaterer JDownloader…"
+
+msgid "Restarting JDownloader…"
+msgstr "Genstarter JDownloader…"
+
+msgid "Speed limit in slow mode"
+msgstr "Hastighedsbegrænsning i langsom tilstand"
+
+msgid "Looking for updates of JDownloader…"
+msgstr "Søger efter opdateringer til JDownloader…"
+
+msgid "No updates of JDownloader found"
+msgstr "Ingen opdateringer til JDownloader fundet"
+
+msgid "There's an update of JDownloader"
+msgstr "Der er en opdatering til JDownloader"
+
+msgid "The updates couldn't be checked"
+msgstr "Der kunne ikke søges efter opdateringer"
 
 msgid "Use This Account"
 msgstr "Brug denne konto"
@@ -2171,10 +2194,6 @@ msgstr "gJDownloader lukkes, da begge bruger de samme downloads. Åbn det igen, 
 msgid "JDownloader is open in its own window. Close it to use gJDownloader."
 msgstr "JDownloader er åben i sit eget vindue. Luk det for at bruge gJDownloader."
 
-#: src/gui/components/settings/general.rs
-msgid "Speed limit while paused"
-msgstr "Hastighedsbegrænsning under pause"
-
 #: src/gui/dialogs/limits_dialog.rs
 msgid "Limit speed"
 msgstr "Begræns hastigheden"
@@ -2182,10 +2201,6 @@ msgstr "Begræns hastigheden"
 #: src/gui/dialogs/limits_dialog.rs
 msgid "Frequent values"
 msgstr "Hyppige værdier"
-
-#: src/gui/dialogs/limits_dialog.rs
-msgid "While paused"
-msgstr "Under pause"
 
 #: src/gui/dialogs/limits_dialog.rs
 msgid "In total"
@@ -2969,9 +2984,6 @@ msgstr "Mærker"
 
 msgid "Download Password"
 msgstr "Downloadadgangskode"
-
-msgid "Paused"
-msgstr "På pause"
 
 msgid "Stopped"
 msgstr "Stoppet"

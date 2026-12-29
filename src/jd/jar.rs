@@ -1,5 +1,5 @@
 use std::io::{Read, Write};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use log::warn;
 
 /// Official JDownloader installer location of the standalone jar.
@@ -42,15 +42,6 @@ fn source_jar() -> Option<PathBuf> {
     None
 }
 
-/// Returns `true` if `source` has been modified more recently than `target`.
-fn is_newer(source: &Path, target: &Path) -> Option<bool> {
-    let src_meta = std::fs::metadata(source).ok()?;
-    let tgt_meta = std::fs::metadata(target).ok()?;
-    let src_time = src_meta.modified().ok()?;
-    let tgt_time = tgt_meta.modified().ok()?;
-    Some(src_time > tgt_time)
-}
-
 /// Finds JDownloader.jar in the following order:
 /// 1. The `JDOWNLOADER_JAR` environment variable (development mode, no copy)
 /// 2. The file at `data/JDownloader.jar`, copied into the local data directory
@@ -87,8 +78,9 @@ pub fn find_jar() -> Option<PathBuf> {
         return None;
     }
 
-    let should_copy = !local_jar.exists() || is_newer(&source, &local_jar).unwrap_or(false);
-    if should_copy {
+    // Only the first time: JDownloader updates it by itself, along with the rest of its files, which
+    // wouldn't match an older one.
+    if !local_jar.exists() {
         if let Err(e) = std::fs::copy(&source, &local_jar) {
             warn!(
                 "{}",

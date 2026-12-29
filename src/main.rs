@@ -20,7 +20,12 @@ fn main() -> glib::ExitCode {
     let program = std::env::current_exe();
     i18n::init();
 
-    let app = adw::Application::builder().application_id(APP_ID).flags(gio::ApplicationFlags::HANDLES_OPEN).build();
+    let app = adw::Application::builder()
+        .application_id(APP_ID)
+        .flags(gio::ApplicationFlags::HANDLES_OPEN)
+        // To be told when it ends.
+        .register_session(true)
+        .build();
 
     let hidden = gui::autostart::HIDDEN_OPTION;
     app.add_main_option(

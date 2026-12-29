@@ -23,7 +23,7 @@ use std::time::Duration;
 use adw::prelude::*;
 use gtk4::glib;
 
-use crate::jd::{JdApi, JdProcess};
+use crate::jd::{has_update_to_install, JdApi, JdProcess};
 
 use super::background;
 use super::dialogs::WaitDialog;
@@ -212,6 +212,7 @@ pub fn setup_close_handler(
             // There's nobody to tell if it's hidden.
             let wait = window.is_visible().then(|| WaitDialog::show(&window, message.as_ref()));
 
+            let folder = process.try_lock().ok().and_then(|process| process.folder().map(ToOwned::to_owned));
             let (tx, rx) = async_channel::bounded(1);
             let api_thread = api.clone();
             let process_thread = process.clone();
@@ -227,7 +228,14 @@ pub fn setup_close_handler(
 
             let window2 = window.clone();
             glib::MainContext::default().spawn_local(async move {
-                let _ = rx.recv().await;
+                // If it takes longer than usual, it's because of that.
+                const USUAL: Duration = Duration::from_secs(5);
+                if let Err(_) = glib::future_with_timeout(USUAL, rx.recv()).await {
+                    if let Some(wait) = wait.as_ref().filter(|_| folder.as_deref().is_some_and(has_update_to_install)) {
+                        wait.set_detail(tr!("JDownloader is installing an update").as_ref());
+                    }
+                    let _ = rx.recv().await;
+                }
                 if let Some(wait) = wait {
                     wait.close();
                 }

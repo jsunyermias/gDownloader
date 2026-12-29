@@ -105,6 +105,7 @@ pub fn build_ui(app: &adw::Application) {
     let jar_path = find_jar();
     let api = Arc::new(JdApi::new(format!("http://localhost:{}", INTERNAL_JD_PORT)));
     let process = Arc::new(Mutex::new(JdProcess::new()));
+    end_with_session(app, &api, &process);
 
     // ── System tray ─────────────────────────────────────────────────────────
     let (tray_tx, tray_rx) = async_channel::unbounded::<tray::TrayMessage>();
@@ -458,6 +459,7 @@ pub fn build_ui(app: &adw::Application) {
         Rc::clone(&collector),
         &stack,
         Arc::clone(&tray_handle),
+        &toast_overlay,
     );
 
     // Refresh loops.
@@ -471,7 +473,6 @@ pub fn build_ui(app: &adw::Application) {
     pending_jd_dialogs::start(Arc::clone(&api), window.clone(), notifier.clone());
     captchas::start(Arc::clone(&api), window.clone(), notifier.clone());
     accounts_watch::start(Arc::clone(&api), notifier);
-    core_dot.watch(Arc::clone(&api), Arc::clone(&process));
     core_dot.count_selected(
         &stack,
         vec![
@@ -584,13 +585,27 @@ pub fn build_ui(app: &adw::Application) {
     content.add_named(&toast_overlay, Some("main"));
     window.set_content(Some(&content));
 
-    add_action("restart-jdownloader", {
-        let (content, start_page) = (content.clone(), start_page.clone());
-        let (api, process) = (Arc::clone(&api), Arc::clone(&process));
-        Box::new(move || {
-            // As when the program starts, which also tells what may go wrong.
-            start_page.show_progress(tr!("Waiting for JDownloader to exit...").as_ref(), -1.0);
-            content.set_visible_child_name("start");
+    // What there is on the window while JDownloader restarts, for nothing to be done meanwhile.
+    let blocked: Rc<RefCell<Option<dialogs::WaitDialog>>> = Rc::default();
+    let block = {
+        let (app, window, blocked) = (app.clone(), window.clone(), blocked.clone());
+        move |message: &str| {
+            set_accels(&app, false);
+            let mut blocked = blocked.borrow_mut();
+            if blocked.is_none() {
+                *blocked = Some(dialogs::WaitDialog::show(&window, message));
+            }
+        }
+    };
+    let restart_jd = {
+        let (api, process, block) = (Arc::clone(&api), Arc::clone(&process), block.clone());
+        let blocked = blocked.clone();
+        move |message: &str| {
+            // It may be asked for from a notification, and would interrupt an update.
+            if blocked.borrow().is_some() {
+                return;
+            }
+            block(message);
             let (api, process, tx) = (Arc::clone(&api), Arc::clone(&process), tx.clone());
             std::thread::spawn(move || {
                 spawn::wait_for_pending(Duration::from_secs(3));
@@ -600,8 +615,14 @@ pub fn build_ui(app: &adw::Application) {
                 }
                 launch_jd(process, tx);
             });
-        })
+        }
+    };
+    add_action("restart-jdownloader", {
+        let restart_jd = restart_jd.clone();
+        Box::new(move || restart_jd(tr!("Restarting JDownloader…").as_ref()))
     });
+    // It installs what it has downloaded when it starts.
+    add_action("update-jdownloader", Box::new(move || restart_jd(tr!("Updating JDownloader…").as_ref())));
     add_action("restart", {
         let window = window.clone();
         Box::new(move || {
@@ -649,27 +670,66 @@ pub fn build_ui(app: &adw::Application) {
     });
     window.add_action(&open_files);
 
+    core_dot.watch(Arc::clone(&api), Arc::clone(&process), {
+        let (app, content, blocked) = (app.clone(), content.clone(), blocked.clone());
+        move |is_replacing| {
+            // Otherwise it's already told there.
+            if content.visible_child_name().as_deref() != Some("main") {
+                return;
+            }
+            if is_replacing {
+                block(tr!("Restarting JDownloader…").as_ref());
+            } else if let Some(wait) = blocked.take() {
+                wait.close();
+                set_accels(&app, true);
+            }
+        }
+    }, {
+        let (app, request) = (app.clone(), Cell::new(0));
+        move |is_installing| {
+            // For the desktop to warn before the session is closed, as it would be left halfway.
+            if is_installing {
+                request.set(app.inhibit(
+                    None::<&gtk4::Window>,
+                    gtk4::ApplicationInhibitFlags::LOGOUT,
+                    Some(tr!("JDownloader is installing an update").as_ref()),
+                ));
+            } else if request.get() != 0 {
+                app.uninhibit(request.take());
+            }
+        }
+    });
     glib::MainContext::default().spawn_local({
         let (app, window) = (app.clone(), window.clone());
         async move {
             while let Ok(msg) = rx.recv().await {
                 match msg {
                     JdMessage::Started => {
+                        if let Some(wait) = blocked.take() {
+                            wait.close();
+                        }
                         start_page.finish();
                         content.set_visible_child_name("main");
-                        set_accels(&app);
+                        set_accels(&app, true);
                         crate::jd::my_jdownloader::forget_account();
                         open_waiting();
                     }
                     JdMessage::Error(text) => {
+                        if let Some(wait) = blocked.take() {
+                            wait.close();
+                        }
                         start_page.show_error(&text);
+                        content.set_visible_child_name("start");
                         if !window.is_visible() {
                             window.present();
                         }
                     }
                     JdMessage::Status(text, fraction) => {
                         log::info!("{text}");
-                        start_page.show_progress(&text, fraction);
+                        match &*blocked.borrow() {
+                            Some(wait) => wait.set_detail(&text),
+                            None => start_page.show_progress(&text, fraction),
+                        }
                     }
                 }
             }
@@ -1049,6 +1109,45 @@ fn open_on_rows(
     list.view.add_controller(hold);
 }
 
+/// Ends the program as usual when it's told to with a signal, instead of at once.
+fn quit_on_signals() {
+    use glib::ffi::{gboolean, gpointer, GFALSE};
+    use std::ffi::{c_int, c_uint};
+
+    const SIGNALS: [c_int; 3] = [1, 2, 15]; // SIGHUP, SIGINT and SIGTERM.
+    // The bindings have it in another library.
+    unsafe extern "C" {
+        fn g_unix_signal_add(
+            signal: c_int,
+            handler: unsafe extern "C" fn(gpointer) -> gboolean,
+            data: gpointer,
+        ) -> c_uint;
+    }
+    unsafe extern "C" fn quit(_: gpointer) -> gboolean {
+        if let Some(app) = gio::Application::default() {
+            app.quit();
+        }
+        GFALSE
+    }
+    for signal in SIGNALS {
+        // It's called in the main loop, so it can do anything.
+        unsafe { g_unix_signal_add(signal, quit, std::ptr::null_mut()) };
+    }
+}
+
+/// Closes JDownloader too if the program ends without closing its window, as when the session does.
+fn end_with_session(app: &adw::Application, api: &Arc<JdApi>, process: &Arc<Mutex<JdProcess>>) {
+    quit_on_signals();
+    let (api, process) = (Arc::clone(api), Arc::clone(process));
+    app.connect_shutdown(move |_| {
+        let Ok(mut process) = process.lock() else { return };
+        if !process.is_closed() {
+            let exiting = api.system_exit().is_ok();
+            let _ = process.close(exiting);
+        }
+    });
+}
+
 /// Starts JDownloader, downloading it first if it's not there.
 fn launch_jd(process: Arc<Mutex<JdProcess>>, tx: async_channel::Sender<JdMessage>) {
     let _ = tx.try_send(JdMessage::Status(tr!("Starting JDownloader…").to_string(), -1.0));
@@ -1082,8 +1181,8 @@ fn launch_jd(process: Arc<Mutex<JdProcess>>, tx: async_channel::Sender<JdMessage
     });
 }
 
-/// The shortcuts for what needs JDownloader.
-fn set_accels(app: &adw::Application) {
+/// Turns on or off the shortcuts for what needs JDownloader.
+fn set_accels(app: &adw::Application, are_on: bool) {
     for (action, accel) in [
         // Matches JDownloader's own `AddLinksAction` accelerator.
         ("win.add-links", "<Primary>L"),
@@ -1094,6 +1193,6 @@ fn set_accels(app: &adw::Application) {
         ("win.move-down", "<Alt>Down"),
         ("win.move-bottom", "<Alt>End"),
     ] {
-        app.set_accels_for_action(action, &[accel]);
+        app.set_accels_for_action(action, if are_on { std::slice::from_ref(&accel) } else { &[] });
     }
 }

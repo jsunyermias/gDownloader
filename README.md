@@ -80,7 +80,8 @@ cargo deb
 ### Extension for GNOME Shell
 
 An icon in the top bar that opens a menu with the downloads, to start, pause and stop them
-and open their folders, and with the links, to add more, also from DLC files, and download them. It also monitors the clipboard while
+and open their folders, and with the links, to add more, also from DLC files, and download them.
+The name of a package shows its files. It also monitors the clipboard while
 using other windows, which Wayland doesn't let the program do by itself, and lets it start
 hidden. It's for GNOME 48:
 

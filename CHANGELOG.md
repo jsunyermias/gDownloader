@@ -68,7 +68,7 @@ All notable changes to gJDownloader are documented in this file.
 - There's an extension for GNOME Shell, in `extension/`, with an icon in the top bar that opens
   a menu with the downloads: how they go, and buttons to start, pause and stop them and to open
   their folders. It also shows the links, to add more, also from DLC files,
-  and to download them. With it, the program can also start hidden, and the clipboard
+  and to download them, and the files of each package. With it, the program can also start hidden, and the clipboard
   is monitored while using other windows, which Wayland doesn't let the program do.
 - GTK 4.18 and libadwaita 1.7 are enough.
 - All the languages have all the texts.

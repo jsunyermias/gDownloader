@@ -14,6 +14,7 @@ import St from "gi://St";
 import {Extension, gettext as tr} from "resource:///org/gnome/shell/extensions/extension.js";
 import {ensureActorVisibleInScrollView} from "resource:///org/gnome/shell/misc/animationUtils.js";
 import * as Main from "resource:///org/gnome/shell/ui/main.js";
+import * as ModalDialog from "resource:///org/gnome/shell/ui/modalDialog.js";
 import * as PanelMenu from "resource:///org/gnome/shell/ui/panelMenu.js";
 import * as PopupMenu from "resource:///org/gnome/shell/ui/popupMenu.js";
 
@@ -330,6 +331,64 @@ class GjdownloaderStateButton extends St.Button {
     }
 });
 
+/** What a row shows of a package or a file that is downloaded. */
+function describeDownload({name, enabled, failed: isFailed, running, finished, speed, eta, total, loaded, reason}, paused) {
+    const fraction = finished ? 1 : total > 0 ? loaded / total : 0;
+    const figures = isFailed && reason ? reason : running && speed > 0 ? pace(speed, eta) : size(total);
+    const sizes = `${size(loaded)} / ${size(total)}`;
+    const [icon, state] =
+        !enabled ? ["content-loading-symbolic", "off"]
+            : isFailed ? ["dialog-warning-symbolic", "failed"]
+                : running ? ["folder-download-symbolic", paused ? "paused" : "active"]
+                    : finished ? ["object-select-symbolic", "finished"]
+                        : ["content-loading-symbolic", "off"];
+    return {name, icon, state, figures, sizes, fraction, dimmed: !enabled};
+}
+
+/** Whether all of something is online: `null` if it isn't known. */
+function describeAvailability(isOnline) {
+    return isOnline === null ? {icon: "content-loading-symbolic", state: "off"}
+        : isOnline ? {icon: "object-select-symbolic", state: "finished"} : {icon: "dialog-warning-symbolic", state: "failed"};
+}
+
+function describeCollected({name, total, count, online, offline}) {
+    return {
+        name,
+        ...describeAvailability(offline ? false : online === count ? true : null),
+        figures: `${fill(tr("{}/{} online"), online, count)} · ${size(total)}`,
+    };
+}
+
+function describeLink({name, enabled, total, host, online}) {
+    const problem = online === null ? tr("Not checked") : online ? "" : tr("Offline");
+    return {
+        name, ...describeAvailability(online), dimmed: !enabled,
+        figures: [problem, total > 0 ? size(total) : "", host].filter(Boolean).join(" · "),
+    };
+}
+
+function sum(all, what) {
+    return all.reduce((total, each) => total + each[what], 0);
+}
+
+/** The rest of the `rows` is reached by scrolling. */
+function limitHeight(scroll, rows) {
+    const [row] = rows.values();
+    const {scaleFactor} = St.ThemeContext.get_for_stage(global.stage);
+    scroll.style = row && rows.size > VISIBLE
+        ? `max-height: ${Math.ceil(row.get_preferred_height(-1)[1] * VISIBLE / scaleFactor)}px;` : null;
+}
+
+/** For a row to be seen when it's reached with the keyboard. */
+function followFocus(scroll, item) {
+    for (const focusable of item.focusables ?? [item]) {
+        focusable.connect("key-focus-in", () => {
+            if (!focusable.hover)
+                ensureActorVisibleInScrollView(scroll, item);
+        });
+    }
+}
+
 /** What there's to tell of what doesn't progress, in the place of [Progress]. */
 const Figures = GObject.registerClass(
 class GjdownloaderFigures extends St.Label {
@@ -342,25 +401,48 @@ class GjdownloaderFigures extends St.Label {
     }
 });
 
-/** A package: its name and, below, `details` of how it is. Only the button of its state does something. */
+/** The state of what can't do anything from here, in the place of [StateButton]. */
+const StateIcon = GObject.registerClass(
+class GjdownloaderStateIcon extends St.Bin {
+    _init() {
+        super._init({child: new St.Icon(), y_align: Clutter.ActorAlign.CENTER});
+    }
+
+    show(icon, state) {
+        this.child.icon_name = icon;
+        this.style_class = `gjdownloader-state ${state}`;
+    }
+});
+
+/** A package, or one of its files: its name, which can `open` it, and, below, `details` of how it is. */
 const PackageItem = GObject.registerClass(
 class GjdownloaderPackageItem extends PopupMenu.PopupBaseMenuItem {
-    _init(button, details) {
+    _init(stateActor, details, open = null) {
         super._init({reactive: false, can_focus: false, style_class: "gjdownloader-package"});
         const rows = new St.BoxLayout({
             style_class: "gjdownloader-rows", orientation: Clutter.Orientation.VERTICAL, x_expand: true,
         });
         // Next to both lines, which start at the same place
-        this.button = button;
+        this._state = stateActor;
         this._name = label("", {x_expand: true});
-        this._name.clutter_text.ellipsize = Pango.EllipsizeMode.END;
-        rows.add_child(this._name);
+        // The start and the end tell apart the parts of the same thing
+        this._name.clutter_text.ellipsize = open ? Pango.EllipsizeMode.END : Pango.EllipsizeMode.MIDDLE;
+        this.focusables = [stateActor, details].filter(actor => actor.can_focus);
+        if (open) {
+            const button = new St.Button({
+                style_class: "gjdownloader-name-button", child: this._name, can_focus: true, x_expand: true, label_actor: this._name,
+            });
+            button.connect("clicked", open);
+            rows.add_child(button);
+            this.focusables.push(button);
+        } else {
+            rows.add_child(this._name);
+        }
         this._details = details;
         rows.add_child(details);
-        this.add_child(this.button);
+        this.add_child(stateActor);
         this.add_child(rows);
         this.label_actor = this._name;
-        this.focusables = [button, details];
     }
 
     /** `state` is the style of its colors. */
@@ -368,7 +450,7 @@ class GjdownloaderPackageItem extends PopupMenu.PopupBaseMenuItem {
         this._name.text = name;
         // With the opacity, it goes with the light and the dark style
         this._name.opacity = dimmed ? 150 : 255;
-        this.button.show(icon, state);
+        this._state.show(icon, state);
         this._details.show({state, dimmed, ...details});
     }
 });
@@ -531,6 +613,132 @@ class GjdownloaderMoreItem extends PopupMenu.PopupMenuItem {
     }
 });
 
+/** The files of a package and how they go, while it's open. */
+const ContentsDialog = GObject.registerClass(
+class GjdownloaderContentsDialog extends ModalDialog.ModalDialog {
+    /** `contents` is what `read` gave: both have the files and whether the downloads are paused. */
+    _init(name, icon, isLinks, contents, read) {
+        super._init({styleClass: "gjdownloader-contents", destroyOnClose: true});
+        this.buttonLayout.hide();
+        this._isLinks = isLinks;
+        this._read = read;
+        this._shown = SHOWN;
+        this._rows = new Map();
+        // What is left goes first, but nothing changes its place while it's seen
+        this._order = [false, true].flatMap(finished => contents.files.filter(each => each.finished === finished))
+            .map(each => each.uuid);
+
+        const title = label("gjdownloader-contents-name", {text: name, x_expand: true, x_align: Clutter.ActorAlign.CENTER});
+        title.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+        // It tells which list it's in
+        const listIcon = new St.Bin({
+            style_class: "gjdownloader-contents-icon", child: new St.Icon({gicon: icon}), x_expand: true,
+            x_align: Clutter.ActorAlign.START, y_align: Clutter.ActorAlign.CENTER,
+        });
+        const close = new St.Button({
+            style_class: "button gjdownloader-close", child: new St.Icon({icon_name: "window-close-symbolic"}),
+            accessible_name: tr("Close"), can_focus: true, x_expand: true, x_align: Clutter.ActorAlign.END,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        close.connect("clicked", () => this.close());
+        const top = new St.Widget({
+            style_class: "gjdownloader-contents-top", layout_manager: new Clutter.BinLayout(), x_expand: true,
+        });
+        top.add_child(listIcon);
+        top.add_child(title);
+        top.add_child(close);
+        this._list = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL, x_expand: true});
+        this._scroll = new St.ScrollView({
+            style_class: "gjdownloader-list", hscrollbar_policy: St.PolicyType.NEVER,
+            vscrollbar_policy: St.PolicyType.AUTOMATIC, child: this._list,
+        });
+        const box = new St.BoxLayout({
+            style_class: "gjdownloader-contents-box", orientation: Clutter.Orientation.VERTICAL, x_expand: true,
+        });
+        box.add_child(top);
+        box.add_child(this._scroll);
+        this.contentLayout.add_child(box);
+        this.dialogLayout.accessible_name = `${name}, ${isLinks ? tr("Links") : tr("Download")}`;
+
+        this.connect("key-press-event", (_, event) => {
+            if (event.get_key_symbol() !== Clutter.KEY_Escape)
+                return Clutter.EVENT_PROPAGATE;
+            this.close();
+            return Clutter.EVENT_STOP;
+        });
+        // What a row measures isn't known until it's going to be seen
+        this.connect("notify::mapped", () => limitHeight(this._scroll, this._rows));
+        this.connect("closed", () => this._stop());
+        this.connect("destroy", () => this._stop());
+        this._draw(contents);
+        this._timer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, INTERVAL, () => {
+            this._load();
+            return GLib.SOURCE_CONTINUE;
+        });
+    }
+
+    _stop() {
+        this._stopped = true;
+        if (this._timer)
+            GLib.source_remove(this._timer);
+        this._timer = 0;
+    }
+
+    async _load() {
+        if (this._loading)
+            return;
+        this._loading = true;
+        try {
+            const contents = await this._read();
+            if (this._stopped)
+                return;
+            // It was removed, or went to the other list
+            if (contents.files.length === 0)
+                this.close();
+            else
+                this._draw(contents);
+        } catch (error) {
+            console.debug(`${NAME}: ${error.message}`);
+        } finally {
+            this._loading = false;
+        }
+    }
+
+    _draw(contents) {
+        this._contents = contents;
+        const files = new Map(contents.files.map(each => [each.uuid, each]));
+        const known = new Set(this._order);
+        this._order = [...this._order.filter(uuid => files.has(uuid)), ...[...files.keys()].filter(uuid => !known.has(uuid))];
+        const layout = JSON.stringify([this._order.length, this._order.slice(0, this._shown)]);
+        if (layout !== this._layout) {
+            this._layout = layout;
+            this._build();
+        }
+        for (const [uuid, row] of this._rows)
+            row.show(this._isLinks ? describeLink(files.get(uuid)) : describeDownload(files.get(uuid), contents.paused));
+    }
+
+    _build() {
+        this._list.destroy_all_children();
+        this._rows.clear();
+        for (const uuid of this._order.slice(0, this._shown)) {
+            const row = new PackageItem(new StateIcon(), this._isLinks ? new Figures() : new Progress());
+            this._rows.set(uuid, row);
+            this._list.add_child(row);
+        }
+        const rest = this._order.length - this._shown;
+        if (rest > 0) {
+            this._list.add_child(new MoreItem(fill(tr("Show {} more"), Math.min(rest, MORE)), () => {
+                this._shown += MORE;
+                this._draw(this._contents);
+            }));
+        }
+        for (const item of this._list.get_children())
+            followFocus(this._scroll, item);
+        limitHeight(this._scroll, this._rows);
+    }
+});
+
 const Indicator = GObject.registerClass(
 class GjdownloaderIndicator extends PanelMenu.Button {
     _init(path) {
@@ -566,6 +774,7 @@ class GjdownloaderIndicator extends PanelMenu.Button {
         switchContent.add_child(new St.Icon({
             gicon: icon("switch"), x_expand: true, x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER,
         }));
+        this._listIcons = {downloads: new Gio.ThemedIcon({name: "folder-download-symbolic"}), links: icon("link")};
         this._switch = new St.Button({
             style_class: "button gjdownloader-title-button gjdownloader-switch", child: switchContent, can_focus: true,
             x_expand: true, x_align: Clutter.ActorAlign.START, y_align: Clutter.ActorAlign.CENTER,
@@ -593,8 +802,11 @@ class GjdownloaderIndicator extends PanelMenu.Button {
         // JDownloader calls it a pause, but it goes on downloading, at the speed set for it
         this._pauseButton.set("media-playback-pause-symbolic", tr("Slow Mode"), tr("Slow Mode"));
         this._startButton = new TextButton({}, () => this._do(this._data?.running ? this._jd.stop() : this._jd.start()));
-        const add = new TextButton({}, () => this._showForm(true));
-        add.set("list-add-symbolic", tr("Add"), tr("Add Links"));
+        const add = new St.Button({
+            style_class: "button gjdownloader-round", child: new St.Icon({icon_name: "list-add-symbolic"}),
+            accessible_name: tr("Add Links"), can_focus: true,
+        });
+        add.connect("clicked", () => this._showForm(true));
         this._monitor = new TextButton({toggle_mode: true}, () => this._monitorClipboard(this._monitor.checked));
         this._monitor.set(icon("clipboard"), tr("Clipboard"), tr("Clipboard monitoring"));
         /** Those of each list. */
@@ -659,6 +871,7 @@ class GjdownloaderIndicator extends PanelMenu.Button {
         this._selection.disconnect(this._copied);
         Gio.bus_unwatch_name(this._watch);
         Gio.DBus.session.unown_name(this._name);
+        this._contents?.destroy();
         this._jd.destroy();
         this._picker.destroy();
         super.destroy();
@@ -675,6 +888,7 @@ class GjdownloaderIndicator extends PanelMenu.Button {
         this._icon.opacity = isOpen ? 255 : 130;
         this._switch.visible = isOpen;
         if (!isOpen) {
+            this._contents?.close();
             this._data = null;
             this._view = "downloads";
             this._showForm(false);
@@ -817,7 +1031,7 @@ class GjdownloaderIndicator extends PanelMenu.Button {
         if (!data)
             return;
         for (const each of packages)
-            this._rows.get(each.uuid)?.show(isLinks ? this._describeCollected(each) : this._describe(each, data.paused));
+            this._rows.get(each.uuid)?.show(isLinks ? describeCollected(each) : describeDownload(each, data.paused));
         this._showStatus(data);
     }
 
@@ -851,20 +1065,14 @@ class GjdownloaderIndicator extends PanelMenu.Button {
                 this._draw();
             }));
         }
-        for (const item of this._list.box.get_children()) {
-            for (const focusable of item.focusables ?? [item]) {
-                focusable.connect("key-focus-in", () => {
-                    if (!focusable.hover)
-                        ensureActorVisibleInScrollView(this._scroll, item);
-                });
-            }
-        }
-        this._limitHeight();
+        for (const item of this._list.box.get_children())
+            followFocus(this._scroll, item);
+        limitHeight(this._scroll, this._rows);
     }
 
     _downloadRow(uuid) {
         const explore = () => this._explore(this._data?.downloads.find(each => each.uuid === uuid)?.saveTo);
-        return new PackageItem(new StateButton("folder-symbolic", tr("Browse in Files"), explore), new Progress());
+        return new PackageItem(new StateButton("folder-symbolic", tr("Browse in Files"), explore), new Progress(), () => this._showContents(uuid));
     }
 
     _linksRow(uuid) {
@@ -874,15 +1082,8 @@ class GjdownloaderIndicator extends PanelMenu.Button {
                 this._do(this._jd.download(links));
         };
         return new PackageItem(
-            new StateButton("folder-download-symbolic", tr("Add to Downloads and Start"), download), new Figures());
-    }
-
-    /** The rest of the packages is reached by scrolling. */
-    _limitHeight() {
-        const [row] = this._rows.values();
-        const {scaleFactor} = St.ThemeContext.get_for_stage(global.stage);
-        this._scroll.style = row && this._rows.size > VISIBLE
-            ? `max-height: ${Math.ceil(row.get_preferred_height(-1)[1] * VISIBLE / scaleFactor)}px;` : null;
+            new StateButton("folder-download-symbolic", tr("Add to Downloads and Start"), download), new Figures(),
+            () => this._showContents(uuid));
     }
 
     _note(text) {
@@ -894,7 +1095,6 @@ class GjdownloaderIndicator extends PanelMenu.Button {
 
     _showStatus({running, paused, monitored, downloads, links}) {
         const isLinks = this._view === "links";
-        const sum = (packages, what) => packages.reduce((all, each) => all + each[what], 0);
         const speed = sum(downloads, "speed");
         this._header.label.text = isLinks ? tr("Links") : tr("Download");
         this._header.status.text = isLinks ? (links.length > 0 ? fill(tr("{}/{} online"), sum(links, "online"), sum(links, "count")) : "")
@@ -909,26 +1109,28 @@ class GjdownloaderIndicator extends PanelMenu.Button {
         this._monitor.checked = monitored;
     }
 
-    _describe({name, enabled, failed: isFailed, running, finished, speed, eta, total, loaded}, paused) {
-        const fraction = finished ? 1 : total > 0 ? loaded / total : 0;
-        const figures = running && speed > 0 ? pace(speed, eta) : size(total);
-        const sizes = `${size(loaded)} / ${size(total)}`;
-        const [icon, state] =
-            !enabled ? ["content-loading-symbolic", "off"]
-                : isFailed ? ["dialog-warning-symbolic", "failed"]
-                    : running ? ["folder-download-symbolic", paused ? "paused" : "active"]
-                        : finished ? ["object-select-symbolic", "finished"]
-                            : ["content-loading-symbolic", "off"];
-        return {name, icon, state, figures, sizes, fraction, dimmed: !enabled};
-    }
-
-    _describeCollected({name, total, count, online, offline}) {
-        return {
-            name,
-            icon: offline ? "dialog-warning-symbolic" : online === count ? "object-select-symbolic" : "content-loading-symbolic",
-            state: offline ? "failed" : online === count ? "finished" : "off",
-            figures: `${fill(tr("{}/{} online"), online, count)} · ${size(total)}`,
-        };
+    /** The files of a package, in the middle of the screen. */
+    async _showContents(uuid) {
+        const isLinks = this._view === "links";
+        const name = this._data?.[this._view].find(each => each.uuid === uuid)?.name;
+        const read = () => this._jd.readPackage(uuid, isLinks);
+        this.menu.close();
+        try {
+            // Not empty at first, or it would change its size
+            const contents = await read();
+            if (this._destroyed || !this._isOpen || contents.files.length === 0)
+                return;
+            this._contents?.close();
+            const dialog = new ContentsDialog(name, this._listIcons[isLinks ? "links" : "downloads"], isLinks, contents, read);
+            this._contents = dialog;
+            dialog.connect("destroy", () => {
+                if (this._contents === dialog)
+                    this._contents = null;
+            });
+            dialog.open();
+        } catch (error) {
+            failed(error);
+        }
     }
 
     /** The folder of a package or, if it isn't there yet, the one that it will be in. */

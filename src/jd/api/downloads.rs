@@ -278,6 +278,31 @@ impl JdApi {
         Ok(())
     }
 
+    /// Splits packages into one for each hoster that their links come from, via
+    /// `/downloadsV2/splitPackageByHoster`.
+    pub fn split_download_packages(&self, package_ids: &[i64]) -> Result<()> {
+        let package_ids_json = serde_json::to_string(package_ids)?;
+        self.call("downloadsV2/splitPackageByHoster", &["[]", &package_ids_json])?;
+        Ok(())
+    }
+
+    /// The link that the downloads stop after, if any, via `/downloadsV2/getStopMark`.
+    /// JDownloader removes the mark once it gets there.
+    pub fn stop_mark(&self) -> Result<Option<i64>> {
+        // It's -1 without one, and 0 if its link was removed.
+        Ok(self.call("downloadsV2/getStopMark", &[])?.as_i64().filter(|link| *link > 0))
+    }
+
+    /// Changes [`Self::stop_mark`], via `/downloadsV2/setStopMark` or
+    /// `/downloadsV2/removeStopMark`. It isn't given packages, as it only takes their first link.
+    pub fn set_stop_mark(&self, link_id: Option<i64>) -> Result<()> {
+        match link_id {
+            Some(link_id) => self.call("downloadsV2/setStopMark", &[&link_id.to_string(), "-1"])?,
+            None => self.call("downloadsV2/removeStopMark", &[])?,
+        };
+        Ok(())
+    }
+
     /// Deletes what was downloaded of the given links, to download them again from the
     /// start, via `/downloadsV2/resetLinks`.
     pub fn reset_downloads(&self, link_ids: &[i64]) -> Result<()> {

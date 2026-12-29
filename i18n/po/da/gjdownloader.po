@@ -1512,10 +1512,6 @@ msgstr "Automatisk genoprettelse af forbindelse"
 msgid "Use premium accounts"
 msgstr "Brug premiumkonti"
 
-#: src/gui/main_tool_bar.rs:180
-msgid "Silent mode"
-msgstr "Stille tilstand"
-
 #. Misc
 #: src/gui/main_tool_bar.rs:187
 msgid "Reconnect"
@@ -1602,6 +1598,342 @@ msgstr "Åbn downloadmappe"
 #: src/gui/package_info.rs
 msgid "Browse in Files"
 msgstr "Gennemse i Filer"
+
+msgid "Create DLC…"
+msgstr "Opret DLC…"
+
+msgid "DLC created"
+msgstr "DLC oprettet"
+
+msgid "The DLC couldn't be created: {}"
+msgstr "DLC kunne ikke oprettes: {}"
+
+msgid "Some links have no address and weren't included"
+msgstr "Nogle links har ingen adresse og er ikke medtaget"
+
+msgid "From File"
+msgstr "Fra fil"
+
+msgid "Use This Account"
+msgstr "Brug denne konto"
+
+msgid "Change Login…"
+msgstr "Skift login…"
+
+msgid "Change Login"
+msgstr "Skift login"
+
+msgid "The login could not be changed"
+msgstr "Login kunne ikke ændres"
+
+msgid "Web Logins"
+msgstr "Weblogin"
+
+msgid "Web Login"
+msgstr "Weblogin"
+
+msgid "For the sites that ask for a user name and a password in the browser, and for FTP servers."
+msgstr "Til sider, der beder om brugernavn og adgangskode i browseren, og til FTP-servere."
+
+msgid "Leave the password empty to keep the current one."
+msgstr "Lad adgangskoden stå tom for at beholde den nuværende."
+
+msgid "Protocol"
+msgstr "Protokol"
+
+msgid "Server"
+msgstr "Server"
+
+msgid "Merge Packages…"
+msgstr "Flet pakker…"
+
+msgid "Merge Packages"
+msgstr "Flet pakker"
+
+msgid "Merge"
+msgstr "Flet"
+
+msgid "Split by Hoster"
+msgstr "Opdel efter hoster"
+
+msgid "Stop After This"
+msgstr "Stop efter denne"
+
+msgid "Remove Stop Mark"
+msgstr "Fjern stopmærke"
+
+msgid "The downloads stop after this one"
+msgstr "Downloads stopper efter denne"
+
+msgid "Reconnection"
+msgstr "Genoprettelse af forbindelse"
+
+msgid "Method"
+msgstr "Metode"
+
+msgid "Router script"
+msgstr "Routerscript"
+
+msgid "Some hosters limit what each IP address downloads. Many routers get another one when they reconnect."
+msgstr "Nogle udbydere begrænser, hvad hver IP-adresse henter. Mange routere får en ny, når de genopretter forbindelsen."
+
+msgid "Don't start more downloads while some wait for it"
+msgstr "Start ikke flere downloads, mens nogle venter på den"
+
+msgid "Interrupt the downloads that can be resumed"
+msgstr "Afbryd de downloads, der kan genoptages"
+
+msgid "Router"
+msgstr "Router"
+
+msgid "Control URL"
+msgstr "Kontrol-URL"
+
+msgid "Service type"
+msgstr "Tjenestetype"
+
+msgid "No router with UPnP was found"
+msgstr "Der blev ikke fundet nogen router med UPnP"
+
+msgid "The router must allow it in its own settings."
+msgstr "Routeren skal tillade det i sine egne indstillinger."
+
+msgid "Router address"
+msgstr "Routerens adresse"
+
+msgid "Script"
+msgstr "Script"
+
+msgid "What JDownloader asks the web page of the router, in its LiveHeader format."
+msgstr "Det, JDownloader beder routerens webside om, i sit LiveHeader-format."
+
+msgid "Links that match one of the rules are left out when they are found."
+msgstr "Links, der matcher en af reglerne, udelades, når de findes."
+
+msgid "The links that meet all of these conditions aren't added."
+msgstr "Links, der opfylder alle disse betingelser, tilføjes ikke."
+
+msgid "Plugins"
+msgstr "Plugins"
+
+msgid "Advanced Settings"
+msgstr "Avancerede indstillinger"
+
+msgid "Captcha Services"
+msgstr "Captcha-tjenester"
+
+msgid "Reset to Default"
+msgstr "Nulstil til standard"
+
+msgid "JDownloader doesn't accept that value"
+msgstr "JDownloader accepterer ikke den værdi"
+
+msgid "One per line"
+msgstr "Én pr. linje"
+
+msgid "A wrong value here can make JDownloader fail. These names are only in English."
+msgstr "En forkert værdi her kan få JDownloader til at fejle. Disse navne findes kun på engelsk."
+
+msgid "Expand or Collapse Package"
+msgstr "Udvid eller skjul pakke"
+
+msgid "Account"
+msgstr "Konto"
+
+msgid "Action"
+msgstr "Handling"
+
+msgid "Add all the links to the downloads"
+msgstr "Føj alle links til downloads"
+
+msgid "Ask for the passwords that aren't known"
+msgstr "Spørg om ukendte adgangskoder"
+
+msgid "At intervals"
+msgstr "Med intervaller"
+
+msgid "Change the chunks per download"
+msgstr "Skift antal dele pr. download"
+
+msgid "Change the simultaneous downloads"
+msgstr "Skift antal samtidige downloads"
+
+msgid "Close JDownloader"
+msgstr "Luk JDownloader"
+
+msgid "Close gJDownloader"
+msgstr "Luk gJDownloader"
+
+msgid "Create a subfolder"
+msgstr "Opret en undermappe"
+
+msgid "Date"
+msgstr "Dato"
+
+msgid "Delete permanently"
+msgstr "Slet permanent"
+
+msgid "Destination"
+msgstr "Destination"
+
+msgid "Disable an account"
+msgstr "Deaktivér en konto"
+
+msgid "Enable an account"
+msgstr "Aktivér en konto"
+
+msgid "Every day, {}"
+msgstr "Hver dag, {}"
+
+msgid "Every hour"
+msgstr "Hver time"
+
+msgid "Every hour, at minute {}"
+msgstr "Hver time, i minut {}"
+
+msgid "Every {} h {} min"
+msgstr "Hver {} t {} min"
+
+msgid "Extract the archives inside others"
+msgstr "Udpak arkiver inde i andre"
+
+msgid "Extract to another folder"
+msgstr "Udpak til en anden mappe"
+
+msgid "Folder"
+msgstr "Mappe"
+
+msgid "Folders"
+msgstr "Mapper"
+
+msgid "Force the shutdown"
+msgstr "Gennemtving nedlukning"
+
+msgid "Hibernate the computer"
+msgstr "Sæt computeren i dvale"
+
+msgid "Hours"
+msgstr "Timer"
+
+msgid "Keep it on the next time"
+msgstr "Behold det slået til næste gang"
+
+msgid "Keep the date of the files"
+msgstr "Behold filernes dato"
+
+msgid "Known passwords"
+msgstr "Kendte adgangskoder"
+
+msgid "Limit the speed"
+msgstr "Begræns hastigheden"
+
+msgid "Log out"
+msgstr "Log ud"
+
+msgid "Medium"
+msgstr "Mellem"
+
+msgid "Minute"
+msgstr "Minut"
+
+msgid "Minutes"
+msgstr "Minutter"
+
+msgid "Move to the trash"
+msgstr "Flyt til papirkurven"
+
+msgid "Name of the subfolder"
+msgstr "Undermappens navn"
+
+msgid "On some days"
+msgstr "På bestemte dage"
+
+msgid "Only once"
+msgstr "Kun én gang"
+
+msgid "Otherwise, it's off each time JDownloader starts"
+msgstr "Ellers er det slået fra, hver gang JDownloader starter"
+
+msgid "Plan"
+msgstr "Plan"
+
+msgid "Plans"
+msgstr "Planer"
+
+msgid "Processor priority"
+msgstr "Processorprioritet"
+
+msgid "Remove the speed limit"
+msgstr "Fjern hastighedsgrænsen"
+
+msgid "Repeat"
+msgstr "Gentag"
+
+msgid "Seconds between checks"
+msgstr "Sekunder mellem kontroller"
+
+msgid "Seconds to cancel it"
+msgstr "Sekunder til at annullere"
+
+msgid "Shut down the computer"
+msgstr "Sluk computeren"
+
+msgid "Stop after the current downloads"
+msgstr "Stop efter de igangværende downloads"
+
+msgid "Suspend the computer"
+msgstr "Sæt computeren på standby"
+
+msgid "The links of the DLC and .crawljob files that are put in them are added."
+msgstr "Links fra DLC- og .crawljob-filer, der lægges i dem, tilføjes."
+
+msgid "Time"
+msgstr "Tidspunkt"
+
+msgid "Turn off when the downloads finish"
+msgstr "Sluk, når alle downloads er færdige"
+
+msgid "Turn the automatic reconnection off"
+msgstr "Slå automatisk genforbindelse fra"
+
+msgid "Turn the automatic reconnection on"
+msgstr "Slå automatisk genforbindelse til"
+
+msgid "Turn the slow mode off"
+msgstr "Slå langsom tilstand fra"
+
+msgid "Turn the slow mode on"
+msgstr "Slå langsom tilstand til"
+
+msgid "What to do"
+msgstr "Hvad skal der ske"
+
+msgid "Working"
+msgstr "Fungerer"
+
+msgid "Starting or closing"
+msgstr "Starter eller lukker"
+
+msgid "Not responding"
+msgstr "Svarer ikke"
+
+msgid "Not running"
+msgstr "Kører ikke"
+
+msgid "Donate to JDownloader"
+msgstr "Donér til JDownloader"
+
+msgid "JDownloader's service isn't available"
+msgstr "JDownloaders tjeneste er ikke tilgængelig"
+
+msgid "Keep running when the window is closed"
+msgstr "Fortsæt med at køre, når vinduet lukkes"
+
+msgid "If it has an icon in the tray or the top bar"
+msgstr "Hvis det har et ikon i systembakken eller toplinjen"
+
+msgid "gJDownloader keeps running in the background"
+msgstr "gJDownloader kører videre i baggrunden"
 
 msgid "Download Again"
 msgstr "Download igen"
@@ -2416,8 +2748,6 @@ msgstr "Slet arkivfiler"
 msgid "Don't change"
 msgstr "Skift ikke"
 
-msgid "Enable Scripts"
-msgstr "Aktivér scripts"
 
 msgid "JDownloader Could Not Start"
 msgstr "JDownloader kunne ikke starte"

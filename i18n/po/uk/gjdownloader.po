@@ -1528,10 +1528,6 @@ msgstr "Автоперепідключення"
 msgid "Use premium accounts"
 msgstr "Використовувати преміум-акаунти"
 
-#: src/gui/main_tool_bar.rs:180
-msgid "Silent mode"
-msgstr "Тихий режим"
-
 #. Misc
 #: src/gui/main_tool_bar.rs:187
 msgid "Reconnect"
@@ -1618,6 +1614,342 @@ msgstr "Відкрити папку завантажень"
 #: src/gui/package_info.rs
 msgid "Browse in Files"
 msgstr "Переглянути у «Файлах»"
+
+msgid "Create DLC…"
+msgstr "Створити DLC…"
+
+msgid "DLC created"
+msgstr "DLC створено"
+
+msgid "The DLC couldn't be created: {}"
+msgstr "Не вдалося створити DLC: {}"
+
+msgid "Some links have no address and weren't included"
+msgstr "Деякі посилання не мають адреси й не включені"
+
+msgid "From File"
+msgstr "З файлу"
+
+msgid "Use This Account"
+msgstr "Використовувати цей обліковий запис"
+
+msgid "Change Login…"
+msgstr "Змінити дані входу…"
+
+msgid "Change Login"
+msgstr "Змінити дані входу"
+
+msgid "The login could not be changed"
+msgstr "Не вдалося змінити дані входу"
+
+msgid "Web Logins"
+msgstr "Входи на сайти"
+
+msgid "Web Login"
+msgstr "Вхід на сайт"
+
+msgid "For the sites that ask for a user name and a password in the browser, and for FTP servers."
+msgstr "Для сайтів, які запитують ім’я та пароль у браузері, і для серверів FTP."
+
+msgid "Leave the password empty to keep the current one."
+msgstr "Залиште пароль порожнім, щоб зберегти поточний."
+
+msgid "Protocol"
+msgstr "Протокол"
+
+msgid "Server"
+msgstr "Сервер"
+
+msgid "Merge Packages…"
+msgstr "Об’єднати пакети…"
+
+msgid "Merge Packages"
+msgstr "Об’єднати пакети"
+
+msgid "Merge"
+msgstr "Об’єднати"
+
+msgid "Split by Hoster"
+msgstr "Розділити за хостингом"
+
+msgid "Stop After This"
+msgstr "Зупинити після цього"
+
+msgid "Remove Stop Mark"
+msgstr "Прибрати позначку зупинки"
+
+msgid "The downloads stop after this one"
+msgstr "Завантаження зупиняться після цього"
+
+msgid "Reconnection"
+msgstr "Перепідключення"
+
+msgid "Method"
+msgstr "Спосіб"
+
+msgid "Router script"
+msgstr "Скрипт роутера"
+
+msgid "Some hosters limit what each IP address downloads. Many routers get another one when they reconnect."
+msgstr "Деякі сервери обмежують завантаження з однієї IP-адреси. Багато роутерів після перепідключення отримують іншу."
+
+msgid "Don't start more downloads while some wait for it"
+msgstr "Не починати інших завантажень, поки якісь на неї чекають"
+
+msgid "Interrupt the downloads that can be resumed"
+msgstr "Переривати завантаження, які можна відновити"
+
+msgid "Router"
+msgstr "Роутер"
+
+msgid "Control URL"
+msgstr "URL керування"
+
+msgid "Service type"
+msgstr "Тип служби"
+
+msgid "No router with UPnP was found"
+msgstr "Роутер з UPnP не знайдено"
+
+msgid "The router must allow it in its own settings."
+msgstr "Роутер має дозволяти це у своїх налаштуваннях."
+
+msgid "Router address"
+msgstr "Адреса роутера"
+
+msgid "Script"
+msgstr "Скрипт"
+
+msgid "What JDownloader asks the web page of the router, in its LiveHeader format."
+msgstr "Що JDownloader запитує у вебсторінки роутера, у своєму форматі LiveHeader."
+
+msgid "Links that match one of the rules are left out when they are found."
+msgstr "Посилання, що відповідають одному з правил, відкидаються під час виявлення."
+
+msgid "The links that meet all of these conditions aren't added."
+msgstr "Посилання, що відповідають усім цим умовам, не додаються."
+
+msgid "Plugins"
+msgstr "Плагіни"
+
+msgid "Advanced Settings"
+msgstr "Розширені налаштування"
+
+msgid "Captcha Services"
+msgstr "Сервіси капчі"
+
+msgid "Reset to Default"
+msgstr "Повернути типове значення"
+
+msgid "JDownloader doesn't accept that value"
+msgstr "JDownloader не приймає це значення"
+
+msgid "One per line"
+msgstr "По одному в рядку"
+
+msgid "A wrong value here can make JDownloader fail. These names are only in English."
+msgstr "Неправильне значення може порушити роботу JDownloader. Ці назви є лише англійською."
+
+msgid "Expand or Collapse Package"
+msgstr "Розгорнути або згорнути пакет"
+
+msgid "Account"
+msgstr "Обліковий запис"
+
+msgid "Action"
+msgstr "Дія"
+
+msgid "Add all the links to the downloads"
+msgstr "Додати всі посилання до завантажень"
+
+msgid "Ask for the passwords that aren't known"
+msgstr "Запитувати невідомі паролі"
+
+msgid "At intervals"
+msgstr "З інтервалом"
+
+msgid "Change the chunks per download"
+msgstr "Змінити кількість частин на завантаження"
+
+msgid "Change the simultaneous downloads"
+msgstr "Змінити кількість одночасних завантажень"
+
+msgid "Close JDownloader"
+msgstr "Закрити JDownloader"
+
+msgid "Close gJDownloader"
+msgstr "Закрити gJDownloader"
+
+msgid "Create a subfolder"
+msgstr "Створювати підтеку"
+
+msgid "Date"
+msgstr "Дата"
+
+msgid "Delete permanently"
+msgstr "Видалити назавжди"
+
+msgid "Destination"
+msgstr "Місце призначення"
+
+msgid "Disable an account"
+msgstr "Вимкнути обліковий запис"
+
+msgid "Enable an account"
+msgstr "Увімкнути обліковий запис"
+
+msgid "Every day, {}"
+msgstr "Щодня, {}"
+
+msgid "Every hour"
+msgstr "Щогодини"
+
+msgid "Every hour, at minute {}"
+msgstr "Щогодини, на {}-й хвилині"
+
+msgid "Every {} h {} min"
+msgstr "Кожні {} год {} хв"
+
+msgid "Extract the archives inside others"
+msgstr "Розпаковувати архіви всередині інших"
+
+msgid "Extract to another folder"
+msgstr "Розпаковувати до іншої теки"
+
+msgid "Folder"
+msgstr "Тека"
+
+msgid "Folders"
+msgstr "Теки"
+
+msgid "Force the shutdown"
+msgstr "Примусове вимкнення"
+
+msgid "Hibernate the computer"
+msgstr "Приспати комп’ютер на диск"
+
+msgid "Hours"
+msgstr "Години"
+
+msgid "Keep it on the next time"
+msgstr "Залишити ввімкненим наступного разу"
+
+msgid "Keep the date of the files"
+msgstr "Зберігати дату файлів"
+
+msgid "Known passwords"
+msgstr "Відомі паролі"
+
+msgid "Limit the speed"
+msgstr "Обмежити швидкість"
+
+msgid "Log out"
+msgstr "Завершити сеанс"
+
+msgid "Medium"
+msgstr "Середній"
+
+msgid "Minute"
+msgstr "Хвилина"
+
+msgid "Minutes"
+msgstr "Хвилини"
+
+msgid "Move to the trash"
+msgstr "Перемістити до смітника"
+
+msgid "Name of the subfolder"
+msgstr "Назва підтеки"
+
+msgid "On some days"
+msgstr "У деякі дні"
+
+msgid "Only once"
+msgstr "Лише один раз"
+
+msgid "Otherwise, it's off each time JDownloader starts"
+msgstr "Інакше вимикається під час кожного запуску JDownloader"
+
+msgid "Plan"
+msgstr "План"
+
+msgid "Plans"
+msgstr "Плани"
+
+msgid "Processor priority"
+msgstr "Пріоритет процесора"
+
+msgid "Remove the speed limit"
+msgstr "Зняти обмеження швидкості"
+
+msgid "Repeat"
+msgstr "Повтор"
+
+msgid "Seconds between checks"
+msgstr "Секунд між перевірками"
+
+msgid "Seconds to cancel it"
+msgstr "Секунд на скасування"
+
+msgid "Shut down the computer"
+msgstr "Вимкнути комп’ютер"
+
+msgid "Stop after the current downloads"
+msgstr "Зупинити після поточних завантажень"
+
+msgid "Suspend the computer"
+msgstr "Призупинити комп’ютер"
+
+msgid "The links of the DLC and .crawljob files that are put in them are added."
+msgstr "Додаються посилання з файлів DLC і .crawljob, які в них кладуть."
+
+msgid "Time"
+msgstr "Час"
+
+msgid "Turn off when the downloads finish"
+msgstr "Вимикати після завершення завантажень"
+
+msgid "Turn the automatic reconnection off"
+msgstr "Вимкнути автоматичне перепідключення"
+
+msgid "Turn the automatic reconnection on"
+msgstr "Увімкнути автоматичне перепідключення"
+
+msgid "Turn the slow mode off"
+msgstr "Вимкнути повільний режим"
+
+msgid "Turn the slow mode on"
+msgstr "Увімкнути повільний режим"
+
+msgid "What to do"
+msgstr "Що зробити"
+
+msgid "Working"
+msgstr "Працює"
+
+msgid "Starting or closing"
+msgstr "Запускається або закривається"
+
+msgid "Not responding"
+msgstr "Не відповідає"
+
+msgid "Not running"
+msgstr "Не запущено"
+
+msgid "Donate to JDownloader"
+msgstr "Пожертвувати JDownloader"
+
+msgid "JDownloader's service isn't available"
+msgstr "Сервіс JDownloader недоступний"
+
+msgid "Keep running when the window is closed"
+msgstr "Продовжувати роботу після закриття вікна"
+
+msgid "If it has an icon in the tray or the top bar"
+msgstr "Якщо є значок у треї або на верхній панелі"
+
+msgid "gJDownloader keeps running in the background"
+msgstr "gJDownloader продовжує працювати у фоні"
 
 msgid "Download Again"
 msgstr "Завантажити знову"
@@ -2439,8 +2771,6 @@ msgstr "Видалити файли архіву"
 msgid "Don't change"
 msgstr "Не змінювати"
 
-msgid "Enable Scripts"
-msgstr "Увімкнути скрипти"
 
 msgid "JDownloader Could Not Start"
 msgstr "Не вдалося запустити JDownloader"

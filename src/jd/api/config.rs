@@ -59,6 +59,15 @@ impl JdApi {
         Ok(unwrap_value(value))
     }
 
+    /// Fails if JDownloader doesn't have some settings, as those of an extension that isn't
+    /// running. For one of them it gives the same answer as when it's empty, so `key` has to
+    /// be one that never is.
+    pub fn require_config(&self, interface: &str, storage: &str, key: &str) -> Result<()> {
+        let value = self.get_config_with_storage(interface, storage, key)?;
+        anyhow::ensure!(!value.is_null(), "JDownloader has no {interface}");
+        Ok(())
+    }
+
     /// Writes a configuration value via `/config/set`.
     ///
     /// The call is of the form `/config/set?{interface}&{storage}&{key}&{value}`.

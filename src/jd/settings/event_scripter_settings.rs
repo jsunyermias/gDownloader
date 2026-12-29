@@ -294,11 +294,8 @@ impl EventScripterSettings {
         Self { api }
     }
 
-    pub fn is_ready(&self) -> bool {
-        self.api.is_ready()
-    }
-
     pub fn get_scripts(&self) -> anyhow::Result<Vec<ScriptEntry>> {
+        self.api.require_config(INTERFACE, STORAGE, API_PANEL_VISIBLE_KEY)?;
         let value = self.api.get_config_with_storage(INTERFACE, STORAGE, SCRIPTS_KEY)?;
         if value.is_null() {
             return Ok(Vec::new());

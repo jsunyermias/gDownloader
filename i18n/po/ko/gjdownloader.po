@@ -1502,10 +1502,6 @@ msgstr "자동 재연결"
 msgid "Use premium accounts"
 msgstr "프리미엄 계정 사용"
 
-#: src/gui/main_tool_bar.rs:180
-msgid "Silent mode"
-msgstr "무음 모드"
-
 #. Misc
 #: src/gui/main_tool_bar.rs:187
 msgid "Reconnect"
@@ -1592,6 +1588,342 @@ msgstr "다운로드 폴더 열기"
 #: src/gui/package_info.rs
 msgid "Browse in Files"
 msgstr "파일 앱에서 찾아보기"
+
+msgid "Create DLC…"
+msgstr "DLC 만들기…"
+
+msgid "DLC created"
+msgstr "DLC를 만들었습니다"
+
+msgid "The DLC couldn't be created: {}"
+msgstr "DLC를 만들 수 없습니다: {}"
+
+msgid "Some links have no address and weren't included"
+msgstr "일부 링크는 주소가 없어 포함되지 않았습니다"
+
+msgid "From File"
+msgstr "파일에서"
+
+msgid "Use This Account"
+msgstr "이 계정 사용"
+
+msgid "Change Login…"
+msgstr "로그인 정보 변경…"
+
+msgid "Change Login"
+msgstr "로그인 정보 변경"
+
+msgid "The login could not be changed"
+msgstr "로그인 정보를 변경할 수 없습니다"
+
+msgid "Web Logins"
+msgstr "웹 로그인"
+
+msgid "Web Login"
+msgstr "웹 로그인"
+
+msgid "For the sites that ask for a user name and a password in the browser, and for FTP servers."
+msgstr "브라우저에서 사용자 이름과 비밀번호를 요구하는 사이트와 FTP 서버용입니다."
+
+msgid "Leave the password empty to keep the current one."
+msgstr "현재 비밀번호를 유지하려면 비워 두세요."
+
+msgid "Protocol"
+msgstr "프로토콜"
+
+msgid "Server"
+msgstr "서버"
+
+msgid "Merge Packages…"
+msgstr "패키지 병합…"
+
+msgid "Merge Packages"
+msgstr "패키지 병합"
+
+msgid "Merge"
+msgstr "병합"
+
+msgid "Split by Hoster"
+msgstr "호스터별로 나누기"
+
+msgid "Stop After This"
+msgstr "이 항목 후 중지"
+
+msgid "Remove Stop Mark"
+msgstr "중지 표시 제거"
+
+msgid "The downloads stop after this one"
+msgstr "이 항목 후 다운로드가 중지됩니다"
+
+msgid "Reconnection"
+msgstr "재연결"
+
+msgid "Method"
+msgstr "방법"
+
+msgid "Router script"
+msgstr "라우터 스크립트"
+
+msgid "Some hosters limit what each IP address downloads. Many routers get another one when they reconnect."
+msgstr "일부 호스터는 IP 주소마다 다운로드를 제한합니다. 많은 라우터는 다시 연결하면 다른 주소를 받습니다."
+
+msgid "Don't start more downloads while some wait for it"
+msgstr "기다리는 다운로드가 있는 동안 다른 다운로드를 시작하지 않기"
+
+msgid "Interrupt the downloads that can be resumed"
+msgstr "이어받을 수 있는 다운로드 중단"
+
+msgid "Router"
+msgstr "라우터"
+
+msgid "Control URL"
+msgstr "제어 URL"
+
+msgid "Service type"
+msgstr "서비스 유형"
+
+msgid "No router with UPnP was found"
+msgstr "UPnP를 지원하는 라우터를 찾을 수 없습니다"
+
+msgid "The router must allow it in its own settings."
+msgstr "라우터 자체 설정에서 허용해야 합니다."
+
+msgid "Router address"
+msgstr "라우터 주소"
+
+msgid "Script"
+msgstr "스크립트"
+
+msgid "What JDownloader asks the web page of the router, in its LiveHeader format."
+msgstr "JDownloader가 라우터 웹 페이지에 요청하는 내용(자체 LiveHeader 형식)입니다."
+
+msgid "Links that match one of the rules are left out when they are found."
+msgstr "규칙 중 하나와 일치하는 링크는 발견될 때 제외됩니다."
+
+msgid "The links that meet all of these conditions aren't added."
+msgstr "이 조건을 모두 충족하는 링크는 추가되지 않습니다."
+
+msgid "Plugins"
+msgstr "플러그인"
+
+msgid "Advanced Settings"
+msgstr "고급 설정"
+
+msgid "Captcha Services"
+msgstr "캡차 서비스"
+
+msgid "Reset to Default"
+msgstr "기본값으로 되돌리기"
+
+msgid "JDownloader doesn't accept that value"
+msgstr "JDownloader가 이 값을 허용하지 않습니다"
+
+msgid "One per line"
+msgstr "한 줄에 하나씩"
+
+msgid "A wrong value here can make JDownloader fail. These names are only in English."
+msgstr "잘못된 값은 JDownloader에 문제를 일으킬 수 있습니다. 이 이름들은 영어로만 제공됩니다."
+
+msgid "Expand or Collapse Package"
+msgstr "패키지 펼치기 또는 접기"
+
+msgid "Account"
+msgstr "계정"
+
+msgid "Action"
+msgstr "동작"
+
+msgid "Add all the links to the downloads"
+msgstr "모든 링크를 다운로드에 추가"
+
+msgid "Ask for the passwords that aren't known"
+msgstr "알 수 없는 암호 묻기"
+
+msgid "At intervals"
+msgstr "일정 간격으로"
+
+msgid "Change the chunks per download"
+msgstr "다운로드당 조각 수 변경"
+
+msgid "Change the simultaneous downloads"
+msgstr "동시 다운로드 수 변경"
+
+msgid "Close JDownloader"
+msgstr "JDownloader 닫기"
+
+msgid "Close gJDownloader"
+msgstr "gJDownloader 닫기"
+
+msgid "Create a subfolder"
+msgstr "하위 폴더 만들기"
+
+msgid "Date"
+msgstr "날짜"
+
+msgid "Delete permanently"
+msgstr "영구 삭제"
+
+msgid "Destination"
+msgstr "대상"
+
+msgid "Disable an account"
+msgstr "계정 비활성화"
+
+msgid "Enable an account"
+msgstr "계정 활성화"
+
+msgid "Every day, {}"
+msgstr "매일 {}"
+
+msgid "Every hour"
+msgstr "매시간"
+
+msgid "Every hour, at minute {}"
+msgstr "매시 {}분"
+
+msgid "Every {} h {} min"
+msgstr "{}시간 {}분마다"
+
+msgid "Extract the archives inside others"
+msgstr "다른 압축 파일 안의 압축 파일 풀기"
+
+msgid "Extract to another folder"
+msgstr "다른 폴더에 압축 풀기"
+
+msgid "Folder"
+msgstr "폴더"
+
+msgid "Folders"
+msgstr "폴더"
+
+msgid "Force the shutdown"
+msgstr "강제 종료"
+
+msgid "Hibernate the computer"
+msgstr "컴퓨터 최대 절전"
+
+msgid "Hours"
+msgstr "시간"
+
+msgid "Keep it on the next time"
+msgstr "다음에도 켜 두기"
+
+msgid "Keep the date of the files"
+msgstr "파일 날짜 유지"
+
+msgid "Known passwords"
+msgstr "알려진 암호"
+
+msgid "Limit the speed"
+msgstr "속도 제한"
+
+msgid "Log out"
+msgstr "로그아웃"
+
+msgid "Medium"
+msgstr "중간"
+
+msgid "Minute"
+msgstr "분"
+
+msgid "Minutes"
+msgstr "분"
+
+msgid "Move to the trash"
+msgstr "휴지통으로 이동"
+
+msgid "Name of the subfolder"
+msgstr "하위 폴더 이름"
+
+msgid "On some days"
+msgstr "특정 요일"
+
+msgid "Only once"
+msgstr "한 번만"
+
+msgid "Otherwise, it's off each time JDownloader starts"
+msgstr "그렇지 않으면 JDownloader를 시작할 때마다 꺼집니다"
+
+msgid "Plan"
+msgstr "계획"
+
+msgid "Plans"
+msgstr "계획"
+
+msgid "Processor priority"
+msgstr "프로세서 우선순위"
+
+msgid "Remove the speed limit"
+msgstr "속도 제한 해제"
+
+msgid "Repeat"
+msgstr "반복"
+
+msgid "Seconds between checks"
+msgstr "확인 간격(초)"
+
+msgid "Seconds to cancel it"
+msgstr "취소할 수 있는 시간(초)"
+
+msgid "Shut down the computer"
+msgstr "컴퓨터 끄기"
+
+msgid "Stop after the current downloads"
+msgstr "현재 다운로드 후 중지"
+
+msgid "Suspend the computer"
+msgstr "컴퓨터 절전"
+
+msgid "The links of the DLC and .crawljob files that are put in them are added."
+msgstr "여기에 넣은 DLC 및 .crawljob 파일의 링크가 추가됩니다."
+
+msgid "Time"
+msgstr "시각"
+
+msgid "Turn off when the downloads finish"
+msgstr "다운로드가 끝나면 끄기"
+
+msgid "Turn the automatic reconnection off"
+msgstr "자동 재연결 끄기"
+
+msgid "Turn the automatic reconnection on"
+msgstr "자동 재연결 켜기"
+
+msgid "Turn the slow mode off"
+msgstr "저속 모드 끄기"
+
+msgid "Turn the slow mode on"
+msgstr "저속 모드 켜기"
+
+msgid "What to do"
+msgstr "수행할 작업"
+
+msgid "Working"
+msgstr "정상 작동 중"
+
+msgid "Starting or closing"
+msgstr "시작 또는 종료 중"
+
+msgid "Not responding"
+msgstr "응답 없음"
+
+msgid "Not running"
+msgstr "실행 중이 아님"
+
+msgid "Donate to JDownloader"
+msgstr "JDownloader에 기부"
+
+msgid "JDownloader's service isn't available"
+msgstr "JDownloader 서비스를 사용할 수 없습니다"
+
+msgid "Keep running when the window is closed"
+msgstr "창을 닫아도 계속 실행"
+
+msgid "If it has an icon in the tray or the top bar"
+msgstr "트레이나 상단 표시줄에 아이콘이 있는 경우"
+
+msgid "gJDownloader keeps running in the background"
+msgstr "gJDownloader가 백그라운드에서 계속 실행됩니다"
 
 msgid "Download Again"
 msgstr "다시 다운로드"
@@ -2399,8 +2731,6 @@ msgstr "압축 파일 삭제"
 msgid "Don't change"
 msgstr "변경 안 함"
 
-msgid "Enable Scripts"
-msgstr "스크립트 사용"
 
 msgid "JDownloader Could Not Start"
 msgstr "JDownloader를 시작할 수 없음"

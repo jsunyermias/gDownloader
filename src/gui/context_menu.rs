@@ -25,11 +25,12 @@ use gtk4::prelude::*;
 use gtk4::{gdk, gio, glib};
 
 use crate::gui::details_panel::{Details, Item};
-use crate::gui::dialogs;
+use crate::gui::{dialogs, dlc};
 use crate::gui::downloads_panel::{
     cleanup_rows, id_of, remove_links, Cleanup, DownloadRow, ListKind, PackageRow, Refresh, Removed, ShownRows,
 };
 use crate::gui::package_info::show_in_files;
+use crate::gui::capabilities;
 use crate::gui::priority::{priority_icons, priority_name, PRIORITIES};
 use crate::gui::row_click::RowFinder;
 use crate::jd::JdApi;
@@ -70,13 +71,17 @@ struct Chosen {
     /// Some has something to download again.
     resettable: bool,
     has_archives: bool,
+    /// Those with links from several hosters.
+    mixed_packages: Vec<i64>,
+    /// The last one that is still to download.
+    last_unfinished: Option<i64>,
+    /// The downloads stop after one of the links.
+    has_stop_mark: bool,
 }
 
 impl Chosen {
     fn selected(rows: &ShownRows) -> Self {
-        let selected = rows.selection.selection();
-        let row = |i| rows.selection.item(selected.nth(i as u32)).and_downcast::<gtk4::TreeListRow>();
-        Self::read(rows, &(0..selected.size()).filter_map(row).collect::<Vec<_>>())
+        Self::read(rows, &selected_rows(rows))
     }
 
     /// `chosen_rows` are in the order of the list.
@@ -96,6 +101,9 @@ impl Chosen {
             if let Ok(package) = row.try_borrow::<PackageRow>() {
                 chosen.packages.push(item.uuid);
                 priorities.push(package.priority.clone());
+                if package.hosts.len() > 1 {
+                    chosen.mixed_packages.push(item.uuid);
+                }
                 (name, save_to) = (package.name.clone(), package.save_to.clone());
                 chosen.path = PathBuf::from(&save_to);
                 let children = rows.child_stores.borrow().get(&item.uuid).cloned();
@@ -130,13 +138,36 @@ impl Chosen {
             }
             chosen.some_enabled |= link.enabled;
             chosen.some_disabled |= !link.enabled;
-            chosen.unfinished |= link.enabled && !link.finished;
+            if link.enabled && !link.finished {
+                chosen.unfinished = true;
+                chosen.last_unfinished = Some(uuid);
+            }
+            chosen.has_stop_mark |= link.has_stop_mark;
             chosen.finished &= link.finished;
             chosen.resettable |= link.finished || link.skipped || link.bytes_loaded > 0;
             chosen.has_archives |= is_archive(&link.name);
         }
         chosen
     }
+}
+
+/// The ids of a link, or of all those of a package, and its name.
+fn links_of(rows: &ShownRows, item: Item) -> Option<(Vec<i64>, String)> {
+    let stores = rows.child_stores.borrow();
+    if item.is_link {
+        let mut links = stores.values().flat_map(|links| links.iter::<glib::BoxedAnyObject>().flatten());
+        let id = item.uuid.to_string();
+        return links.find_map(|link| {
+            let link = link.borrow::<DownloadRow>();
+            (link.uuid == id).then(|| (vec![item.uuid], link.name.clone()))
+        });
+    }
+    let name = rows.store.iter::<glib::BoxedAnyObject>().flatten().find_map(|row| {
+        let package = row.try_borrow::<PackageRow>().ok()?;
+        (package.uuid == item.uuid).then(|| package.name.clone())
+    })?;
+    let links = stores.get(&item.uuid)?.iter::<glib::BoxedAnyObject>().flatten();
+    Some((links.filter_map(|link| link.borrow::<DownloadRow>().uuid.parse().ok()).collect(), name))
 }
 
 /// By its name, also if it's a part of one.
@@ -231,7 +262,11 @@ pub(crate) fn build(
         let (view, api, refresh) = (rows.view.clone(), api.clone(), refresh.clone());
         Box::new(move |chosen| {
             let (api, refresh, chosen) = (api.clone(), refresh.clone(), chosen.clone());
-            let (heading, accept) = (tr!("Move to New Package"), tr!("Move"));
+            let (heading, accept) = if chosen.packages.len() > 1 {
+                (tr!("Merge Packages"), tr!("Merge"))
+            } else {
+                (tr!("Move to New Package"), tr!("Move"))
+            };
             // That of a file would have its extension.
             let name = if chosen.packages.is_empty() { String::new() } else { chosen.name.clone() };
             dialogs::ask_name(&view, heading.as_ref(), accept.as_ref(), &name, false, move |name| {
@@ -246,6 +281,43 @@ pub(crate) fn build(
             });
         })
     });
+    add("split", {
+        let (api, refresh) = (api.clone(), refresh.clone());
+        Box::new(move |chosen| {
+            let packages = chosen.mixed_packages.clone();
+            run(&api, &refresh, chosen, move |api, _, _| {
+                if is_download {
+                    api.split_download_packages(&packages)
+                } else {
+                    api.split_linkgrabber_packages(&packages)
+                }
+            });
+        })
+    });
+    add("create-dlc", {
+        let rows = Rc::downgrade(rows);
+        Box::new(move |chosen| {
+            if let Some(rows) = rows.upgrade() {
+                dlc::save(&rows.view, &rows, &chosen.all_links, &chosen.name);
+            }
+        })
+    });
+    // For the button in the properties.
+    let create_dlc = gio::SimpleAction::new("create-dlc", None);
+    create_dlc.connect_activate({
+        let (rows, details) = (Rc::downgrade(rows), Rc::downgrade(details));
+        move |_, _| {
+            let Some((rows, details)) = rows.upgrade().zip(details.upgrade()) else {
+                return;
+            };
+            if let Some((links, name)) = details.shown().and_then(|item| links_of(&rows, item)) {
+                dlc::save(&details.widget, &rows, &links, &name);
+            }
+        }
+    });
+    let details_actions = gio::SimpleActionGroup::new();
+    details_actions.add_action(&create_dlc);
+    details.widget.insert_action_group("details", Some(&details_actions));
     if is_download {
         add("reset", {
             let (view, api, refresh) = (rows.view.clone(), api.clone(), refresh.clone());
@@ -262,6 +334,13 @@ pub(crate) fn build(
             Box::new(move |chosen| {
                 let links = chosen.all_links.clone();
                 run(&api, &refresh, chosen, move |api, _, _| api.check_downloads_availability(&links));
+            })
+        });
+        add("stop-after", {
+            let (api, refresh) = (api.clone(), refresh.clone());
+            Box::new(move |chosen| {
+                let mark = chosen.last_unfinished.filter(|_| !chosen.has_stop_mark);
+                run(&api, &refresh, chosen, move |api, _, _| api.set_stop_mark(mark));
             })
         });
         add("force", ask(|api, links, packages| api.force_downloads(links, packages)));
@@ -365,8 +444,6 @@ pub(crate) fn build(
             );
             let change = section(&[
                 (is_download && now.unfinished, tr!("Download Now").as_ref(), "media-seek-forward-symbolic", "rows.force"),
-                (now.some_disabled, tr!("Enable").as_ref(), "gdl-status-ok-symbolic", "rows.enable"),
-                (now.some_enabled, tr!("Disable").as_ref(), "action-unavailable-symbolic", "rows.disable"),
                 (!is_download || now.unfinished, tr!("Check Availability").as_ref(), "view-refresh-symbolic", "rows.check"),
             ]);
             // That of the priority they have.
@@ -374,21 +451,37 @@ pub(crate) fn build(
             let submenu = gio::MenuItem::new_submenu(Some(tr!("Priority").as_ref()), &priorities);
             set_icon(&submenu, priority_symbol(key));
             change.append_item(&submenu);
-            if let Some(archives) = archives.as_ref().filter(|_| now.has_archives) {
+            if let Some(archives) = archives.as_ref().filter(|_| now.has_archives && capabilities::extracts()) {
                 let submenu = gio::MenuItem::new_submenu(Some(tr!("Extraction").as_ref()), archives);
                 set_icon(&submenu, "gdl-archive-symbolic");
                 change.append_item(&submenu);
             }
             menu.append_section(None, &change);
             let links = now.urls.len();
-            menu.append_section(
-                None,
-                &section(&[
-                    (links > 0, tr!("Copy Link" | "Copy Links" % links).as_ref(), "edit-copy-symbolic", "rows.copy"),
-                    (is_one, tr!("Rename…").as_ref(), "document-edit-symbolic", "rows.rename"),
-                    (!now.all_links.is_empty(), tr!("Move to New Package…").as_ref(), "folder-new-symbolic", "rows.new-package"),
-                ]),
-            );
+            let new_package = if now.packages.len() > 1 { tr!("Merge Packages…") } else { tr!("Move to New Package…") };
+            let texts = section(&[
+                (links > 0, tr!("Copy Link" | "Copy Links" % links).as_ref(), "edit-copy-symbolic", "rows.copy"),
+                (is_one, tr!("Rename…").as_ref(), "document-edit-symbolic", "rows.rename"),
+            ]);
+            // What's used less.
+            let more = section(&[
+                (
+                    is_download && is_one && now.unfinished && !now.has_stop_mark,
+                    tr!("Stop After This").as_ref(),
+                    "gdl-stop-sign-symbolic",
+                    "rows.stop-after",
+                ),
+                (is_download && now.has_stop_mark, tr!("Remove Stop Mark").as_ref(), "gdl-stop-sign-symbolic", "rows.stop-after"),
+                (now.some_disabled, tr!("Enable").as_ref(), "gdl-status-ok-symbolic", "rows.enable"),
+                (now.some_enabled, tr!("Disable").as_ref(), "action-unavailable-symbolic", "rows.disable"),
+                (links > 0, tr!("Create DLC…").as_ref(), "document-new-symbolic", "rows.create-dlc"),
+                (!now.all_links.is_empty(), new_package.as_ref(), "folder-new-symbolic", "rows.new-package"),
+                (!now.mixed_packages.is_empty(), tr!("Split by Hoster").as_ref(), "gdl-layers-symbolic", "rows.split"),
+            ]);
+            let submenu = gio::MenuItem::new_submenu(Some(tr!("More").as_ref()), &more);
+            set_icon(&submenu, "view-more-horizontal-symbolic");
+            texts.append_item(&submenu);
+            menu.append_section(None, &texts);
             let removal =
                 section(&[(is_download && now.resettable, tr!("Reset…").as_ref(), "edit-undo-symbolic", "rows.reset")]);
             if !now.packages.is_empty() && now.links.is_empty() {
@@ -416,7 +509,7 @@ pub(crate) fn build(
     ContextMenu { menu, update: Box::new(update) }
 }
 
-fn priority_symbol(key: &str) -> &'static str {
+pub(crate) fn priority_symbol(key: &str) -> &'static str {
     let icon = PRIORITIES.iter().zip(priority_icons()).find(|(priority, _)| **priority == key);
     icon.and_then(|(_, icon)| crate::gui::jd_icon::symbolic_name(icon)).unwrap_or("gdl-prio-default-symbolic")
 }
@@ -530,6 +623,51 @@ fn connect_shortcuts(rows: &Rc<ShownRows>, finder: &RowFinder, actions: Vec<(&'s
         shortcuts.add_shortcut(gtk4::Shortcut::new(gtk4::ShortcutTrigger::parse_string(keys), Some(action)));
     }
     rows.view.add_controller(shortcuts);
+    connect_expand_shortcut(rows, finder);
+}
+
+/// Expands or collapses the packages of what's selected or, if there's nothing, that of the
+/// row with the focus.
+fn connect_expand_shortcut(rows: &Rc<ShownRows>, finder: &RowFinder) {
+    let (rows_of, finder) = (Rc::downgrade(rows), finder.clone());
+    let action = gtk4::CallbackAction::new(move |_, _| {
+        let Some(rows) = rows_of.upgrade() else {
+            return glib::Propagation::Proceed;
+        };
+        let focused = focused_point(&rows.view).and_then(|(x, y)| finder.row_at(x, y));
+        let mut chosen = selected_rows(&rows);
+        if chosen.is_empty() {
+            chosen.extend(focused.clone());
+        }
+        let mut packages: Vec<gtk4::TreeListRow> = Vec::new();
+        for row in chosen {
+            let package = row.parent().unwrap_or(row);
+            if package.is_expandable() && !packages.contains(&package) {
+                packages.push(package);
+            }
+        }
+        // All the same way.
+        let expand = packages.iter().any(|package| !package.is_expanded());
+        for package in &packages {
+            package.set_expanded(expand);
+        }
+        // The link with the focus is no longer there.
+        if let Some(package) = focused.and_then(|row| row.parent()).filter(|package| !package.is_expanded()) {
+            rows.view.scroll_to(package.position(), None, gtk4::ListScrollFlags::FOCUS, None);
+        }
+        glib::Propagation::Stop
+    });
+    let shortcuts = gtk4::ShortcutController::new();
+    // Before the rows, where it's another way to select them.
+    shortcuts.set_propagation_phase(gtk4::PropagationPhase::Capture);
+    shortcuts.add_shortcut(gtk4::Shortcut::new(gtk4::ShortcutTrigger::parse_string("<Control>space"), Some(action)));
+    rows.view.add_controller(shortcuts);
+}
+
+fn selected_rows(rows: &ShownRows) -> Vec<gtk4::TreeListRow> {
+    let selected = rows.selection.selection();
+    let row = |i| rows.selection.item(selected.nth(i as u32)).and_downcast();
+    (0..selected.size()).filter_map(row).collect()
 }
 
 /// The middle of the row with the focus.

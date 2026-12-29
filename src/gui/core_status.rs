@@ -23,7 +23,7 @@ use std::sync::{Arc, Mutex, TryLockError};
 use std::time::{Duration, Instant};
 
 use gtk4::{gio, glib};
-use gtk4::prelude::*;
+use adw::prelude::*;
 
 use crate::gui::context_menu::{set_icon, show_icons};
 use crate::jd::{JdApi, JdProcess};
@@ -75,21 +75,31 @@ impl CoreStatus {
         }
         .to_string()
     }
+
+    /// The same where it's already known to be about JDownloader.
+    fn short_description(self) -> String {
+        match self {
+            Self::Fine => tr!("Working"),
+            Self::Changing => tr!("Starting or closing"),
+            Self::Trouble => tr!("Not responding"),
+            Self::Down => tr!("Not running"),
+        }
+        .to_string()
+    }
 }
 
 #[derive(Clone)]
 pub struct CoreDot {
     /// Its button, which opens the menu.
     pub widget: gtk4::MenuButton,
-    /// The circle around it.
-    circle: gtk4::Box,
+    /// How many rows are selected, in `selected`, next to the button. It isn't part of it.
+    pub count: gtk4::Revealer,
+    selected: gtk4::Label,
     dot: gtk4::Box,
     /// The same as the dot, in the menu.
     status: gtk4::Label,
-    /// With `selected`, it makes the circle a pill.
-    revealer: gtk4::Revealer,
-    /// How many rows are selected.
-    selected: gtk4::Label,
+    /// The dot and the text of the row in the settings.
+    row: (gtk4::Box, gtk4::Label),
 }
 
 impl CoreDot {
@@ -100,12 +110,16 @@ impl CoreDot {
         dot.set_valign(gtk4::Align::Center);
         circle.append(&dot);
         let selected = gtk4::Label::new(None);
-        selected.add_css_class("numeric");
-        let revealer = gtk4::Revealer::builder()
-            .transition_type(gtk4::RevealerTransitionType::SlideRight)
+        selected.set_css_classes(&["selected-count", "numeric"]);
+        // The rows below it can be clicked.
+        let count = gtk4::Revealer::builder()
+            .transition_type(gtk4::RevealerTransitionType::Crossfade)
+            .transition_duration(200)
             .child(&selected)
+            .halign(gtk4::Align::Start)
+            .valign(gtk4::Align::End)
+            .can_target(false)
             .build();
-        circle.append(&revealer);
         let status = gtk4::Label::builder().xalign(0.0).build();
         let widget = gtk4::MenuButton::builder()
             .child(&circle)
@@ -115,7 +129,9 @@ impl CoreDot {
             .valign(gtk4::Align::End)
             .css_classes(["core-button"])
             .build();
-        let dot = Self { widget, circle, dot, status, revealer, selected };
+        let row_dot = gtk4::Box::builder().valign(gtk4::Align::Center).build();
+        let row_text = gtk4::Label::new(None);
+        let dot = Self { widget, count, selected, dot, status, row: (row_dot, row_text) };
         dot.show(CoreStatus::Changing);
         dot
     }
@@ -127,6 +143,38 @@ impl CoreDot {
         self.dot.update_property(&[gtk4::accessible::Property::Label(&description)]);
         self.status.set_label(&description);
         self.widget.set_tooltip_text(Some(&description));
+        let (dot, text) = &self.row;
+        dot.set_css_classes(&["core-dot", status.css_class()]);
+        text.set_label(&status.short_description());
+    }
+
+    /// The same in the settings, with what opens and restarts JDownloader. Only once, as it
+    /// has the widgets that are kept up to date.
+    pub fn settings_group(&self) -> adw::PreferencesGroup {
+        let status = adw::ActionRow::builder().title(tr!("Status").to_string()).build();
+        let (dot, text) = &self.row;
+        let suffix = gtk4::Box::new(gtk4::Orientation::Horizontal, 8);
+        suffix.append(dot);
+        suffix.append(text);
+        status.add_suffix(&suffix);
+
+        let buttons = gtk4::Box::builder()
+            .homogeneous(true)
+            .spacing(12)
+            .margin_top(12)
+            .margin_bottom(12)
+            .margin_start(12)
+            .margin_end(12)
+            .build();
+        for (label, action) in [(tr!("Open"), "win.open-jdownloader"), (tr!("Restart"), "win.restart-jdownloader")] {
+            buttons.append(&gtk4::Button::builder().label(label.to_string()).action_name(action).build());
+        }
+        let buttons = adw::PreferencesRow::builder().activatable(false).focusable(false).child(&buttons).build();
+
+        let group = adw::PreferencesGroup::builder().title("JDownloader").build();
+        group.add(&status);
+        group.add(&buttons);
+        group
     }
 
     /// Tells how many rows are selected in the list that `stack` shows, while its button
@@ -142,15 +190,12 @@ impl CoreDot {
                 let page = stack.upgrade().and_then(|stack| stack.visible_child_name());
                 let shown = lists.iter().find(|(name, ..)| page.as_deref() == Some(*name));
                 let selection = shown.filter(|(_, select, _)| select.is_active()).map(|(.., selection)| selection);
+                // Otherwise it keeps the text while it disappears.
                 if let Some(selection) = selection {
                     let count = selection.selection().size();
                     this.selected.set_text(tr!("{n} selected" | "{n} selected" % count).as_ref());
-                    this.circle.add_css_class("selecting");
-                } else {
-                    // It keeps the text while it shrinks.
-                    this.circle.remove_css_class("selecting");
                 }
-                this.revealer.set_reveal_child(selection.is_some());
+                this.count.set_reveal_child(selection.is_some());
             }
         };
         // Once the list is done updating, as its rows are unselected and selected again.

@@ -31,6 +31,11 @@ const INTERVAL = 2;
 const WIDTH = 290;
 // Packages that fit without scrolling, those there are at first and how many more each time
 const VISIBLE = 8;
+/** The same of the files of a package, which take more: half of one tells that there are others. */
+const VISIBLE_FILES = 5.5;
+/** How long something is pointed at before its tooltip appears, in ms, and how wide this can be. */
+const TOOLTIP_DELAY = 500;
+const TOOLTIP_WIDTH = 360;
 const SHOWN = 50;
 const MORE = 50;
 const PORTAL = "org.freedesktop.portal.Desktop";
@@ -95,25 +100,6 @@ function activate(action, ...values) {
         });
 }
 
-/** Starts the application, installed with its launcher or not. */
-function launch() {
-    const app = Shell.AppSystem.get_default().lookup_app(`${APP}.desktop`);
-    if (app) {
-        app.activate();
-        return;
-    }
-    const program = GLib.find_program_in_path("gjdownloader");
-    if (!program) {
-        Main.notifyError(NAME, tr("gJDownloader isn't installed"));
-        return;
-    }
-    try {
-        Gio.Subprocess.new([program], Gio.SubprocessFlags.NONE);
-    } catch (error) {
-        failed(error);
-    }
-}
-
 /** Calls `take` with what was copied, if it has links. */
 function copiedLinks(take) {
     St.Clipboard.get_default().get_text(St.ClipboardType.CLIPBOARD, (_, text) => {
@@ -176,6 +162,104 @@ class ContainerPicker {
     }
 }
 
+/** Tells what something is while it's pointed at, with the look of those of the dash. Only one is seen. */
+class Tooltip {
+    constructor() {
+        this._label = new St.Label({style_class: "dash-label gjdownloader-tooltip", visible: false});
+        this._label.clutter_text.set({
+            line_wrap: true, line_wrap_mode: Pango.WrapMode.WORD_CHAR, ellipsize: Pango.EllipsizeMode.NONE,
+        });
+        Main.uiGroup.add_child(this._label);
+        this._timer = 0;
+        this._actor = null;
+    }
+
+    schedule(actor, text, isBeside) {
+        this.hide();
+        this._actor = actor;
+        this._timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, TOOLTIP_DELAY, () => {
+            this._timer = 0;
+            const shown = actor.mapped ? text() : "";
+            if (shown)
+                this._show(actor, shown, isBeside);
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _show(actor, text, isBeside) {
+        const tip = this._label;
+        const {scaleFactor} = St.ThemeContext.get_for_stage(global.stage);
+        tip.remove_all_transitions();
+        tip.set({text, width: -1});
+        // Its size isn't right until it has its style
+        tip.show();
+        Main.uiGroup.set_child_above_sibling(tip, null);
+        tip.width = Math.min(tip.get_preferred_width(-1)[1], TOOLTIP_WIDTH * scaleFactor);
+        const [, height] = tip.get_preferred_height(tip.width);
+        const [left, top] = actor.get_transformed_position();
+        const [width, actorHeight] = actor.get_transformed_size();
+        const area = Main.layoutManager.findMonitorForActor(actor) ?? Main.layoutManager.primaryMonitor;
+        const gap = 6 * scaleFactor;
+        let x = left + (width - tip.width) / 2;
+        let y = top + actorHeight + gap;
+        if (isBeside) {
+            x = left - tip.width - 2 * gap;
+            y = top + (actorHeight - height) / 2;
+            if (x < area.x + gap)
+                x = left + width + 2 * gap;
+        } else if (y + height > area.y + area.height - gap) {
+            y = top - height - gap;
+        }
+        x = Math.max(area.x + gap, Math.min(x, area.x + area.width - tip.width - gap));
+        tip.set_position(Math.round(x), Math.round(y));
+        tip.opacity = 0;
+        tip.ease({opacity: 255, duration: 150, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+    }
+
+    /** That of `actor`, or whichever there is. */
+    hide(actor = this._actor) {
+        if (!actor || actor !== this._actor)
+            return;
+        this._actor = null;
+        if (this._timer)
+            GLib.source_remove(this._timer);
+        this._timer = 0;
+        this._label.remove_all_transitions();
+        this._label.ease({
+            opacity: 0, duration: 100, mode: Clutter.AnimationMode.EASE_OUT_QUAD, onComplete: () => this._label.hide(),
+        });
+    }
+
+    destroy() {
+        this.hide();
+        this._label.remove_all_transitions();
+        this._label.destroy();
+    }
+}
+
+/** The [Tooltip], while the extension is enabled. */
+let tooltip = null;
+
+/** Shows what `text` returns, if there's something, when `actor` is pointed at: below it or, in a column, beside it. */
+function explain(actor, text = () => actor.accessible_name, isBeside = false) {
+    actor.connect("notify::hover", () => {
+        if (actor.hover)
+            tooltip?.schedule(actor, text, isBeside);
+        else
+            tooltip?.hide(actor);
+    });
+    actor.connect("notify::mapped", () => tooltip?.hide(actor));
+    actor.connect("destroy", () => tooltip?.hide(actor));
+    // What it does is seen by then
+    if (actor instanceof St.Button)
+        actor.connect("notify::pressed", () => tooltip?.hide(actor));
+}
+
+/** The text of `name`, only if it isn't seen whole. */
+function cutText(name) {
+    return name.clutter_text.get_layout().is_ellipsized() ? name.text : "";
+}
+
 /** With an icon and its name, for those that share a line. */
 const TextButton = GObject.registerClass(
 class GjdownloaderTextButton extends St.Button {
@@ -188,6 +272,7 @@ class GjdownloaderTextButton extends St.Button {
         content.add_child(this._text);
         this.set_child(content);
         this.connect("clicked", action);
+        explain(this, () => this.accessible_name === this._text.text ? "" : this.accessible_name);
     }
 
     /** `name` tells more than `text`, for which there's little space. */
@@ -228,6 +313,19 @@ class GjdownloaderHeader extends PopupMenu.PopupSeparatorMenuItem {
         this.add_child(this.status);
     }
 });
+
+/** The box of a bar that fills a `fraction` of `content`, within `actor`. */
+function filledPart(actor, content, fraction) {
+    // Not scaled, to keep its corners: so it's never narrower than high
+    const all = content.x2 - content.x1;
+    const width = Math.max(Math.round(all * fraction), Math.min(content.y2 - content.y1, all));
+    const bar = content.copy();
+    if (actor.get_text_direction() === Clutter.TextDirection.RTL)
+        bar.x1 = bar.x2 - width;
+    else
+        bar.x2 = bar.x1 + width;
+    return bar;
+}
 
 /** How far something is, with its figures inside: others when it's pointed at or touched. */
 const Progress = GObject.registerClass(
@@ -288,15 +386,7 @@ class GjdownloaderProgress extends St.Widget {
         this.set_allocation(box);
         const content = this.get_theme_node().get_content_box(box);
         this._texts.allocate(content);
-        // Not scaled, to keep its corners: so it's never narrower than high
-        const all = content.x2 - content.x1;
-        const width = Math.max(Math.round(all * this._fraction), Math.min(content.y2 - content.y1, all));
-        const bar = content.copy();
-        if (this.get_text_direction() === Clutter.TextDirection.RTL)
-            bar.x1 = bar.x2 - width;
-        else
-            bar.x2 = bar.x1 + width;
-        this._bar.allocate(bar);
+        this._bar.allocate(filledPart(this, content, this._fraction));
     }
 });
 
@@ -313,6 +403,7 @@ class GjdownloaderStateButton extends St.Button {
         });
         this._action = icon;
         this.connect("clicked", action);
+        explain(this, () => name, true);
         for (const property of ["hover", "pressed"])
             this.connect(`notify::${property}`, () => this._update());
         this.connect("key-focus-in", () => this._update());
@@ -346,6 +437,18 @@ function describeDownload({name, enabled, failed: isFailed, running, finished, s
     return {name, icon, state, figures, sizes, fraction, dimmed: !enabled};
 }
 
+/** The same with all its figures in sight, as there's room for them. */
+function describeFile(file, paused) {
+    const {figures, sizes, ...rest} = describeDownload(file, paused);
+    const {failed: isFailed, running, finished, speed, eta, total, reason} = file;
+    return {
+        ...rest,
+        figures: finished ? size(total) : isFailed && reason ? reason
+            : running && speed > 0 ? `${sizes} · ${pace(speed, eta)}` : sizes,
+        side: fill(tr("{}%"), Math.floor(rest.fraction * 100 + 1e-9)),
+    };
+}
+
 /** Whether all of something is online: `null` if it isn't known. */
 function describeAvailability(isOnline) {
     return isOnline === null ? {icon: "content-loading-symbolic", state: "off"}
@@ -364,8 +467,18 @@ function describeLink({name, enabled, total, host, online}) {
     const problem = online === null ? tr("Not checked") : online ? "" : tr("Offline");
     return {
         name, ...describeAvailability(online), dimmed: !enabled,
-        figures: [problem, total > 0 ? size(total) : "", host].filter(Boolean).join(" · "),
+        figures: [problem, host].filter(Boolean).join(" · "),
+        side: total > 0 ? size(total) : "",
     };
+}
+
+/** How all the files of a package are. */
+function summarize(files, isLinks) {
+    const total = sum(files, "total");
+    if (isLinks)
+        return `${fill(tr("{}/{} online"), files.filter(each => each.online).length, files.length)} · ${size(total)}`;
+    const speed = sum(files, "speed");
+    return [`${size(sum(files, "loaded"))} / ${size(total)}`, speed > 0 ? pace(speed) : ""].filter(Boolean).join(" · ");
 }
 
 function sum(all, what) {
@@ -373,11 +486,12 @@ function sum(all, what) {
 }
 
 /** The rest of the `rows` is reached by scrolling. */
-function limitHeight(scroll, rows) {
+function limitHeight(scroll, rows, visible = VISIBLE) {
     const [row] = rows.values();
     const {scaleFactor} = St.ThemeContext.get_for_stage(global.stage);
-    scroll.style = row && rows.size > VISIBLE
-        ? `max-height: ${Math.ceil(row.get_preferred_height(-1)[1] * VISIBLE / scaleFactor)}px;` : null;
+    const spacing = row?.get_parent()?.get_theme_node().get_length("spacing") ?? 0;
+    const height = row ? (row.get_preferred_height(-1)[1] + spacing) * visible : 0;
+    scroll.style = rows.size > visible ? `max-height: ${Math.ceil(height / scaleFactor)}px;` : null;
 }
 
 /** For a row to be seen when it's reached with the keyboard. */
@@ -399,6 +513,48 @@ class GjdownloaderFigures extends St.Label {
 
     show({figures}) {
         this.text = figures;
+    }
+});
+
+/** A thin bar of how far something is. */
+const Track = GObject.registerClass(
+class GjdownloaderTrack extends St.Widget {
+    _init() {
+        super._init({style_class: "gjdownloader-track", x_expand: true});
+        this._bar = new St.Widget();
+        this.add_child(this._bar);
+        this._fraction = 0;
+    }
+
+    show(fraction, state) {
+        this._bar.style_class = `gjdownloader-bar ${state}`;
+        this._bar.visible = fraction > 0;
+        this._fraction = Math.min(fraction, 1);
+        this.queue_relayout();
+    }
+
+    vfunc_allocate(box) {
+        this.set_allocation(box);
+        this._bar.allocate(filledPart(this, this.get_theme_node().get_content_box(box), this._fraction));
+    }
+});
+
+/** How far a file is, with its figures above. */
+const FileProgress = GObject.registerClass(
+class GjdownloaderFileProgress extends St.BoxLayout {
+    _init() {
+        super._init({style_class: "gjdownloader-file", orientation: Clutter.Orientation.VERTICAL, x_expand: true});
+        this._figures = label("gjdownloader-figures", {opacity: 150});
+        this._figures.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+        this._track = new Track();
+        this.add_child(this._figures);
+        this.add_child(this._track);
+    }
+
+    show({figures, fraction, state, dimmed}) {
+        this._figures.text = figures;
+        this._track.opacity = dimmed ? 150 : 255;
+        this._track.show(fraction, state);
     }
 });
 
@@ -436,6 +592,7 @@ class GjdownloaderPackageItem extends PopupMenu.PopupBaseMenuItem {
             // For the keyboard: with the mouse, all the row does the same
             button.connect("clicked", open);
             this.connect("activate", open);
+            explain(button, () => cutText(this._name));
             const update = () => {
                 // The state has its own action, and shows it
                 const isFramed = this.hover && !stateActor.hover || button.has_key_focus();
@@ -448,18 +605,24 @@ class GjdownloaderPackageItem extends PopupMenu.PopupBaseMenuItem {
             rows.add_child(button);
             this.focusables.push(button);
         } else {
+            this._name.set({reactive: true, track_hover: true});
+            explain(this._name, () => cutText(this._name));
             rows.add_child(this._name);
         }
         this._details = details;
         rows.add_child(details);
         this.add_child(stateActor);
         this.add_child(rows);
+        this._side = label("gjdownloader-figures gjdownloader-side", {opacity: 150, visible: false});
+        this.add_child(this._side);
         this.label_actor = this._name;
     }
 
     /** `state` is the style of its colors. */
-    show({name, icon, state, dimmed, ...details}) {
+    show({name, icon, state, dimmed, side = "", ...details}) {
         this._name.text = name;
+        this._side.text = side;
+        this._side.visible = side !== "";
         // With the opacity, it goes with the light and the dark style
         this._name.opacity = dimmed ? 150 : 255;
         this._state.show(icon, state);
@@ -467,10 +630,159 @@ class GjdownloaderPackageItem extends PopupMenu.PopupBaseMenuItem {
     }
 });
 
+/** Those of JDownloader, with their names and their icons in the application: those with a number are here. */
+const PRIORITIES = [
+    ["HIGHEST", "Highest", "go-top"], ["HIGHER", "Higher", "priority-2"], ["HIGH", "High", "go-up"],
+    ["DEFAULT", "Default", "priority-0"],
+    ["LOW", "Low", "go-down"], ["LOWER", "Lower", "priority--2"], ["LOWEST", "Lowest", "go-bottom"],
+];
+
+/** How long the changes of size take, in ms. */
+const DURATION = 200;
+
+/**
+ * Changes what is in `actor`, which grows or shrinks to what it measures then. What takes that up is `scroll`,
+ * so what goes under it moves along with the edge.
+ */
+function resize(actor, scroll, change) {
+    const from = actor.height;
+    change();
+    settle(actor, scroll);
+    if (!actor.mapped)
+        return;
+    // It's placed now, as what it asks for may be more than there is for it
+    const to = actor.get_allocation_box().get_height();
+    if (Math.abs(from - to) < 1)
+        return;
+    // It isn't to show a bar just because it isn't whole yet
+    if (!scroll.style)
+        scroll.vscrollbar_policy = St.PolicyType.EXTERNAL;
+    actor.set({height: from, clip_to_allocation: true});
+    actor.ease({
+        height: to, duration: DURATION, mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
+        onComplete: () => settle(actor, scroll),
+    });
+}
+
+/** As high as what it has, right now. */
+function settle(actor, scroll) {
+    actor.remove_transition("height");
+    actor.set({height: -1, clip_to_allocation: false});
+    scroll.vscrollbar_policy = St.PolicyType.AUTOMATIC;
+}
+
+/** For what has just taken the place of something else. */
+function fadeIn(...actors) {
+    for (const actor of actors.filter(each => each.mapped)) {
+        actor.opacity = 0;
+        actor.ease({opacity: 255, duration: DURATION, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+    }
+}
+
+/** The priorities in a column over the button that opens it, with the default one, in the middle, on it. */
+class PriorityPanel {
+    constructor(path, button, choose) {
+        this._button = button;
+        this._items = new Map();
+        this.actor = new St.BoxLayout({
+            style_class: "popup-menu-content gjdownloader-priorities", orientation: Clutter.Orientation.VERTICAL,
+            reactive: true, visible: false,
+        });
+        this.actor.set_pivot_point(.5, .5);
+        for (const [key, name, icon] of PRIORITIES) {
+            const isHere = icon.startsWith("priority");
+            const gicon = Gio.icon_new_for_string(isHere ? `${path}/icons/${icon}-symbolic.svg` : `${icon}-symbolic`);
+            const item = new St.Button({
+                style_class: "button gjdownloader-round gjdownloader-priority", child: new St.Icon({gicon}),
+                can_focus: true, accessible_name: tr(name),
+            });
+            item.connect("clicked", () => {
+                this.close();
+                choose(key);
+            });
+            explain(item, () => item.accessible_name, true);
+            this.actor.add_child(item);
+            this._items.set(key, item);
+        }
+        this.actor.connect("captured-event", (_actor, event) => this._onEvent(event));
+        // Out of the menu, which may be too small for it
+        Main.layoutManager.addTopChrome(this.actor);
+    }
+
+    iconOf(priority) {
+        return this._items.get(priority).child.gicon;
+    }
+
+    open(priority) {
+        if (this._grab)
+            return;
+        for (const [key, item] of this._items)
+            item[key === priority ? "add_style_pseudo_class" : "remove_style_pseudo_class"]("checked");
+        this.actor.remove_all_transitions();
+        // Its size isn't right until it has its style
+        this.actor.show();
+        const [x, y] = this._button.get_transformed_position();
+        const [, , width, height] = this.actor.get_preferred_size();
+        const area = Main.layoutManager.getWorkAreaForMonitor(Main.layoutManager.findIndexForActor(this._button));
+        const top = Math.min(y + (this._button.height - height) / 2, area.y + area.height - height);
+        this.actor.set_position(Math.round(x + (this._button.width - width) / 2), Math.round(Math.max(top, area.y)));
+        this.actor.get_parent().set_child_above_sibling(this.actor, null);
+        this._grab = Main.pushModal(this.actor);
+        this._items.get(priority).grab_key_focus();
+        this.actor.set({opacity: 0, scale_y: .3});
+        this.actor.ease({opacity: 255, scale_y: 1, duration: 150, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+    }
+
+    close() {
+        if (!this._grab)
+            return;
+        Main.popModal(this._grab);
+        this._grab = null;
+        this.actor.ease({
+            opacity: 0, scale_y: .3, duration: 100, mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+            onComplete: () => this.actor.hide(),
+        });
+        if (this._button.mapped)
+            this._button.grab_key_focus();
+    }
+
+    destroy() {
+        this.close();
+        this.actor.remove_all_transitions();
+        this.actor.destroy();
+    }
+
+    /** Closes with a click out of it or with Escape, and the arrows go through it. */
+    _onEvent(event) {
+        const type = event.type();
+        if (type === Clutter.EventType.KEY_PRESS) {
+            const direction = {
+                [Clutter.KEY_Up]: St.DirectionType.UP, [Clutter.KEY_Down]: St.DirectionType.DOWN,
+                [Clutter.KEY_Tab]: St.DirectionType.TAB_FORWARD, [Clutter.KEY_ISO_Left_Tab]: St.DirectionType.TAB_BACKWARD,
+            }[event.get_key_symbol()];
+            if (direction !== undefined)
+                this.actor.navigate_focus(global.stage.key_focus, direction, true);
+            else if (event.get_key_symbol() === Clutter.KEY_Escape)
+                this.close();
+            else
+                return Clutter.EVENT_PROPAGATE;
+            return Clutter.EVENT_STOP;
+        }
+        const isPress = type === Clutter.EventType.BUTTON_PRESS || type === Clutter.EventType.TOUCH_BEGIN;
+        if (!isPress || this.actor.contains(global.stage.get_event_actor(event)))
+            return Clutter.EVENT_PROPAGATE;
+        this.close();
+        return Clutter.EVENT_STOP;
+    }
+}
+
 /** What takes the place of the lists to add links. What was written stays if the menu closes. */
 class AddForm extends PopupMenu.PopupMenuSection {
-    /** `add` receives the links and the name, and tells if they were added. `pick` asks for files to add. */
-    constructor(icon, add, pick, leave) {
+    /**
+     * `add` receives the links, the name and the priority, and tells if they were added. `pick` asks for files to
+     * add. `path` is that of the extension.
+     */
+    constructor(path, add, pick, leave) {
         super();
         const addRow = (...actors) => {
             const row = new PopupMenu.PopupBaseMenuItem({
@@ -488,8 +800,9 @@ class AddForm extends PopupMenu.PopupMenuSection {
             this._clear();
             leave();
         });
+        explain(back);
         const containers = new TextButton({style_class: "button gjdownloader-containers", x_expand: false}, pick);
-        containers.set(icon, "DLC", `DLC, ${tr("Add from File…")}`);
+        containers.set("text-x-generic-symbolic", tr("From File"), tr("Add from File…"));
         addRow(label("gjdownloader-form-title", {text: tr("Add Links"), x_expand: true}), containers);
 
         this._links = new St.Entry({
@@ -543,7 +856,12 @@ class AddForm extends PopupMenu.PopupMenuSection {
             style_class: "button default gjdownloader-send", can_focus: true, x_expand: true,
         });
         this._button.connect("clicked", () => this._send());
-        addRow(back, this._button);
+        this._priorityButton = new St.Button({style_class: "button gjdownloader-round", child: new St.Icon(), can_focus: true});
+        explain(this._priorityButton);
+        this._priorities = new PriorityPanel(path, this._priorityButton, priority => this._setPriority(priority));
+        this._priorityButton.connect("clicked", () => this._priorities.open(this._priority));
+        addRow(back, this._priorityButton, this._button);
+        this._setPriority("DEFAULT");
         this._run = add;
         this._update();
     }
@@ -563,14 +881,33 @@ class AddForm extends PopupMenu.PopupMenuSection {
         return this._name.text.trim();
     }
 
-    /** Once it's been used for some files. The links that were written stay. */
-    clearName() {
-        if (!this._destroyed)
-            this._name.text = "";
+    get priority() {
+        return this._priority;
+    }
+
+    _setPriority(priority) {
+        this._priority = priority;
+        this._priorityButton.child.gicon = this._priorities.iconOf(priority);
+        const [, name] = PRIORITIES.find(([key]) => key === priority);
+        this._priorityButton.accessible_name = `${tr("Priority")}: ${tr(name)}`;
+    }
+
+    /** What is open over it, to call when the menu closes. */
+    closePanels() {
+        this._priorities.close();
+    }
+
+    /** Once they've been used for some files. The links that were written stay. */
+    clearOptions() {
+        if (this._destroyed)
+            return;
+        this._name.text = "";
+        this._setPriority("DEFAULT");
     }
 
     destroy() {
         this._destroyed = true;
+        this._priorities.destroy();
         super.destroy();
     }
 
@@ -583,7 +920,8 @@ class AddForm extends PopupMenu.PopupMenuSection {
     }
 
     _clear() {
-        this._links.text = this._name.text = "";
+        this._links.text = "";
+        this.clearOptions();
     }
 
     async _send() {
@@ -591,7 +929,7 @@ class AddForm extends PopupMenu.PopupMenuSection {
             return;
         this._sending = true;
         this._update();
-        const added = await this._run({links: this._links.text, name: this.name});
+        const added = await this._run({links: this._links.text, name: this.name, priority: this.priority});
         if (this._destroyed)
             return;
         this._sending = false;
@@ -640,31 +978,39 @@ class GjdownloaderContentsDialog extends ModalDialog.ModalDialog {
         this._order = [false, true].flatMap(finished => contents.files.filter(each => each.finished === finished))
             .map(each => each.uuid);
 
-        const title = label("gjdownloader-contents-name", {text: name, x_expand: true, x_align: Clutter.ActorAlign.CENTER});
+        const title = label("gjdownloader-contents-name", {text: name, x_expand: true});
         title.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+        title.set({reactive: true, track_hover: true});
+        explain(title, () => cutText(title));
+        this._summary = label("gjdownloader-figures", {opacity: 150, x_expand: true});
+        const titles = new St.BoxLayout({
+            orientation: Clutter.Orientation.VERTICAL, x_expand: true, y_align: Clutter.ActorAlign.CENTER,
+            style_class: "gjdownloader-contents-titles",
+        });
+        titles.add_child(title);
+        titles.add_child(this._summary);
         // It tells which list it's in
         const listIcon = new St.Bin({
-            style_class: "gjdownloader-contents-icon", child: new St.Icon({gicon: icon}), x_expand: true,
-            x_align: Clutter.ActorAlign.START, y_align: Clutter.ActorAlign.CENTER,
+            style_class: "gjdownloader-contents-icon", child: new St.Icon({gicon: icon}), y_align: Clutter.ActorAlign.CENTER,
         });
         const close = new St.Button({
             style_class: "button gjdownloader-close", child: new St.Icon({icon_name: "window-close-symbolic"}),
-            accessible_name: tr("Close"), can_focus: true, x_expand: true, x_align: Clutter.ActorAlign.END,
-            y_align: Clutter.ActorAlign.CENTER,
+            accessible_name: tr("Close"), can_focus: true, y_align: Clutter.ActorAlign.CENTER,
         });
         close.connect("clicked", () => this.close());
-        const top = new St.Widget({
-            style_class: "gjdownloader-contents-top", layout_manager: new Clutter.BinLayout(), x_expand: true,
-        });
+        explain(close);
+        const top = new St.BoxLayout({style_class: "gjdownloader-contents-top", x_expand: true});
         top.add_child(listIcon);
-        top.add_child(title);
+        top.add_child(titles);
         top.add_child(close);
-        this._list = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL, x_expand: true});
+        this._list = new St.BoxLayout({
+            style_class: "gjdownloader-contents-list", orientation: Clutter.Orientation.VERTICAL, x_expand: true,
+        });
         this._scroll = new St.ScrollView({
             style_class: "gjdownloader-list", hscrollbar_policy: St.PolicyType.NEVER,
             vscrollbar_policy: St.PolicyType.AUTOMATIC, child: this._list,
         });
-        const box = new St.BoxLayout({
+        const box = this._box = new St.BoxLayout({
             style_class: "gjdownloader-contents-box", orientation: Clutter.Orientation.VERTICAL, x_expand: true,
         });
         box.add_child(top);
@@ -695,7 +1041,7 @@ class GjdownloaderContentsDialog extends ModalDialog.ModalDialog {
             return isOutside && isPressedOutside ? Clutter.EVENT_STOP : Clutter.EVENT_PROPAGATE;
         });
         // What a row measures isn't known until it's going to be seen
-        this.connect("notify::mapped", () => limitHeight(this._scroll, this._rows));
+        this.connect("notify::mapped", () => limitHeight(this._scroll, this._rows, VISIBLE_FILES));
         this.connect("closed", () => this._stop());
         this.connect("destroy", () => this._stop());
         this._draw(contents);
@@ -734,23 +1080,31 @@ class GjdownloaderContentsDialog extends ModalDialog.ModalDialog {
 
     _draw(contents) {
         this._contents = contents;
+        this._summary.text = summarize(contents.files, this._isLinks);
         const files = new Map(contents.files.map(each => [each.uuid, each]));
         const known = new Set(this._order);
         this._order = [...this._order.filter(uuid => files.has(uuid)), ...[...files.keys()].filter(uuid => !known.has(uuid))];
         const layout = JSON.stringify([this._order.length, this._order.slice(0, this._shown)]);
-        if (layout !== this._layout) {
-            this._layout = layout;
-            this._build();
+        const show = () => {
+            for (const [uuid, row] of this._rows)
+                row.show(this._isLinks ? describeLink(files.get(uuid)) : describeFile(files.get(uuid), contents.paused));
+        };
+        if (layout === this._layout) {
+            show();
+            return;
         }
-        for (const [uuid, row] of this._rows)
-            row.show(this._isLinks ? describeLink(files.get(uuid)) : describeDownload(files.get(uuid), contents.paused));
+        this._layout = layout;
+        resize(this._box, this._scroll, () => {
+            this._build();
+            show();
+        });
     }
 
     _build() {
         this._list.destroy_all_children();
         this._rows.clear();
         for (const uuid of this._order.slice(0, this._shown)) {
-            const row = new PackageItem(new StateIcon(), this._isLinks ? new Figures() : new Progress());
+            const row = new PackageItem(new StateIcon(), this._isLinks ? new Figures() : new FileProgress());
             this._rows.set(uuid, row);
             this._list.add_child(row);
         }
@@ -763,7 +1117,7 @@ class GjdownloaderContentsDialog extends ModalDialog.ModalDialog {
         }
         for (const item of this._list.get_children())
             followFocus(this._scroll, item);
-        limitHeight(this._scroll, this._rows);
+        limitHeight(this._scroll, this._rows, VISIBLE_FILES);
     }
 });
 
@@ -818,6 +1172,8 @@ class GjdownloaderIndicator extends PanelMenu.Button {
             can_focus: true, x_expand: true, x_align: Clutter.ActorAlign.END, y_align: Clutter.ActorAlign.CENTER,
         });
         open.connect("clicked", () => this._openApp());
+        explain(this._switch);
+        explain(open);
         // One over the other, for the name to be in the middle whatever the buttons measure
         const title = new St.Widget({layout_manager: new Clutter.BinLayout(), x_expand: true});
         for (const actor of [name, this._switch, open])
@@ -835,18 +1191,28 @@ class GjdownloaderIndicator extends PanelMenu.Button {
             accessible_name: tr("Add Links"), can_focus: true,
         });
         add.connect("clicked", () => this._showForm(true));
+        explain(add);
         this._monitor = new TextButton({toggle_mode: true}, () => this._monitorClipboard(this._monitor.checked));
         this._monitor.set(icon("clipboard"), tr("Clipboard"), tr("Clipboard monitoring"));
+        this._confirm = new St.Button({
+            style_class: "button gjdownloader-round", child: new St.Icon({icon_name: "object-select-symbolic"}),
+            accessible_name: tr("Auto confirm"), can_focus: true, toggle_mode: true,
+        });
+        this._confirm.connect("clicked", () => this._do(this._jd.confirmLinks(this._confirm.checked)));
+        explain(this._confirm);
         /** Those of each list. */
         this._buttons = {
             downloads: buttonRow(true, this._pauseButton, this._startButton),
-            links: buttonRow(false, add, this._monitor),
+            links: buttonRow(false, add, this._monitor, this._confirm),
         };
 
+        // It's what changes its size: the menu has a shadow, which would be cut
+        this._content = new PopupMenu.PopupMenuSection();
+        this.menu.addMenuItem(this._content);
         for (const item of [this._title, this._header, this._list, ...Object.values(this._buttons)])
-            this.menu.addMenuItem(item);
-        this._form = new AddForm(this._icon.gicon, what => this._addLinks(what), () => this._pickContainers(), () => this._showForm(false));
-        this.menu.addMenuItem(this._form);
+            this._content.addMenuItem(item);
+        this._form = new AddForm(path, what => this._addLinks(what), () => this._pickContainers(), () => this._showForm(false));
+        this._content.addMenuItem(this._form);
         this._form.actor.hide();
 
         this._watch = Gio.bus_watch_name(Gio.BusType.SESSION, APP, Gio.BusNameWatcherFlags.NONE,
@@ -868,8 +1234,11 @@ class GjdownloaderIndicator extends PanelMenu.Button {
         // Nothing is asked to JDownloader until the menu opens
         this.menu.connect("open-state-changed", (_, isOpen) => {
             this._stopTimer();
-            if (!isOpen)
+            if (!isOpen) {
+                this._form.closePanels();
+                settle(this._content.actor, this._scroll);
                 return;
+            }
             // Up to two thirds of the screen: the list scrolls. The panel has just set its own limit
             const {height} = Main.layoutManager.findMonitorForActor(this) ?? Main.layoutManager.primaryMonitor;
             const {scaleFactor} = St.ThemeContext.get_for_stage(global.stage);
@@ -877,7 +1246,7 @@ class GjdownloaderIndicator extends PanelMenu.Button {
             this.menu.box.width = WIDTH * scaleFactor;
             this._shown = SHOWN;
             this._scroll.vadjustment.value = 0;
-            this._draw(); // what it had, until the answer arrives
+            this._redraw(); // what it had, until the answer arrives
             this._load();
             this._timer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, INTERVAL, () => {
                 this._load();
@@ -913,9 +1282,9 @@ class GjdownloaderIndicator extends PanelMenu.Button {
 
     _setOpen(isOpen) {
         this._isOpen = isOpen;
-        this._icon.opacity = isOpen ? 255 : 130;
-        this._switch.visible = isOpen;
+        this.visible = isOpen;
         if (!isOpen) {
+            this.menu.close();
             this._contents?.close();
             this._data = null;
             this._view = "downloads";
@@ -930,13 +1299,19 @@ class GjdownloaderIndicator extends PanelMenu.Button {
         this._shown = SHOWN;
         this._scroll.vadjustment.value = 0;
         this._draw();
+        fadeIn(this._header, this._scroll, this._buttons[view]);
     }
 
     _showForm(isShown) {
-        this._form.actor.visible = isShown;
-        this._title.visible = !isShown;
-        this._scroll.visible = !isShown;
-        this._showParts();
+        const isChange = this._form.actor.visible !== isShown;
+        resize(this._content.actor, this._scroll, () => {
+            this._form.actor.visible = isShown;
+            this._title.visible = !isShown;
+            this._scroll.visible = !isShown;
+            this._showParts();
+        });
+        if (isChange)
+            fadeIn(this._content.actor);
         if (isShown)
             this._beginForm();
         else if (this.menu.isOpen)
@@ -997,8 +1372,8 @@ class GjdownloaderIndicator extends PanelMenu.Button {
         this.menu.close();
         this._picker.open(async addresses => {
             // To the links if they're added, and back to the form if not
-            if (addresses.length > 0 && await this._addLinks({links: addresses.join("\n"), name: this._form.name}))
-                this._form.clearName();
+            if (addresses.length > 0 && await this._addLinks({links: addresses.join("\n"), name: this._form.name, priority: this._form.priority}))
+                this._form.clearOptions();
             if (!this._destroyed && this._isOpen)
                 this.menu.open();
         });
@@ -1006,10 +1381,7 @@ class GjdownloaderIndicator extends PanelMenu.Button {
 
     _openApp() {
         this.menu.close();
-        if (this._isOpen)
-            activate("show");
-        else
-            launch();
+        activate("show");
     }
 
     async _load() {
@@ -1042,6 +1414,10 @@ class GjdownloaderIndicator extends PanelMenu.Button {
     }
 
     _draw() {
+        resize(this._content.actor, this._scroll, () => this._redraw());
+    }
+
+    _redraw() {
         const data = this._data;
         const isLinks = this._view === "links";
         const packages = isLinks ? data?.links ?? []
@@ -1070,10 +1446,6 @@ class GjdownloaderIndicator extends PanelMenu.Button {
         this._list.removeAll();
         this._rows = new Map();
         this._scroll.style = null;
-        if (!this._isOpen) {
-            this._note(tr("gJDownloader isn't open"));
-            return;
-        }
         if (!this._data) {
             this._note(tr("Starting JDownloader…"));
             return;
@@ -1121,7 +1493,7 @@ class GjdownloaderIndicator extends PanelMenu.Button {
         this._list.addMenuItem(item);
     }
 
-    _showStatus({running, paused, monitored, downloads, links}) {
+    _showStatus({running, paused, monitored, confirmed, downloads, links}) {
         const isLinks = this._view === "links";
         const speed = sum(downloads, "speed");
         this._header.label.text = isLinks ? tr("Links") : tr("Download");
@@ -1135,6 +1507,7 @@ class GjdownloaderIndicator extends PanelMenu.Button {
         this._pauseButton.setUsable(running);
         this._pauseButton[paused ? "add_style_pseudo_class" : "remove_style_pseudo_class"]("checked");
         this._monitor.checked = monitored;
+        this._confirm.checked = confirmed;
     }
 
     /** The files of a package, in the middle of the screen. */
@@ -1178,6 +1551,7 @@ class GjdownloaderIndicator extends PanelMenu.Button {
 
 export default class GjdownloaderExtension extends Extension {
     enable() {
+        tooltip = new Tooltip();
         this._indicator = new Indicator(this.path);
         Main.panel.addToStatusArea(this.uuid, this._indicator);
     }
@@ -1185,5 +1559,7 @@ export default class GjdownloaderExtension extends Extension {
     disable() {
         this._indicator?.destroy();
         this._indicator = null;
+        tooltip?.destroy();
+        tooltip = null;
     }
 }

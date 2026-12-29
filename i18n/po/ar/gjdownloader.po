@@ -1526,10 +1526,6 @@ msgstr "إعادة الاتصال تلقائيًا"
 msgid "Use premium accounts"
 msgstr "استخدام الحسابات المميزة"
 
-#: src/gui/main_tool_bar.rs:180
-msgid "Silent mode"
-msgstr "الوضع الصامت"
-
 #. Misc
 #: src/gui/main_tool_bar.rs:187
 msgid "Reconnect"
@@ -1616,6 +1612,342 @@ msgstr "افتح مجلد التنزيل"
 #: src/gui/package_info.rs
 msgid "Browse in Files"
 msgstr "تصفح في «الملفات»"
+
+msgid "Create DLC…"
+msgstr "إنشاء DLC…"
+
+msgid "DLC created"
+msgstr "تم إنشاء DLC"
+
+msgid "The DLC couldn't be created: {}"
+msgstr "تعذر إنشاء DLC: {}"
+
+msgid "Some links have no address and weren't included"
+msgstr "بعض الروابط ليس لها عنوان ولم تُضمَّن"
+
+msgid "From File"
+msgstr "من ملف"
+
+msgid "Use This Account"
+msgstr "استخدام هذا الحساب"
+
+msgid "Change Login…"
+msgstr "تغيير بيانات الدخول…"
+
+msgid "Change Login"
+msgstr "تغيير بيانات الدخول"
+
+msgid "The login could not be changed"
+msgstr "تعذّر تغيير بيانات الدخول"
+
+msgid "Web Logins"
+msgstr "بيانات دخول المواقع"
+
+msgid "Web Login"
+msgstr "بيانات دخول الموقع"
+
+msgid "For the sites that ask for a user name and a password in the browser, and for FTP servers."
+msgstr "للمواقع التي تطلب اسم مستخدم وكلمة مرور في المتصفح، ولخوادم FTP."
+
+msgid "Leave the password empty to keep the current one."
+msgstr "اترك كلمة المرور فارغة للإبقاء على الحالية."
+
+msgid "Protocol"
+msgstr "البروتوكول"
+
+msgid "Server"
+msgstr "الخادم"
+
+msgid "Merge Packages…"
+msgstr "دمج الحزم…"
+
+msgid "Merge Packages"
+msgstr "دمج الحزم"
+
+msgid "Merge"
+msgstr "دمج"
+
+msgid "Split by Hoster"
+msgstr "تقسيم حسب المستضيف"
+
+msgid "Stop After This"
+msgstr "التوقف بعد هذا"
+
+msgid "Remove Stop Mark"
+msgstr "إزالة علامة التوقف"
+
+msgid "The downloads stop after this one"
+msgstr "تتوقف التنزيلات بعد هذا"
+
+msgid "Reconnection"
+msgstr "إعادة الاتصال"
+
+msgid "Method"
+msgstr "الطريقة"
+
+msgid "Router script"
+msgstr "نص الموجّه"
+
+msgid "Some hosters limit what each IP address downloads. Many routers get another one when they reconnect."
+msgstr "تحدّ بعض المواقع مما ينزّله كل عنوان IP. يحصل كثير من الموجّهات على عنوان آخر عند إعادة الاتصال."
+
+msgid "Don't start more downloads while some wait for it"
+msgstr "عدم بدء تنزيلات أخرى بينما ينتظره بعضها"
+
+msgid "Interrupt the downloads that can be resumed"
+msgstr "مقاطعة التنزيلات التي يمكن استئنافها"
+
+msgid "Router"
+msgstr "الموجّه"
+
+msgid "Control URL"
+msgstr "عنوان URL للتحكم"
+
+msgid "Service type"
+msgstr "نوع الخدمة"
+
+msgid "No router with UPnP was found"
+msgstr "لم يُعثر على موجّه يدعم UPnP"
+
+msgid "The router must allow it in its own settings."
+msgstr "يجب أن يسمح الموجّه بذلك في إعداداته."
+
+msgid "Router address"
+msgstr "عنوان الموجّه"
+
+msgid "Script"
+msgstr "النص البرمجي"
+
+msgid "What JDownloader asks the web page of the router, in its LiveHeader format."
+msgstr "ما يطلبه JDownloader من صفحة الموجّه، بتنسيق LiveHeader الخاص به."
+
+msgid "Links that match one of the rules are left out when they are found."
+msgstr "تُستبعد الروابط التي تطابق إحدى القواعد عند العثور عليها."
+
+msgid "The links that meet all of these conditions aren't added."
+msgstr "لا تُضاف الروابط التي تستوفي كل هذه الشروط."
+
+msgid "Plugins"
+msgstr "الإضافات"
+
+msgid "Advanced Settings"
+msgstr "إعدادات متقدمة"
+
+msgid "Captcha Services"
+msgstr "خدمات الكابتشا"
+
+msgid "Reset to Default"
+msgstr "إعادة إلى الافتراضي"
+
+msgid "JDownloader doesn't accept that value"
+msgstr "لا يقبل JDownloader هذه القيمة"
+
+msgid "One per line"
+msgstr "واحد في كل سطر"
+
+msgid "A wrong value here can make JDownloader fail. These names are only in English."
+msgstr "قد تؤدي قيمة خاطئة هنا إلى تعطل JDownloader. هذه الأسماء متوفرة بالإنجليزية فقط."
+
+msgid "Expand or Collapse Package"
+msgstr "توسيع الحزمة أو طيها"
+
+msgid "Account"
+msgstr "الحساب"
+
+msgid "Action"
+msgstr "الإجراء"
+
+msgid "Add all the links to the downloads"
+msgstr "إضافة كل الروابط إلى التنزيلات"
+
+msgid "Ask for the passwords that aren't known"
+msgstr "السؤال عن كلمات المرور غير المعروفة"
+
+msgid "At intervals"
+msgstr "على فترات"
+
+msgid "Change the chunks per download"
+msgstr "تغيير عدد الأجزاء لكل تنزيل"
+
+msgid "Change the simultaneous downloads"
+msgstr "تغيير عدد التنزيلات المتزامنة"
+
+msgid "Close JDownloader"
+msgstr "إغلاق JDownloader"
+
+msgid "Close gJDownloader"
+msgstr "إغلاق gJDownloader"
+
+msgid "Create a subfolder"
+msgstr "إنشاء مجلد فرعي"
+
+msgid "Date"
+msgstr "التاريخ"
+
+msgid "Delete permanently"
+msgstr "حذف نهائي"
+
+msgid "Destination"
+msgstr "الوجهة"
+
+msgid "Disable an account"
+msgstr "تعطيل حساب"
+
+msgid "Enable an account"
+msgstr "تفعيل حساب"
+
+msgid "Every day, {}"
+msgstr "كل يوم، {}"
+
+msgid "Every hour"
+msgstr "كل ساعة"
+
+msgid "Every hour, at minute {}"
+msgstr "كل ساعة، عند الدقيقة {}"
+
+msgid "Every {} h {} min"
+msgstr "كل {} س {} د"
+
+msgid "Extract the archives inside others"
+msgstr "استخراج الأرشيفات الموجودة داخل أخرى"
+
+msgid "Extract to another folder"
+msgstr "الاستخراج إلى مجلد آخر"
+
+msgid "Folder"
+msgstr "المجلد"
+
+msgid "Folders"
+msgstr "المجلدات"
+
+msgid "Force the shutdown"
+msgstr "فرض إيقاف التشغيل"
+
+msgid "Hibernate the computer"
+msgstr "إسبات الحاسوب"
+
+msgid "Hours"
+msgstr "الساعات"
+
+msgid "Keep it on the next time"
+msgstr "إبقاؤه مفعّلاً في المرة القادمة"
+
+msgid "Keep the date of the files"
+msgstr "الاحتفاظ بتاريخ الملفات"
+
+msgid "Known passwords"
+msgstr "كلمات المرور المعروفة"
+
+msgid "Limit the speed"
+msgstr "تحديد السرعة"
+
+msgid "Log out"
+msgstr "تسجيل الخروج"
+
+msgid "Medium"
+msgstr "متوسطة"
+
+msgid "Minute"
+msgstr "الدقيقة"
+
+msgid "Minutes"
+msgstr "الدقائق"
+
+msgid "Move to the trash"
+msgstr "نقل إلى سلة المهملات"
+
+msgid "Name of the subfolder"
+msgstr "اسم المجلد الفرعي"
+
+msgid "On some days"
+msgstr "في بعض الأيام"
+
+msgid "Only once"
+msgstr "مرة واحدة فقط"
+
+msgid "Otherwise, it's off each time JDownloader starts"
+msgstr "وإلا يُعطَّل في كل مرة يبدأ فيها JDownloader"
+
+msgid "Plan"
+msgstr "خطة"
+
+msgid "Plans"
+msgstr "الخطط"
+
+msgid "Processor priority"
+msgstr "أولوية المعالج"
+
+msgid "Remove the speed limit"
+msgstr "إزالة حد السرعة"
+
+msgid "Repeat"
+msgstr "التكرار"
+
+msgid "Seconds between checks"
+msgstr "الثواني بين عمليات الفحص"
+
+msgid "Seconds to cancel it"
+msgstr "الثواني المتاحة للإلغاء"
+
+msgid "Shut down the computer"
+msgstr "إيقاف تشغيل الحاسوب"
+
+msgid "Stop after the current downloads"
+msgstr "التوقف بعد التنزيلات الحالية"
+
+msgid "Suspend the computer"
+msgstr "تعليق الحاسوب"
+
+msgid "The links of the DLC and .crawljob files that are put in them are added."
+msgstr "تُضاف روابط ملفات DLC و.crawljob الموضوعة فيها."
+
+msgid "Time"
+msgstr "الوقت"
+
+msgid "Turn off when the downloads finish"
+msgstr "إيقاف التشغيل عند انتهاء التنزيلات"
+
+msgid "Turn the automatic reconnection off"
+msgstr "تعطيل إعادة الاتصال التلقائية"
+
+msgid "Turn the automatic reconnection on"
+msgstr "تفعيل إعادة الاتصال التلقائية"
+
+msgid "Turn the slow mode off"
+msgstr "تعطيل الوضع البطيء"
+
+msgid "Turn the slow mode on"
+msgstr "تفعيل الوضع البطيء"
+
+msgid "What to do"
+msgstr "ما الذي يجب فعله"
+
+msgid "Working"
+msgstr "يعمل"
+
+msgid "Starting or closing"
+msgstr "قيد البدء أو الإغلاق"
+
+msgid "Not responding"
+msgstr "لا يستجيب"
+
+msgid "Not running"
+msgstr "لا يعمل"
+
+msgid "Donate to JDownloader"
+msgstr "التبرع لـ JDownloader"
+
+msgid "JDownloader's service isn't available"
+msgstr "خدمة JDownloader غير متاحة"
+
+msgid "Keep running when the window is closed"
+msgstr "مواصلة التشغيل عند إغلاق النافذة"
+
+msgid "If it has an icon in the tray or the top bar"
+msgstr "إذا كانت له أيقونة في صينية النظام أو الشريط العلوي"
+
+msgid "gJDownloader keeps running in the background"
+msgstr "يستمر gJDownloader في العمل في الخلفية"
 
 msgid "Download Again"
 msgstr "التنزيل مجددًا"
@@ -2458,8 +2790,6 @@ msgstr "حذف ملفات الأرشيف"
 msgid "Don't change"
 msgstr "بدون تغيير"
 
-msgid "Enable Scripts"
-msgstr "تفعيل النصوص البرمجية"
 
 msgid "JDownloader Could Not Start"
 msgstr "تعذّر بدء JDownloader"

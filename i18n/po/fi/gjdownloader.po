@@ -1516,10 +1516,6 @@ msgstr "Automaattinen uudelleenyhdistäminen"
 msgid "Use premium accounts"
 msgstr "Käytä premium-tilejä"
 
-#: src/gui/main_tool_bar.rs:180
-msgid "Silent mode"
-msgstr "Hiljainen tila"
-
 #. Misc
 #: src/gui/main_tool_bar.rs:187
 msgid "Reconnect"
@@ -1606,6 +1602,342 @@ msgstr "Avaa latauskansio"
 #: src/gui/package_info.rs
 msgid "Browse in Files"
 msgstr "Selaa Tiedostoissa"
+
+msgid "Create DLC…"
+msgstr "Luo DLC…"
+
+msgid "DLC created"
+msgstr "DLC luotu"
+
+msgid "The DLC couldn't be created: {}"
+msgstr "DLC:tä ei voitu luoda: {}"
+
+msgid "Some links have no address and weren't included"
+msgstr "Joillakin linkeillä ei ole osoitetta, eikä niitä sisällytetty"
+
+msgid "From File"
+msgstr "Tiedostosta"
+
+msgid "Use This Account"
+msgstr "Käytä tätä tiliä"
+
+msgid "Change Login…"
+msgstr "Vaihda kirjautumistiedot…"
+
+msgid "Change Login"
+msgstr "Vaihda kirjautumistiedot"
+
+msgid "The login could not be changed"
+msgstr "Kirjautumistietoja ei voitu vaihtaa"
+
+msgid "Web Logins"
+msgstr "Verkkokirjautumiset"
+
+msgid "Web Login"
+msgstr "Verkkokirjautuminen"
+
+msgid "For the sites that ask for a user name and a password in the browser, and for FTP servers."
+msgstr "Sivustoille, jotka pyytävät selaimessa käyttäjätunnusta ja salasanaa, sekä FTP-palvelimille."
+
+msgid "Leave the password empty to keep the current one."
+msgstr "Jätä salasana tyhjäksi säilyttääksesi nykyisen."
+
+msgid "Protocol"
+msgstr "Protokolla"
+
+msgid "Server"
+msgstr "Palvelin"
+
+msgid "Merge Packages…"
+msgstr "Yhdistä paketit…"
+
+msgid "Merge Packages"
+msgstr "Yhdistä paketit"
+
+msgid "Merge"
+msgstr "Yhdistä"
+
+msgid "Split by Hoster"
+msgstr "Jaa palveluntarjoajan mukaan"
+
+msgid "Stop After This"
+msgstr "Pysäytä tämän jälkeen"
+
+msgid "Remove Stop Mark"
+msgstr "Poista pysäytysmerkki"
+
+msgid "The downloads stop after this one"
+msgstr "Lataukset pysähtyvät tämän jälkeen"
+
+msgid "Reconnection"
+msgstr "Uudelleenyhdistäminen"
+
+msgid "Method"
+msgstr "Menetelmä"
+
+msgid "Router script"
+msgstr "Reitittimen skripti"
+
+msgid "Some hosters limit what each IP address downloads. Many routers get another one when they reconnect."
+msgstr "Jotkin palvelut rajoittavat kunkin IP-osoitteen latauksia. Monet reitittimet saavat uuden osoitteen yhdistäessään uudelleen."
+
+msgid "Don't start more downloads while some wait for it"
+msgstr "Älä aloita uusia latauksia, kun jotkin odottavat sitä"
+
+msgid "Interrupt the downloads that can be resumed"
+msgstr "Keskeytä lataukset, joita voi jatkaa"
+
+msgid "Router"
+msgstr "Reititin"
+
+msgid "Control URL"
+msgstr "Ohjauksen URL"
+
+msgid "Service type"
+msgstr "Palvelun tyyppi"
+
+msgid "No router with UPnP was found"
+msgstr "UPnP-reititintä ei löytynyt"
+
+msgid "The router must allow it in its own settings."
+msgstr "Reitittimen on sallittava se omissa asetuksissaan."
+
+msgid "Router address"
+msgstr "Reitittimen osoite"
+
+msgid "Script"
+msgstr "Skripti"
+
+msgid "What JDownloader asks the web page of the router, in its LiveHeader format."
+msgstr "Mitä JDownloader pyytää reitittimen verkkosivulta, LiveHeader-muodossaan."
+
+msgid "Links that match one of the rules are left out when they are found."
+msgstr "Linkit, jotka vastaavat jotakin sääntöä, jätetään pois löydettäessä."
+
+msgid "The links that meet all of these conditions aren't added."
+msgstr "Linkkejä, jotka täyttävät kaikki nämä ehdot, ei lisätä."
+
+msgid "Plugins"
+msgstr "Liitännäiset"
+
+msgid "Advanced Settings"
+msgstr "Lisäasetukset"
+
+msgid "Captcha Services"
+msgstr "Captcha-palvelut"
+
+msgid "Reset to Default"
+msgstr "Palauta oletusarvo"
+
+msgid "JDownloader doesn't accept that value"
+msgstr "JDownloader ei hyväksy tätä arvoa"
+
+msgid "One per line"
+msgstr "Yksi riviä kohden"
+
+msgid "A wrong value here can make JDownloader fail. These names are only in English."
+msgstr "Väärä arvo voi saada JDownloaderin toimimaan virheellisesti. Nämä nimet ovat vain englanniksi."
+
+msgid "Expand or Collapse Package"
+msgstr "Laajenna tai tiivistä paketti"
+
+msgid "Account"
+msgstr "Tili"
+
+msgid "Action"
+msgstr "Toiminto"
+
+msgid "Add all the links to the downloads"
+msgstr "Lisää kaikki linkit latauksiin"
+
+msgid "Ask for the passwords that aren't known"
+msgstr "Kysy tuntemattomia salasanoja"
+
+msgid "At intervals"
+msgstr "Aikavälein"
+
+msgid "Change the chunks per download"
+msgstr "Muuta latauksen osien määrää"
+
+msgid "Change the simultaneous downloads"
+msgstr "Muuta samanaikaisten latausten määrää"
+
+msgid "Close JDownloader"
+msgstr "Sulje JDownloader"
+
+msgid "Close gJDownloader"
+msgstr "Sulje gJDownloader"
+
+msgid "Create a subfolder"
+msgstr "Luo alikansio"
+
+msgid "Date"
+msgstr "Päivämäärä"
+
+msgid "Delete permanently"
+msgstr "Poista pysyvästi"
+
+msgid "Destination"
+msgstr "Kohde"
+
+msgid "Disable an account"
+msgstr "Poista tili käytöstä"
+
+msgid "Enable an account"
+msgstr "Ota tili käyttöön"
+
+msgid "Every day, {}"
+msgstr "Joka päivä, {}"
+
+msgid "Every hour"
+msgstr "Joka tunti"
+
+msgid "Every hour, at minute {}"
+msgstr "Joka tunti, minuutilla {}"
+
+msgid "Every {} h {} min"
+msgstr "{} h {} min välein"
+
+msgid "Extract the archives inside others"
+msgstr "Pura toisten sisällä olevat arkistot"
+
+msgid "Extract to another folder"
+msgstr "Pura toiseen kansioon"
+
+msgid "Folder"
+msgstr "Kansio"
+
+msgid "Folders"
+msgstr "Kansiot"
+
+msgid "Force the shutdown"
+msgstr "Pakota sammutus"
+
+msgid "Hibernate the computer"
+msgstr "Aseta tietokone horrostilaan"
+
+msgid "Hours"
+msgstr "Tunnit"
+
+msgid "Keep it on the next time"
+msgstr "Pidä päällä ensi kerrallakin"
+
+msgid "Keep the date of the files"
+msgstr "Säilytä tiedostojen päiväys"
+
+msgid "Known passwords"
+msgstr "Tunnetut salasanat"
+
+msgid "Limit the speed"
+msgstr "Rajoita nopeutta"
+
+msgid "Log out"
+msgstr "Kirjaudu ulos"
+
+msgid "Medium"
+msgstr "Keskitaso"
+
+msgid "Minute"
+msgstr "Minuutti"
+
+msgid "Minutes"
+msgstr "Minuutit"
+
+msgid "Move to the trash"
+msgstr "Siirrä roskakoriin"
+
+msgid "Name of the subfolder"
+msgstr "Alikansion nimi"
+
+msgid "On some days"
+msgstr "Tiettyinä päivinä"
+
+msgid "Only once"
+msgstr "Vain kerran"
+
+msgid "Otherwise, it's off each time JDownloader starts"
+msgstr "Muuten se on pois päältä aina, kun JDownloader käynnistyy"
+
+msgid "Plan"
+msgstr "Suunnitelma"
+
+msgid "Plans"
+msgstr "Suunnitelmat"
+
+msgid "Processor priority"
+msgstr "Suorittimen prioriteetti"
+
+msgid "Remove the speed limit"
+msgstr "Poista nopeusrajoitus"
+
+msgid "Repeat"
+msgstr "Toista"
+
+msgid "Seconds between checks"
+msgstr "Sekunteja tarkistusten välillä"
+
+msgid "Seconds to cancel it"
+msgstr "Sekunteja aikaa perua"
+
+msgid "Shut down the computer"
+msgstr "Sammuta tietokone"
+
+msgid "Stop after the current downloads"
+msgstr "Pysäytä nykyisten latausten jälkeen"
+
+msgid "Suspend the computer"
+msgstr "Aseta tietokone valmiustilaan"
+
+msgid "The links of the DLC and .crawljob files that are put in them are added."
+msgstr "Niihin laitettujen DLC- ja .crawljob-tiedostojen linkit lisätään."
+
+msgid "Time"
+msgstr "Aika"
+
+msgid "Turn off when the downloads finish"
+msgstr "Sammuta, kun lataukset ovat valmiit"
+
+msgid "Turn the automatic reconnection off"
+msgstr "Poista automaattinen uudelleenyhdistäminen käytöstä"
+
+msgid "Turn the automatic reconnection on"
+msgstr "Ota automaattinen uudelleenyhdistäminen käyttöön"
+
+msgid "Turn the slow mode off"
+msgstr "Poista hidas tila käytöstä"
+
+msgid "Turn the slow mode on"
+msgstr "Ota hidas tila käyttöön"
+
+msgid "What to do"
+msgstr "Mitä tehdään"
+
+msgid "Working"
+msgstr "Toimii"
+
+msgid "Starting or closing"
+msgstr "Käynnistyy tai sulkeutuu"
+
+msgid "Not responding"
+msgstr "Ei vastaa"
+
+msgid "Not running"
+msgstr "Ei käynnissä"
+
+msgid "Donate to JDownloader"
+msgstr "Lahjoita JDownloaderille"
+
+msgid "JDownloader's service isn't available"
+msgstr "JDownloaderin palvelu ei ole käytettävissä"
+
+msgid "Keep running when the window is closed"
+msgstr "Jatka toimintaa, kun ikkuna suljetaan"
+
+msgid "If it has an icon in the tray or the top bar"
+msgstr "Jos sillä on kuvake ilmoitusalueella tai yläpalkissa"
+
+msgid "gJDownloader keeps running in the background"
+msgstr "gJDownloader toimii edelleen taustalla"
 
 msgid "Download Again"
 msgstr "Lataa uudelleen"
@@ -2420,8 +2752,6 @@ msgstr "Poista arkistotiedostot"
 msgid "Don't change"
 msgstr "Älä muuta"
 
-msgid "Enable Scripts"
-msgstr "Ota skriptit käyttöön"
 
 msgid "JDownloader Could Not Start"
 msgstr "JDownloaderia ei voitu käynnistää"

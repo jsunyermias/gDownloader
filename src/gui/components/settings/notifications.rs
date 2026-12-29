@@ -31,6 +31,7 @@ impl NotificationsPage {
         let extraction = kinds(tr!("Extraction").as_ref(), "", Kind::EXTRACTION);
         let links = kinds(tr!("Links").as_ref(), "", Kind::LINKS);
         let jdownloader = kinds("JDownloader", "", Kind::JDOWNLOADER);
+        let program = kinds("gJDownloader", "", Kind::PROGRAM);
 
         let add = gtk4::Button::builder().label(tr!("Add").to_string()).valign(gtk4::Align::Center).build();
         let launcher_row = adw::ActionRow::builder()
@@ -74,7 +75,7 @@ impl NotificationsPage {
             }
         });
 
-        let page = rows::page(&[&system, &downloads, &extraction, &links, &jdownloader]);
+        let page = rows::page(&[&system, &downloads, &extraction, &links, &jdownloader, &program]);
         // It may have been installed since the last time.
         page.connect_map(move |_| show_system());
         page

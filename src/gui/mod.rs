@@ -4,6 +4,8 @@ pub mod archive_menu;
 pub mod autostart;
 pub mod captchas;
 pub mod cells;
+mod background;
+mod capabilities;
 pub mod clipboard;
 pub mod components;
 pub mod context_menu;
@@ -11,6 +13,7 @@ pub mod core_status;
 pub mod spawn;
 pub mod details_panel;
 pub mod dialogs;
+mod dlc;
 pub mod donate;
 pub mod download_limits;
 pub mod favicon;
@@ -214,7 +217,7 @@ pub fn build_ui(app: &adw::Application) {
                             let _ = settings.set_use_available_accounts(!status.use_premium_accounts);
                         });
                     }
-                    tray::TrayMessage::Exit => window.close(),
+                    tray::TrayMessage::Exit => background::exit(&window),
                 }
             }
         });
@@ -227,11 +230,12 @@ pub fn build_ui(app: &adw::Application) {
         Arc::clone(&api),
     ));
     let collector = Rc::new(LinkGrabberPanel::build(Arc::clone(&api)));
+    let core_dot = core_status::CoreDot::new();
     let settings =
-        Rc::new(SettingsPanel::build(Arc::clone(&process), jar_path.clone(), download_limits.clone()));
+        Rc::new(SettingsPanel::build(Arc::clone(&process), jar_path.clone(), download_limits.clone(), &core_dot.settings_group()));
 
     // ── Views + header bar ───────────────────────────────────────────────────
-    let stack = adw::ViewStack::new();
+    let stack = adw::ViewStack::builder().enable_transitions(true).build();
     stack.set_vexpand(true);
     stack.set_hexpand(true);
     let add_page = |widget: &gtk4::Box, name: &str, title: &str, icon: &str| {
@@ -292,11 +296,13 @@ pub fn build_ui(app: &adw::Application) {
         let window = window.clone();
         Box::new(move || window::show_about(&window))
     });
-    #[allow(deprecated)]
-    window.set_help_overlay(Some(&header::shortcuts_window()));
+    add_action("shortcuts", {
+        let window = window.clone();
+        Box::new(move || header::shortcuts_dialog().present(Some(&window)))
+    });
     add_action("exit", {
         let window = window.clone();
-        Box::new(move || window.close())
+        Box::new(move || background::exit(&window))
     });
     app.set_accels_for_action("win.exit", &["<Primary>Q"]);
 
@@ -465,7 +471,6 @@ pub fn build_ui(app: &adw::Application) {
     pending_jd_dialogs::start(Arc::clone(&api), window.clone(), notifier.clone());
     captchas::start(Arc::clone(&api), window.clone(), notifier.clone());
     accounts_watch::start(Arc::clone(&api), notifier);
-    let core_dot = core_status::CoreDot::new();
     core_dot.watch(Arc::clone(&api), Arc::clone(&process));
     core_dot.count_selected(
         &stack,
@@ -523,6 +528,7 @@ pub fn build_ui(app: &adw::Application) {
     // Over the margin of the list.
     let content = gtk4::Overlay::builder().child(&stack).build();
     content.add_overlay(&core_dot.widget);
+    content.add_overlay(&core_dot.count);
     toolbar_view.set_content(Some(&content));
     let split = with_details(&toolbar_view, &stack, &header.details_btn, &downloads, &collector);
 
@@ -538,14 +544,27 @@ pub fn build_ui(app: &adw::Application) {
         breakpoint
     };
     window.add_breakpoint(collapse(860.0));
-    let narrow = collapse(640.0);
-    narrow.add_setter(&split, "min-sidebar-width", Some(&360.0.to_value()));
-    narrow.add_setter(&split, "max-sidebar-width", Some(&640.0.to_value()));
-    narrow.add_setter(&split, "sidebar-width-fraction", Some(&1.0.to_value()));
-    narrow.add_setter(&header.widget, "title-widget", Some(&view_menu(&stack).to_value()));
-    // There's no space for it, and a click on a row does the same.
-    narrow.add_setter(&header.details_btn, "visible", Some(&false.to_value()));
-    window.add_breakpoint(narrow);
+    let view_menu = view_menu(&stack).to_value();
+    let narrow = |width: f64| {
+        let narrow = collapse(width);
+        narrow.add_setter(&split, "min-sidebar-width", Some(&360.0.to_value()));
+        narrow.add_setter(&split, "max-sidebar-width", Some(&640.0.to_value()));
+        narrow.add_setter(&split, "sidebar-width-fraction", Some(&1.0.to_value()));
+        narrow.add_setter(&header.widget, "title-widget", Some(&view_menu));
+        // There's no space for it, and a click on a row does the same.
+        narrow.add_setter(&header.details_btn, "visible", Some(&false.to_value()));
+        narrow
+    };
+    window.add_breakpoint(narrow(640.0));
+    // Then there's no space for the search in the headings of the lists either.
+    let narrowest = narrow(520.0);
+    let place_searches = |is_own: bool| {
+        let searches = [downloads.search.clone(), collector.search.clone()];
+        move |_: &adw::Breakpoint| searches.iter().for_each(|search| search.set_own_line(is_own))
+    };
+    narrowest.connect_apply(place_searches(true));
+    narrowest.connect_unapply(place_searches(false));
+    window.add_breakpoint(narrowest);
 
     toast_overlay.set_child(Some(&split));
 
@@ -587,7 +606,7 @@ pub fn build_ui(app: &adw::Application) {
         let window = window.clone();
         Box::new(move || {
             *NEXT.lock().unwrap() = Some(Next::Restart);
-            window.close();
+            background::exit(&window);
         })
     });
     add_action("open-jdownloader", {
@@ -597,7 +616,7 @@ pub fn build_ui(app: &adw::Application) {
                 let window = window.clone();
                 move || {
                     *NEXT.lock().unwrap() = Some(Next::JDownloader);
-                    window.close();
+                    background::exit(&window);
                 }
             };
             dialogs::confirm_open_jdownloader(&window, on_confirm);
@@ -671,7 +690,10 @@ pub fn build_ui(app: &adw::Application) {
     app.add_action(&show);
 
     // Close handler.
-    window::setup_close_handler(&window, Arc::clone(&api), Arc::clone(&process));
+    background::setup(app, &window);
+    window::setup_close_handler(&window, Arc::clone(&api), Arc::clone(&process), move || {
+        tray_handle.lock().unwrap().is_some()
+    });
 
     launch();
     if autostart::starts_hidden() {
@@ -857,7 +879,7 @@ fn with_details(
     collector: &Rc<LinkGrabberPanel>,
 ) -> adw::OverlaySplitView {
     let details = [(PAGE_DOWNLOADS, downloads.details.clone()), (PAGE_COLLECTOR, collector.details.clone())];
-    let pages = gtk4::Stack::new();
+    let pages = gtk4::Stack::builder().transition_type(gtk4::StackTransitionType::Crossfade).build();
     for (name, details) in &details {
         pages.add_named(&details.widget, Some(name));
     }
@@ -1066,7 +1088,7 @@ fn set_accels(app: &adw::Application) {
         // Matches JDownloader's own `AddLinksAction` accelerator.
         ("win.add-links", "<Primary>L"),
         ("win.settings", "<Primary>comma"),
-        ("win.show-help-overlay", "<Primary>question"),
+        ("win.shortcuts", "<Primary>question"),
         ("win.move-top", "<Alt>Home"),
         ("win.move-up", "<Alt>Up"),
         ("win.move-down", "<Alt>Down"),

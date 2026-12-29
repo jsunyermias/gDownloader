@@ -1510,10 +1510,6 @@ msgstr "Sambung ulang otomatis"
 msgid "Use premium accounts"
 msgstr "Gunakan akun premium"
 
-#: src/gui/main_tool_bar.rs:180
-msgid "Silent mode"
-msgstr "Mode senyap"
-
 #. Misc
 #: src/gui/main_tool_bar.rs:187
 msgid "Reconnect"
@@ -1600,6 +1596,342 @@ msgstr "Buka folder unduhan"
 #: src/gui/package_info.rs
 msgid "Browse in Files"
 msgstr "Jelajahi di Berkas"
+
+msgid "Create DLC…"
+msgstr "Buat DLC…"
+
+msgid "DLC created"
+msgstr "DLC dibuat"
+
+msgid "The DLC couldn't be created: {}"
+msgstr "DLC tidak dapat dibuat: {}"
+
+msgid "Some links have no address and weren't included"
+msgstr "Beberapa tautan tidak memiliki alamat dan tidak disertakan"
+
+msgid "From File"
+msgstr "Dari berkas"
+
+msgid "Use This Account"
+msgstr "Gunakan Akun Ini"
+
+msgid "Change Login…"
+msgstr "Ubah Data Masuk…"
+
+msgid "Change Login"
+msgstr "Ubah Data Masuk"
+
+msgid "The login could not be changed"
+msgstr "Data masuk tidak dapat diubah"
+
+msgid "Web Logins"
+msgstr "Login Web"
+
+msgid "Web Login"
+msgstr "Login Web"
+
+msgid "For the sites that ask for a user name and a password in the browser, and for FTP servers."
+msgstr "Untuk situs yang meminta nama pengguna dan kata sandi di peramban, dan untuk server FTP."
+
+msgid "Leave the password empty to keep the current one."
+msgstr "Kosongkan kata sandi untuk mempertahankan yang sekarang."
+
+msgid "Protocol"
+msgstr "Protokol"
+
+msgid "Server"
+msgstr "Server"
+
+msgid "Merge Packages…"
+msgstr "Gabungkan Paket…"
+
+msgid "Merge Packages"
+msgstr "Gabungkan Paket"
+
+msgid "Merge"
+msgstr "Gabungkan"
+
+msgid "Split by Hoster"
+msgstr "Pisahkan menurut Hoster"
+
+msgid "Stop After This"
+msgstr "Berhenti Setelah Ini"
+
+msgid "Remove Stop Mark"
+msgstr "Hapus Tanda Berhenti"
+
+msgid "The downloads stop after this one"
+msgstr "Unduhan berhenti setelah yang ini"
+
+msgid "Reconnection"
+msgstr "Penyambungan ulang"
+
+msgid "Method"
+msgstr "Metode"
+
+msgid "Router script"
+msgstr "Skrip router"
+
+msgid "Some hosters limit what each IP address downloads. Many routers get another one when they reconnect."
+msgstr "Beberapa penyedia membatasi unduhan tiap alamat IP. Banyak router mendapat alamat lain saat tersambung ulang."
+
+msgid "Don't start more downloads while some wait for it"
+msgstr "Jangan mulai unduhan lain selama ada yang menunggunya"
+
+msgid "Interrupt the downloads that can be resumed"
+msgstr "Hentikan sementara unduhan yang bisa dilanjutkan"
+
+msgid "Router"
+msgstr "Router"
+
+msgid "Control URL"
+msgstr "URL kontrol"
+
+msgid "Service type"
+msgstr "Jenis layanan"
+
+msgid "No router with UPnP was found"
+msgstr "Tidak ditemukan router dengan UPnP"
+
+msgid "The router must allow it in its own settings."
+msgstr "Router harus mengizinkannya di pengaturannya sendiri."
+
+msgid "Router address"
+msgstr "Alamat router"
+
+msgid "Script"
+msgstr "Skrip"
+
+msgid "What JDownloader asks the web page of the router, in its LiveHeader format."
+msgstr "Yang diminta JDownloader ke halaman web router, dalam format LiveHeader miliknya."
+
+msgid "Links that match one of the rules are left out when they are found."
+msgstr "Tautan yang cocok dengan salah satu aturan diabaikan saat ditemukan."
+
+msgid "The links that meet all of these conditions aren't added."
+msgstr "Tautan yang memenuhi semua syarat ini tidak ditambahkan."
+
+msgid "Plugins"
+msgstr "Plugin"
+
+msgid "Advanced Settings"
+msgstr "Pengaturan Lanjutan"
+
+msgid "Captcha Services"
+msgstr "Layanan Captcha"
+
+msgid "Reset to Default"
+msgstr "Kembalikan ke Bawaan"
+
+msgid "JDownloader doesn't accept that value"
+msgstr "JDownloader tidak menerima nilai itu"
+
+msgid "One per line"
+msgstr "Satu per baris"
+
+msgid "A wrong value here can make JDownloader fail. These names are only in English."
+msgstr "Nilai yang salah dapat membuat JDownloader gagal. Nama-nama ini hanya tersedia dalam bahasa Inggris."
+
+msgid "Expand or Collapse Package"
+msgstr "Bentangkan atau ciutkan paket"
+
+msgid "Account"
+msgstr "Akun"
+
+msgid "Action"
+msgstr "Tindakan"
+
+msgid "Add all the links to the downloads"
+msgstr "Tambahkan semua tautan ke unduhan"
+
+msgid "Ask for the passwords that aren't known"
+msgstr "Tanyakan kata sandi yang tidak diketahui"
+
+msgid "At intervals"
+msgstr "Secara berkala"
+
+msgid "Change the chunks per download"
+msgstr "Ubah jumlah bagian per unduhan"
+
+msgid "Change the simultaneous downloads"
+msgstr "Ubah jumlah unduhan serentak"
+
+msgid "Close JDownloader"
+msgstr "Tutup JDownloader"
+
+msgid "Close gJDownloader"
+msgstr "Tutup gJDownloader"
+
+msgid "Create a subfolder"
+msgstr "Buat subfolder"
+
+msgid "Date"
+msgstr "Tanggal"
+
+msgid "Delete permanently"
+msgstr "Hapus permanen"
+
+msgid "Destination"
+msgstr "Tujuan"
+
+msgid "Disable an account"
+msgstr "Nonaktifkan akun"
+
+msgid "Enable an account"
+msgstr "Aktifkan akun"
+
+msgid "Every day, {}"
+msgstr "Setiap hari, {}"
+
+msgid "Every hour"
+msgstr "Setiap jam"
+
+msgid "Every hour, at minute {}"
+msgstr "Setiap jam, pada menit {}"
+
+msgid "Every {} h {} min"
+msgstr "Setiap {} j {} mnt"
+
+msgid "Extract the archives inside others"
+msgstr "Ekstrak arsip di dalam arsip lain"
+
+msgid "Extract to another folder"
+msgstr "Ekstrak ke folder lain"
+
+msgid "Folder"
+msgstr "Folder"
+
+msgid "Folders"
+msgstr "Folder"
+
+msgid "Force the shutdown"
+msgstr "Paksa mematikan"
+
+msgid "Hibernate the computer"
+msgstr "Hibernasikan komputer"
+
+msgid "Hours"
+msgstr "Jam"
+
+msgid "Keep it on the next time"
+msgstr "Tetap aktif lain kali"
+
+msgid "Keep the date of the files"
+msgstr "Pertahankan tanggal berkas"
+
+msgid "Known passwords"
+msgstr "Kata sandi yang diketahui"
+
+msgid "Limit the speed"
+msgstr "Batasi kecepatan"
+
+msgid "Log out"
+msgstr "Keluar dari sesi"
+
+msgid "Medium"
+msgstr "Sedang"
+
+msgid "Minute"
+msgstr "Menit"
+
+msgid "Minutes"
+msgstr "Menit"
+
+msgid "Move to the trash"
+msgstr "Pindahkan ke tempat sampah"
+
+msgid "Name of the subfolder"
+msgstr "Nama subfolder"
+
+msgid "On some days"
+msgstr "Pada hari tertentu"
+
+msgid "Only once"
+msgstr "Hanya sekali"
+
+msgid "Otherwise, it's off each time JDownloader starts"
+msgstr "Jika tidak, dinonaktifkan setiap kali JDownloader dimulai"
+
+msgid "Plan"
+msgstr "Rencana"
+
+msgid "Plans"
+msgstr "Rencana"
+
+msgid "Processor priority"
+msgstr "Prioritas prosesor"
+
+msgid "Remove the speed limit"
+msgstr "Hapus batas kecepatan"
+
+msgid "Repeat"
+msgstr "Ulangi"
+
+msgid "Seconds between checks"
+msgstr "Detik antar pemeriksaan"
+
+msgid "Seconds to cancel it"
+msgstr "Detik untuk membatalkan"
+
+msgid "Shut down the computer"
+msgstr "Matikan komputer"
+
+msgid "Stop after the current downloads"
+msgstr "Berhenti setelah unduhan saat ini"
+
+msgid "Suspend the computer"
+msgstr "Tangguhkan komputer"
+
+msgid "The links of the DLC and .crawljob files that are put in them are added."
+msgstr "Tautan dari berkas DLC dan .crawljob yang ditaruh di dalamnya akan ditambahkan."
+
+msgid "Time"
+msgstr "Waktu"
+
+msgid "Turn off when the downloads finish"
+msgstr "Matikan saat unduhan selesai"
+
+msgid "Turn the automatic reconnection off"
+msgstr "Nonaktifkan sambung ulang otomatis"
+
+msgid "Turn the automatic reconnection on"
+msgstr "Aktifkan sambung ulang otomatis"
+
+msgid "Turn the slow mode off"
+msgstr "Nonaktifkan mode lambat"
+
+msgid "Turn the slow mode on"
+msgstr "Aktifkan mode lambat"
+
+msgid "What to do"
+msgstr "Yang dilakukan"
+
+msgid "Working"
+msgstr "Berfungsi"
+
+msgid "Starting or closing"
+msgstr "Sedang dimulai atau ditutup"
+
+msgid "Not responding"
+msgstr "Tidak merespons"
+
+msgid "Not running"
+msgstr "Tidak berjalan"
+
+msgid "Donate to JDownloader"
+msgstr "Donasi ke JDownloader"
+
+msgid "JDownloader's service isn't available"
+msgstr "Layanan JDownloader tidak tersedia"
+
+msgid "Keep running when the window is closed"
+msgstr "Tetap berjalan saat jendela ditutup"
+
+msgid "If it has an icon in the tray or the top bar"
+msgstr "Jika punya ikon di baki sistem atau bilah atas"
+
+msgid "gJDownloader keeps running in the background"
+msgstr "gJDownloader tetap berjalan di latar belakang"
 
 msgid "Download Again"
 msgstr "Unduh lagi"
@@ -2407,8 +2739,6 @@ msgstr "Hapus Berkas Arsip"
 msgid "Don't change"
 msgstr "Jangan ubah"
 
-msgid "Enable Scripts"
-msgstr "Aktifkan Skrip"
 
 msgid "JDownloader Could Not Start"
 msgstr "JDownloader Tidak Dapat Dimulai"

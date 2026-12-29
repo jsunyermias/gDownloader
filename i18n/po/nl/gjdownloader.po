@@ -1517,10 +1517,6 @@ msgstr "Automatisch opnieuw verbinden"
 msgid "Use premium accounts"
 msgstr "Premium-accounts gebruiken"
 
-#: src/gui/main_tool_bar.rs:180
-msgid "Silent mode"
-msgstr "Stille modus"
-
 #. Misc
 #: src/gui/main_tool_bar.rs:187
 msgid "Reconnect"
@@ -1607,6 +1603,342 @@ msgstr "Downloadmap openen"
 #: src/gui/package_info.rs
 msgid "Browse in Files"
 msgstr "Bladeren in Bestanden"
+
+msgid "Create DLC…"
+msgstr "DLC maken…"
+
+msgid "DLC created"
+msgstr "DLC gemaakt"
+
+msgid "The DLC couldn't be created: {}"
+msgstr "De DLC kon niet worden gemaakt: {}"
+
+msgid "Some links have no address and weren't included"
+msgstr "Sommige links hebben geen adres en zijn niet opgenomen"
+
+msgid "From File"
+msgstr "Uit bestand"
+
+msgid "Use This Account"
+msgstr "Dit account gebruiken"
+
+msgid "Change Login…"
+msgstr "Inloggegevens wijzigen…"
+
+msgid "Change Login"
+msgstr "Inloggegevens wijzigen"
+
+msgid "The login could not be changed"
+msgstr "De inloggegevens konden niet worden gewijzigd"
+
+msgid "Web Logins"
+msgstr "Weblogins"
+
+msgid "Web Login"
+msgstr "Weblogin"
+
+msgid "For the sites that ask for a user name and a password in the browser, and for FTP servers."
+msgstr "Voor sites die in de browser om een gebruikersnaam en wachtwoord vragen, en voor FTP-servers."
+
+msgid "Leave the password empty to keep the current one."
+msgstr "Laat het wachtwoord leeg om het huidige te behouden."
+
+msgid "Protocol"
+msgstr "Protocol"
+
+msgid "Server"
+msgstr "Server"
+
+msgid "Merge Packages…"
+msgstr "Pakketten samenvoegen…"
+
+msgid "Merge Packages"
+msgstr "Pakketten samenvoegen"
+
+msgid "Merge"
+msgstr "Samenvoegen"
+
+msgid "Split by Hoster"
+msgstr "Splitsen per hoster"
+
+msgid "Stop After This"
+msgstr "Hierna stoppen"
+
+msgid "Remove Stop Mark"
+msgstr "Stopmarkering verwijderen"
+
+msgid "The downloads stop after this one"
+msgstr "De downloads stoppen na deze"
+
+msgid "Reconnection"
+msgstr "Opnieuw verbinden"
+
+msgid "Method"
+msgstr "Methode"
+
+msgid "Router script"
+msgstr "Routerscript"
+
+msgid "Some hosters limit what each IP address downloads. Many routers get another one when they reconnect."
+msgstr "Sommige hosters beperken wat elk IP-adres downloadt. Veel routers krijgen een ander adres als ze opnieuw verbinden."
+
+msgid "Don't start more downloads while some wait for it"
+msgstr "Geen andere downloads starten zolang er op wordt gewacht"
+
+msgid "Interrupt the downloads that can be resumed"
+msgstr "Downloads onderbreken die hervat kunnen worden"
+
+msgid "Router"
+msgstr "Router"
+
+msgid "Control URL"
+msgstr "Besturings-URL"
+
+msgid "Service type"
+msgstr "Type dienst"
+
+msgid "No router with UPnP was found"
+msgstr "Geen router met UPnP gevonden"
+
+msgid "The router must allow it in its own settings."
+msgstr "De router moet dit in zijn eigen instellingen toestaan."
+
+msgid "Router address"
+msgstr "Adres van de router"
+
+msgid "Script"
+msgstr "Script"
+
+msgid "What JDownloader asks the web page of the router, in its LiveHeader format."
+msgstr "Wat JDownloader aan de webpagina van de router vraagt, in zijn LiveHeader-formaat."
+
+msgid "Links that match one of the rules are left out when they are found."
+msgstr "Links die aan een van de regels voldoen, worden overgeslagen wanneer ze worden gevonden."
+
+msgid "The links that meet all of these conditions aren't added."
+msgstr "Links die aan al deze voorwaarden voldoen, worden niet toegevoegd."
+
+msgid "Plugins"
+msgstr "Plug-ins"
+
+msgid "Advanced Settings"
+msgstr "Geavanceerde instellingen"
+
+msgid "Captcha Services"
+msgstr "Captcha-diensten"
+
+msgid "Reset to Default"
+msgstr "Standaardwaarde herstellen"
+
+msgid "JDownloader doesn't accept that value"
+msgstr "JDownloader accepteert die waarde niet"
+
+msgid "One per line"
+msgstr "Eén per regel"
+
+msgid "A wrong value here can make JDownloader fail. These names are only in English."
+msgstr "Een verkeerde waarde kan JDownloader laten vastlopen. Deze namen zijn alleen in het Engels."
+
+msgid "Expand or Collapse Package"
+msgstr "Pakket uit- of inklappen"
+
+msgid "Account"
+msgstr "Account"
+
+msgid "Action"
+msgstr "Actie"
+
+msgid "Add all the links to the downloads"
+msgstr "Alle links aan de downloads toevoegen"
+
+msgid "Ask for the passwords that aren't known"
+msgstr "Naar onbekende wachtwoorden vragen"
+
+msgid "At intervals"
+msgstr "Met tussenpozen"
+
+msgid "Change the chunks per download"
+msgstr "Aantal delen per download wijzigen"
+
+msgid "Change the simultaneous downloads"
+msgstr "Aantal gelijktijdige downloads wijzigen"
+
+msgid "Close JDownloader"
+msgstr "JDownloader sluiten"
+
+msgid "Close gJDownloader"
+msgstr "gJDownloader sluiten"
+
+msgid "Create a subfolder"
+msgstr "Submap maken"
+
+msgid "Date"
+msgstr "Datum"
+
+msgid "Delete permanently"
+msgstr "Definitief verwijderen"
+
+msgid "Destination"
+msgstr "Bestemming"
+
+msgid "Disable an account"
+msgstr "Een account uitschakelen"
+
+msgid "Enable an account"
+msgstr "Een account inschakelen"
+
+msgid "Every day, {}"
+msgstr "Elke dag, {}"
+
+msgid "Every hour"
+msgstr "Elk uur"
+
+msgid "Every hour, at minute {}"
+msgstr "Elk uur, op minuut {}"
+
+msgid "Every {} h {} min"
+msgstr "Elke {} u {} min"
+
+msgid "Extract the archives inside others"
+msgstr "Archieven binnen andere uitpakken"
+
+msgid "Extract to another folder"
+msgstr "In een andere map uitpakken"
+
+msgid "Folder"
+msgstr "Map"
+
+msgid "Folders"
+msgstr "Mappen"
+
+msgid "Force the shutdown"
+msgstr "Afsluiten forceren"
+
+msgid "Hibernate the computer"
+msgstr "De computer in slaapstand zetten"
+
+msgid "Hours"
+msgstr "Uren"
+
+msgid "Keep it on the next time"
+msgstr "Volgende keer ingeschakeld laten"
+
+msgid "Keep the date of the files"
+msgstr "Datum van de bestanden behouden"
+
+msgid "Known passwords"
+msgstr "Bekende wachtwoorden"
+
+msgid "Limit the speed"
+msgstr "Snelheid beperken"
+
+msgid "Log out"
+msgstr "Afmelden"
+
+msgid "Medium"
+msgstr "Gemiddeld"
+
+msgid "Minute"
+msgstr "Minuut"
+
+msgid "Minutes"
+msgstr "Minuten"
+
+msgid "Move to the trash"
+msgstr "Naar de prullenbak verplaatsen"
+
+msgid "Name of the subfolder"
+msgstr "Naam van de submap"
+
+msgid "On some days"
+msgstr "Op bepaalde dagen"
+
+msgid "Only once"
+msgstr "Slechts één keer"
+
+msgid "Otherwise, it's off each time JDownloader starts"
+msgstr "Anders staat het uit telkens als JDownloader start"
+
+msgid "Plan"
+msgstr "Plan"
+
+msgid "Plans"
+msgstr "Plannen"
+
+msgid "Processor priority"
+msgstr "Processorprioriteit"
+
+msgid "Remove the speed limit"
+msgstr "Snelheidslimiet opheffen"
+
+msgid "Repeat"
+msgstr "Herhalen"
+
+msgid "Seconds between checks"
+msgstr "Seconden tussen controles"
+
+msgid "Seconds to cancel it"
+msgstr "Seconden om te annuleren"
+
+msgid "Shut down the computer"
+msgstr "De computer uitschakelen"
+
+msgid "Stop after the current downloads"
+msgstr "Stoppen na de huidige downloads"
+
+msgid "Suspend the computer"
+msgstr "De computer in pauzestand zetten"
+
+msgid "The links of the DLC and .crawljob files that are put in them are added."
+msgstr "De links van de DLC- en .crawljob-bestanden die erin worden gezet, worden toegevoegd."
+
+msgid "Time"
+msgstr "Tijd"
+
+msgid "Turn off when the downloads finish"
+msgstr "Uitschakelen als de downloads klaar zijn"
+
+msgid "Turn the automatic reconnection off"
+msgstr "Automatisch opnieuw verbinden uitschakelen"
+
+msgid "Turn the automatic reconnection on"
+msgstr "Automatisch opnieuw verbinden inschakelen"
+
+msgid "Turn the slow mode off"
+msgstr "Langzame modus uitschakelen"
+
+msgid "Turn the slow mode on"
+msgstr "Langzame modus inschakelen"
+
+msgid "What to do"
+msgstr "Wat te doen"
+
+msgid "Working"
+msgstr "Werkt"
+
+msgid "Starting or closing"
+msgstr "Wordt gestart of afgesloten"
+
+msgid "Not responding"
+msgstr "Reageert niet"
+
+msgid "Not running"
+msgstr "Niet actief"
+
+msgid "Donate to JDownloader"
+msgstr "Doneren aan JDownloader"
+
+msgid "JDownloader's service isn't available"
+msgstr "De dienst van JDownloader is niet beschikbaar"
+
+msgid "Keep running when the window is closed"
+msgstr "Blijven draaien als het venster wordt gesloten"
+
+msgid "If it has an icon in the tray or the top bar"
+msgstr "Als het een pictogram in het systeemvak of de bovenbalk heeft"
+
+msgid "gJDownloader keeps running in the background"
+msgstr "gJDownloader blijft op de achtergrond draaien"
 
 msgid "Download Again"
 msgstr "Opnieuw downloaden"
@@ -2421,8 +2753,6 @@ msgstr "Archiefbestanden verwijderen"
 msgid "Don't change"
 msgstr "Niet wijzigen"
 
-msgid "Enable Scripts"
-msgstr "Scripts inschakelen"
 
 msgid "JDownloader Could Not Start"
 msgstr "JDownloader kon niet starten"

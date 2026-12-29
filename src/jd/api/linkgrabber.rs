@@ -296,6 +296,14 @@ impl JdApi {
         Ok(())
     }
 
+    /// Splits packages into one for each hoster that their links come from, via
+    /// `/linkgrabberv2/splitPackageByHoster`.
+    pub fn split_linkgrabber_packages(&self, package_ids: &[i64]) -> Result<()> {
+        let package_ids_json = serde_json::to_string(package_ids)?;
+        self.call("linkgrabberv2/splitPackageByHoster", &["[]", &package_ids_json])?;
+        Ok(())
+    }
+
     /// Enables or disables the given links, and packages with all their links, via
     /// `/linkgrabberv2/setEnabled`.
     pub fn set_linkgrabber_enabled(&self, enabled: bool, link_ids: &[i64], package_ids: &[i64]) -> Result<()> {

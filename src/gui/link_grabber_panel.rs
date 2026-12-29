@@ -4,9 +4,9 @@
 //! each row tells, instead of its progress, is where its links come from, and with its
 //! color whether they are available.
 
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::{HashMap, HashSet};
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -25,7 +25,7 @@ use crate::gui::dialogs::links_dialog::Link;
 use crate::gui::downloads_panel::{
     action, archive_actions, archive_options, availability, cleanup_button, cleanup_rows, enable_moving, mover, find_row, format_size_jd, get_num_at,
     get_str_at, id_of, enable_clicks, hoster, link_availability, link_info, name_column, package_info, package_row_from_json,
-    ids_of, packages_heading, remove_link, remove_links, remove_package, row_from_json, row_size, selected_rows, text_column,
+    ids_of, packages_heading, remove_link, remove_links, remove_package, row_from_json, row_size, selected_rows, set_link_hash, text_column,
     set_link_tags, set_package_tags, with_no_results, ChildStores, DownloadRow, ListKind, PackageRow, Refresh, Removed, ShownRows, Variant,
 };
 use crate::gui::list_search::{Filters, ListSearch};
@@ -151,7 +151,12 @@ fn load_archive(api: &Arc<JdApi>, is_link: bool) -> Box<dyn Fn(i64, Box<dyn FnOn
     })
 }
 
-fn link_actions(api: &Arc<JdApi>, refresh: &Refresh, remove: impl Fn(i64) + 'static) -> PackageActions {
+fn link_actions(
+    api: &Arc<JdApi>,
+    refresh: &Refresh,
+    search: &Rc<OnceCell<Weak<ListSearch>>>,
+    remove: impl Fn(i64) + 'static,
+) -> PackageActions {
     PackageActions {
         check: check_action(api, refresh, |api, link| api.check_linkgrabber_availability(&[link], &[])),
         start: Some(Box::new(confirm_link(api, refresh, true))),
@@ -159,19 +164,29 @@ fn link_actions(api: &Arc<JdApi>, refresh: &Refresh, remove: impl Fn(i64) + 'sta
         set_archive: archive_actions(api, refresh, true).set_archive,
         load_extras: load_archive(api, true),
         set_tags: set_link_tags(refresh),
+        set_hash: set_link_hash(refresh),
         remove: Some(Box::new(remove)),
         set_download_password: action(api, |api, link, password| api.set_linkgrabber_password(&[link], &[], password)),
         media_buttons: {
-            let (api, refresh) = (api.clone(), refresh.clone());
+            let (api, refresh, search) = (api.clone(), refresh.clone(), search.clone());
             Some(Box::new(move |current| {
                 let on_done = {
                     let refresh = refresh.clone();
                     move || refresh.now()
                 };
+                let on_added = {
+                    let (refresh, search) = (refresh.clone(), search.clone());
+                    move |added: Option<(i64, i64)>| {
+                        if let Some(((package, link), search)) = added.zip(search.get().and_then(Weak::upgrade)) {
+                            search.mark_added(package, link);
+                        }
+                        refresh.now();
+                    }
+                };
                 let (choosing, adding) = (current.clone(), current);
                 MediaButtons {
-                    choose: variant_button::new(&api, move || choosing(), on_done.clone()),
-                    add: variant_button::new_adding(&api, move || adding(), on_done),
+                    choose: variant_button::new(&api, move || choosing(), on_done),
+                    add: variant_button::new_adding(&api, move || adding(), on_added),
                 }
             }))
         },
@@ -381,6 +396,7 @@ impl LinkGrabberPanel {
         // Without progress, the whole row has the color.
         view.add_css_class("whole-rows");
         let refresh = Refresh::default();
+        let list_search: Rc<OnceCell<Weak<ListSearch>>> = Rc::default();
 
         type Remove =
             fn(ListKind, &Arc<JdApi>, &gtk4::MultiSelection, &gio::ListStore, &ChildStores, &gtk4::ColumnView, i64);
@@ -412,7 +428,7 @@ impl LinkGrabberPanel {
                         Some(collected_info(link_info(&api, &link), &link.size_text, &link.status))
                     })
                 },
-                link_actions: link_actions(&api, &refresh, remove(remove_link)),
+                link_actions: link_actions(&api, &refresh, &list_search, remove(remove_link)),
                 list: ListKind::Collector,
         });
 
@@ -438,6 +454,7 @@ impl LinkGrabberPanel {
 
         let table_scroll = gtk4::ScrolledWindow::builder().child(&view).vexpand(true).hexpand(true).build();
         let search = ListSearch::build(ListKind::Collector, &view, &name_col, &tree, filters, &sort);
+        let _ = list_search.set(Rc::downgrade(&search));
         setup_view(&view);
         let fit_columns = fit_columns(
             &view,
@@ -866,8 +883,9 @@ fn collected_link(link: &Value) -> DownloadRow {
     let mut row = row_from_json(link, RowState::Waiting);
     row.online = is_online(link);
     row.uncheckable = get_str_at(link, "availability").eq_ignore_ascii_case("TEMP_UNKNOWN");
-    // It keeps its id in the downloads, and so its tags.
+    // It keeps its id in the downloads, and so its tags and its hash.
     row.tags = crate::gui::link_tags::of(&row.uuid);
+    (row.hash, row.hash_status) = crate::gui::file_hash::of(&row.uuid);
     row.state = row_state((row.online == Some(true)).into(), (row.online == Some(false)).into(), 1, row.enabled);
     row.size_text = format_size_jd(row.bytes_total);
     row.status = link_availability(row.online).text;

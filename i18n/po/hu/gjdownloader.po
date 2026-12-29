@@ -1522,10 +1522,6 @@ msgstr "Automatikus újracsatlakozás"
 msgid "Use premium accounts"
 msgstr "Prémium fiókok használata"
 
-#: src/gui/main_tool_bar.rs:180
-msgid "Silent mode"
-msgstr "Néma mód"
-
 #. Misc
 #: src/gui/main_tool_bar.rs:187
 msgid "Reconnect"
@@ -1612,6 +1608,342 @@ msgstr "Letöltési mappa megnyitása"
 #: src/gui/package_info.rs
 msgid "Browse in Files"
 msgstr "Tallózás a Fájlokban"
+
+msgid "Create DLC…"
+msgstr "DLC létrehozása…"
+
+msgid "DLC created"
+msgstr "DLC létrehozva"
+
+msgid "The DLC couldn't be created: {}"
+msgstr "A DLC nem hozható létre: {}"
+
+msgid "Some links have no address and weren't included"
+msgstr "Néhány hivatkozásnak nincs címe, ezért kimaradt"
+
+msgid "From File"
+msgstr "Fájlból"
+
+msgid "Use This Account"
+msgstr "Fiók használata"
+
+msgid "Change Login…"
+msgstr "Belépési adatok módosítása…"
+
+msgid "Change Login"
+msgstr "Belépési adatok módosítása"
+
+msgid "The login could not be changed"
+msgstr "A belépési adatokat nem sikerült módosítani"
+
+msgid "Web Logins"
+msgstr "Webes belépések"
+
+msgid "Web Login"
+msgstr "Webes belépés"
+
+msgid "For the sites that ask for a user name and a password in the browser, and for FTP servers."
+msgstr "A böngészőben felhasználónevet és jelszót kérő oldalakhoz, valamint FTP-kiszolgálókhoz."
+
+msgid "Leave the password empty to keep the current one."
+msgstr "Hagyja üresen a jelszót a jelenlegi megtartásához."
+
+msgid "Protocol"
+msgstr "Protokoll"
+
+msgid "Server"
+msgstr "Kiszolgáló"
+
+msgid "Merge Packages…"
+msgstr "Csomagok egyesítése…"
+
+msgid "Merge Packages"
+msgstr "Csomagok egyesítése"
+
+msgid "Merge"
+msgstr "Egyesítés"
+
+msgid "Split by Hoster"
+msgstr "Felosztás hoster szerint"
+
+msgid "Stop After This"
+msgstr "Leállítás ez után"
+
+msgid "Remove Stop Mark"
+msgstr "Leállítási jel eltávolítása"
+
+msgid "The downloads stop after this one"
+msgstr "A letöltések ez után leállnak"
+
+msgid "Reconnection"
+msgstr "Újracsatlakozás"
+
+msgid "Method"
+msgstr "Módszer"
+
+msgid "Router script"
+msgstr "Router szkriptje"
+
+msgid "Some hosters limit what each IP address downloads. Many routers get another one when they reconnect."
+msgstr "Egyes tárhelyek korlátozzák, mennyit tölthet le egy IP-cím. Sok router újracsatlakozáskor másikat kap."
+
+msgid "Don't start more downloads while some wait for it"
+msgstr "Ne induljon több letöltés, amíg némelyik erre vár"
+
+msgid "Interrupt the downloads that can be resumed"
+msgstr "A folytatható letöltések megszakítása"
+
+msgid "Router"
+msgstr "Router"
+
+msgid "Control URL"
+msgstr "Vezérlési URL"
+
+msgid "Service type"
+msgstr "Szolgáltatás típusa"
+
+msgid "No router with UPnP was found"
+msgstr "Nem található UPnP-t támogató router"
+
+msgid "The router must allow it in its own settings."
+msgstr "A routernek a saját beállításaiban engedélyeznie kell."
+
+msgid "Router address"
+msgstr "A router címe"
+
+msgid "Script"
+msgstr "Szkript"
+
+msgid "What JDownloader asks the web page of the router, in its LiveHeader format."
+msgstr "Amit a JDownloader a router weboldalától kér, a saját LiveHeader formátumában."
+
+msgid "Links that match one of the rules are left out when they are found."
+msgstr "A szabályok bármelyikének megfelelő hivatkozások kimaradnak, amikor előkerülnek."
+
+msgid "The links that meet all of these conditions aren't added."
+msgstr "Az összes feltételnek megfelelő hivatkozások nem kerülnek hozzáadásra."
+
+msgid "Plugins"
+msgstr "Bővítmények"
+
+msgid "Advanced Settings"
+msgstr "Speciális beállítások"
+
+msgid "Captcha Services"
+msgstr "Captcha-szolgáltatások"
+
+msgid "Reset to Default"
+msgstr "Visszaállítás alapértékre"
+
+msgid "JDownloader doesn't accept that value"
+msgstr "A JDownloader nem fogadja el ezt az értéket"
+
+msgid "One per line"
+msgstr "Soronként egy"
+
+msgid "A wrong value here can make JDownloader fail. These names are only in English."
+msgstr "Egy hibás érték a JDownloader hibáját okozhatja. Ezek a nevek csak angolul érhetők el."
+
+msgid "Expand or Collapse Package"
+msgstr "Csomag kibontása vagy összecsukása"
+
+msgid "Account"
+msgstr "Fiók"
+
+msgid "Action"
+msgstr "Művelet"
+
+msgid "Add all the links to the downloads"
+msgstr "Minden hivatkozás hozzáadása a letöltésekhez"
+
+msgid "Ask for the passwords that aren't known"
+msgstr "Ismeretlen jelszavak bekérése"
+
+msgid "At intervals"
+msgstr "Időközönként"
+
+msgid "Change the chunks per download"
+msgstr "Letöltésenkénti darabok módosítása"
+
+msgid "Change the simultaneous downloads"
+msgstr "Egyidejű letöltések módosítása"
+
+msgid "Close JDownloader"
+msgstr "A JDownloader bezárása"
+
+msgid "Close gJDownloader"
+msgstr "A gJDownloader bezárása"
+
+msgid "Create a subfolder"
+msgstr "Almappa létrehozása"
+
+msgid "Date"
+msgstr "Dátum"
+
+msgid "Delete permanently"
+msgstr "Végleges törlés"
+
+msgid "Destination"
+msgstr "Cél"
+
+msgid "Disable an account"
+msgstr "Fiók letiltása"
+
+msgid "Enable an account"
+msgstr "Fiók engedélyezése"
+
+msgid "Every day, {}"
+msgstr "Minden nap, {}"
+
+msgid "Every hour"
+msgstr "Óránként"
+
+msgid "Every hour, at minute {}"
+msgstr "Óránként, a(z) {}. percben"
+
+msgid "Every {} h {} min"
+msgstr "{} ó {} p időközönként"
+
+msgid "Extract the archives inside others"
+msgstr "Más archívumokban lévő archívumok kibontása"
+
+msgid "Extract to another folder"
+msgstr "Kibontás másik mappába"
+
+msgid "Folder"
+msgstr "Mappa"
+
+msgid "Folders"
+msgstr "Mappák"
+
+msgid "Force the shutdown"
+msgstr "Leállítás kényszerítése"
+
+msgid "Hibernate the computer"
+msgstr "A számítógép hibernálása"
+
+msgid "Hours"
+msgstr "Órák"
+
+msgid "Keep it on the next time"
+msgstr "Maradjon bekapcsolva legközelebb is"
+
+msgid "Keep the date of the files"
+msgstr "A fájlok dátumának megőrzése"
+
+msgid "Known passwords"
+msgstr "Ismert jelszavak"
+
+msgid "Limit the speed"
+msgstr "Sebesség korlátozása"
+
+msgid "Log out"
+msgstr "Kijelentkezés"
+
+msgid "Medium"
+msgstr "Közepes"
+
+msgid "Minute"
+msgstr "Perc"
+
+msgid "Minutes"
+msgstr "Percek"
+
+msgid "Move to the trash"
+msgstr "Áthelyezés a kukába"
+
+msgid "Name of the subfolder"
+msgstr "Az almappa neve"
+
+msgid "On some days"
+msgstr "Bizonyos napokon"
+
+msgid "Only once"
+msgstr "Csak egyszer"
+
+msgid "Otherwise, it's off each time JDownloader starts"
+msgstr "Különben a JDownloader minden indításakor ki van kapcsolva"
+
+msgid "Plan"
+msgstr "Terv"
+
+msgid "Plans"
+msgstr "Tervek"
+
+msgid "Processor priority"
+msgstr "Processzorprioritás"
+
+msgid "Remove the speed limit"
+msgstr "Sebességkorlát megszüntetése"
+
+msgid "Repeat"
+msgstr "Ismétlés"
+
+msgid "Seconds between checks"
+msgstr "Ellenőrzések közötti másodpercek"
+
+msgid "Seconds to cancel it"
+msgstr "Másodpercek a megszakításhoz"
+
+msgid "Shut down the computer"
+msgstr "A számítógép leállítása"
+
+msgid "Stop after the current downloads"
+msgstr "Leállítás a jelenlegi letöltések után"
+
+msgid "Suspend the computer"
+msgstr "A számítógép felfüggesztése"
+
+msgid "The links of the DLC and .crawljob files that are put in them are added."
+msgstr "A beléjük helyezett DLC- és .crawljob-fájlok hivatkozásai hozzáadódnak."
+
+msgid "Time"
+msgstr "Időpont"
+
+msgid "Turn off when the downloads finish"
+msgstr "Kikapcsolás a letöltések befejeztével"
+
+msgid "Turn the automatic reconnection off"
+msgstr "Automatikus újracsatlakozás kikapcsolása"
+
+msgid "Turn the automatic reconnection on"
+msgstr "Automatikus újracsatlakozás bekapcsolása"
+
+msgid "Turn the slow mode off"
+msgstr "Lassú mód kikapcsolása"
+
+msgid "Turn the slow mode on"
+msgstr "Lassú mód bekapcsolása"
+
+msgid "What to do"
+msgstr "Teendő"
+
+msgid "Working"
+msgstr "Működik"
+
+msgid "Starting or closing"
+msgstr "Indul vagy bezárul"
+
+msgid "Not responding"
+msgstr "Nem válaszol"
+
+msgid "Not running"
+msgstr "Nem fut"
+
+msgid "Donate to JDownloader"
+msgstr "A JDownloader támogatása"
+
+msgid "JDownloader's service isn't available"
+msgstr "A JDownloader szolgáltatása nem érhető el"
+
+msgid "Keep running when the window is closed"
+msgstr "Futás folytatása az ablak bezárásakor"
+
+msgid "If it has an icon in the tray or the top bar"
+msgstr "Ha van ikonja az értesítési területen vagy a felső sávon"
+
+msgid "gJDownloader keeps running in the background"
+msgstr "A gJDownloader tovább fut a háttérben"
 
 msgid "Download Again"
 msgstr "Letöltés újra"
@@ -2426,8 +2758,6 @@ msgstr "Archívumfájlok törlése"
 msgid "Don't change"
 msgstr "Ne változzon"
 
-msgid "Enable Scripts"
-msgstr "Szkriptek engedélyezése"
 
 msgid "JDownloader Could Not Start"
 msgstr "A JDownloader nem indítható el"

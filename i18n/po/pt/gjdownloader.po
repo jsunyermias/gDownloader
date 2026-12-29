@@ -1519,10 +1519,6 @@ msgstr "Reconexão automática"
 msgid "Use premium accounts"
 msgstr "Usar contas premium"
 
-#: src/gui/main_tool_bar.rs:180
-msgid "Silent mode"
-msgstr "Modo silencioso"
-
 #. Misc
 #: src/gui/main_tool_bar.rs:187
 msgid "Reconnect"
@@ -1609,6 +1605,342 @@ msgstr "Abrir pasta de transferências"
 #: src/gui/package_info.rs
 msgid "Browse in Files"
 msgstr "Explorar em Ficheiros"
+
+msgid "Create DLC…"
+msgstr "Criar DLC…"
+
+msgid "DLC created"
+msgstr "DLC criado"
+
+msgid "The DLC couldn't be created: {}"
+msgstr "Não foi possível criar o DLC: {}"
+
+msgid "Some links have no address and weren't included"
+msgstr "Alguns links não têm endereço e não foram incluídos"
+
+msgid "From File"
+msgstr "De arquivo"
+
+msgid "Use This Account"
+msgstr "Usar esta conta"
+
+msgid "Change Login…"
+msgstr "Alterar os dados de acesso…"
+
+msgid "Change Login"
+msgstr "Alterar os dados de acesso"
+
+msgid "The login could not be changed"
+msgstr "Não foi possível alterar os dados de acesso"
+
+msgid "Web Logins"
+msgstr "Acessos web"
+
+msgid "Web Login"
+msgstr "Acesso web"
+
+msgid "For the sites that ask for a user name and a password in the browser, and for FTP servers."
+msgstr "Para os sites que pedem nome de usuário e senha no navegador, e para servidores FTP."
+
+msgid "Leave the password empty to keep the current one."
+msgstr "Deixe a senha vazia para manter a atual."
+
+msgid "Protocol"
+msgstr "Protocolo"
+
+msgid "Server"
+msgstr "Servidor"
+
+msgid "Merge Packages…"
+msgstr "Unir pacotes…"
+
+msgid "Merge Packages"
+msgstr "Unir pacotes"
+
+msgid "Merge"
+msgstr "Unir"
+
+msgid "Split by Hoster"
+msgstr "Separar por servidor"
+
+msgid "Stop After This"
+msgstr "Parar depois deste"
+
+msgid "Remove Stop Mark"
+msgstr "Remover a marca de parada"
+
+msgid "The downloads stop after this one"
+msgstr "Os downloads param depois deste"
+
+msgid "Reconnection"
+msgstr "Reconexão"
+
+msgid "Method"
+msgstr "Método"
+
+msgid "Router script"
+msgstr "Script do roteador"
+
+msgid "Some hosters limit what each IP address downloads. Many routers get another one when they reconnect."
+msgstr "Alguns provedores limitam o que cada endereço IP baixa. Muitos roteadores recebem outro ao se reconectar."
+
+msgid "Don't start more downloads while some wait for it"
+msgstr "Não iniciar mais downloads enquanto algum esperar por ele"
+
+msgid "Interrupt the downloads that can be resumed"
+msgstr "Interromper os downloads que podem ser retomados"
+
+msgid "Router"
+msgstr "Roteador"
+
+msgid "Control URL"
+msgstr "URL de controle"
+
+msgid "Service type"
+msgstr "Tipo de serviço"
+
+msgid "No router with UPnP was found"
+msgstr "Nenhum roteador com UPnP foi encontrado"
+
+msgid "The router must allow it in its own settings."
+msgstr "O roteador precisa permitir isso nas próprias configurações."
+
+msgid "Router address"
+msgstr "Endereço do roteador"
+
+msgid "Script"
+msgstr "Script"
+
+msgid "What JDownloader asks the web page of the router, in its LiveHeader format."
+msgstr "O que o JDownloader pede à página web do roteador, no formato LiveHeader dele."
+
+msgid "Links that match one of the rules are left out when they are found."
+msgstr "Os links que correspondem a uma das regras são descartados quando encontrados."
+
+msgid "The links that meet all of these conditions aren't added."
+msgstr "Os links que atendem a todas estas condições não são adicionados."
+
+msgid "Plugins"
+msgstr "Plugins"
+
+msgid "Advanced Settings"
+msgstr "Configurações avançadas"
+
+msgid "Captcha Services"
+msgstr "Serviços de captcha"
+
+msgid "Reset to Default"
+msgstr "Restaurar o padrão"
+
+msgid "JDownloader doesn't accept that value"
+msgstr "O JDownloader não aceita esse valor"
+
+msgid "One per line"
+msgstr "Um por linha"
+
+msgid "A wrong value here can make JDownloader fail. These names are only in English."
+msgstr "Um valor incorreto pode fazer o JDownloader falhar. Estes nomes só existem em inglês."
+
+msgid "Expand or Collapse Package"
+msgstr "Expandir ou recolher o pacote"
+
+msgid "Account"
+msgstr "Conta"
+
+msgid "Action"
+msgstr "Ação"
+
+msgid "Add all the links to the downloads"
+msgstr "Adicionar todos os links aos downloads"
+
+msgid "Ask for the passwords that aren't known"
+msgstr "Perguntar as senhas desconhecidas"
+
+msgid "At intervals"
+msgstr "Em intervalos"
+
+msgid "Change the chunks per download"
+msgstr "Alterar os segmentos por download"
+
+msgid "Change the simultaneous downloads"
+msgstr "Alterar os downloads simultâneos"
+
+msgid "Close JDownloader"
+msgstr "Fechar o JDownloader"
+
+msgid "Close gJDownloader"
+msgstr "Fechar o gJDownloader"
+
+msgid "Create a subfolder"
+msgstr "Criar uma subpasta"
+
+msgid "Date"
+msgstr "Data"
+
+msgid "Delete permanently"
+msgstr "Excluir permanentemente"
+
+msgid "Destination"
+msgstr "Destino"
+
+msgid "Disable an account"
+msgstr "Desativar uma conta"
+
+msgid "Enable an account"
+msgstr "Ativar uma conta"
+
+msgid "Every day, {}"
+msgstr "Todos os dias, {}"
+
+msgid "Every hour"
+msgstr "A cada hora"
+
+msgid "Every hour, at minute {}"
+msgstr "A cada hora, no minuto {}"
+
+msgid "Every {} h {} min"
+msgstr "A cada {} h {} min"
+
+msgid "Extract the archives inside others"
+msgstr "Extrair os arquivos compactados dentro de outros"
+
+msgid "Extract to another folder"
+msgstr "Extrair para outra pasta"
+
+msgid "Folder"
+msgstr "Pasta"
+
+msgid "Folders"
+msgstr "Pastas"
+
+msgid "Force the shutdown"
+msgstr "Forçar o desligamento"
+
+msgid "Hibernate the computer"
+msgstr "Hibernar o computador"
+
+msgid "Hours"
+msgstr "Horas"
+
+msgid "Keep it on the next time"
+msgstr "Manter ativado na próxima vez"
+
+msgid "Keep the date of the files"
+msgstr "Manter a data dos arquivos"
+
+msgid "Known passwords"
+msgstr "Senhas conhecidas"
+
+msgid "Limit the speed"
+msgstr "Limitar a velocidade"
+
+msgid "Log out"
+msgstr "Encerrar a sessão"
+
+msgid "Medium"
+msgstr "Média"
+
+msgid "Minute"
+msgstr "Minuto"
+
+msgid "Minutes"
+msgstr "Minutos"
+
+msgid "Move to the trash"
+msgstr "Mover para a lixeira"
+
+msgid "Name of the subfolder"
+msgstr "Nome da subpasta"
+
+msgid "On some days"
+msgstr "Em alguns dias"
+
+msgid "Only once"
+msgstr "Apenas uma vez"
+
+msgid "Otherwise, it's off each time JDownloader starts"
+msgstr "Caso contrário, fica desativado sempre que o JDownloader inicia"
+
+msgid "Plan"
+msgstr "Plano"
+
+msgid "Plans"
+msgstr "Planos"
+
+msgid "Processor priority"
+msgstr "Prioridade do processador"
+
+msgid "Remove the speed limit"
+msgstr "Remover o limite de velocidade"
+
+msgid "Repeat"
+msgstr "Repetir"
+
+msgid "Seconds between checks"
+msgstr "Segundos entre verificações"
+
+msgid "Seconds to cancel it"
+msgstr "Segundos para cancelar"
+
+msgid "Shut down the computer"
+msgstr "Desligar o computador"
+
+msgid "Stop after the current downloads"
+msgstr "Parar após os downloads atuais"
+
+msgid "Suspend the computer"
+msgstr "Suspender o computador"
+
+msgid "The links of the DLC and .crawljob files that are put in them are added."
+msgstr "São adicionados os links dos arquivos DLC e .crawljob colocados nelas."
+
+msgid "Time"
+msgstr "Hora"
+
+msgid "Turn off when the downloads finish"
+msgstr "Desligar ao terminar os downloads"
+
+msgid "Turn the automatic reconnection off"
+msgstr "Desativar a reconexão automática"
+
+msgid "Turn the automatic reconnection on"
+msgstr "Ativar a reconexão automática"
+
+msgid "Turn the slow mode off"
+msgstr "Desativar o modo lento"
+
+msgid "Turn the slow mode on"
+msgstr "Ativar o modo lento"
+
+msgid "What to do"
+msgstr "O que fazer"
+
+msgid "Working"
+msgstr "Funcionando"
+
+msgid "Starting or closing"
+msgstr "Iniciando ou fechando"
+
+msgid "Not responding"
+msgstr "Não responde"
+
+msgid "Not running"
+msgstr "Não está em execução"
+
+msgid "Donate to JDownloader"
+msgstr "Doar ao JDownloader"
+
+msgid "JDownloader's service isn't available"
+msgstr "O serviço do JDownloader não está disponível"
+
+msgid "Keep running when the window is closed"
+msgstr "Continuar em execução ao fechar a janela"
+
+msgid "If it has an icon in the tray or the top bar"
+msgstr "Se tiver um ícone na bandeja ou na barra superior"
+
+msgid "gJDownloader keeps running in the background"
+msgstr "O gJDownloader continua em segundo plano"
 
 msgid "Download Again"
 msgstr "Baixar novamente"
@@ -2423,8 +2755,6 @@ msgstr "Eliminar os ficheiros do arquivo"
 msgid "Don't change"
 msgstr "Não alterar"
 
-msgid "Enable Scripts"
-msgstr "Ativar scripts"
 
 msgid "JDownloader Could Not Start"
 msgstr "Não foi possível iniciar o JDownloader"

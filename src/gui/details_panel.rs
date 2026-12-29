@@ -10,12 +10,14 @@ use adw::prelude::*;
 use gtk4::gio;
 use gtk4::glib;
 
+use crate::gui::capabilities;
 use crate::gui::cells::variant_button;
 use crate::gui::dialogs::links_dialog::show_links;
 use crate::gui::downloads_panel::{ListKind, Variant};
 use crate::gui::package_info::{
     show_in_files, show_values, DetailValue, MediaButtons, PackageActions, PackageExtras, PackageInfo, SavedDetails,
 };
+use crate::gui::context_menu::priority_symbol;
 use crate::gui::priority::{priority_name, PRIORITIES};
 use crate::gui::{file_hash, icon_key, jd_icon, media_format};
 
@@ -496,6 +498,9 @@ impl Pane {
             priorities.append(&priority_name(key));
         }
         let priority = adw::ComboRow::builder().title(tr!("Priority").to_string()).model(&priorities).build();
+        crate::gui::components::rows::show_whole_options(&priority, |name| {
+            PRIORITIES.iter().find(|key| priority_name(key) == name).map(|key| priority_symbol(key))
+        });
         let enabled = gtk4::Switch::builder().valign(gtk4::Align::Center).margin_end(6).build();
         let (enable, disable) = if is_link {
             (tr!("Enable Link").to_string(), tr!("Disable Link").to_string())
@@ -600,7 +605,7 @@ impl Pane {
 
         // The rows that don't apply are left out.
         save_to.row.set_visible(!is_link);
-        hash.row.set_visible(is_link && is_download);
+        hash.row.set_visible(is_link);
         let basics = group(
             None,
             &[
@@ -925,11 +930,17 @@ impl Pane {
                 let name = media_format::parse(&id).map(|format| format.parts().collect::<Vec<_>>().join(" · "));
                 Variant { name: name.unwrap_or_else(|| variant.name.clone()), ..variant.clone() }
             });
-            self.format.set_visible(!id.is_empty());
             variant_button::show(choose, variant.as_ref());
             let current = variant_button::Current { link: info.uuid, package: info.package, variant: id };
             self.media_link.replace(Some(current));
+            self.show_format();
         }
+    }
+
+    /// For a collected link, whose format can be chosen: only with ffmpeg.
+    fn show_format(&self) {
+        let has_formats = self.media_link.borrow().as_ref().is_some_and(|link| !link.variant.is_empty());
+        self.format.set_visible(has_formats && capabilities::has_ffmpeg());
     }
 
     fn show_hosters(&self, hosters: &[DetailValue]) {
@@ -994,7 +1005,7 @@ impl Pane {
     }
 
     fn set_extras(&self, extras: &PackageExtras) {
-        self.archive.set_visible(extras.archive.is_some());
+        self.archive.set_visible(extras.archive.is_some() && capabilities::extracts());
         let archive = extras.archive.clone().unwrap_or_default();
         self.archive_password.show(&archive.password);
         self.loading.set(true);
@@ -1013,7 +1024,9 @@ impl Pane {
         if self.choose_format.is_none() {
             let format = media_format::parse(&extras.variant);
             let format = format.map(|format| format.parts().collect::<Vec<_>>().join(" · "));
-            show_property(&self.format, &format.unwrap_or_default());
+            show_property(&self.format, &format.filter(|_| capabilities::has_ffmpeg()).unwrap_or_default());
+        } else {
+            self.show_format();
         }
         if self.is_link {
             self.duration.show(&extras.duration);
@@ -1116,6 +1129,11 @@ fn head_buttons(
     if actions.links.is_some() {
         buttons.append(&links);
     }
+    let create_dlc = gtk4::Button::from_icon_name("document-new-symbolic");
+    create_dlc.set_tooltip_text(Some(tr!("Create DLC…").as_ref()));
+    create_dlc.set_valign(gtk4::Align::Center);
+    create_dlc.set_action_name(Some("details.create-dlc"));
+    buttons.append(&create_dlc);
     if actions.remove.is_some() {
         let remove = icon_button(icon_key::ICON_REMOVE, tr!("Delete").as_ref());
         remove.add_css_class("remove-button");

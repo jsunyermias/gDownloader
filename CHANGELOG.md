@@ -5,6 +5,43 @@ All notable changes to gJDownloader are documented in this file.
 ## [Unreleased]
 
 ### Changed
+- The extensions of JDownloader that are enabled have their own section in the settings, below
+  the Extension Manager: how archives are extracted (with their passwords, that were in General),
+  the scripts, the watched folders, the plans of the scheduler, and what to do once the downloads
+  finish.
+- The notification that tells that gJDownloader keeps running in the background has its setting.
+- The priorities have their icons in the details too.
+- The main menu has an option to close gJDownloader, also when it's kept in the background.
+- JD Shutdown can be removed from the Extension Manager, like the other extensions.
+- The GNOME Shell extension has a button to confirm the links automatically, next to that of the
+  clipboard.
+- The files of a package in the GNOME Shell extension are easier to read, with all their figures
+  in sight, a thin bar and a summary of the package.
+- The settings have two new sections: Plugins, with those of each hoster and of the services that
+  solve captchas, and Advanced Settings, where any other of JDownloader can be searched and
+  changed. Each one can go back to its default value.
+- In the narrowest windows, the search has a line for itself.
+- The settings have a section for the reconnection, with UPnP (it finds the router) or a script for
+  the router, and another for the rules of the link filter, which leaves out links that aren't
+  wanted.
+- The rules of the Package Manager can depend on whether the links are online.
+- The hash of a file can be set before its link goes to the downloads.
+- The link of a format that has been added stands out for five seconds.
+- All the keyboard shortcuts are in the same page.
+- Several packages can be merged into one, and one split by where its links come from. The downloads
+  can stop after a given link or package, which has a mark.
+- The accounts can be turned off, and their user name and password changed. The Account Manager
+  also has the logins of the sites that ask for them in the browser, and of FTP servers.
+- The menu of the packages and links is shorter, with what's used less in a submenu.
+- How many rows are selected is told next to the dot of JDownloader, which no longer grows.
+- Ctrl+Space expands or collapses the selected packages.
+- The buttons of the GNOME Shell extension tell what they do when they are pointed at, and the
+  names that don't fit are shown whole.
+- How archives are extracted is only offered when the extension that does it is enabled, and the
+  formats of videos and music when JDownloader has ffmpeg. What was set is kept.
+- Smoother animations: the search appears in its place instead of unrolling, and so do the links
+  of a package that is expanded, the circles to select, the progress and the change of view.
+- Updating the GNOME Shell extension no longer mixes up its texts until the next session.
 - The Link Collector is now a list of cards like that of the downloads, with the same
   tools: search, filters, sorting, clean up, circles to select, dragging, and details
   that can be edited, also to set their passwords. After the name of each package there's
@@ -37,7 +74,7 @@ All notable changes to gJDownloader are documented in this file.
 - The options of each view have their own menu again, next to its buttons, and the main
   one is always the same. In the downloads, it also opens a window to limit the speed,
   also while they are paused, and another one for the simultaneous downloads, as well as
-  in the settings. The silent mode is now in the settings.
+  in the settings.
 - The panel with the details grows with the window.
 - The language of the audio formats is no longer repeated in their names.
 - The notices of JDownloader, such as those of a captcha it can't solve, no longer come
@@ -63,6 +100,12 @@ All notable changes to gJDownloader are documented in this file.
   which can be turned off in the general settings.
 - It can start when logging in, from the general settings: hidden in the tray, if the desktop
   has one. `--hidden` does the same from a terminal.
+- The general settings tell how JDownloader is, and have buttons to open and restart it.
+- The silent mode of JDownloader is no longer in the settings: the notifications have their own.
+- A DLC file can be created with the chosen links, from their menu or their properties.
+- Closing the window keeps it running in the background if it has an icon in the tray or in
+  the top bar, which can be turned off in the general settings. Ctrl+Q exits.
+- The main menu has what is about JDownloader in a section of its own.
 - Notifications of many more things, each with its switch in the new Notifications section of
   the settings: downloads that start, stop, finish or fail, extractions, new and offline
   links, lack of disk space, questions of JDownloader, accounts with problems... They are shown
@@ -71,10 +114,10 @@ All notable changes to gJDownloader are documented in this file.
 - It can be added to the applications menu from there, as GNOME needs it to show them.
 - It has an icon of its own.
 - Adding a format to a link tells whether it was added or the package already had it.
-- There's an extension for GNOME Shell, in `extension/`, with an icon in the top bar that opens
-  a menu with the downloads: how they go, and buttons to start, pause and stop them and to open
+- There's an extension for GNOME Shell, in `extension/`, with an icon in the top bar, while the
+  program is running, that opens a menu with the downloads: how they go, and buttons to start, pause and stop them and to open
   their folders. It also shows the links, to add more, also from DLC files,
-  and to download them, and the files of each package. With it, the program can also start hidden, and the clipboard
+  and to download them, and the files of each package. It grows and shrinks smoothly. With it, the program can also start hidden, and the clipboard
   is monitored while using other windows, which Wayland doesn't let the program do.
 - GTK 4.18 and libadwaita 1.7 are enough.
 - All the languages have all the texts.

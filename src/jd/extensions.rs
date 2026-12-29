@@ -74,6 +74,10 @@ impl JdExtensions {
         Ok(serde_json::from_value(value)?)
     }
 
+    pub fn is_enabled(&self, classname: &str) -> Result<bool> {
+        Ok(self.api.call("extensions/isEnabled", &[classname])?.as_bool().unwrap_or(false))
+    }
+
     pub fn set_enabled(&self, classname: &str, enabled: bool) -> Result<bool> {
         let flag = if enabled { "true" } else { "false" };
         let value = self.api.call("extensions/setEnabled", &[classname, flag])?;

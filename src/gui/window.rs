@@ -25,6 +25,7 @@ use gtk4::glib;
 
 use crate::jd::{JdApi, JdProcess};
 
+use super::background;
 use super::dialogs::WaitDialog;
 
 /// Registers the bundled symbolic icons and the JDownloader image directories
@@ -38,6 +39,8 @@ pub fn setup_icon_theme() {
     if let Ok(exe) = std::env::current_exe() {
         if let Some(exe_dir) = exe.parent() {
             candidates.push(exe_dir.join("data/resources/icons"));
+            // Where `cargo` leaves it, if it isn't started from the folder of the project.
+            candidates.push(exe_dir.join("../../data/resources/icons"));
             candidates.push(exe_dir.join("../share/gjdownloader/data/resources/icons"));
             candidates.push(exe_dir.join("data/resources/jd/images"));
             candidates.push(exe_dir.join("data/resources/jd/images/logo"));
@@ -185,11 +188,13 @@ impl StartPage {
     }
 }
 
-/// Wires up the main window's close button to gracefully shut down JDownloader.
+/// Wires up the main window's close button to gracefully shut down JDownloader, or to keep
+/// running in the background.
 pub fn setup_close_handler(
     window: &adw::ApplicationWindow,
     api: Arc<JdApi>,
     process: Arc<Mutex<JdProcess>>,
+    has_tray: impl Fn() -> bool + 'static,
 ) {
     let closing = Rc::new(Cell::new(false));
     window.connect_close_request({
@@ -197,6 +202,9 @@ pub fn setup_close_handler(
         move |_| {
             if closing.get() {
                 return glib::Propagation::Proceed;
+            }
+            if background::hide(&window, has_tray()) {
+                return glib::Propagation::Stop;
             }
             closing.set(true);
 

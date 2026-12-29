@@ -1,13 +1,26 @@
 pub mod account_manager;
+mod all_settings;
+mod config_rows;
 pub mod extension_manager;
+mod extension_pages;
+mod extraction;
+mod folder_watch;
 pub mod general;
 pub mod notifications;
 pub mod package_manager;
-pub mod scripts;
+mod link_filter;
+mod reconnection;
+mod scheduler;
+mod scripts;
+mod setting_row;
+mod shutdown;
 
+pub use all_settings::{advanced_page, plugins_page};
 pub use account_manager::{error_text, AccountManagerPage};
 pub use extension_manager::ExtensionManagerPage;
+pub use extension_pages::extension_page;
 pub use general::GeneralSettingsPage;
+pub use link_filter::link_filter_page;
 pub use notifications::NotificationsPage;
 pub use package_manager::PackageManagerPage;
-pub use scripts::ScriptsPage;
+pub use reconnection::reconnection_page;

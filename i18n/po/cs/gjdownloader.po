@@ -1518,10 +1518,6 @@ msgstr "Automatické opětovné připojení"
 msgid "Use premium accounts"
 msgstr "Používat prémiové účty"
 
-#: src/gui/main_tool_bar.rs:180
-msgid "Silent mode"
-msgstr "Tichý režim"
-
 #. Misc
 #: src/gui/main_tool_bar.rs:187
 msgid "Reconnect"
@@ -1608,6 +1604,342 @@ msgstr "Otevřít složku pro stahování"
 #: src/gui/package_info.rs
 msgid "Browse in Files"
 msgstr "Procházet v Souborech"
+
+msgid "Create DLC…"
+msgstr "Vytvořit DLC…"
+
+msgid "DLC created"
+msgstr "DLC vytvořeno"
+
+msgid "The DLC couldn't be created: {}"
+msgstr "DLC se nepodařilo vytvořit: {}"
+
+msgid "Some links have no address and weren't included"
+msgstr "Některé odkazy nemají adresu a nebyly zahrnuty"
+
+msgid "From File"
+msgstr "Ze souboru"
+
+msgid "Use This Account"
+msgstr "Používat tento účet"
+
+msgid "Change Login…"
+msgstr "Změnit přihlášení…"
+
+msgid "Change Login"
+msgstr "Změnit přihlášení"
+
+msgid "The login could not be changed"
+msgstr "Přihlášení se nepodařilo změnit"
+
+msgid "Web Logins"
+msgstr "Webová přihlášení"
+
+msgid "Web Login"
+msgstr "Webové přihlášení"
+
+msgid "For the sites that ask for a user name and a password in the browser, and for FTP servers."
+msgstr "Pro stránky, které v prohlížeči žádají o jméno a heslo, a pro servery FTP."
+
+msgid "Leave the password empty to keep the current one."
+msgstr "Chcete-li zachovat současné heslo, nechte pole prázdné."
+
+msgid "Protocol"
+msgstr "Protokol"
+
+msgid "Server"
+msgstr "Server"
+
+msgid "Merge Packages…"
+msgstr "Sloučit balíčky…"
+
+msgid "Merge Packages"
+msgstr "Sloučit balíčky"
+
+msgid "Merge"
+msgstr "Sloučit"
+
+msgid "Split by Hoster"
+msgstr "Rozdělit podle hosteru"
+
+msgid "Stop After This"
+msgstr "Zastavit po tomto"
+
+msgid "Remove Stop Mark"
+msgstr "Odebrat značku zastavení"
+
+msgid "The downloads stop after this one"
+msgstr "Stahování se po tomto zastaví"
+
+msgid "Reconnection"
+msgstr "Opětovné připojení"
+
+msgid "Method"
+msgstr "Metoda"
+
+msgid "Router script"
+msgstr "Skript routeru"
+
+msgid "Some hosters limit what each IP address downloads. Many routers get another one when they reconnect."
+msgstr "Některé servery omezují stahování z jedné IP adresy. Mnoho routerů po opětovném připojení získá jinou."
+
+msgid "Don't start more downloads while some wait for it"
+msgstr "Nespouštět další stahování, dokud na ni některá čekají"
+
+msgid "Interrupt the downloads that can be resumed"
+msgstr "Přerušit stahování, ve kterých lze pokračovat"
+
+msgid "Router"
+msgstr "Router"
+
+msgid "Control URL"
+msgstr "Řídicí URL"
+
+msgid "Service type"
+msgstr "Typ služby"
+
+msgid "No router with UPnP was found"
+msgstr "Nebyl nalezen žádný router s UPnP"
+
+msgid "The router must allow it in its own settings."
+msgstr "Router to musí mít povolené ve svém nastavení."
+
+msgid "Router address"
+msgstr "Adresa routeru"
+
+msgid "Script"
+msgstr "Skript"
+
+msgid "What JDownloader asks the web page of the router, in its LiveHeader format."
+msgstr "Co JDownloader žádá od webové stránky routeru, ve svém formátu LiveHeader."
+
+msgid "Links that match one of the rules are left out when they are found."
+msgstr "Odkazy, které odpovídají některému z pravidel, se při nalezení vynechají."
+
+msgid "The links that meet all of these conditions aren't added."
+msgstr "Odkazy, které splňují všechny tyto podmínky, se nepřidají."
+
+msgid "Plugins"
+msgstr "Zásuvné moduly"
+
+msgid "Advanced Settings"
+msgstr "Pokročilá nastavení"
+
+msgid "Captcha Services"
+msgstr "Služby pro captcha"
+
+msgid "Reset to Default"
+msgstr "Obnovit výchozí"
+
+msgid "JDownloader doesn't accept that value"
+msgstr "JDownloader tuto hodnotu nepřijímá"
+
+msgid "One per line"
+msgstr "Jeden na řádek"
+
+msgid "A wrong value here can make JDownloader fail. These names are only in English."
+msgstr "Chybná hodnota může způsobit selhání JDownloaderu. Tyto názvy jsou pouze v angličtině."
+
+msgid "Expand or Collapse Package"
+msgstr "Rozbalit nebo sbalit balíček"
+
+msgid "Account"
+msgstr "Účet"
+
+msgid "Action"
+msgstr "Akce"
+
+msgid "Add all the links to the downloads"
+msgstr "Přidat všechny odkazy ke stahování"
+
+msgid "Ask for the passwords that aren't known"
+msgstr "Ptát se na neznámá hesla"
+
+msgid "At intervals"
+msgstr "V intervalech"
+
+msgid "Change the chunks per download"
+msgstr "Změnit počet částí na stahování"
+
+msgid "Change the simultaneous downloads"
+msgstr "Změnit počet souběžných stahování"
+
+msgid "Close JDownloader"
+msgstr "Zavřít JDownloader"
+
+msgid "Close gJDownloader"
+msgstr "Zavřít gJDownloader"
+
+msgid "Create a subfolder"
+msgstr "Vytvořit podsložku"
+
+msgid "Date"
+msgstr "Datum"
+
+msgid "Delete permanently"
+msgstr "Trvale smazat"
+
+msgid "Destination"
+msgstr "Cíl"
+
+msgid "Disable an account"
+msgstr "Zakázat účet"
+
+msgid "Enable an account"
+msgstr "Povolit účet"
+
+msgid "Every day, {}"
+msgstr "Každý den, {}"
+
+msgid "Every hour"
+msgstr "Každou hodinu"
+
+msgid "Every hour, at minute {}"
+msgstr "Každou hodinu, v {}. minutě"
+
+msgid "Every {} h {} min"
+msgstr "Každých {} h {} min"
+
+msgid "Extract the archives inside others"
+msgstr "Rozbalit archivy uvnitř jiných"
+
+msgid "Extract to another folder"
+msgstr "Rozbalit do jiné složky"
+
+msgid "Folder"
+msgstr "Složka"
+
+msgid "Folders"
+msgstr "Složky"
+
+msgid "Force the shutdown"
+msgstr "Vynutit vypnutí"
+
+msgid "Hibernate the computer"
+msgstr "Hibernovat počítač"
+
+msgid "Hours"
+msgstr "Hodiny"
+
+msgid "Keep it on the next time"
+msgstr "Ponechat zapnuté i příště"
+
+msgid "Keep the date of the files"
+msgstr "Zachovat datum souborů"
+
+msgid "Known passwords"
+msgstr "Známá hesla"
+
+msgid "Limit the speed"
+msgstr "Omezit rychlost"
+
+msgid "Log out"
+msgstr "Odhlásit se"
+
+msgid "Medium"
+msgstr "Střední"
+
+msgid "Minute"
+msgstr "Minuta"
+
+msgid "Minutes"
+msgstr "Minuty"
+
+msgid "Move to the trash"
+msgstr "Přesunout do koše"
+
+msgid "Name of the subfolder"
+msgstr "Název podsložky"
+
+msgid "On some days"
+msgstr "V některé dny"
+
+msgid "Only once"
+msgstr "Pouze jednou"
+
+msgid "Otherwise, it's off each time JDownloader starts"
+msgstr "Jinak se při každém spuštění JDownloaderu vypne"
+
+msgid "Plan"
+msgstr "Plán"
+
+msgid "Plans"
+msgstr "Plány"
+
+msgid "Processor priority"
+msgstr "Priorita procesoru"
+
+msgid "Remove the speed limit"
+msgstr "Zrušit omezení rychlosti"
+
+msgid "Repeat"
+msgstr "Opakovat"
+
+msgid "Seconds between checks"
+msgstr "Sekundy mezi kontrolami"
+
+msgid "Seconds to cancel it"
+msgstr "Sekundy na zrušení"
+
+msgid "Shut down the computer"
+msgstr "Vypnout počítač"
+
+msgid "Stop after the current downloads"
+msgstr "Zastavit po aktuálních stahováních"
+
+msgid "Suspend the computer"
+msgstr "Uspat počítač"
+
+msgid "The links of the DLC and .crawljob files that are put in them are added."
+msgstr "Přidají se odkazy ze souborů DLC a .crawljob, které do nich vložíte."
+
+msgid "Time"
+msgstr "Čas"
+
+msgid "Turn off when the downloads finish"
+msgstr "Vypnout po dokončení stahování"
+
+msgid "Turn the automatic reconnection off"
+msgstr "Vypnout automatické opětovné připojení"
+
+msgid "Turn the automatic reconnection on"
+msgstr "Zapnout automatické opětovné připojení"
+
+msgid "Turn the slow mode off"
+msgstr "Vypnout pomalý režim"
+
+msgid "Turn the slow mode on"
+msgstr "Zapnout pomalý režim"
+
+msgid "What to do"
+msgstr "Co udělat"
+
+msgid "Working"
+msgstr "Funguje"
+
+msgid "Starting or closing"
+msgstr "Spouští se nebo se ukončuje"
+
+msgid "Not responding"
+msgstr "Neodpovídá"
+
+msgid "Not running"
+msgstr "Neběží"
+
+msgid "Donate to JDownloader"
+msgstr "Přispět JDownloaderu"
+
+msgid "JDownloader's service isn't available"
+msgstr "Služba JDownloaderu není dostupná"
+
+msgid "Keep running when the window is closed"
+msgstr "Pokračovat v běhu po zavření okna"
+
+msgid "If it has an icon in the tray or the top bar"
+msgstr "Pokud má ikonu v oznamovací oblasti nebo horní liště"
+
+msgid "gJDownloader keeps running in the background"
+msgstr "gJDownloader běží dál na pozadí"
 
 msgid "Download Again"
 msgstr "Stáhnout znovu"
@@ -2429,8 +2761,6 @@ msgstr "Odstranit soubory archivu"
 msgid "Don't change"
 msgstr "Neměnit"
 
-msgid "Enable Scripts"
-msgstr "Povolit skripty"
 
 msgid "JDownloader Could Not Start"
 msgstr "JDownloader se nepodařilo spustit"

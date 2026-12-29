@@ -1,25 +1,85 @@
-use std::path::PathBuf;
+use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
-use std::thread;
-use std::time::{Duration, Instant};
 
 use adw::prelude::*;
-use gtk4::glib;
 
 use crate::gui::components::settings::{
-    AccountManagerPage, ExtensionManagerPage, GeneralSettingsPage, NotificationsPage, PackageManagerPage,
-    ScriptsPage,
+    advanced_page, extension_page, link_filter_page, plugins_page, reconnection_page, AccountManagerPage, ExtensionManagerPage, GeneralSettingsPage, NotificationsPage,
+    PackageManagerPage,
 };
 use crate::gui::download_limits::DownloadLimitsCache;
 use crate::gui::jd_icon;
-use crate::jd::{ExtensionQuery, JdApi, JdExtensions, JdProcess, INTERNAL_JD_PORT};
+use crate::jd::{ExtensionStorable, JdProcess};
 
-/// JDownloader identifier for the EventScripter extension (`ScriptsPage`).
-/// `extensions/list` reports an installed extension under its Java
-/// classname; `extensions/setEnabled` takes that same classname.
-const EVENTSCRIPTER_CLASSNAME: &str =
-    "org.jdownloader.extensions.eventscripter.EventScripterExtension";
+/// One of the settings: its row in the sidebar, and its page.
+#[derive(Clone)]
+struct Section {
+    row: gtk4::ListBoxRow,
+    page: adw::NavigationPage,
+}
+
+/// The sections of the extensions that have settings, only while they're enabled.
+struct ExtensionSections {
+    listbox: gtk4::ListBox,
+    /// The folder of JDownloader.
+    home: Option<PathBuf>,
+    /// Where they begin in the sidebar.
+    first: Cell<i32>,
+    /// All that have been needed, by the id of their extension.
+    known: RefCell<HashMap<String, Option<Section>>>,
+    /// The ids of those in the sidebar.
+    shown: RefCell<Vec<String>>,
+}
+
+impl ExtensionSections {
+    /// In the order of `extensions`.
+    fn show(&self, extensions: &[ExtensionStorable]) {
+        let mut ids = Vec::new();
+        for extension in extensions.iter().filter(|extension| extension.installed && extension.enabled) {
+            let has_section = self
+                .known
+                .borrow_mut()
+                .entry(extension.id.clone())
+                .or_insert_with(|| self.build(extension))
+                .is_some();
+            if has_section {
+                ids.push(extension.id.clone());
+            }
+        }
+        if *self.shown.borrow() == ids {
+            return;
+        }
+        let selected = self.listbox.selected_row();
+        let known = self.known.borrow().clone();
+        let row = |id: &String| known.get(id).cloned().flatten().map(|section| section.row);
+        for row in self.shown.replace(ids.clone()).iter().filter_map(row) {
+            self.listbox.remove(&row);
+        }
+        for row in ids.iter().filter_map(row) {
+            self.listbox.append(&row);
+        }
+        // The one that was open may be no more: then, that of the extensions, which is the last fixed one.
+        if self.listbox.selected_row().is_none() {
+            let selected = selected.filter(|row| row.parent().is_some());
+            self.listbox.select_row(selected.or_else(|| self.listbox.row_at_index(self.first.get() - 1)).as_ref());
+        }
+    }
+
+    fn build(&self, extension: &ExtensionStorable) -> Option<Section> {
+        let page = extension_page(&extension.id, self.home.as_deref())?;
+        // As in the manager.
+        let title = extension.name.as_deref().unwrap_or(&extension.id);
+        let icon = extension.icon_key.as_deref().unwrap_or(crate::gui::icon_key::ICON_EXTENSION);
+        Some(Section { row: SettingsPanel::sidebar_row(icon, title), page: SettingsPanel::section(&page, title) })
+    }
+
+    fn page_of(&self, row: &gtk4::ListBoxRow) -> Option<adw::NavigationPage> {
+        self.known.borrow().values().flatten().find(|section| section.row == *row).map(|section| section.page.clone())
+    }
+}
 
 /// The settings dialog: a sidebar of sections next to the current section's
 /// page, collapsing to one pane at a time on narrow windows. Built once and
@@ -35,132 +95,61 @@ impl SettingsPanel {
         process: Arc<Mutex<JdProcess>>,
         jar_path: Option<PathBuf>,
         download_limits: DownloadLimitsCache,
+        jdownloader: &adw::PreferencesGroup,
     ) -> Self {
         let listbox = gtk4::ListBox::new();
         listbox.set_selection_mode(gtk4::SelectionMode::Single);
         listbox.add_css_class("navigation-sidebar");
 
-        let scripts_page = ScriptsPage::build();
-        let general_page = GeneralSettingsPage::build(download_limits);
-        let pages: Vec<adw::NavigationPage> = vec![
-            Self::section(&general_page.widget, tr!("General").as_ref()),
-            Self::section(&NotificationsPage::build(), tr!("Notifications").as_ref()),
-            Self::section(&AccountManagerPage::build(), tr!("Account Manager").as_ref()),
-            Self::section(&PackageManagerPage::build(), tr!("Package Manager").as_ref()),
-            Self::section(
-                &ExtensionManagerPage::build(process, jar_path),
-                tr!("Extension Manager").as_ref(),
-            ),
-            Self::section(&scripts_page.widget, tr!("Scripts").as_ref()),
-        ];
-        let pages = Rc::new(pages);
-
-        let rows = [
-            Self::sidebar_row(crate::gui::icon_key::ICON_SETTINGS, tr!("General").as_ref()),
-            Self::sidebar_row(
-                crate::gui::icon_key::ICON_NOTIFICATIONS,
-                tr!("Notifications").as_ref(),
-            ),
-            Self::sidebar_row(
-                crate::gui::icon_key::ICON_LOGINS,
-                tr!("Account Manager").as_ref(),
-            ),
-            Self::sidebar_row(
-                crate::gui::icon_key::ICON_PACKAGIZER,
-                tr!("Package Manager").as_ref(),
-            ),
-            Self::sidebar_row(
-                crate::gui::icon_key::ICON_EXTENSIONMANAGER,
-                tr!("Extension Manager").as_ref(),
-            ),
-            Self::sidebar_row(crate::gui::icon_key::ICON_EVENT, tr!("Scripts").as_ref()),
-        ];
-        for row in &rows {
-            listbox.append(row);
+        let home = jar_path.as_deref().and_then(Path::parent).map(Path::to_path_buf);
+        let extensions = Rc::new(ExtensionSections {
+            listbox: listbox.clone(),
+            home,
+            first: Cell::new(0),
+            known: RefCell::default(),
+            shown: RefCell::default(),
+        });
+        let manager = ExtensionManagerPage::build(process, jar_path, {
+            let extensions = extensions.clone();
+            move |list| {
+                crate::gui::capabilities::extensions_changed(list);
+                extensions.show(list);
+            }
+        });
+        let general = GeneralSettingsPage::build(download_limits, jdownloader).widget;
+        use crate::gui::icon_key::*;
+        let sections = [
+            (ICON_SETTINGS, Self::section(&general, tr!("General").as_ref())),
+            (ICON_NOTIFICATIONS, Self::section(&NotificationsPage::build(), tr!("Notifications").as_ref())),
+            (ICON_RECONNECT, Self::section(&reconnection_page(), tr!("Reconnection").as_ref())),
+            (ICON_LOGINS, Self::section(&AccountManagerPage::build(), tr!("Account Manager").as_ref())),
+            (ICON_FILTER, Self::section(&link_filter_page(), tr!("Link filter").as_ref())),
+            (ICON_PACKAGIZER, Self::section(&PackageManagerPage::build(), tr!("Package Manager").as_ref())),
+            (ICON_PLUGIN, plugins_page()),
+            (ICON_ADVANCEDCONFIG, advanced_page()),
+            (ICON_EXTENSIONMANAGER, Self::section(&manager, tr!("Extension Manager").as_ref())),
+        ]
+        .map(|(icon, page)| Section { row: Self::sidebar_row(icon, page.title().as_ref()), page });
+        for section in &sections {
+            listbox.append(&section.row);
         }
-        if let Some(first) = rows.first() {
-            listbox.select_row(Some(first));
-        }
-
-        // Scripts are run by the EventScripter extension, so the switch of
-        // their page is whether it's enabled, which needs no restart (unlike
-        // installing it). Off and locked while it's not installed.
-        {
-            let ScriptsPage { enable, scripts, .. } = scripts_page;
-            enable.set_sensitive(false);
-            scripts.set_sensitive(false);
-            let api = Arc::new(JdApi::new(format!("http://localhost:{}", INTERNAL_JD_PORT)));
-            let extensions = JdExtensions::new(Arc::clone(&api));
-
-            let (tx, rx) = async_channel::bounded::<(bool, bool)>(1);
-            let extensions_for_load = extensions.clone();
-            thread::spawn(move || {
-                let start = Instant::now();
-                while start.elapsed() < Duration::from_secs(60) {
-                    if api.is_ready() {
-                        break;
-                    }
-                    thread::sleep(Duration::from_millis(500));
-                }
-                // extensions/isInstalled + extensions/isEnabled race
-                // ExtensionController's own async init: called too early they
-                // silently report "not installed"/"disabled" (JDownloader's
-                // ExtensionsAPIImpl treats "not yet loaded" and "genuinely
-                // disabled" identically). extensions/list is backed by the
-                // same controller state but empties out the same way while
-                // it's still loading, so retrying until it's non-empty is a
-                // reliable readiness signal, and reading installed/enabled
-                // off that list result (rather than two separate calls)
-                // shares that one settled read for both fields.
-                let deadline = Instant::now() + Duration::from_secs(10);
-                let mut installed = false;
-                let mut enabled = false;
-                loop {
-                    match extensions_for_load.list(&ExtensionQuery::all()) {
-                        Ok(list) if !list.is_empty() => {
-                            if let Some(ext) =
-                                list.iter().find(|e| e.id == EVENTSCRIPTER_CLASSNAME)
-                            {
-                                installed = ext.installed;
-                                enabled = ext.enabled;
-                            }
-                            break;
-                        }
-                        Ok(_) => {}
-                        Err(e) => log::warn!("extensions/list failed: {}", e),
-                    }
-                    if Instant::now() >= deadline {
-                        break;
-                    }
-                    thread::sleep(Duration::from_millis(800));
-                }
-                let _ = tx.try_send((installed, enabled));
-            });
-
-            glib::MainContext::default().spawn_local(async move {
-                let Ok((installed, enabled)) = rx.recv().await else {
-                    return;
-                };
-                enable.set_sensitive(installed);
-                enable.set_active(installed && enabled);
-                scripts.set_sensitive(installed && enabled);
-
-                enable.connect_active_notify(move |row| {
-                    let active = row.is_active();
-                    scripts.set_sensitive(active);
-                    let e = extensions.clone();
-                    crate::gui::spawn::api_fire(move || {
-                        let _ = e.set_enabled(EVENTSCRIPTER_CLASSNAME, active);
-                    });
-                });
-            });
-        }
+        listbox.select_row(Some(&sections[0].row));
+        extensions.first.set(sections.len() as i32);
+        // Those of the extensions are apart.
+        listbox.set_header_func({
+            let first = sections.len() as i32;
+            move |row, _| {
+                let separator = (row.index() == first).then(|| gtk4::Separator::new(gtk4::Orientation::Horizontal));
+                row.set_header(separator.as_ref());
+            }
+        });
+        let accounts = sections[3].row.clone();
 
         let sidebar_page = Self::section(&listbox, tr!("Settings").as_ref());
 
         let split = adw::NavigationSplitView::new();
         split.set_sidebar(Some(&sidebar_page));
-        split.set_content(Some(&pages[0]));
+        split.set_content(Some(&sections[0].page));
         split.set_min_sidebar_width(200.0);
         split.set_max_sidebar_width(260.0);
 
@@ -173,8 +162,10 @@ impl SettingsPanel {
         listbox.connect_row_selected({
             let split = split.clone();
             move |_, row| {
-                if let Some(page) = row.and_then(|r| pages.get(r.index() as usize)) {
-                    split.set_content(Some(page));
+                let Some(row) = row else { return };
+                let page = sections.iter().find(|section| section.row == *row).map(|section| section.page.clone());
+                if let Some(page) = page.or_else(|| extensions.page_of(row)) {
+                    split.set_content(Some(&page));
                 }
             }
         });
@@ -194,7 +185,7 @@ impl SettingsPanel {
         narrow.add_setter(&split, "collapsed", Some(&true.to_value()));
         dialog.add_breakpoint(narrow);
 
-        Self { dialog, accounts: rows[2].clone() }
+        Self { dialog, accounts }
     }
 
     /// Opens the dialog over `parent`.

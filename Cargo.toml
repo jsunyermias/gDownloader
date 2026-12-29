@@ -7,6 +7,7 @@ authors = ["Xavier Fuentes <xfuentes-dev@serviam.cc>"]
 license = "GPL-3.0-or-later"
 
 [dependencies]
+aes = "0.8"
 anyhow = "1"
 async-channel = "2"
 dirs = "6"
@@ -16,7 +17,7 @@ adw = { package = "libadwaita", version = "0.9", features = ["v1_7", "gtk_v4_18"
 log = "0.4.34"
 reqwest = { version = "0.13.4", features = ["blocking", "form", "json", "query"] }
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+serde_json = { version = "1", features = ["preserve_order"] }
 tr = { version = "0.1.11", default-features = false }
 i18n-embed = { version = "0.16.0", features = ["gettext-system", "desktop-requester"] }
 rust-embed = "8.0.0"

@@ -1521,10 +1521,6 @@ msgstr "Otomatik yeniden bağlan"
 msgid "Use premium accounts"
 msgstr "Premium hesapları kullan"
 
-#: src/gui/main_tool_bar.rs:180
-msgid "Silent mode"
-msgstr "Sessiz mod"
-
 #. Misc
 #: src/gui/main_tool_bar.rs:187
 msgid "Reconnect"
@@ -1611,6 +1607,342 @@ msgstr "İndirme klasörünü aç"
 #: src/gui/package_info.rs
 msgid "Browse in Files"
 msgstr "Dosyalar'da Göz At"
+
+msgid "Create DLC…"
+msgstr "DLC oluştur…"
+
+msgid "DLC created"
+msgstr "DLC oluşturuldu"
+
+msgid "The DLC couldn't be created: {}"
+msgstr "DLC oluşturulamadı: {}"
+
+msgid "Some links have no address and weren't included"
+msgstr "Bazı bağlantıların adresi yok ve dahil edilmedi"
+
+msgid "From File"
+msgstr "Dosyadan"
+
+msgid "Use This Account"
+msgstr "Bu Hesabı Kullan"
+
+msgid "Change Login…"
+msgstr "Giriş Bilgilerini Değiştir…"
+
+msgid "Change Login"
+msgstr "Giriş Bilgilerini Değiştir"
+
+msgid "The login could not be changed"
+msgstr "Giriş bilgileri değiştirilemedi"
+
+msgid "Web Logins"
+msgstr "Web Girişleri"
+
+msgid "Web Login"
+msgstr "Web Girişi"
+
+msgid "For the sites that ask for a user name and a password in the browser, and for FTP servers."
+msgstr "Tarayıcıda kullanıcı adı ve parola isteyen siteler ve FTP sunucuları için."
+
+msgid "Leave the password empty to keep the current one."
+msgstr "Geçerli parolayı korumak için boş bırakın."
+
+msgid "Protocol"
+msgstr "Protokol"
+
+msgid "Server"
+msgstr "Sunucu"
+
+msgid "Merge Packages…"
+msgstr "Paketleri Birleştir…"
+
+msgid "Merge Packages"
+msgstr "Paketleri Birleştir"
+
+msgid "Merge"
+msgstr "Birleştir"
+
+msgid "Split by Hoster"
+msgstr "Sunucuya Göre Ayır"
+
+msgid "Stop After This"
+msgstr "Bundan Sonra Durdur"
+
+msgid "Remove Stop Mark"
+msgstr "Durdurma İşaretini Kaldır"
+
+msgid "The downloads stop after this one"
+msgstr "İndirmeler bundan sonra durur"
+
+msgid "Reconnection"
+msgstr "Yeniden bağlanma"
+
+msgid "Method"
+msgstr "Yöntem"
+
+msgid "Router script"
+msgstr "Yönlendirici betiği"
+
+msgid "Some hosters limit what each IP address downloads. Many routers get another one when they reconnect."
+msgstr "Bazı siteler her IP adresinin indirdiğini sınırlar. Birçok yönlendirici yeniden bağlanınca başka bir adres alır."
+
+msgid "Don't start more downloads while some wait for it"
+msgstr "Bazıları bunu beklerken başka indirme başlatma"
+
+msgid "Interrupt the downloads that can be resumed"
+msgstr "Sürdürülebilen indirmeleri kes"
+
+msgid "Router"
+msgstr "Yönlendirici"
+
+msgid "Control URL"
+msgstr "Denetim URL'si"
+
+msgid "Service type"
+msgstr "Hizmet türü"
+
+msgid "No router with UPnP was found"
+msgstr "UPnP destekli yönlendirici bulunamadı"
+
+msgid "The router must allow it in its own settings."
+msgstr "Yönlendirici buna kendi ayarlarında izin vermelidir."
+
+msgid "Router address"
+msgstr "Yönlendirici adresi"
+
+msgid "Script"
+msgstr "Betik"
+
+msgid "What JDownloader asks the web page of the router, in its LiveHeader format."
+msgstr "JDownloader'ın yönlendiricinin web sayfasından, kendi LiveHeader biçiminde istedikleri."
+
+msgid "Links that match one of the rules are left out when they are found."
+msgstr "Kurallardan biriyle eşleşen bağlantılar bulunduğunda dışarıda bırakılır."
+
+msgid "The links that meet all of these conditions aren't added."
+msgstr "Bu koşulların tümünü karşılayan bağlantılar eklenmez."
+
+msgid "Plugins"
+msgstr "Eklentiler"
+
+msgid "Advanced Settings"
+msgstr "Gelişmiş Ayarlar"
+
+msgid "Captcha Services"
+msgstr "Captcha Hizmetleri"
+
+msgid "Reset to Default"
+msgstr "Varsayılana Sıfırla"
+
+msgid "JDownloader doesn't accept that value"
+msgstr "JDownloader bu değeri kabul etmiyor"
+
+msgid "One per line"
+msgstr "Her satıra bir tane"
+
+msgid "A wrong value here can make JDownloader fail. These names are only in English."
+msgstr "Yanlış bir değer JDownloader’ın bozulmasına yol açabilir. Bu adlar yalnızca İngilizcedir."
+
+msgid "Expand or Collapse Package"
+msgstr "Paketi genişlet veya daralt"
+
+msgid "Account"
+msgstr "Hesap"
+
+msgid "Action"
+msgstr "Eylem"
+
+msgid "Add all the links to the downloads"
+msgstr "Tüm bağlantıları indirmelere ekle"
+
+msgid "Ask for the passwords that aren't known"
+msgstr "Bilinmeyen parolaları sor"
+
+msgid "At intervals"
+msgstr "Aralıklarla"
+
+msgid "Change the chunks per download"
+msgstr "İndirme başına parça sayısını değiştir"
+
+msgid "Change the simultaneous downloads"
+msgstr "Eşzamanlı indirme sayısını değiştir"
+
+msgid "Close JDownloader"
+msgstr "JDownloader’ı kapat"
+
+msgid "Close gJDownloader"
+msgstr "gJDownloader’ı kapat"
+
+msgid "Create a subfolder"
+msgstr "Alt klasör oluştur"
+
+msgid "Date"
+msgstr "Tarih"
+
+msgid "Delete permanently"
+msgstr "Kalıcı olarak sil"
+
+msgid "Destination"
+msgstr "Hedef"
+
+msgid "Disable an account"
+msgstr "Bir hesabı devre dışı bırak"
+
+msgid "Enable an account"
+msgstr "Bir hesabı etkinleştir"
+
+msgid "Every day, {}"
+msgstr "Her gün, {}"
+
+msgid "Every hour"
+msgstr "Her saat"
+
+msgid "Every hour, at minute {}"
+msgstr "Her saat, {}. dakikada"
+
+msgid "Every {} h {} min"
+msgstr "Her {} sa {} dk"
+
+msgid "Extract the archives inside others"
+msgstr "Diğerlerinin içindeki arşivleri çıkar"
+
+msgid "Extract to another folder"
+msgstr "Başka bir klasöre çıkar"
+
+msgid "Folder"
+msgstr "Klasör"
+
+msgid "Folders"
+msgstr "Klasörler"
+
+msgid "Force the shutdown"
+msgstr "Kapatmayı zorla"
+
+msgid "Hibernate the computer"
+msgstr "Bilgisayarı hazırda beklet"
+
+msgid "Hours"
+msgstr "Saat"
+
+msgid "Keep it on the next time"
+msgstr "Bir dahaki sefere de açık tut"
+
+msgid "Keep the date of the files"
+msgstr "Dosyaların tarihini koru"
+
+msgid "Known passwords"
+msgstr "Bilinen parolalar"
+
+msgid "Limit the speed"
+msgstr "Hızı sınırla"
+
+msgid "Log out"
+msgstr "Oturumu kapat"
+
+msgid "Medium"
+msgstr "Orta"
+
+msgid "Minute"
+msgstr "Dakika"
+
+msgid "Minutes"
+msgstr "Dakika"
+
+msgid "Move to the trash"
+msgstr "Çöp kutusuna taşı"
+
+msgid "Name of the subfolder"
+msgstr "Alt klasörün adı"
+
+msgid "On some days"
+msgstr "Bazı günler"
+
+msgid "Only once"
+msgstr "Yalnızca bir kez"
+
+msgid "Otherwise, it's off each time JDownloader starts"
+msgstr "Aksi takdirde JDownloader her başladığında kapalıdır"
+
+msgid "Plan"
+msgstr "Plan"
+
+msgid "Plans"
+msgstr "Planlar"
+
+msgid "Processor priority"
+msgstr "İşlemci önceliği"
+
+msgid "Remove the speed limit"
+msgstr "Hız sınırını kaldır"
+
+msgid "Repeat"
+msgstr "Tekrarla"
+
+msgid "Seconds between checks"
+msgstr "Denetimler arasındaki saniye"
+
+msgid "Seconds to cancel it"
+msgstr "İptal etmek için saniye"
+
+msgid "Shut down the computer"
+msgstr "Bilgisayarı kapat"
+
+msgid "Stop after the current downloads"
+msgstr "Geçerli indirmelerden sonra durdur"
+
+msgid "Suspend the computer"
+msgstr "Bilgisayarı askıya al"
+
+msgid "The links of the DLC and .crawljob files that are put in them are added."
+msgstr "İçlerine konulan DLC ve .crawljob dosyalarının bağlantıları eklenir."
+
+msgid "Time"
+msgstr "Saat"
+
+msgid "Turn off when the downloads finish"
+msgstr "İndirmeler bitince kapat"
+
+msgid "Turn the automatic reconnection off"
+msgstr "Otomatik yeniden bağlanmayı kapat"
+
+msgid "Turn the automatic reconnection on"
+msgstr "Otomatik yeniden bağlanmayı aç"
+
+msgid "Turn the slow mode off"
+msgstr "Yavaş modu kapat"
+
+msgid "Turn the slow mode on"
+msgstr "Yavaş modu aç"
+
+msgid "What to do"
+msgstr "Yapılacak işlem"
+
+msgid "Working"
+msgstr "Çalışıyor"
+
+msgid "Starting or closing"
+msgstr "Başlatılıyor veya kapatılıyor"
+
+msgid "Not responding"
+msgstr "Yanıt vermiyor"
+
+msgid "Not running"
+msgstr "Çalışmıyor"
+
+msgid "Donate to JDownloader"
+msgstr "JDownloader'a bağış yap"
+
+msgid "JDownloader's service isn't available"
+msgstr "JDownloader hizmeti kullanılamıyor"
+
+msgid "Keep running when the window is closed"
+msgstr "Pencere kapatıldığında çalışmaya devam et"
+
+msgid "If it has an icon in the tray or the top bar"
+msgstr "Sistem tepsisinde veya üst çubukta simgesi varsa"
+
+msgid "gJDownloader keeps running in the background"
+msgstr "gJDownloader arka planda çalışmaya devam ediyor"
 
 msgid "Download Again"
 msgstr "Yeniden indir"
@@ -2425,8 +2757,6 @@ msgstr "Arşiv dosyalarını sil"
 msgid "Don't change"
 msgstr "Değiştirme"
 
-msgid "Enable Scripts"
-msgstr "Betikleri etkinleştir"
 
 msgid "JDownloader Could Not Start"
 msgstr "JDownloader başlatılamadı"

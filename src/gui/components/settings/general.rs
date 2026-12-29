@@ -6,14 +6,13 @@ use std::sync::Arc;
 use std::thread;
 use std::time::Duration;
 
-use crate::gui::spawn::{api_call, api_fire};
+use crate::gui::spawn::api_fire;
 
 use crate::gui::components::rows;
 use crate::gui::components::speed_row::SpeedRow;
-use crate::gui::dialogs::passwords_dialog;
-use crate::gui::{autostart, keep_awake};
+use crate::gui::{autostart, background, keep_awake};
 use crate::gui::download_limits::{DownloadLimits, DownloadLimitsCache};
-use crate::jd::{ExtractionSettings, GeneralSettings, JdApi, LinkgrabberSettings, SilentModeSettings, INTERNAL_JD_PORT};
+use crate::jd::{GeneralSettings, JdApi, LinkgrabberSettings, INTERNAL_JD_PORT};
 
 /// Every General setting *except* chunks/parallel downloads/parallel per
 /// host, which live in the shared [`DownloadLimitsCache`] instead (also
@@ -30,7 +29,6 @@ struct GeneralSettingsData {
     hash_check: bool,
     hash_retry: bool,
     open_container: bool,
-    silent_mode: bool,
 }
 
 impl Default for GeneralSettingsData {
@@ -46,7 +44,6 @@ impl Default for GeneralSettingsData {
             hash_check: true,
             hash_retry: false,
             open_container: false,
-            silent_mode: false,
         }
     }
 }
@@ -54,7 +51,6 @@ impl Default for GeneralSettingsData {
 fn load_settings_from_api(
     general: &GeneralSettings,
     linkgrabber: &LinkgrabberSettings,
-    silent_mode: &SilentModeSettings,
 ) -> Option<GeneralSettingsData> {
     let start = std::time::Instant::now();
     while start.elapsed() < Duration::from_secs(60) {
@@ -99,9 +95,6 @@ fn load_settings_from_api(
     if let Ok(v) = linkgrabber.get_various_package_enabled() {
         d.various_package = v;
     }
-    if let Ok(v) = silent_mode.get_manual_enabled() {
-        d.silent_mode = v;
-    }
 
     Some(d)
 }
@@ -113,19 +106,28 @@ const CLEANUP_VALUES: [&str; 4] = [
     "CLEANUP_AFTER_PACKAGE_HAS_FINISHED",
     "NEVER",
 ];
-const EXISTS_VALUES: [&str; 4] = ["OVERWRITE_FILE", "SKIP_FILE", "AUTO_RENAME", "ASK_FOR_EACH_FILE"];
+pub(super) const EXISTS_VALUES: [&str; 4] = ["OVERWRITE_FILE", "SKIP_FILE", "AUTO_RENAME", "ASK_FOR_EACH_FILE"];
 const AUTOSTART_VALUES: [&str; 3] = ["ALWAYS", "ONLY_IF_EXIT_WITH_RUNNING_DOWNLOADS", "NEVER"];
+
+/// The names of the [`EXISTS_VALUES`].
+pub(super) fn exists_options() -> [String; 4] {
+    [
+        tr!("Overwrite existing file").to_string(),
+        tr!("Skip file").to_string(),
+        tr!("Auto-rename").to_string(),
+        tr!("Ask for each file").to_string(),
+    ]
+}
 
 pub struct GeneralSettingsPage {
     pub widget: adw::PreferencesPage,
 }
 
 impl GeneralSettingsPage {
-    pub fn build(download_limits: DownloadLimitsCache) -> Self {
+    pub fn build(download_limits: DownloadLimitsCache, jdownloader: &adw::PreferencesGroup) -> Self {
         let api = Arc::new(JdApi::new(format!("http://localhost:{}", INTERNAL_JD_PORT)));
         let general = GeneralSettings::new(Arc::clone(&api));
         let linkgrabber = LinkgrabberSettings::new(Arc::clone(&api));
-        let silent_mode = SilentModeSettings::new(Arc::clone(&api));
 
         let download_folder = rows::folder_row(tr!("Download Folder").as_ref(), {
             let general = general.clone();
@@ -172,12 +174,7 @@ impl GeneralSettingsPage {
         );
         let exists_combo = rows::combo_row(
             tr!("If the file already exists").as_ref(),
-            &[
-                tr!("Overwrite existing file").to_string(),
-                tr!("Skip file").to_string(),
-                tr!("Auto-rename").to_string(),
-                tr!("Ask for each file").to_string(),
-            ],
+            &exists_options(),
         );
         let awake = rows::switch_row(tr!("Don't suspend while downloading").as_ref());
         awake.set_active(keep_awake::is_enabled());
@@ -229,9 +226,6 @@ impl GeneralSettingsPage {
             &[auto_crc.upcast_ref(), restart_crc.upcast_ref()],
         );
 
-        let extraction_group = extraction_group(ExtractionSettings::new(Arc::clone(&api)));
-
-        let silent = rows::switch_row(tr!("Silent mode").as_ref());
         let autostart = rows::switch_row(tr!("Start when logging in").as_ref());
         autostart.set_subtitle(tr!("Hidden in the tray, if the desktop has one").as_ref());
         autostart.set_active(autostart::is_enabled());
@@ -245,7 +239,11 @@ impl GeneralSettingsPage {
                 row.set_active(!enabled);
             }
         });
-        let silent_group = rows::group("", "", &[autostart.upcast_ref(), silent.upcast_ref()]);
+        let in_background = rows::switch_row(tr!("Keep running when the window is closed").as_ref());
+        in_background.set_subtitle(tr!("If it has an icon in the tray or the top bar").as_ref());
+        in_background.set_active(background::is_enabled());
+        in_background.connect_active_notify(|row| background::set_enabled(row.is_active()));
+        let running_group = rows::group("gJDownloader", "", &[autostart.upcast_ref(), in_background.upcast_ref()]);
 
         let widget = rows::page(&[
             &folder_group,
@@ -253,8 +251,8 @@ impl GeneralSettingsPage {
             &autostart_group,
             &links_group,
             &writing_group,
-            &extraction_group,
-            &silent_group,
+            &running_group,
+            jdownloader,
         ]);
 
         // Each setting is saved as soon as it changes, except while they are
@@ -351,17 +349,6 @@ impl GeneralSettingsPage {
                 }
             }
         });
-        silent.connect_active_notify({
-            let (silent_mode, loading) = (silent_mode.clone(), loading.clone());
-            move |row| {
-                if !loading.get() {
-                    let (silent_mode, active) = (silent_mode.clone(), row.is_active());
-                    api_fire(move || {
-                        let _ = silent_mode.set_manual_enabled(active);
-                    });
-                }
-            }
-        });
         countdown.connect_enable_expansion_notify({
             let (general, loading) = (general.clone(), loading.clone());
             move |row| {
@@ -395,7 +382,7 @@ impl GeneralSettingsPage {
         let general_for_load = general.clone();
         let linkgrabber_for_load = linkgrabber.clone();
         thread::spawn(move || {
-            if let Some(settings) = load_settings_from_api(&general_for_load, &linkgrabber_for_load, &silent_mode) {
+            if let Some(settings) = load_settings_from_api(&general_for_load, &linkgrabber_for_load) {
                 let _ = tx.try_send(settings);
             }
         });
@@ -412,61 +399,12 @@ impl GeneralSettingsPage {
                 auto_crc.set_active(settings.hash_check);
                 restart_crc.set_active(settings.hash_retry);
                 open_container.set_active(settings.open_container);
-                silent.set_active(settings.silent_mode);
                 loading.set(false);
             }
         });
 
         Self { widget }
     }
-}
-
-/// The passwords for the archives, with how many there are.
-fn extraction_group(settings: ExtractionSettings) -> adw::PreferencesGroup {
-    let count = gtk4::Label::new(None);
-    count.add_css_class("dim-label");
-    count.add_css_class("numeric");
-    let row = adw::ActionRow::builder().title(tr!("Passwords").to_string()).activatable(true).sensitive(false).build();
-    row.add_suffix(&count);
-    row.add_suffix(&gtk4::Image::from_icon_name("go-next-symbolic"));
-    let group = rows::group(tr!("Extraction").as_ref(), "", &[row.upcast_ref()]);
-
-    let show_count = {
-        let (row, count) = (row.downgrade(), count.downgrade());
-        move |passwords: usize| {
-            if let (Some(row), Some(count)) = (row.upgrade(), count.upgrade()) {
-                count.set_text(&passwords.to_string());
-                row.set_sensitive(true);
-            }
-        }
-    };
-    group.connect_map({
-        let (settings, show_count) = (settings.clone(), show_count.clone());
-        move |_| {
-            let (settings, show_count) = (settings.clone(), show_count.clone());
-            api_call(
-                move || settings.passwords(),
-                move |passwords| match passwords {
-                    Ok(passwords) => show_count(passwords.len()),
-                    // There's no such setting without the extension.
-                    Err(e) => log::debug!("no extraction passwords: {e}"),
-                },
-            );
-        }
-    });
-    row.connect_activated(move |row| {
-        let (row, show_count) = (row.clone(), show_count.clone());
-        let for_dialog = settings.clone();
-        let settings = settings.clone();
-        api_call(
-            move || settings.passwords(),
-            move |passwords| match passwords {
-                Ok(passwords) => passwords_dialog(&row, &for_dialog, passwords, show_count),
-                Err(e) => log::warn!("couldn't read the extraction passwords: {e}"),
-            },
-        );
-    });
-    group
 }
 
 fn save_folder(general: &GeneralSettings, row: &adw::EntryRow) {

@@ -8,6 +8,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::{BTreeSet, HashMap};
 use std::ops::Range;
 use std::rc::Rc;
+use std::time::Duration;
 
 use adw::prelude::*;
 use gtk4::gio;
@@ -63,6 +64,13 @@ impl Default for Filters {
     }
 }
 
+/// How long a link that has been added stands out, with the half second that it takes to fade. The
+/// style sheet has it too.
+const ADDED_TIME: Duration = Duration::from_millis(5500);
+
+/// The CSS class of the bar when it has a line for itself.
+const OWN_LINE: &str = "own-line";
+
 /// A row: its package and, if it's one, its link.
 type Key = (i64, Option<String>);
 
@@ -77,7 +85,11 @@ fn key_of(item: &glib::BoxedAnyObject) -> Option<Key> {
 pub struct ListSearch {
     list: ListKind,
     pub bar: gtk4::SearchBar,
+    /// The heading of the list, which has the bar between its title and its buttons.
+    heading: glib::WeakRef<gtk4::Box>,
     clamp: adw::Clamp,
+    /// How wide it is in the heading.
+    width: Cell<i32>,
     entry: gtk4::SearchEntry,
     count: gtk4::Label,
     arrows: [gtk4::Button; 2],
@@ -102,6 +114,10 @@ pub struct ListSearch {
     /// The package that was expanded to show a result, to collapse it when going
     /// to another one.
     opened: Cell<Option<i64>>,
+    /// The link that has just been added, if it's still to be told from the others, and whether
+    /// it has been seen in the list.
+    added: RefCell<Option<Key>>,
+    added_shown: Cell<bool>,
     /// The names on screen.
     names: RefCell<HashMap<gtk4::ListItem, gtk4::Label>>,
 }
@@ -164,11 +180,23 @@ impl ListSearch {
         bar.set_halign(gtk4::Align::Center);
         bar.set_valign(gtk4::Align::Center);
         bar.connect_entry(&entry);
+        if let Some(revealer) = bar.first_child().and_downcast::<gtk4::Revealer>() {
+            revealer.set_transition_duration(200);
+        }
+        bar.connect_search_mode_enabled_notify(|bar| {
+            if bar.is_search_mode() {
+                bar.add_css_class("open");
+            } else {
+                bar.remove_css_class("open");
+            }
+        });
 
         let search = Rc::new(Self {
             list,
             bar,
+            heading: glib::WeakRef::new(),
             clamp,
+            width: Cell::new(600),
             entry,
             count,
             arrows: [previous, next],
@@ -185,6 +213,8 @@ impl ListSearch {
             results: RefCell::default(),
             current: RefCell::default(),
             opened: Cell::default(),
+            added: RefCell::default(),
+            added_shown: Cell::default(),
             names: RefCell::default(),
         });
         search.connect(name_column, &popover);
@@ -197,6 +227,54 @@ impl ListSearch {
             }
         });
         search
+    }
+
+    /// Puts the bar in the heading of the list, after its title.
+    pub fn place_in(&self, heading: &gtk4::Box) {
+        self.heading.set(Some(heading));
+        self.set_own_line(false);
+    }
+
+    /// Whether the bar has a line for itself, over the heading, which has no space for it in the
+    /// narrowest windows.
+    pub fn set_own_line(&self, is_own: bool) {
+        let Some((heading, page)) = self.heading.upgrade().and_then(|heading| {
+            let page = heading.parent().and_downcast::<gtk4::Box>()?;
+            Some((heading, page))
+        }) else {
+            return;
+        };
+        // It's lost when the bar is moved.
+        let has_focus = self.entry.focus_child().is_some();
+        if let Some(parent) = self.bar.parent().and_downcast::<gtk4::Box>() {
+            parent.remove(&self.bar);
+        }
+        let title = heading.last_child().and_then(|buttons| buttons.prev_sibling());
+        if let Some(title) = &title {
+            // For the buttons to stay at the end without the bar.
+            title.set_hexpand(is_own);
+        }
+        let transition = if is_own {
+            self.bar.add_css_class(OWN_LINE);
+            self.bar.set_halign(gtk4::Align::Fill);
+            page.insert_child_after(&self.bar, heading.prev_sibling().as_ref());
+            gtk4::RevealerTransitionType::SlideDown
+        } else {
+            self.bar.remove_css_class(OWN_LINE);
+            self.bar.set_halign(gtk4::Align::Center);
+            heading.insert_child_after(&self.bar, title.as_ref());
+            // It would come down from the middle of the heading, cut. The style sheet makes it grow.
+            gtk4::RevealerTransitionType::Crossfade
+        };
+        if let Some(revealer) = self.bar.first_child().and_downcast::<gtk4::Revealer>() {
+            revealer.set_transition_type(transition);
+        }
+        self.clamp_bar();
+        if has_focus {
+            let position = self.entry.position();
+            self.entry.grab_focus();
+            self.entry.set_position(position);
+        }
     }
 
     fn connect(self: &Rc<Self>, name_column: &gtk4::ColumnViewColumn, popover: &gtk4::Popover) {
@@ -322,6 +400,13 @@ impl ListSearch {
 
     /// Sets how wide the bar is, if there's space for it.
     pub fn set_width(&self, width: i32) {
+        self.width.set(width);
+        self.clamp_bar();
+    }
+
+    fn clamp_bar(&self) {
+        // All of its own line.
+        let width = if self.bar.has_css_class(OWN_LINE) { i32::from(i16::MAX) } else { self.width.get() };
         self.clamp.set_tightening_threshold(width);
         self.clamp.set_maximum_size(width);
     }
@@ -333,7 +418,7 @@ impl ListSearch {
     }
 
     /// To call when the rows of the list have changed.
-    pub fn rows_changed(&self) {
+    pub fn rows_changed(self: &Rc<Self>) {
         if !self.criteria.borrow().is_empty() {
             self.filters.links.changed(gtk4::FilterChange::Different);
             self.filters.packages.changed(gtk4::FilterChange::Different);
@@ -341,6 +426,33 @@ impl ListSearch {
         if !self.query.borrow().is_empty() {
             self.update();
         }
+        self.show_added();
+    }
+
+    /// Makes a link that has been added stand out for a while, once it's in the list.
+    pub fn mark_added(self: &Rc<Self>, package: i64, link: i64) {
+        self.added.replace(Some((package, Some(link.to_string()))));
+        self.added_shown.set(false);
+        self.show_added();
+    }
+
+    fn show_added(self: &Rc<Self>) {
+        let Some(added) = self.added.borrow().clone().filter(|_| !self.added_shown.get()) else {
+            return;
+        };
+        self.set_expanded(added.0, true);
+        let Some(row) = self.find_row(&added) else { return };
+        self.added_shown.set(true);
+        self.view.scroll_to(row.position(), None, gtk4::ListScrollFlags::NONE, None);
+        self.highlight_all();
+        let search = Rc::downgrade(self);
+        glib::timeout_add_local_once(ADDED_TIME, move || {
+            // There may be a newer one.
+            if let Some(search) = search.upgrade().filter(|search| search.added.borrow().as_ref() == Some(&added)) {
+                search.added.take();
+                search.highlight_all();
+            }
+        });
     }
 
     pub fn clear_filters(&self) {
@@ -625,7 +737,10 @@ impl ListSearch {
         let found = if key.is_some() { find(&name, &self.query.borrow()) } else { Vec::new() };
         let is_current = !found.is_empty() && key == *self.current.borrow();
         if let Some(row) = row_widget(list_item) {
-            for (class, on) in [("search-match", !found.is_empty()), ("current-match", is_current)] {
+            let is_added = key.is_some() && key == *self.added.borrow();
+            for (class, on) in
+                [("search-match", !found.is_empty()), ("current-match", is_current), ("just-added", is_added)]
+            {
                 if on {
                     row.add_css_class(class);
                 } else {

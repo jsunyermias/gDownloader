@@ -54,8 +54,8 @@
 .gjdownloader-text-button { height: 2.6em; padding: 0 4px; border-radius: 99px; font-weight: bold; }
 .gjdownloader-text-button-content { spacing: 8px; }
 .gjdownloader-text-button-content StIcon { icon-size: 16px; }
-.gjdownloader-text-button:checked, .gjdownloader-text-button:checked:focus { background-color: -st-accent-color; color: -st-accent-fg-color; }
-.gjdownloader-text-button:checked:hover, .gjdownloader-text-button:checked:active { background-color: st-lighten(-st-accent-color, 5%); color: -st-accent-fg-color; }
+.gjdownloader-text-button:checked, .gjdownloader-text-button:checked:focus, .gjdownloader-round:checked, .gjdownloader-round:checked:focus { background-color: -st-accent-color; color: -st-accent-fg-color; }
+.gjdownloader-text-button:checked:hover, .gjdownloader-text-button:checked:active, .gjdownloader-round:checked:hover, .gjdownloader-round:checked:active { background-color: st-lighten(-st-accent-color, 5%); color: -st-accent-fg-color; }
 .gjdownloader-round { width: 2.6em; height: 2.6em; padding: 0; border-radius: 99px; }
 .gjdownloader-round StIcon { icon-size: 16px; }
 
@@ -70,18 +70,43 @@
 .gjdownloader-links { background-color: transparent; border: none; box-shadow: none; padding: 0 7px; color: #ffffff; }
 .gjdownloader-links:focus, .gjdownloader-links:hover { background-color: transparent; border: none; box-shadow: none; }
 .gjdownloader-name { padding: 8px 11px; }
+.gjdownloader-priorities { padding: 4px; margin: 0; spacing: 4px; border-radius: 99px; }
+.gjdownloader-priority:checked, .gjdownloader-priority:checked:focus { background-color: -st-accent-color; color: -st-accent-fg-color; }
 .gjdownloader-send { height: 2.6em; padding: 0 16px; border-radius: 99px; font-weight: bold; }
 
 .gjdownloader-name-button { padding: 0; }
 
-/* The files of a package, as the lists of the menu */
-.gjdownloader-contents { padding: 0; }
-.gjdownloader-contents .modal-dialog-content-box { margin: 18px 14px 20px 14px; padding: 0; spacing: 0; }
-.gjdownloader-contents-box { width: 400px; }
-.gjdownloader-contents-top { padding: 4px 10px 6px 10px; }
-.gjdownloader-contents-name { font-weight: bold; margin: 0 40px; }
-/* Over those of the state, and as far from its side as the button to close */
-.gjdownloader-contents-icon { width: 24px; height: 24px; }
-.gjdownloader-contents-icon StIcon { icon-size: 18px; }
-.gjdownloader-close { width: 24px; height: 24px; min-height: 0; padding: 0; border-radius: 99px; }
-.gjdownloader-close StIcon { icon-size: 14px; }
+/* The files of a package: as the lists of the menu, with more air */
+.gjdownloader-contents { padding: 0; border-radius: 28px; }
+.gjdownloader-contents .modal-dialog-content-box { margin: 28px 28px 32px 28px; padding: 0; spacing: 0; }
+.gjdownloader-contents-box { width: 460px; }
+.gjdownloader-contents-top { spacing: 14px; padding: 0 0 26px 0; }
+.gjdownloader-contents-titles { spacing: 2px; }
+.gjdownloader-contents-name { font-size: 1.2em; font-weight: bold; }
+.gjdownloader-contents-icon { width: 42px; height: 42px; border-radius: 99px; background-color: rgba(128, 128, 128, 0.22); }
+.gjdownloader-contents-icon StIcon { icon-size: 20px; }
+.gjdownloader-close { width: 30px; height: 30px; min-height: 0; padding: 0; border-radius: 99px; }
+.gjdownloader-close StIcon { icon-size: 16px; }
+.gjdownloader-contents-list { spacing: 20px; }
+/* Apart from the sizes */
+.gjdownloader-contents StScrollView StScrollBar { margin-left: 12px; }
+.gjdownloader-file { spacing: 7px; }
+/* The bars end at the same place */
+.gjdownloader-contents .gjdownloader-side { min-width: 46px; text-align: right; }
+.gjdownloader-contents .gjdownloader-side:rtl { text-align: left; }
+.gjdownloader-track { height: 5px; border-radius: 99px; background-color: rgba(128, 128, 128, 0.22); }
+.gjdownloader-contents .popup-menu-item.gjdownloader-package,
+.gjdownloader-contents .popup-menu-item.gjdownloader-package:rtl { padding: 0; border: none; border-radius: 0; spacing: 14px; }
+.gjdownloader-contents .gjdownloader-rows { spacing: 5px; }
+/* In line with the icon of the list, in a circle of their color */
+.gjdownloader-contents .gjdownloader-state { padding: 11px; background-color: rgba(128, 128, 128, 0.16); }
+.gjdownloader-contents .gjdownloader-state.active { background-color: st-transparentize(-st-accent-color, 0.8); }
+.gjdownloader-contents .gjdownloader-state.paused { background-color: rgba(229, 165, 10, 0.18); }
+.gjdownloader-contents .gjdownloader-state.finished { background-color: rgba(60, 180, 110, 0.18); }
+.gjdownloader-contents .gjdownloader-state.failed { background-color: rgba(224, 69, 60, 0.18); }
+/* Thin, so stronger */
+.gjdownloader-track .gjdownloader-bar { border-radius: 99px; background-color: rgba(128, 128, 128, 0.7); }
+.gjdownloader-track .gjdownloader-bar.active { background-color: -st-accent-color; }
+.gjdownloader-track .gjdownloader-bar.paused { background-color: rgb(229, 165, 10); }
+.gjdownloader-track .gjdownloader-bar.failed { background-color: rgb(224, 69, 60); }
+.gjdownloader-track .gjdownloader-bar.finished { background-color: rgb(60, 180, 110); }

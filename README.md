@@ -19,15 +19,19 @@ It's a fork of [gDownloader](https://github.com/xfuentes/gDownloader), by Xavier
 - **Downloads Manager:** packages and their files with their progress, search, filters and sorting, a
   properties panel for the current selection, and full control over active downloads
   (start/pause/stop, reordering, priorities).
-- **Link Containers:** opens DLC, CCF, RSDF, SFDL, Metalink and NZB files, also from the file manager
+- **Link Containers:** creates DLC files, and opens DLC, CCF, RSDF, SFDL, Metalink and NZB files, also from the file manager
   once installed.
 - **Account Manager:** manage premium hoster accounts, with automatically fetched hoster favicons.
 - **MyJDownloader & Captchas:** with a free MyJDownloader account, captchas with an image can be
   answered in a dialog.
 - **Package Manager (Packagizer):** rules that automatically set download settings (destination,
   auto-extract, auto-start...) based on a package or file's properties.
-- **Extension Manager & Scripts:** manage JDownloader extensions and run JavaScript automatically
-  when a chosen event occurs (Eventscripter).
+- **Extension Manager:** manage JDownloader extensions and set up those that are enabled: extraction
+  of archives, scripts (Eventscripter), watched folders, scheduler and shutdown.
+- **Reconnection and Link Filter:** another IP address with UPnP or a script for the router, and rules
+  to leave out links.
+- **All the Settings:** those of each plugin (hosters and captcha services) and the advanced ones of
+  JDownloader, with a search.
 - **Clipboard Monitoring:** automatically detects and captures links copied to the clipboard, mirroring
   JDownloader's own detection behavior.
 - **System Tray Integration:** native tray icon, and desktop notifications with buttons to act on
@@ -79,11 +83,11 @@ cargo deb
 
 ### Extension for GNOME Shell
 
-An icon in the top bar that opens a menu with the downloads, to start, pause and stop them
+An icon in the top bar, while the program is running, that opens a menu with the downloads, to start, pause and stop them
 and open their folders, and with the links, to add more, also from DLC files, and download them.
-The name of a package shows its files. It also monitors the clipboard while
+A click on a package shows its files. It also monitors the clipboard while
 using other windows, which Wayland doesn't let the program do by itself, and lets it start
-hidden. It's for GNOME 48:
+hidden and keep running with its window closed. It's for GNOME 48:
 
 ```bash
 extension/install.sh

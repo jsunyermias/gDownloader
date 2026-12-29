@@ -68,6 +68,8 @@ pub enum Kind {
     Question,
     Account,
     Unreachable,
+    /// Sent by [`crate::gui::background`].
+    Background,
 }
 
 impl Kind {
@@ -84,13 +86,14 @@ impl Kind {
     pub const EXTRACTION: &[Self] = &[Self::Extracted, Self::ExtractionFailed];
     pub const LINKS: &[Self] = &[Self::Clipboard, Self::NewLinks, Self::Offline];
     pub const JDOWNLOADER: &[Self] = &[Self::Captcha, Self::Question, Self::Account, Self::Unreachable];
+    pub const PROGRAM: &[Self] = &[Self::Background];
 
     fn all() -> impl Iterator<Item = Self> {
-        [Self::DOWNLOADS, Self::EXTRACTION, Self::LINKS, Self::JDOWNLOADER].into_iter().flatten().copied()
+        [Self::DOWNLOADS, Self::EXTRACTION, Self::LINKS, Self::JDOWNLOADER, Self::PROGRAM].into_iter().flatten().copied()
     }
 
     /// That of its setting, and of its notification: a new one takes the place of the last.
-    fn id(self) -> &'static str {
+    pub fn id(self) -> &'static str {
         match self {
             Self::Complete => "downloads-complete",
             Self::PackageComplete => "package-complete",
@@ -109,6 +112,7 @@ impl Kind {
             Self::Question => "question",
             Self::Account => "account",
             Self::Unreachable => "unreachable",
+            Self::Background => "background",
         }
     }
 
@@ -131,6 +135,7 @@ impl Kind {
             Self::Question => tr!("JDownloader has a question"),
             Self::Account => tr!("Problem with an account"),
             Self::Unreachable => tr!("JDownloader doesn't answer"),
+            Self::Background => tr!("gJDownloader keeps running in the background"),
         }
         .to_string()
     }
@@ -439,6 +444,6 @@ mod tests {
         ids.sort();
         ids.dedup();
         assert_eq!(ids.len(), Kind::all().count());
-        assert_eq!(Kind::all().count(), Kind::Unreachable as usize + 1);
+        assert_eq!(Kind::all().count(), Kind::Background as usize + 1);
     }
 }

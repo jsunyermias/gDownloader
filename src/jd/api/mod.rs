@@ -86,6 +86,26 @@ impl JdApi {
     /// The request is of the form `/{method}?{param0}&{param1}&...`.
     /// Parameters are JSON-encoded by the caller when required.
     pub fn call(&self, method: &str, params: &[&str]) -> Result<Value> {
+        debug!("JDownloader API call: {} with {} params: {:?}", method, params.len(), params);
+        let (status, text) = self.request(method, params)?;
+        debug!("JDownloader API call response ({} {}): {}", status, method, text);
+        if !status.is_success() {
+            anyhow::bail!("JDownloader API call {} returned {}: {}", method, status, text);
+        }
+        let value: Value = serde_json::from_str(&text)
+            .map_err(|e| anyhow::anyhow!("Invalid JSON from JDownloader ({}): {}", e, text))?;
+        Ok(unwrap_value(value))
+    }
+
+    /// Like [`Self::call`], for what must not be in any log.
+    pub fn secret_call(&self, method: &str, params: &[&str]) -> Result<Value> {
+        // The address has the parameters.
+        let (status, text) = self.request(method, params).map_err(reqwest::Error::without_url)?;
+        anyhow::ensure!(status.is_success(), "JDownloader API call {method} returned {status}");
+        Ok(unwrap_value(serde_json::from_str(&text)?))
+    }
+
+    fn request(&self, method: &str, params: &[&str]) -> reqwest::Result<(reqwest::StatusCode, String)> {
         let url = format!("{}/{}?", self.base_url, method);
         let mut request = self.client.get(&url);
         let query: Vec<(String, String)> = params
@@ -96,30 +116,8 @@ impl JdApi {
         if !query.is_empty() {
             request = request.query(&query);
         }
-        debug!(
-            "JDownloader API call: {} with {} params: {:?}",
-            method,
-            params.len(),
-            params
-        );
         let response = request.timeout(Duration::from_secs(10)).send()?;
-        let status = response.status();
-        let text = response.text()?;
-        debug!(
-            "JDownloader API call response ({} {}): {}",
-            status, method, text
-        );
-        if !status.is_success() {
-            anyhow::bail!(
-                "JDownloader API call {} returned {}: {}",
-                method,
-                status,
-                text
-            );
-        }
-        let value: Value = serde_json::from_str(&text)
-            .map_err(|e| anyhow::anyhow!("Invalid JSON from JDownloader ({}): {}", e, text))?;
-        Ok(unwrap_value(value))
+        Ok((response.status(), response.text()?))
     }
 }
 

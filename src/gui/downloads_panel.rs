@@ -14,6 +14,7 @@ use crate::gui::cells::row_columns::{
     fit_columns, Columns, ALL_FIGURES,
 };
 use crate::gui::cells::row_progress::{set_row_progress, setup_view, RowState, SELECTING};
+use crate::gui::capabilities;
 use crate::gui::file_hash;
 use crate::gui::keep_awake::KeepAwake;
 use crate::gui::events::{lack_of_space, AnswerWatch, ChangeWatch, CompletionWatch, LinkProgress, NewsWatch};
@@ -111,6 +112,8 @@ pub struct DownloadRow {
     pub download_password: String,
     /// Only in the Link Collector, and of the links that have several.
     pub variant: Option<Variant>,
+    /// The downloads stop after it.
+    pub has_stop_mark: bool,
 }
 
 impl DownloadRow {
@@ -123,6 +126,7 @@ impl DownloadRow {
 impl PartialEq for DownloadRow {
     fn eq(&self, other: &Self) -> bool {
         self.uuid == other.uuid
+            && self.has_stop_mark == other.has_stop_mark
             && self.package_uuid == other.package_uuid
             && self.package_name == other.package_name
             && self.name == other.name
@@ -208,6 +212,8 @@ pub struct PackageRow {
     /// child is extracting, in which case the Progress column falls back to
     /// `bytes_loaded`/`bytes_total` as usual.
     pub extraction_progress: Option<(i64, i64)>,
+    /// Whether the downloads stop after one of its links.
+    pub has_stop_mark: bool,
 }
 
 impl PackageRow {
@@ -218,6 +224,7 @@ impl PackageRow {
             *hosts.entry(link.host.as_str()).or_default() += 1;
         }
         self.hosts = hosts.into_iter().map(|(host, count)| (host.to_string(), count)).collect();
+        self.has_stop_mark = links.iter().any(|link| link.has_stop_mark);
         self.tags = crate::gui::link_tags::joined(links.iter().map(|link| link.tags.as_str()));
         let first = links.first().map(|link| link.download_password.clone()).unwrap_or_default();
         self.download_password = links.iter().all(|link| link.download_password == first).then_some(first);
@@ -232,6 +239,7 @@ impl PackageRow {
 impl PartialEq for PackageRow {
     fn eq(&self, other: &Self) -> bool {
         self.uuid == other.uuid
+            && self.has_stop_mark == other.has_stop_mark
             && self.name == other.name
             && self.save_to == other.save_to
             && self.child_count == other.child_count
@@ -374,6 +382,15 @@ fn link_state(link: &Value, paused: bool) -> RowState {
     } else {
         RowState::Waiting
     }
+}
+
+/// For [`PackageActions::set_hash`]. A link keeps its id from when it's collected.
+pub(crate) fn set_link_hash(refresh: &Refresh) -> Box<dyn Fn(i64, String)> {
+    let refresh = refresh.clone();
+    Box::new(move |link, hash| {
+        file_hash::set(&link.to_string(), &hash);
+        refresh.now();
+    })
 }
 
 /// Adds the hash the file should have to its row, which tells if it isn't the one.
@@ -529,8 +546,13 @@ fn archive_passwords(settings: &Value) -> Vec<String> {
     passwords.into_iter().flatten().filter_map(Value::as_str).map(String::from).collect()
 }
 
-/// How the archives of a package or link are extracted, `None` if it has none. Blocking.
+/// How the archives of a package or link are extracted, `None` if it has none or if JDownloader
+/// doesn't extract. Blocking.
 pub(crate) fn archive_options(api: &Arc<JdApi>, item: Item) -> Option<ArchiveOptions> {
+    capabilities::refresh(api);
+    if !capabilities::extracts() {
+        return None;
+    }
     let archive = || -> anyhow::Result<Option<ArchiveOptions>> {
         let mut ids = archive_ids(api, item)?;
         if ids.is_empty() {
@@ -766,13 +788,7 @@ fn link_actions(api: &Arc<JdApi>, refresh: &Refresh, remove: impl Fn(i64) + 'sta
                 crate::gui::spawn::api_call(load, on_loaded);
             })
         },
-        set_hash: {
-            let refresh = refresh.clone();
-            Box::new(move |link, hash| {
-                file_hash::set(&link.to_string(), &hash);
-                refresh.now();
-            })
-        },
+        set_hash: set_link_hash(refresh),
         set_tags: set_link_tags(refresh),
         set_download_password: action(api, |api, link, password| api.set_download_password(&[link], &[], password)),
         ..PackageActions::new(
@@ -964,7 +980,11 @@ pub(crate) fn packages_heading(
     let heading = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
     heading.add_css_class("list-heading");
     let select_all = crate::gui::cells::selection_circle::select_all(view, selection);
-    select_all.set_visible(false);
+    let select_all = gtk4::Revealer::builder()
+        .child(&select_all)
+        .transition_type(gtk4::RevealerTransitionType::SlideRight)
+        .transition_duration(200)
+        .build();
     heading.append(&select_all);
     select.set_icon_name("selection-mode-symbolic");
     select.set_tooltip_text(Some(tr!("Select").as_ref()));
@@ -976,7 +996,7 @@ pub(crate) fn packages_heading(
             let Some((view, selection)) = view.upgrade().zip(selection.upgrade()) else {
                 return;
             };
-            select_all.set_visible(select.is_active());
+            select_all.set_reveal_child(select.is_active());
             if select.is_active() {
                 view.add_css_class(SELECTING);
             } else {
@@ -999,7 +1019,6 @@ pub(crate) fn packages_heading(
         }
     });
     heading.append(&title);
-    heading.append(&search.bar);
     // As apart as those of the header bar, which they are in line with.
     let buttons = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
     cleanup.set_valign(gtk4::Align::Center);
@@ -1008,15 +1027,18 @@ pub(crate) fn packages_heading(
     buttons.append(&search.filter_button);
     buttons.append(&sort.button);
     heading.append(&buttons);
+    let lines = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+    lines.append(&heading);
+    search.place_in(&heading);
     // There's a message instead of the list when it's empty.
-    heading.set_visible(store.n_items() > 0);
-    let shown = heading.downgrade();
+    lines.set_visible(store.n_items() > 0);
+    let shown = lines.downgrade();
     store.connect_items_changed(move |store, _, _, _| {
         if let Some(heading) = shown.upgrade() {
             heading.set_visible(store.n_items() > 0);
         }
     });
-    heading
+    lines
 }
 
 /// The links that are removed at once from the menu to clean up.
@@ -1219,11 +1241,13 @@ struct Figures<'a> {
     /// Takes the place of the status, with the time left.
     speed: Option<&'a str>,
     eta: &'a str,
+    has_stop_mark: bool,
 }
 
 /// The widgets of a cell of [`figures_column`].
 #[derive(Clone)]
 struct FiguresCell {
+    stop_mark: gtk4::Image,
     failed: gtk4::Image,
     text: gtk4::Label,
     finished: gtk4::Image,
@@ -1239,6 +1263,7 @@ impl FiguresCell {
             icon
         };
         let cell = Self {
+            stop_mark: icon("gdl-stop-sign-symbolic", "warning"),
             failed: icon("dialog-warning-symbolic", "error"),
             text: gtk4::Label::builder().ellipsize(gtk4::pango::EllipsizeMode::End).build(),
             finished: icon("object-select-symbolic", "success"),
@@ -1252,6 +1277,8 @@ impl FiguresCell {
         };
         let widget = gtk4::Box::new(gtk4::Orientation::Horizontal, 10);
         widget.set_halign(gtk4::Align::End);
+        cell.stop_mark.set_tooltip_text(Some(tr!("The downloads stop after this one").as_ref()));
+        widget.append(&cell.stop_mark);
         widget.append(&cell.failed);
         widget.append(&cell.text);
         widget.append(&cell.finished);
@@ -1262,12 +1289,13 @@ impl FiguresCell {
 
     /// That of a widget built by [`FiguresCell::build`].
     fn of(widget: &gtk4::Widget) -> Option<Self> {
-        let failed = widget.first_child().and_downcast::<gtk4::Image>()?;
+        let stop_mark = widget.first_child().and_downcast::<gtk4::Image>()?;
+        let failed = stop_mark.next_sibling().and_downcast::<gtk4::Image>()?;
         let text = failed.next_sibling().and_downcast::<gtk4::Label>()?;
         let finished = text.next_sibling().and_downcast::<gtk4::Image>()?;
         let size = finished.next_sibling().and_downcast::<gtk4::Label>()?;
         let percent = size.next_sibling().and_downcast::<gtk4::Label>()?;
-        Some(Self { failed, text, finished, size, percent })
+        Some(Self { stop_mark, failed, text, finished, size, percent })
     }
 
     /// `speed_limited` is whether there's a global limit, which turns the speed red
@@ -1276,6 +1304,7 @@ impl FiguresCell {
         let (is_finished, has_failed) =
             (figures.state == RowState::Finished, figures.state == RowState::Failed);
         let is_disabled = figures.state == RowState::Disabled;
+        self.stop_mark.set_visible(figures.has_stop_mark);
         self.failed.set_visible(has_failed);
         self.finished.set_visible(is_finished);
         let text = match figures.speed {
@@ -1313,6 +1342,7 @@ impl FiguresCell {
                 status: &pkg.status,
                 speed: pkg.shown_speed(),
                 eta: &pkg.eta_text,
+                has_stop_mark: pkg.has_stop_mark,
             });
         } else if let Ok(link) = row.try_borrow::<DownloadRow>() {
             show(Figures {
@@ -1323,6 +1353,7 @@ impl FiguresCell {
                 status: &link.status,
                 speed: link.shown_speed(),
                 eta: &link.eta_text,
+                has_stop_mark: link.has_stop_mark,
             });
         }
     }
@@ -1414,17 +1445,19 @@ pub(crate) fn name_column(
                 };
                 let item = list_item.clone();
                 let (details, line) = (details.clone(), line.clone());
+                let is_live = Cell::new(false);
                 row_live.bind(list_item, row, move |row| {
+                    let is_live = is_live.replace(true);
                     if let Ok(pkg) = row.try_borrow::<PackageRow>() {
                         set_row_name(&item, &pkg.name, Some(&count(&pkg)));
                         let is_shown = details.shown() == Some(Item { is_link: false, uuid: pkg.uuid });
-                        set_row_progress(&item, pkg.progress, pkg.state, is_shown);
+                        set_row_progress(&item, pkg.progress, pkg.state, is_shown, is_live);
                         show_priority(&emblem, &pkg.priority);
                     } else if let Ok(link) = row.try_borrow::<DownloadRow>() {
                         set_row_name(&item, &link.name, None);
                         let uuid = link.uuid.parse().unwrap_or(0);
                         let is_shown = details.shown() == Some(Item { is_link: true, uuid });
-                        set_row_progress(&item, link.progress, link.state, is_shown);
+                        set_row_progress(&item, link.progress, link.state, is_shown, is_live);
                         show_priority(&emblem, &link.priority);
                     }
                     show_second_line(&item, &line, row);
@@ -1897,18 +1930,19 @@ impl DownloadsPanel {
             let notifier = notifier.clone();
             let refresh = after_check.clone();
 
-            let (tx, rx) = async_channel::bounded::<(Vec<Value>, Vec<Value>, bool, bool, bool, bool)>(1);
+            let (tx, rx) = async_channel::bounded::<(Vec<Value>, Vec<Value>, Option<i64>, bool, bool, bool, bool)>(1);
             let api_fetch = api.clone();
             std::thread::spawn(move || {
                 if let Ok((packages, links)) = api_fetch.query_downloads() {
                     let limit_enabled = GeneralSettings::new(api_fetch.clone())
                         .get_download_speed_limit_enabled()
                         .unwrap_or(false);
+                    let stop_mark = api_fetch.stop_mark().ok().flatten();
                     let status = api_fetch.get_toolbar_status().ok();
                     let paused = status.as_ref().is_some_and(|status| status.pause);
                     let is_running = status.as_ref().is_some_and(|status| status.running);
                     let started = status.is_none_or(|status| status.running);
-                    let _ = tx.try_send((packages, links, limit_enabled, paused, started, is_running));
+                    let _ = tx.try_send((packages, links, stop_mark, limit_enabled, paused, started, is_running));
                 }
             });
 
@@ -1921,12 +1955,13 @@ impl DownloadsPanel {
                 if watches.borrow_mut().answers.update(fetched.is_ok(), Instant::now()) {
                     notifier.send(Kind::Unreachable, &Kind::Unreachable.title(), "", &[Button::RestartJDownloader]);
                 }
-                if let Ok((packages_json, links_json, limit_enabled, paused, started, is_running)) = fetched {
+                if let Ok((packages_json, links_json, stop_mark, limit_enabled, paused, started, is_running)) = fetched {
                     // They may take more or less.
                     if number < shown.replace(number.max(shown.get())) {
                         return;
                     }
                     speed_limited.set(limit_enabled);
+                    let stop_mark = stop_mark.map(|link| link.to_string());
                     let new_links: Vec<DownloadRow> = links_json
                         .iter()
                         .map(|link| row_from_json(link, link_state(link, paused)))
@@ -1947,6 +1982,7 @@ impl DownloadsPanel {
                             file_hash::check(&link.uuid, file, link.finished, on_checked);
                             show_hash(&mut link);
                             link.tags = crate::gui::link_tags::of(&link.uuid);
+                            link.has_stop_mark = stop_mark.as_ref() == Some(&link.uuid);
                             link
                         })
                         .collect();
@@ -2871,6 +2907,7 @@ pub(crate) fn package_row_from_json(pkg: &Value, state: RowState) -> PackageRow 
         added: get_num_at(pkg, "addedDate").unwrap_or(0),
         finished_text: get_num_at(pkg, "finishedDate").map(format_date).unwrap_or_default(),
         extraction_progress,
+        has_stop_mark: false,
     }
 }
 
@@ -2987,6 +3024,7 @@ pub(crate) fn row_from_json(link: &Value, state: RowState) -> DownloadRow {
         extraction_progress,
         hash: String::new(),
         hash_status: Default::default(),
+        has_stop_mark: false,
         tags: String::new(),
         download_password: get_str("downloadPassword"),
         variant: None,

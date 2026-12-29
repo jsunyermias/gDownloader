@@ -1525,10 +1525,6 @@ msgstr "Αυτόματη επανασύνδεση"
 msgid "Use premium accounts"
 msgstr "Χρήση λογαριασμών premium"
 
-#: src/gui/main_tool_bar.rs:180
-msgid "Silent mode"
-msgstr "Σιωπηλή λειτουργία"
-
 #. Misc
 #: src/gui/main_tool_bar.rs:187
 msgid "Reconnect"
@@ -1615,6 +1611,342 @@ msgstr "Άνοιγμα φακέλου λήψεων"
 #: src/gui/package_info.rs
 msgid "Browse in Files"
 msgstr "Περιήγηση στα Αρχεία"
+
+msgid "Create DLC…"
+msgstr "Δημιουργία DLC…"
+
+msgid "DLC created"
+msgstr "Το DLC δημιουργήθηκε"
+
+msgid "The DLC couldn't be created: {}"
+msgstr "Δεν ήταν δυνατή η δημιουργία του DLC: {}"
+
+msgid "Some links have no address and weren't included"
+msgstr "Ορισμένοι σύνδεσμοι δεν έχουν διεύθυνση και δεν συμπεριλήφθηκαν"
+
+msgid "From File"
+msgstr "Από αρχείο"
+
+msgid "Use This Account"
+msgstr "Χρήση αυτού του λογαριασμού"
+
+msgid "Change Login…"
+msgstr "Αλλαγή στοιχείων σύνδεσης…"
+
+msgid "Change Login"
+msgstr "Αλλαγή στοιχείων σύνδεσης"
+
+msgid "The login could not be changed"
+msgstr "Δεν ήταν δυνατή η αλλαγή των στοιχείων σύνδεσης"
+
+msgid "Web Logins"
+msgstr "Συνδέσεις ιστοτόπων"
+
+msgid "Web Login"
+msgstr "Σύνδεση ιστοτόπου"
+
+msgid "For the sites that ask for a user name and a password in the browser, and for FTP servers."
+msgstr "Για ιστοτόπους που ζητούν όνομα χρήστη και κωδικό στο πρόγραμμα περιήγησης και για διακομιστές FTP."
+
+msgid "Leave the password empty to keep the current one."
+msgstr "Αφήστε κενό τον κωδικό για να διατηρηθεί ο τρέχων."
+
+msgid "Protocol"
+msgstr "Πρωτόκολλο"
+
+msgid "Server"
+msgstr "Διακομιστής"
+
+msgid "Merge Packages…"
+msgstr "Συγχώνευση πακέτων…"
+
+msgid "Merge Packages"
+msgstr "Συγχώνευση πακέτων"
+
+msgid "Merge"
+msgstr "Συγχώνευση"
+
+msgid "Split by Hoster"
+msgstr "Διαχωρισμός ανά πάροχο"
+
+msgid "Stop After This"
+msgstr "Διακοπή μετά από αυτό"
+
+msgid "Remove Stop Mark"
+msgstr "Αφαίρεση σημείου διακοπής"
+
+msgid "The downloads stop after this one"
+msgstr "Οι λήψεις σταματούν μετά από αυτήν"
+
+msgid "Reconnection"
+msgstr "Επανασύνδεση"
+
+msgid "Method"
+msgstr "Μέθοδος"
+
+msgid "Router script"
+msgstr "Σενάριο δρομολογητή"
+
+msgid "Some hosters limit what each IP address downloads. Many routers get another one when they reconnect."
+msgstr "Ορισμένοι πάροχοι περιορίζουν τις λήψεις κάθε διεύθυνσης IP. Πολλοί δρομολογητές παίρνουν άλλη όταν επανασυνδέονται."
+
+msgid "Don't start more downloads while some wait for it"
+msgstr "Να μην ξεκινούν άλλες λήψεις όσο κάποιες την περιμένουν"
+
+msgid "Interrupt the downloads that can be resumed"
+msgstr "Διακοπή των λήψεων που μπορούν να συνεχιστούν"
+
+msgid "Router"
+msgstr "Δρομολογητής"
+
+msgid "Control URL"
+msgstr "URL ελέγχου"
+
+msgid "Service type"
+msgstr "Τύπος υπηρεσίας"
+
+msgid "No router with UPnP was found"
+msgstr "Δεν βρέθηκε δρομολογητής με UPnP"
+
+msgid "The router must allow it in its own settings."
+msgstr "Ο δρομολογητής πρέπει να το επιτρέπει στις δικές του ρυθμίσεις."
+
+msgid "Router address"
+msgstr "Διεύθυνση δρομολογητή"
+
+msgid "Script"
+msgstr "Σενάριο"
+
+msgid "What JDownloader asks the web page of the router, in its LiveHeader format."
+msgstr "Τι ζητά το JDownloader από την ιστοσελίδα του δρομολογητή, στη μορφή LiveHeader του."
+
+msgid "Links that match one of the rules are left out when they are found."
+msgstr "Οι σύνδεσμοι που ταιριάζουν με κάποιον κανόνα παραλείπονται όταν βρεθούν."
+
+msgid "The links that meet all of these conditions aren't added."
+msgstr "Οι σύνδεσμοι που πληρούν όλες αυτές τις συνθήκες δεν προστίθενται."
+
+msgid "Plugins"
+msgstr "Πρόσθετα"
+
+msgid "Advanced Settings"
+msgstr "Ρυθμίσεις για προχωρημένους"
+
+msgid "Captcha Services"
+msgstr "Υπηρεσίες captcha"
+
+msgid "Reset to Default"
+msgstr "Επαναφορά στην προεπιλογή"
+
+msgid "JDownloader doesn't accept that value"
+msgstr "Το JDownloader δεν δέχεται αυτήν την τιμή"
+
+msgid "One per line"
+msgstr "Ένα ανά γραμμή"
+
+msgid "A wrong value here can make JDownloader fail. These names are only in English."
+msgstr "Μια λάθος τιμή εδώ μπορεί να προκαλέσει βλάβη στο JDownloader. Αυτά τα ονόματα υπάρχουν μόνο στα αγγλικά."
+
+msgid "Expand or Collapse Package"
+msgstr "Ανάπτυξη ή σύμπτυξη πακέτου"
+
+msgid "Account"
+msgstr "Λογαριασμός"
+
+msgid "Action"
+msgstr "Ενέργεια"
+
+msgid "Add all the links to the downloads"
+msgstr "Προσθήκη όλων των συνδέσμων στις λήψεις"
+
+msgid "Ask for the passwords that aren't known"
+msgstr "Ερώτηση για τους άγνωστους κωδικούς"
+
+msgid "At intervals"
+msgstr "Ανά διαστήματα"
+
+msgid "Change the chunks per download"
+msgstr "Αλλαγή των τμημάτων ανά λήψη"
+
+msgid "Change the simultaneous downloads"
+msgstr "Αλλαγή των ταυτόχρονων λήψεων"
+
+msgid "Close JDownloader"
+msgstr "Κλείσιμο του JDownloader"
+
+msgid "Close gJDownloader"
+msgstr "Κλείσιμο του gJDownloader"
+
+msgid "Create a subfolder"
+msgstr "Δημιουργία υποφακέλου"
+
+msgid "Date"
+msgstr "Ημερομηνία"
+
+msgid "Delete permanently"
+msgstr "Οριστική διαγραφή"
+
+msgid "Destination"
+msgstr "Προορισμός"
+
+msgid "Disable an account"
+msgstr "Απενεργοποίηση λογαριασμού"
+
+msgid "Enable an account"
+msgstr "Ενεργοποίηση λογαριασμού"
+
+msgid "Every day, {}"
+msgstr "Κάθε μέρα, {}"
+
+msgid "Every hour"
+msgstr "Κάθε ώρα"
+
+msgid "Every hour, at minute {}"
+msgstr "Κάθε ώρα, στο λεπτό {}"
+
+msgid "Every {} h {} min"
+msgstr "Κάθε {} ώ. {} λ."
+
+msgid "Extract the archives inside others"
+msgstr "Εξαγωγή των αρχειοθηκών μέσα σε άλλες"
+
+msgid "Extract to another folder"
+msgstr "Εξαγωγή σε άλλον φάκελο"
+
+msgid "Folder"
+msgstr "Φάκελος"
+
+msgid "Folders"
+msgstr "Φάκελοι"
+
+msgid "Force the shutdown"
+msgstr "Εξαναγκασμός τερματισμού"
+
+msgid "Hibernate the computer"
+msgstr "Αδρανοποίηση του υπολογιστή"
+
+msgid "Hours"
+msgstr "Ώρες"
+
+msgid "Keep it on the next time"
+msgstr "Διατήρηση και την επόμενη φορά"
+
+msgid "Keep the date of the files"
+msgstr "Διατήρηση της ημερομηνίας των αρχείων"
+
+msgid "Known passwords"
+msgstr "Γνωστοί κωδικοί"
+
+msgid "Limit the speed"
+msgstr "Περιορισμός της ταχύτητας"
+
+msgid "Log out"
+msgstr "Αποσύνδεση"
+
+msgid "Medium"
+msgstr "Μεσαία"
+
+msgid "Minute"
+msgstr "Λεπτό"
+
+msgid "Minutes"
+msgstr "Λεπτά"
+
+msgid "Move to the trash"
+msgstr "Μετακίνηση στον κάδο"
+
+msgid "Name of the subfolder"
+msgstr "Όνομα του υποφακέλου"
+
+msgid "On some days"
+msgstr "Ορισμένες μέρες"
+
+msgid "Only once"
+msgstr "Μόνο μία φορά"
+
+msgid "Otherwise, it's off each time JDownloader starts"
+msgstr "Διαφορετικά απενεργοποιείται κάθε φορά που ξεκινά το JDownloader"
+
+msgid "Plan"
+msgstr "Πλάνο"
+
+msgid "Plans"
+msgstr "Πλάνα"
+
+msgid "Processor priority"
+msgstr "Προτεραιότητα επεξεργαστή"
+
+msgid "Remove the speed limit"
+msgstr "Κατάργηση του ορίου ταχύτητας"
+
+msgid "Repeat"
+msgstr "Επανάληψη"
+
+msgid "Seconds between checks"
+msgstr "Δευτερόλεπτα μεταξύ ελέγχων"
+
+msgid "Seconds to cancel it"
+msgstr "Δευτερόλεπτα για ακύρωση"
+
+msgid "Shut down the computer"
+msgstr "Τερματισμός του υπολογιστή"
+
+msgid "Stop after the current downloads"
+msgstr "Διακοπή μετά τις τρέχουσες λήψεις"
+
+msgid "Suspend the computer"
+msgstr "Αναστολή του υπολογιστή"
+
+msgid "The links of the DLC and .crawljob files that are put in them are added."
+msgstr "Προστίθενται οι σύνδεσμοι των αρχείων DLC και .crawljob που τοποθετούνται σε αυτούς."
+
+msgid "Time"
+msgstr "Ώρα"
+
+msgid "Turn off when the downloads finish"
+msgstr "Απενεργοποίηση όταν ολοκληρωθούν οι λήψεις"
+
+msgid "Turn the automatic reconnection off"
+msgstr "Απενεργοποίηση της αυτόματης επανασύνδεσης"
+
+msgid "Turn the automatic reconnection on"
+msgstr "Ενεργοποίηση της αυτόματης επανασύνδεσης"
+
+msgid "Turn the slow mode off"
+msgstr "Απενεργοποίηση της αργής λειτουργίας"
+
+msgid "Turn the slow mode on"
+msgstr "Ενεργοποίηση της αργής λειτουργίας"
+
+msgid "What to do"
+msgstr "Τι να γίνει"
+
+msgid "Working"
+msgstr "Λειτουργεί"
+
+msgid "Starting or closing"
+msgstr "Εκκινεί ή κλείνει"
+
+msgid "Not responding"
+msgstr "Δεν αποκρίνεται"
+
+msgid "Not running"
+msgstr "Δεν εκτελείται"
+
+msgid "Donate to JDownloader"
+msgstr "Δωρεά στο JDownloader"
+
+msgid "JDownloader's service isn't available"
+msgstr "Η υπηρεσία του JDownloader δεν είναι διαθέσιμη"
+
+msgid "Keep running when the window is closed"
+msgstr "Συνέχιση λειτουργίας όταν κλείνει το παράθυρο"
+
+msgid "If it has an icon in the tray or the top bar"
+msgstr "Αν έχει εικονίδιο στην περιοχή ειδοποιήσεων ή στην πάνω γραμμή"
+
+msgid "gJDownloader keeps running in the background"
+msgstr "Το gJDownloader συνεχίζει να εκτελείται στο παρασκήνιο"
 
 msgid "Download Again"
 msgstr "Λήψη ξανά"
@@ -2429,8 +2761,6 @@ msgstr "Διαγραφή αρχείων συμπίεσης"
 msgid "Don't change"
 msgstr "Χωρίς αλλαγή"
 
-msgid "Enable Scripts"
-msgstr "Ενεργοποίηση σεναρίων"
 
 msgid "JDownloader Could Not Start"
 msgstr "Δεν ήταν δυνατή η εκκίνηση του JDownloader"

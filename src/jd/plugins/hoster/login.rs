@@ -26,6 +26,14 @@ impl HosterAccountBuilder for Login {
         self.group.clone()
     }
 
+    fn set_username(&self, username: &str) {
+        self.username.set_text(username);
+    }
+
+    fn password_rows(&self) -> Vec<adw::PasswordEntryRow> {
+        vec![self.password.clone()]
+    }
+
     fn credentials(&self) -> (String, String) {
         (self.username.text().to_string(), self.password.text().to_string())
     }

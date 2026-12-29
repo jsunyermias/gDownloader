@@ -1485,10 +1485,6 @@ msgstr "自动重新连接"
 msgid "Use premium accounts"
 msgstr "使用高级账户"
 
-#: src/gui/main_tool_bar.rs:180
-msgid "Silent mode"
-msgstr "静默模式"
-
 #. Misc
 #: src/gui/main_tool_bar.rs:187
 msgid "Reconnect"
@@ -1575,6 +1571,342 @@ msgstr "打开下载文件夹"
 #: src/gui/package_info.rs
 msgid "Browse in Files"
 msgstr "在“文件”中浏览"
+
+msgid "Create DLC…"
+msgstr "创建 DLC…"
+
+msgid "DLC created"
+msgstr "DLC 已创建"
+
+msgid "The DLC couldn't be created: {}"
+msgstr "无法创建 DLC：{}"
+
+msgid "Some links have no address and weren't included"
+msgstr "部分链接没有地址，未包含在内"
+
+msgid "From File"
+msgstr "从文件"
+
+msgid "Use This Account"
+msgstr "使用此账户"
+
+msgid "Change Login…"
+msgstr "更改登录信息…"
+
+msgid "Change Login"
+msgstr "更改登录信息"
+
+msgid "The login could not be changed"
+msgstr "无法更改登录信息"
+
+msgid "Web Logins"
+msgstr "网站登录"
+
+msgid "Web Login"
+msgstr "网站登录"
+
+msgid "For the sites that ask for a user name and a password in the browser, and for FTP servers."
+msgstr "用于在浏览器中要求输入用户名和密码的网站，以及 FTP 服务器。"
+
+msgid "Leave the password empty to keep the current one."
+msgstr "留空则保留当前密码。"
+
+msgid "Protocol"
+msgstr "协议"
+
+msgid "Server"
+msgstr "服务器"
+
+msgid "Merge Packages…"
+msgstr "合并包…"
+
+msgid "Merge Packages"
+msgstr "合并包"
+
+msgid "Merge"
+msgstr "合并"
+
+msgid "Split by Hoster"
+msgstr "按托管商拆分"
+
+msgid "Stop After This"
+msgstr "在此之后停止"
+
+msgid "Remove Stop Mark"
+msgstr "移除停止标记"
+
+msgid "The downloads stop after this one"
+msgstr "下载将在此项之后停止"
+
+msgid "Reconnection"
+msgstr "重新连接"
+
+msgid "Method"
+msgstr "方式"
+
+msgid "Router script"
+msgstr "路由器脚本"
+
+msgid "Some hosters limit what each IP address downloads. Many routers get another one when they reconnect."
+msgstr "某些网盘会限制每个 IP 地址的下载量。许多路由器重新连接后会获得新的地址。"
+
+msgid "Don't start more downloads while some wait for it"
+msgstr "有下载在等待新地址时不开始其他下载"
+
+msgid "Interrupt the downloads that can be resumed"
+msgstr "中断可以续传的下载"
+
+msgid "Router"
+msgstr "路由器"
+
+msgid "Control URL"
+msgstr "控制 URL"
+
+msgid "Service type"
+msgstr "服务类型"
+
+msgid "No router with UPnP was found"
+msgstr "未找到支持 UPnP 的路由器"
+
+msgid "The router must allow it in its own settings."
+msgstr "路由器必须在其自身设置中允许此操作。"
+
+msgid "Router address"
+msgstr "路由器地址"
+
+msgid "Script"
+msgstr "脚本"
+
+msgid "What JDownloader asks the web page of the router, in its LiveHeader format."
+msgstr "JDownloader 向路由器网页发出的请求，使用其 LiveHeader 格式。"
+
+msgid "Links that match one of the rules are left out when they are found."
+msgstr "符合任一规则的链接在被发现时会被排除。"
+
+msgid "The links that meet all of these conditions aren't added."
+msgstr "满足所有这些条件的链接不会被添加。"
+
+msgid "Plugins"
+msgstr "插件"
+
+msgid "Advanced Settings"
+msgstr "高级设置"
+
+msgid "Captcha Services"
+msgstr "验证码服务"
+
+msgid "Reset to Default"
+msgstr "恢复默认值"
+
+msgid "JDownloader doesn't accept that value"
+msgstr "JDownloader 不接受该值"
+
+msgid "One per line"
+msgstr "每行一个"
+
+msgid "A wrong value here can make JDownloader fail. These names are only in English."
+msgstr "错误的值可能导致 JDownloader 出错。这些名称仅有英文。"
+
+msgid "Expand or Collapse Package"
+msgstr "展开或折叠包"
+
+msgid "Account"
+msgstr "帐户"
+
+msgid "Action"
+msgstr "操作"
+
+msgid "Add all the links to the downloads"
+msgstr "将所有链接添加到下载"
+
+msgid "Ask for the passwords that aren't known"
+msgstr "询问未知的密码"
+
+msgid "At intervals"
+msgstr "按间隔"
+
+msgid "Change the chunks per download"
+msgstr "更改每个下载的分段数"
+
+msgid "Change the simultaneous downloads"
+msgstr "更改同时下载数"
+
+msgid "Close JDownloader"
+msgstr "关闭 JDownloader"
+
+msgid "Close gJDownloader"
+msgstr "关闭 gJDownloader"
+
+msgid "Create a subfolder"
+msgstr "创建子文件夹"
+
+msgid "Date"
+msgstr "日期"
+
+msgid "Delete permanently"
+msgstr "永久删除"
+
+msgid "Destination"
+msgstr "目标位置"
+
+msgid "Disable an account"
+msgstr "禁用帐户"
+
+msgid "Enable an account"
+msgstr "启用帐户"
+
+msgid "Every day, {}"
+msgstr "每天 {}"
+
+msgid "Every hour"
+msgstr "每小时"
+
+msgid "Every hour, at minute {}"
+msgstr "每小时的第 {} 分钟"
+
+msgid "Every {} h {} min"
+msgstr "每 {} 小时 {} 分钟"
+
+msgid "Extract the archives inside others"
+msgstr "解压其他压缩包内的压缩包"
+
+msgid "Extract to another folder"
+msgstr "解压到其他文件夹"
+
+msgid "Folder"
+msgstr "文件夹"
+
+msgid "Folders"
+msgstr "文件夹"
+
+msgid "Force the shutdown"
+msgstr "强制关机"
+
+msgid "Hibernate the computer"
+msgstr "休眠计算机"
+
+msgid "Hours"
+msgstr "小时"
+
+msgid "Keep it on the next time"
+msgstr "下次仍保持开启"
+
+msgid "Keep the date of the files"
+msgstr "保留文件日期"
+
+msgid "Known passwords"
+msgstr "已知密码"
+
+msgid "Limit the speed"
+msgstr "限制速度"
+
+msgid "Log out"
+msgstr "注销"
+
+msgid "Medium"
+msgstr "中"
+
+msgid "Minute"
+msgstr "分钟"
+
+msgid "Minutes"
+msgstr "分钟"
+
+msgid "Move to the trash"
+msgstr "移到回收站"
+
+msgid "Name of the subfolder"
+msgstr "子文件夹名称"
+
+msgid "On some days"
+msgstr "在某些日子"
+
+msgid "Only once"
+msgstr "仅一次"
+
+msgid "Otherwise, it's off each time JDownloader starts"
+msgstr "否则每次 JDownloader 启动时都会关闭"
+
+msgid "Plan"
+msgstr "计划"
+
+msgid "Plans"
+msgstr "计划"
+
+msgid "Processor priority"
+msgstr "处理器优先级"
+
+msgid "Remove the speed limit"
+msgstr "取消速度限制"
+
+msgid "Repeat"
+msgstr "重复"
+
+msgid "Seconds between checks"
+msgstr "检查间隔（秒）"
+
+msgid "Seconds to cancel it"
+msgstr "可取消的秒数"
+
+msgid "Shut down the computer"
+msgstr "关闭计算机"
+
+msgid "Stop after the current downloads"
+msgstr "当前下载完成后停止"
+
+msgid "Suspend the computer"
+msgstr "挂起计算机"
+
+msgid "The links of the DLC and .crawljob files that are put in them are added."
+msgstr "放入其中的 DLC 和 .crawljob 文件的链接会被添加。"
+
+msgid "Time"
+msgstr "时间"
+
+msgid "Turn off when the downloads finish"
+msgstr "下载完成后关机"
+
+msgid "Turn the automatic reconnection off"
+msgstr "关闭自动重连"
+
+msgid "Turn the automatic reconnection on"
+msgstr "开启自动重连"
+
+msgid "Turn the slow mode off"
+msgstr "关闭慢速模式"
+
+msgid "Turn the slow mode on"
+msgstr "开启慢速模式"
+
+msgid "What to do"
+msgstr "执行的操作"
+
+msgid "Working"
+msgstr "运行正常"
+
+msgid "Starting or closing"
+msgstr "正在启动或关闭"
+
+msgid "Not responding"
+msgstr "无响应"
+
+msgid "Not running"
+msgstr "未运行"
+
+msgid "Donate to JDownloader"
+msgstr "向 JDownloader 捐款"
+
+msgid "JDownloader's service isn't available"
+msgstr "JDownloader 服务不可用"
+
+msgid "Keep running when the window is closed"
+msgstr "关闭窗口后继续运行"
+
+msgid "If it has an icon in the tray or the top bar"
+msgstr "如果托盘或顶栏中有它的图标"
+
+msgid "gJDownloader keeps running in the background"
+msgstr "gJDownloader 继续在后台运行"
 
 msgid "Download Again"
 msgstr "重新下载"
@@ -2382,8 +2714,6 @@ msgstr "删除压缩文件"
 msgid "Don't change"
 msgstr "不更改"
 
-msgid "Enable Scripts"
-msgstr "启用脚本"
 
 msgid "JDownloader Could Not Start"
 msgstr "无法启动 JDownloader"

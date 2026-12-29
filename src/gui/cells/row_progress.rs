@@ -98,8 +98,9 @@ pub fn row_widget(list_item: &gtk4::ListItem) -> Option<gtk4::Widget> {
 }
 
 /// Fills the bar of the row `list_item` is in up to `fraction` (0.0-1.0), in the color
-/// of `state`, and marks the row if its details are shown.
-pub fn set_row_progress(list_item: &gtk4::ListItem, fraction: f64, state: RowState, is_shown: bool) {
+/// of `state`, and marks the row if its details are shown. The bar gets there little by little if
+/// `is_live`: it's the same thing as before, and not another one in the same row.
+pub fn set_row_progress(list_item: &gtk4::ListItem, fraction: f64, state: RowState, is_shown: bool, is_live: bool) {
     let Some(row) = row_widget(list_item) else {
         // Still being inserted: wait, but with a priority that beats the
         // row's first draw.
@@ -107,7 +108,7 @@ pub fn set_row_progress(list_item: &gtk4::ListItem, fraction: f64, state: RowSta
         let list_item = list_item.clone();
         glib::idle_add_local_full(glib::Priority::HIGH, move || {
             if row_widget(&list_item).is_some() && list_item.item() == item {
-                set_row_progress(&list_item, fraction, state, is_shown);
+                set_row_progress(&list_item, fraction, state, is_shown, is_live);
             }
             glib::ControlFlow::Break
         });
@@ -117,6 +118,9 @@ pub fn set_row_progress(list_item: &gtk4::ListItem, fraction: f64, state: RowSta
     let mut wanted = vec![step_class(step), state.css_class().to_string()];
     if is_shown {
         wanted.push(format!("{CLASS_PREFIX}shown"));
+    }
+    if is_live {
+        wanted.push(format!("{CLASS_PREFIX}live"));
     }
     for class in row.css_classes() {
         if class.starts_with(CLASS_PREFIX) && !wanted.iter().any(|w| w == class.as_str()) {

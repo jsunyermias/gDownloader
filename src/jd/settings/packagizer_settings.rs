@@ -10,7 +10,7 @@ const INTERFACE: &str = "org.jdownloader.controlling.packagizer.PackagizerSettin
 const RULE_LIST_KEY: &str = "RuleList";
 const PACKAGIZER_ENABLED_KEY: &str = "PackagizerEnabled";
 
-fn now_millis() -> i64 {
+pub(super) fn now_millis() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_millis() as i64)
@@ -145,6 +145,79 @@ pub struct BooleanFilter {
     pub enabled: bool,
 }
 
+/// Whether a link can be downloaded.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum OnlineStatus {
+    #[serde(rename = "ONLINE")]
+    Online,
+    #[default]
+    #[serde(rename = "OFFLINE")]
+    Offline,
+    #[serde(rename = "UNCHECKABLE")]
+    Uncheckable,
+}
+
+/// `IS` or `ISNOT`, unlike in [`TypeMatchType`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum OnlineMatchType {
+    #[default]
+    #[serde(rename = "IS")]
+    Is,
+    #[serde(rename = "ISNOT")]
+    IsNot,
+}
+
+/// Mirrors the `OnlineStatusFilter` of the dialogs of JDownloader.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct OnlineStatusFilter {
+    #[serde(default)]
+    pub enabled: bool,
+    #[serde(default, rename = "matchType")]
+    pub match_type: OnlineMatchType,
+    #[serde(default, rename = "onlineStatus")]
+    pub online_status: OnlineStatus,
+}
+
+/// What a link has to be like for a rule: mirrors
+/// `org.jdownloader.controlling.filter.FilterRule`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct RuleConditions {
+    #[serde(default, rename = "matchAlwaysFilter")]
+    pub match_always_filter: BooleanFilter,
+    #[serde(default, rename = "filenameFilter")]
+    pub filename_filter: RegexFilter,
+    #[serde(default, rename = "packagenameFilter")]
+    pub packagename_filter: RegexFilter,
+    #[serde(default, rename = "commentFilter")]
+    pub comment_filter: RegexFilter,
+    #[serde(default, rename = "hosterURLFilter")]
+    pub hoster_url_filter: RegexFilter,
+    #[serde(default, rename = "sourceURLFilter")]
+    pub source_url_filter: RegexFilter,
+    #[serde(default, rename = "filesizeFilter")]
+    pub filesize_filter: FilesizeFilter,
+    #[serde(default, rename = "filetypeFilter")]
+    pub filetype_filter: FiletypeFilter,
+    #[serde(default, rename = "onlineStatusFilter")]
+    pub online_status_filter: OnlineStatusFilter,
+
+    // Conditions without an editor: preserved verbatim.
+    #[serde(default, rename = "originFilter", skip_serializing_if = "Option::is_none")]
+    pub origin_filter: Option<Value>,
+    #[serde(default, rename = "linkEnabledFilter", skip_serializing_if = "Option::is_none")]
+    pub link_enabled_filter: Option<Value>,
+    #[serde(
+        default,
+        rename = "downloadListDupeFilter",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub download_list_dupe_filter: Option<Value>,
+    #[serde(default, rename = "pluginStatusFilter", skip_serializing_if = "Option::is_none")]
+    pub plugin_status_filter: Option<Value>,
+    #[serde(default, rename = "conditionFilter", skip_serializing_if = "Option::is_none")]
+    pub condition_filter: Option<Value>,
+}
+
 /// Mirrors `org.jdownloader.controlling.packagizer.PackagizerRule` (which
 /// extends `org.jdownloader.controlling.filter.FilterRule`).
 ///
@@ -170,41 +243,8 @@ pub struct PackagizerRule {
     #[serde(default, rename = "testUrl")]
     pub test_url: Option<String>,
 
-    // Conditions
-    #[serde(default, rename = "matchAlwaysFilter")]
-    pub match_always_filter: BooleanFilter,
-    #[serde(default, rename = "filenameFilter")]
-    pub filename_filter: RegexFilter,
-    #[serde(default, rename = "packagenameFilter")]
-    pub packagename_filter: RegexFilter,
-    #[serde(default, rename = "commentFilter")]
-    pub comment_filter: RegexFilter,
-    #[serde(default, rename = "hosterURLFilter")]
-    pub hoster_url_filter: RegexFilter,
-    #[serde(default, rename = "sourceURLFilter")]
-    pub source_url_filter: RegexFilter,
-    #[serde(default, rename = "filesizeFilter")]
-    pub filesize_filter: FilesizeFilter,
-    #[serde(default, rename = "filetypeFilter")]
-    pub filetype_filter: FiletypeFilter,
-
-    // Conditions without an editor: preserved verbatim.
-    #[serde(default, rename = "onlineStatusFilter", skip_serializing_if = "Option::is_none")]
-    pub online_status_filter: Option<Value>,
-    #[serde(default, rename = "originFilter", skip_serializing_if = "Option::is_none")]
-    pub origin_filter: Option<Value>,
-    #[serde(default, rename = "linkEnabledFilter", skip_serializing_if = "Option::is_none")]
-    pub link_enabled_filter: Option<Value>,
-    #[serde(
-        default,
-        rename = "downloadListDupeFilter",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub download_list_dupe_filter: Option<Value>,
-    #[serde(default, rename = "pluginStatusFilter", skip_serializing_if = "Option::is_none")]
-    pub plugin_status_filter: Option<Value>,
-    #[serde(default, rename = "conditionFilter", skip_serializing_if = "Option::is_none")]
-    pub condition_filter: Option<Value>,
+    #[serde(flatten)]
+    pub conditions: RuleConditions,
 
     // "...then" actions
     #[serde(default, rename = "downloadDestination")]

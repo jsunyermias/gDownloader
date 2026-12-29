@@ -55,11 +55,20 @@
     background-image: image(var(--row-fill));
     background-repeat: no-repeat;
     background-size: calc(100% * var(--progress)) 100%;
-    transition: none;
+    /* Not the rest, or a row would show what it had when it becomes another while scrolling. */
+    transition: margin-left 200ms ease-out;
 }
+.progress-rows > listview > row.progress-live { transition: margin-left 200ms ease-out, background-size 500ms ease-out; }
+/* The links of a package that is expanded come out of it. */
+@keyframes appear { from { opacity: 0; transform: translateY(-10px); } }
+.progress-rows > listview > row.appearing { animation: appear 200ms ease-out; }
+.progress-rows button.expander-button.expanded > image { transform: rotate(180deg); }
+.progress-rows button.expander-button.turning > image { transition: transform 200ms ease-out; }
 /* The card starts after the circle that selects it, though that's in the first
  * cell. So the cells are moved back. */
-.progress-rows > listview > row > cell { transform: translateX(calc(-1 * var(--gutter))); }
+.progress-rows > listview > row > cell { transform: translateX(calc(-1 * var(--gutter))); transition: transform 200ms ease-out; }
+/* The name goes with its card, so the circle comes from the side. The rest stays in its place. */
+.progress-rows > listview > row > cell:first-child { transition: none; }
 .progress-rows > listview > row.block-start {
     margin-bottom: 0;
     box-shadow: var(--card-sides), inset 0 1px 0 0 var(--card-border);
@@ -104,6 +113,18 @@
  * darker than that of the text, to be seen on white. */
 .progress-rows > listview > row.search-match { box-shadow: inset 0 0 0 2px var(--yellow-4); }
 .progress-rows > listview > row.search-match.current-match { box-shadow: inset 0 0 0 2px var(--orange-3); }
+/* A link that has just been added, for as long as `ADDED_TIME`. */
+.progress-rows > listview > row.just-added { animation: just-added 5500ms linear; }
+@keyframes just-added {
+    from {
+        background-color: color-mix(in srgb, var(--success-bg-color) 25%, var(--card-bg-color));
+        box-shadow: inset 0 0 0 2px var(--success-bg-color);
+    }
+    91% {
+        background-color: color-mix(in srgb, var(--success-bg-color) 25%, var(--card-bg-color));
+        box-shadow: inset 0 0 0 2px var(--success-bg-color);
+    }
+}
 .progress-rows .progress-percent { font-weight: bold; }
 
 /* What belongs to an expanded package, rather than to its links, is a bit
@@ -152,10 +173,9 @@
  * with their icons, and the last button with those that expand them.
  * Also with those to search and of the main menu, in the header bar. */
 .list-heading { margin: 6px 29px 8px 24px; }
-.list-heading > checkbutton.selection-mode { padding: 0; min-height: 0; }
-.list-heading > checkbutton.selection-mode check { padding: 3px; margin: 0; }
+.list-heading > revealer > checkbutton.selection-mode { padding: 0; margin-right: 6px; min-height: 0; }
+.list-heading > revealer > checkbutton.selection-mode check { padding: 3px; margin: 0; }
 .list-heading > label { margin-left: 6px; }
-.list-heading > checkbutton + label { margin-left: 12px; }
 
 /* How many files of a package are finished, after its name. */
 .progress-rows .row-count { opacity: var(--dim-opacity); }
@@ -236,4 +256,15 @@ popover.filters button.submenu label.heading { margin: 0; }
 
 /* The bar to search the downloads, which is in the heading of the list and doesn't
  * make it taller. */
-searchbar.list-search > revealer > box { padding: 0; background: none; border: none; box-shadow: none; }
+searchbar.list-search > revealer > box {
+    padding: 0;
+    background: none;
+    border: none;
+    box-shadow: none;
+    transform: scale(0.94);
+    transition: transform 200ms ease-out;
+}
+searchbar.list-search.open > revealer > box,
+searchbar.list-search.own-line > revealer > box { transform: none; }
+/* Over the heading, in line with the cards. */
+searchbar.list-search.own-line > revealer > box { padding: 6px 20px 2px; }

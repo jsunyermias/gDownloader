@@ -55,6 +55,10 @@ impl HosterAccountBuilder for OneFichierCom {
         self.group.clone()
     }
 
+    fn password_rows(&self) -> Vec<adw::PasswordEntryRow> {
+        vec![self.api_key.clone(), self.password.clone()]
+    }
+
     fn credentials(&self) -> (String, String) {
         if self.account_type.selected() < API_TYPES {
             (String::new(), self.api_key.text().to_string())

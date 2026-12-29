@@ -1,7 +1,9 @@
 use adw::prelude::*;
 use gtk4::glib;
 use log::warn;
-use std::path::PathBuf;
+use std::cell::RefCell;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -104,40 +106,29 @@ impl ExtCtx {
     }
 }
 
-/// Locates the on-disk jar for an installed extension so it can be removed.
-///
-/// JDownloader's RemoteAPI has no `extensions/uninstall` endpoint — the id
-/// gDownloader gets back for an installed extension is its Java classname
-/// (e.g. `org.jdownloader.extensions.eventscripter.EventScripterExtension`),
-/// while the file JDownloader actually loads from `<JD home>/extensions/`
-/// is named after the simple class name minus its `Extension` suffix (e.g.
-/// `EventScripter.jar`). Extensions built into JDownloader.jar itself have
-/// no separate file and simply won't match anything here — intentional,
-/// since gDownloader must never guess and delete the wrong file.
-fn find_extension_jar(extensions_dir: &std::path::Path, id: &str) -> Option<PathBuf> {
-    let simple = id.rsplit('.').next().unwrap_or(id);
-    let stripped = simple.strip_suffix("Extension").unwrap_or(simple);
-    let entries = std::fs::read_dir(extensions_dir).ok()?;
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if path.extension().and_then(|e| e.to_str()) != Some("jar") {
-            continue;
-        }
-        if let Some(stem) = path.file_stem().and_then(|s| s.to_str()) {
-            if stem.eq_ignore_ascii_case(simple) || stem.eq_ignore_ascii_case(stripped) {
-                return Some(path);
-            }
-        }
-    }
-    None
+/// The file of an installed extension, to remove it: JDownloader's API can't. Its name isn't always
+/// that of the class, as with `JDShutdown.jar`, so it's the one that has the class inside. Those that
+/// are part of JDownloader have none.
+fn find_extension_jar(extensions_dir: &Path, id: &str) -> Option<PathBuf> {
+    // The names of what is in a jar aren't compressed.
+    let class = format!("{}.class", id.replace('.', "/"));
+    let has_class = |path: &PathBuf| {
+        std::fs::read(path).is_ok_and(|jar| jar.windows(class.len()).any(|name| name == class.as_bytes()))
+    };
+    let files = std::fs::read_dir(extensions_dir).ok()?.flatten().map(|entry| entry.path());
+    files.filter(|path| path.extension().is_some_and(|extension| extension == "jar")).find(has_class)
 }
+
+type OnChange = Rc<dyn Fn(&[ExtensionStorable])>;
 
 pub struct ExtensionManagerPage;
 
 impl ExtensionManagerPage {
+    /// `on_change` gets all the extensions when they are read, and when one is enabled or disabled.
     pub fn build(
         process: Arc<Mutex<JdProcess>>,
         jar_path: Option<PathBuf>,
+        on_change: impl Fn(&[ExtensionStorable]) + 'static,
     ) -> adw::PreferencesPage {
         let api = Arc::new(JdApi::new(format!("http://localhost:{}", INTERNAL_JD_PORT)));
         let extensions = JdExtensions::new(Arc::clone(&api));
@@ -187,6 +178,7 @@ impl ExtensionManagerPage {
         refresh_btn.connect_clicked(move |_| load_c(Duration::from_secs(3)));
 
         glib::MainContext::default().spawn_local(async move {
+            let on_change: OnChange = Rc::new(on_change);
             let mut shown: Vec<gtk4::Widget> = vec![message.clone().upcast()];
             while let Ok(list) = rx.recv().await {
                 for row in shown.drain(..) {
@@ -197,9 +189,23 @@ impl ExtensionManagerPage {
                     spinner.set_visible(false);
                     shown.push(message.clone().upcast());
                 }
-                for ext in &list {
+                // Not after a failure to read them, which isn't that there are none.
+                if !list.is_empty() {
+                    on_change(&list);
+                }
+                let list = Rc::new(RefCell::new(list));
+                for ext in list.borrow().iter() {
                     let load = load.clone();
-                    shown.push(build_row(&ctx, ext, move || load(Duration::from_secs(3))).upcast());
+                    let on_enabled = {
+                        let (list, on_change, id) = (list.clone(), on_change.clone(), ext.id.clone());
+                        move |enabled| {
+                            if let Some(ext) = list.borrow_mut().iter_mut().find(|ext| ext.id == id) {
+                                ext.enabled = enabled;
+                            }
+                            on_change(&list.borrow());
+                        }
+                    };
+                    shown.push(build_row(&ctx, ext, on_enabled, move || load(Duration::from_secs(3))).upcast());
                 }
                 for row in &shown {
                     group.add(row);
@@ -211,7 +217,12 @@ impl ExtensionManagerPage {
     }
 }
 
-fn build_row(ctx: &ExtCtx, ext: &ExtensionStorable, reload: impl Fn() + Clone + 'static) -> adw::ActionRow {
+fn build_row(
+    ctx: &ExtCtx,
+    ext: &ExtensionStorable,
+    on_enabled: impl Fn(bool) + 'static,
+    reload: impl Fn() + Clone + 'static,
+) -> adw::ActionRow {
     let row = adw::ActionRow::builder()
         .use_markup(false)
         .title(ext.name.as_deref().unwrap_or(&ext.id))
@@ -290,9 +301,27 @@ fn build_row(ctx: &ExtCtx, ext: &ExtensionStorable, reload: impl Fn() + Clone + 
             api_fire(move || {
                 let _ = extensions.set_enabled(&id, active);
             });
+            on_enabled(active);
         }
     });
     row.add_suffix(&switch);
     row.set_activatable_widget(Some(&switch));
     row
+}
+
+#[cfg(test)]
+mod tests {
+    use super::find_extension_jar;
+
+    #[test]
+    fn finds_the_file_by_its_class() {
+        let dir = std::env::temp_dir().join(format!("gjdownloader-jars-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("JDShutdown.jar"), b"PK..org/x/shutdown/ShutdownExtension.class..").unwrap();
+        std::fs::write(dir.join("Other.jar"), b"PK..org/x/other/OtherExtension.class..").unwrap();
+        let find = |id: &str| find_extension_jar(&dir, id).map(|path| path.file_name().unwrap().to_owned());
+        assert_eq!(find("org.x.shutdown.ShutdownExtension"), Some("JDShutdown.jar".into()));
+        assert_eq!(find("org.x.extraction.ExtractionExtension"), None);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }

@@ -89,25 +89,26 @@ fn icon_button(icon: &str, tooltip: &str) -> gtk4::Button {
 
 /// The main menu, the same in both views.
 fn main_menu() -> gio::Menu {
-    let updates = gio::Menu::new();
-    updates.append(Some(tr!("Check for updates").as_ref()), Some("win.check-updates"));
-    updates.append(Some(tr!("Donate").as_ref()), Some("win.donate"));
+    let settings = gio::Menu::new();
+    // Whether closing the window does it or not.
+    settings.append(Some(tr!("Close gJDownloader").as_ref()), Some("win.exit"));
+    settings.append(Some(tr!("Settings").as_ref()), Some("win.settings"));
 
-    // In case there's something that can't be done from here.
     let jdownloader = gio::Menu::new();
-    let open = format!("{}…", tr!("Open JDownloader"));
-    jdownloader.append(Some(&open), Some("win.open-jdownloader"));
+    // In case there's something that can't be done from here.
+    jdownloader.append(Some(tr!("Open").as_ref()), Some("win.open-jdownloader"));
+    jdownloader.append(Some(tr!("Check for updates").as_ref()), Some("win.check-updates"));
+    jdownloader.append(Some(tr!("Donate to JDownloader").as_ref()), Some("win.donate"));
 
     let app = gio::Menu::new();
     app.append_submenu(Some(tr!("Appearance").as_ref()), &appearance::menu());
     app.append_submenu(Some(tr!("Language").as_ref()), &language::menu());
-    app.append(Some(tr!("Settings").as_ref()), Some("win.settings"));
-    app.append(Some(tr!("Keyboard Shortcuts").as_ref()), Some("win.show-help-overlay"));
+    app.append(Some(tr!("Keyboard Shortcuts").as_ref()), Some("win.shortcuts"));
     app.append(Some(tr!("About gJDownloader").as_ref()), Some("win.about"));
 
     let menu = gio::Menu::new();
-    menu.append_section(None, &updates);
-    menu.append_section(None, &jdownloader);
+    menu.append_section(None, &settings);
+    menu.append_section(Some("JDownloader"), &jdownloader);
     menu.append_section(None, &app);
     menu
 }
@@ -235,10 +236,18 @@ fn options_button(menu: &gio::Menu) -> gtk4::MenuButton {
     button
 }
 
-/// The window with the keyboard shortcuts.
+/// All the keyboard shortcuts one below the other, unlike in a `GtkShortcutsWindow`, which splits
+/// them in pages.
 #[allow(deprecated)] // What replaces it needs libadwaita 1.8.
-pub fn shortcuts_window() -> gtk4::ShortcutsWindow {
-    let section = gtk4::ShortcutsSection::builder().visible(true).build();
+pub fn shortcuts_dialog() -> adw::Dialog {
+    let content = gtk4::Box::new(gtk4::Orientation::Vertical, 24);
+    content.set_halign(gtk4::Align::Center);
+    content.set_margin_start(24);
+    content.set_margin_end(24);
+    content.set_margin_top(12);
+    content.set_margin_bottom(24);
+    // For the keys of all of the groups to be in line.
+    let keys = gtk4::SizeGroup::new(gtk4::SizeGroupMode::Horizontal);
     for (title, shortcuts) in [
         (
             tr!("Links"),
@@ -253,6 +262,7 @@ pub fn shortcuts_window() -> gtk4::ShortcutsWindow {
             &[
                 (tr!("Search"), "<Primary>F"),
                 (tr!("Open"), "Return"),
+                (tr!("Expand or Collapse Package"), "<Primary>space"),
                 (tr!("Copy Link" | "Copy Links" % 2), "<Primary>C"),
                 (tr!("Rename"), "F2"),
                 (tr!("Properties"), "<Alt>Return"),
@@ -273,7 +283,7 @@ pub fn shortcuts_window() -> gtk4::ShortcutsWindow {
             ],
         ),
     ] {
-        let group = gtk4::ShortcutsGroup::builder().title(title.to_string()).build();
+        let group = gtk4::ShortcutsGroup::builder().title(title.to_string()).accel_size_group(&keys).build();
         for (title, accelerator) in shortcuts {
             group.add_shortcut(
                 &gtk4::ShortcutsShortcut::builder()
@@ -282,11 +292,17 @@ pub fn shortcuts_window() -> gtk4::ShortcutsWindow {
                     .build(),
             );
         }
-        section.add_group(&group);
+        content.append(&group);
     }
-    let window = gtk4::ShortcutsWindow::builder().modal(true).build();
-    window.add_section(&section);
-    window
+    let scroll = gtk4::ScrolledWindow::builder()
+        .child(&content)
+        .hscrollbar_policy(gtk4::PolicyType::Never)
+        .propagate_natural_height(true)
+        .build();
+    let view = adw::ToolbarView::new();
+    view.add_top_bar(&adw::HeaderBar::new());
+    view.set_content(Some(&scroll));
+    adw::Dialog::builder().title(tr!("Keyboard Shortcuts").to_string()).content_width(460).child(&view).build()
 }
 
 impl HeaderBar {
@@ -395,6 +411,7 @@ impl HeaderBar {
         menu_btn.set_primary(true);
         menu_btn.set_menu_model(Some(&main_menu()));
         if let Some(popover) = menu_btn.popover() {
+            popover.add_css_class("main-menu");
             popover.set_halign(gtk4::Align::End);
             popover.connect_map(show_icons);
             popover.connect_closed(restore_marks);

@@ -1,8 +1,7 @@
 use adw::prelude::*;
-use sourceview5::prelude::*;
 use std::rc::Rc;
 
-use crate::gui::components::rows;
+use crate::gui::components::{code_view, rows};
 use crate::gui::dialogs::form_dialog;
 use crate::jd::{EventTrigger, ScriptEntry};
 
@@ -27,36 +26,7 @@ impl ScriptEditDialog {
             ],
         );
 
-        let buffer = sourceview5::Buffer::new(None);
-        if let Some(lang) = sourceview5::LanguageManager::default().language("js") {
-            buffer.set_language(Some(&lang));
-        }
-        buffer.set_highlight_syntax(true);
-        let scheme_id = if adw::StyleManager::default().is_dark() {
-            "Adwaita-dark"
-        } else {
-            "Adwaita"
-        };
-        if let Some(scheme) = sourceview5::StyleSchemeManager::default().scheme(scheme_id) {
-            buffer.set_style_scheme(Some(&scheme));
-        }
-
-        let text_view = sourceview5::View::with_buffer(&buffer);
-        text_view.set_monospace(true);
-        text_view.set_show_line_numbers(true);
-        text_view.set_top_margin(6);
-        text_view.set_bottom_margin(6);
-        text_view.set_left_margin(6);
-        text_view.set_right_margin(6);
-
-        let script_scroll = gtk4::ScrolledWindow::builder()
-            .child(&text_view)
-            .vexpand(true)
-            .hexpand(true)
-            .min_content_height(300)
-            .css_classes(["card"])
-            .overflow(gtk4::Overflow::Hidden)
-            .build();
+        let (script_scroll, buffer) = code_view("js");
         let script_group = rows::group(tr!("Script (JavaScript)").as_ref(), "", &[script_scroll.upcast_ref()]);
 
         let save_btn = gtk4::Button::with_label(tr!("Save").as_ref());

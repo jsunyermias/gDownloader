@@ -11,8 +11,9 @@ pub mod plugins;
 pub mod process;
 pub mod saved_downloads;
 pub mod settings;
+pub mod upnp;
 
-pub use accounts::{AccountQuery, AccountStorable, JdAccounts};
+pub use accounts::{host_of, AccountQuery, AccountStorable, JdAccounts, WebLogin};
 pub use api::{AddLinksOptions, JdApi};
 pub use captchas::{CaptchaAnswer, CaptchaJob, CaptchaKind, JdCaptchas};
 pub use dialogs::{DialogAnswer, FileExistsAction, JdDialogs, PendingDialogInfo};
@@ -22,8 +23,9 @@ pub use log_watcher::LogWatcher;
 pub use my_jdownloader::{MyJDownloader, MyJdError};
 pub use process::{window_command, JdProcess, INTERNAL_JD_PORT};
 pub use settings::{
-    BooleanFilter, EventScripterSettings, EventTrigger, ExtractionSettings, FilesizeFilter, FiletypeFilter,
-    GeneralSettings, GraphicalUserInterfaceSettings, LinkFilterSettings, LinkgrabberSettings,
-    PackagizerRule, PackagizerSettings, Priority, ReconnectSettings, RegexFilter, RegexMatchType,
-    ScriptEntry, SilentModeSettings, SizeMatchType, TypeMatchType,
+    AllSettings, BooleanFilter, EventScripterSettings, EventTrigger, ExtractionSettings, FilesizeFilter, FiletypeFilter,
+    GeneralSettings, GraphicalUserInterfaceSettings, LinkFilterRule, LinkFilterSettings, LinkgrabberSettings, OnlineMatchType, OnlineStatus,
+    OnlineStatusFilter,
+    PackagizerRule, PackagizerSettings, Plan, PlanTime, Priority, ReconnectSettings, RegexFilter, RegexMatchType, RuleConditions,
+    SchedulerSettings, ScriptEntry, Setting, SettingType, SizeMatchType, TypeMatchType,
 };

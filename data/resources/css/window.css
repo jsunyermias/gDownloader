@@ -45,12 +45,16 @@ columnview listview button.expander-button { min-width: 28px; min-height: 28px; 
     margin: 0 0 7px 7px;
     border-radius: 9999px;
     background-color: color-mix(in srgb, currentColor 12%, var(--window-bg-color));
-    transition: min-height 250ms, padding 250ms, background-color 250ms, box-shadow 250ms;
+    transition: background-color 250ms;
 }
-/* It grows over the list then, and floats like a toast or a popover. */
-.core-status.selecting {
-    min-height: 32px;
-    padding: 0 8px 0 13px;
+/* How many rows are selected, in line with the dot. It floats over the list like a toast or a
+ * popover. */
+.selected-count {
+    min-height: 22px;
+    padding: 0 10px;
+    margin: 12px 18px 4px 34px;
+    border-radius: 9999px;
+    font-size: 13px;
     background-color: var(--popover-bg-color);
     color: var(--popover-fg-color);
     box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 8%, transparent), 0 1px 5px 1px rgb(0 0 0 / 9%),
@@ -58,8 +62,8 @@ columnview listview button.expander-button { min-width: 28px; min-height: 28px; 
 }
 /* Its button has nothing of its own, but can be clicked up to the corner of the window. */
 .core-button > button { min-width: 0; min-height: 0; padding: 0; background: none; box-shadow: none; outline: none; }
-.core-button > button:hover .core-status:not(.selecting),
-.core-button > button:checked .core-status:not(.selecting) {
+.core-button > button:hover .core-status,
+.core-button > button:checked .core-status {
     background-color: color-mix(in srgb, currentColor 22%, var(--window-bg-color));
 }
 .core-button > button:focus-visible .core-status { outline: 2px solid var(--accent-color); outline-offset: 1px; }
@@ -70,7 +74,6 @@ window.maximized popover.core-menu > contents { border-bottom-left-radius: 3px; 
 popover.core-menu modelbutton:last-child > image { opacity: 0.45; }
 /* As the items of a menu, in the color of the dot, but easier to read. */
 .core-menu-status { min-height: 32px; padding: 0 12px; color: color-mix(in srgb, var(--core-color) 80%, var(--popover-fg-color)); }
-.core-status label { margin: 0 8px 0 9px; font-size: 13px; }
 .core-dot { min-width: 8px; min-height: 8px; border-radius: 9999px; }
 /* Muted, as it is always there. */
 .core-dot { background-color: var(--core-color); }
@@ -105,3 +108,10 @@ popover.menu modelbutton > radio.at-end:checked { -gtk-icon-source: -gtk-iconthe
 
 /* Many are transparent, made for a white page. */
 .captcha { background-color: white; border-radius: 9px; }
+
+/* The seven fit in a line. */
+.day { padding-left: 4px; padding-right: 4px; }
+
+/* The title of the section of JDownloader is enough to tell it from the first one. */
+popover.main-menu box > box:nth-child(2) > box > separator,
+popover.main-menu box > box:nth-child(2) > separator { min-height: 0; margin: 0; background: none; }

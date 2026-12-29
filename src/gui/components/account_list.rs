@@ -6,7 +6,7 @@ use std::rc::Rc;
 use std::thread;
 use std::time::Duration;
 
-use crate::gui::dialogs::AccountAddDialog;
+use crate::gui::dialogs::{account_login_dialog, AccountAddDialog};
 use crate::gui::favicon;
 use crate::gui::spawn::api_call;
 use crate::jd::{AccountQuery, AccountStorable, JdAccounts};
@@ -120,10 +120,14 @@ impl AccountList {
             let (group, add_row, uuids) = (group.clone(), add_row.clone(), uuids.clone());
             let (accounts, reload) = (accounts.clone(), reload.clone());
             async move {
-                let mut shown: Vec<adw::ExpanderRow> = Vec::new();
+                let mut shown: Vec<(u64, adw::ExpanderRow)> = Vec::new();
                 while let Ok(list) = rx.recv().await {
                     info!("account list received {} accounts", list.len());
-                    for row in shown.drain(..) {
+                    let mut expanded = Vec::new();
+                    for (uuid, row) in shown.drain(..) {
+                        if row.is_expanded() {
+                            expanded.push(uuid);
+                        }
                         group.remove(&row);
                     }
                     group.remove(&add_row);
@@ -133,8 +137,9 @@ impl AccountList {
                         let (row, icon) = build_row(&accounts, acc, &reload);
                         icons.borrow_mut().push((acc.hostname.clone(), icon));
                         favicon::request(accounts.api(), &acc.hostname);
+                        row.set_expanded(expanded.contains(&acc.uuid));
                         group.add(&row);
-                        shown.push(row);
+                        shown.push((acc.uuid, row));
                     }
                     group.add(&add_row);
                 }
@@ -180,6 +185,24 @@ fn build_row(
     status_image.add_css_class(style);
     row.add_suffix(&status_image);
 
+    let enabled = rows::switch_row(tr!("Use This Account").as_ref());
+    enabled.set_active(acc.enabled);
+    enabled.connect_active_notify({
+        let (accounts, uuid, reload) = (accounts.clone(), acc.uuid, reload.clone());
+        move |row| {
+            let (accounts, reload, active) = (accounts.clone(), reload.clone(), row.is_active());
+            api_call(
+                move || if active { accounts.enable_accounts(&[uuid]) } else { accounts.disable_accounts(&[uuid]) },
+                move |result| {
+                    if let Err(e) = result {
+                        error!("the account couldn't be changed: {e:#}");
+                    }
+                    reload();
+                },
+            );
+        }
+    });
+    row.add_row(&enabled);
     for (title, value) in [
         (tr!("Status"), status),
         (tr!("Expire Date"), account_expires(acc.valid_until)),
@@ -195,6 +218,12 @@ fn build_row(
                 .build(),
         );
     }
+    let change = adw::ButtonRow::builder().title(tr!("Change Login…").to_string()).build();
+    change.connect_activated({
+        let (accounts, acc, reload) = (accounts.clone(), acc.clone(), reload.clone());
+        move |row| account_login_dialog(row, &accounts, &acc, reload.clone())
+    });
+    row.add_row(&change);
     let remove = adw::ButtonRow::builder().title(tr!("Remove").to_string()).build();
     remove.add_css_class("destructive-action");
     remove.connect_activated({

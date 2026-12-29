@@ -28,22 +28,24 @@ enum Purpose {
     Add,
 }
 
-/// Returns whether it's there now: JDownloader says nothing when the package already had it.
-fn add_variant(api: &JdApi, current: &Current, variant: &str) -> anyhow::Result<bool> {
-    let count = || -> anyhow::Result<usize> {
+/// Returns the id of the new link, if there's one: JDownloader says nothing when the package
+/// already had it.
+fn add_variant(api: &JdApi, current: &Current, variant: &str) -> anyhow::Result<Option<i64>> {
+    let ids = || -> anyhow::Result<Vec<i64>> {
         let links = api.query_linkcollector_links()?;
-        Ok(links.iter().filter(|link| link.get("packageUUID").and_then(Value::as_i64) == Some(current.package)).count())
+        let links = links.iter().filter(|link| link.get("packageUUID").and_then(Value::as_i64) == Some(current.package));
+        Ok(links.filter_map(|link| link.get("uuid").and_then(Value::as_i64)).collect())
     };
-    let before = count()?;
+    let before = ids()?;
     api.add_link_variant(current.link, current.package, variant)?;
     // It may take a moment.
     for _ in 0..8 {
-        if count()? > before {
-            return Ok(true);
+        if let Some(added) = ids()?.into_iter().find(|id| !before.contains(id)) {
+            return Ok(Some(added));
         }
         std::thread::sleep(Duration::from_millis(250));
     }
-    Ok(false)
+    Ok(None)
 }
 
 /// Hidden until it's given a variant by [`show`]. `on_chosen` is called once JDownloader
@@ -66,15 +68,16 @@ pub fn new(
     button.add_css_class("variant-button");
     button.set_valign(gtk4::Align::Center);
     button.set_visible(false);
-    button.set_popover(Some(&variants_popover(api, current, Purpose::Change, on_chosen)));
+    button.set_popover(Some(&variants_popover(api, current, Purpose::Change, move |_| on_chosen())));
     button
 }
 
-/// Adds the same link again with another variant.
+/// Adds the same link again with another variant. `on_added` is given its package and the new
+/// link, if it wasn't there already.
 pub fn new_adding(
     api: &Arc<JdApi>,
     current: impl Fn() -> Option<Current> + 'static,
-    on_added: impl Fn() + Clone + 'static,
+    on_added: impl Fn(Option<(i64, i64)>) + Clone + 'static,
 ) -> gtk4::MenuButton {
     let button = gtk4::MenuButton::new();
     button.add_css_class("variant-button");
@@ -87,7 +90,7 @@ fn variants_popover(
     api: &Arc<JdApi>,
     current: impl Fn() -> Option<Current> + 'static,
     purpose: Purpose,
-    on_chosen: impl Fn() + Clone + 'static,
+    on_chosen: impl Fn(Option<(i64, i64)>) + Clone + 'static,
 ) -> gtk4::Popover {
     let popover = gtk4::Popover::new();
     popover.add_css_class("menu");
@@ -132,7 +135,7 @@ fn variant_list(
     purpose: Purpose,
     variants: &[Value],
     popover: &gtk4::Popover,
-    on_chosen: impl Fn() + Clone + 'static,
+    on_chosen: impl Fn(Option<(i64, i64)>) + Clone + 'static,
 ) -> gtk4::ScrolledWindow {
     let list = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
     let mut group: Option<gtk4::CheckButton> = None;
@@ -148,17 +151,19 @@ fn variant_list(
                 popover.popdown();
                 let overlay = popover.ancestor(adw::ToastOverlay::static_type()).and_downcast::<adw::ToastOverlay>();
                 let (api, id, on_chosen) = (api.clone(), id.clone(), on_chosen.clone());
-                let (current, link, name) = (current.clone(), current.link, name.clone());
+                let (current, link, package) = (current.clone(), current.link, current.package);
+                let name = name.clone();
                 crate::gui::spawn::api_call(
                     move || match purpose {
-                        Purpose::Change => api.set_link_variant(current.link, &id).map(|_| true),
+                        Purpose::Change => api.set_link_variant(current.link, &id).map(|_| None),
                         Purpose::Add => add_variant(&api, &current, &id),
                     },
                     move |result| {
+                        let added = result.as_ref().ok().copied().flatten().map(|added| (package, added));
                         let outcome = match &result {
-                            // The new one looks like the others in the list.
-                            Ok(true) => (purpose == Purpose::Add).then(|| tr!("Added").to_string()),
-                            Ok(false) => Some(tr!("File already exists").to_string()),
+                            Ok(_) if purpose == Purpose::Change => None,
+                            Ok(Some(_)) => Some(tr!("Added").to_string()),
+                            Ok(None) => Some(tr!("File already exists").to_string()),
                             Err(e) => {
                                 log::warn!("choosing the variant of link {}: {}", link, e);
                                 Some(e.to_string())
@@ -169,7 +174,7 @@ fn variant_list(
                             toast.set_use_markup(false);
                             overlay.add_toast(toast);
                         }
-                        on_chosen();
+                        on_chosen(added);
                     },
                 );
             }

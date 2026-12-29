@@ -20,6 +20,8 @@ const LINKS = {
 const FILES = {
     advancedStatus: true, status: true, bytesTotal: true, bytesLoaded: true, eta: true, finished: true, running: true, speed: true,
 };
+/** Whether what is collected goes to the downloads by itself. */
+const AUTO_CONFIRM = "org.jdownloader.gui.views.linkgrabber.addlinksdialog.LinkgrabberSettings&null&LinkgrabberAutoConfirmEnabled";
 const COLLECTED = {startAt: 0, maxResults: -1, packageUUIDs: [], bytesTotal: true};
 
 export class JDownloader {
@@ -56,12 +58,13 @@ export class JDownloader {
     }
 
     async read() {
-        const [status, downloads, downloadLinks, collected, collectedLinks] = await Promise.all([
+        const [status, downloads, downloadLinks, collected, collectedLinks, confirmed] = await Promise.all([
             this._call("toolbar/getStatus"),
             this._query("downloadsV2/queryPackages", PACKAGES),
             this._query("downloadsV2/queryLinks", {...LINKS, advancedStatus: true}),
             this._query("linkgrabberv2/queryPackages", COLLECTED),
             this._query("linkgrabberv2/queryLinks", {...LINKS, availability: true}),
+            this._ask("config/get", AUTO_CONFIRM),
         ]);
         const describeAll = (packages, links, describe) => {
             const linksOf = Map.groupBy(links ?? [], link => link.packageUUID);
@@ -71,6 +74,7 @@ export class JDownloader {
             running: status?.running ?? false,
             paused: status?.pause ?? false,
             monitored: status?.clipboard ?? false,
+            confirmed: confirmed === true,
             downloads: describeAll(downloads, downloadLinks, describeDownload),
             links: describeAll(collected, collectedLinks, describeCollected),
         };
@@ -91,7 +95,7 @@ export class JDownloader {
     }
 
     /** Its folder and the rest are those of the settings. */
-    add({links, name}) {
+    add({links, name, priority}) {
         return this._get("linkgrabberv2/addLinks", {query: JSON.stringify({
             links,
             packageName: name,
@@ -99,13 +103,17 @@ export class JDownloader {
             overwritePackagizerRules: name !== "",
             autostart: false,
             assignJobID: true,
-            priority: "DEFAULT",
+            priority,
         })});
     }
 
     monitorClipboard(active) {
         return this._ask("config/set",
             `org.jdownloader.settings.GraphicalUserInterfaceSettings&null&ClipboardMonitored&${active}`);
+    }
+
+    confirmLinks(active) {
+        return this._ask("config/set", `${AUTO_CONFIRM}&${active}`);
     }
 
     start() {

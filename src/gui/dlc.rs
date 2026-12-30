@@ -136,7 +136,7 @@ fn xml(packages: &[Package]) -> String {
         "<dlc><header><generator><app>{}</app><version>{}</version><url>{}</url></generator>\
          <tribute/><dlcxmlversion>{}</dlcxmlversion></header><content>",
         encode("gJDownloader"),
-        encode(env!("CARGO_PKG_VERSION")),
+        encode(&super::version()),
         encode("https://github.com/jsunyermias/gJDownloader"),
         encode("20_02_2008"),
     );

@@ -91,6 +91,11 @@ pub fn open_files(app: &adw::Application, files: &[gio::File]) {
     }
 }
 
+/// The version as it's shown: 0.6.1.1 is 0.6.1+1 for Cargo.
+pub fn version() -> String {
+    env!("CARGO_PKG_VERSION").replace('+', ".")
+}
+
 pub fn build_ui(app: &adw::Application) {
     // Opening it again shows the window that there is already.
     if let Some(window) = app.windows().first() {

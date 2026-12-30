@@ -227,6 +227,7 @@ mod tests {
         let version = |name: &str| version_of(Some(format!(r#"{{"version-name": "{name}"}}"#).into_bytes()));
         assert!(version("0.6.0") < version("0.10.0"));
         assert!(version("0.6.0") < version("0.6.1"));
+        assert!(version("0.6.1") < version("0.6.1.1") && version("0.6.1.1") < version("0.6.2"));
         assert_eq!(version_of(None), None);
         assert_eq!(version_of(Some(b"no".to_vec())), None);
     }

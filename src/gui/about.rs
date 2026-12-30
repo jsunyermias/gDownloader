@@ -20,7 +20,7 @@ pub fn show(parent: &adw::ApplicationWindow) {
     let about = adw::AboutDialog::builder()
         .application_name("gJDownloader")
         .application_icon("io.github.jsunyermias.gjdownloader")
-        .version(env!("CARGO_PKG_VERSION"))
+        .version(super::version())
         .developer_name("jsunyermias")
         .comments(comments.join("\n\n"))
         .copyright("© 2026 Xavier Fuentes\n© 2026 jsunyermias")

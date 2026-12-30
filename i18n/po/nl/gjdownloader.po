@@ -1875,9 +1875,6 @@ msgstr "Downloadsnelheid"
 msgid "Beside the icon of the top bar, while downloading"
 msgstr "Naast het pictogram in de bovenbalk, tijdens het downloaden"
 
-msgid "gJDownloader aims to be a pleasant interface for everyday use. For advanced settings, we encourage you to use JDownloader: here, some options may be wrong or have no effect."
-msgstr "gJDownloader wil een prettige interface voor dagelijks gebruik bieden. Voor geavanceerde instellingen raden we aan JDownloader te gebruiken: hier kunnen sommige opties onjuist zijn of geen effect hebben."
-
 msgid "New to download managers?"
 msgstr "Zijn downloadmanagers nieuw voor u?"
 
@@ -1887,23 +1884,44 @@ msgstr "Wat is een downloadmanager?"
 msgid "It's a program that downloads files instead of your browser. You give it the links and it does the rest: it downloads several at once, tries again if something fails and extracts the compressed files. They are very common, and most people only paste links and wait."
 msgstr "Een programma dat bestanden downloadt in plaats van uw browser. U geeft het de links en het doet de rest: het downloadt er meerdere tegelijk, probeert het opnieuw als er iets mislukt en pakt gecomprimeerde bestanden uit. Ze zijn heel gewoon, en de meeste mensen plakken alleen links en wachten."
 
-msgid "What is JDownloader?"
-msgstr "Wat is JDownloader?"
+msgid "What is JDownloader, and why and what for does gJDownloader use it?"
+msgstr "Wat is JDownloader, en waarom en waarvoor gebruikt gJDownloader het?"
 
-msgid "One of the best-known download managers, and the one that does the work here. It supports a great many websites, so it has hundreds of options. Its window shows a lot of them at once, which can be overwhelming at first."
-msgstr "Een van de bekendste downloadmanagers, en degene die hier het werk doet. Het ondersteunt heel veel websites en heeft daarom honderden opties. Het venster toont er veel tegelijk, wat in het begin overweldigend kan zijn."
+msgid "It's one of the best-known download managers. Its team has spent many years teaching it how to download from a great many websites, and keeps it up to date when they change. A project like this one can't redo that work or replace it."
+msgstr "Het is een van de bekendste downloadmanagers. Het team leert het al jarenlang hoe het van heel veel websites moet downloaden en werkt het bij wanneer die veranderen. Een project als dit kan dat werk niet overdoen en het ook niet vervangen."
+
+msgid "That's why gJDownloader uses it for everything: JDownloader looks for the links, downloads them and extracts the files, and gJDownloader shows how it goes and passes on your orders. Without JDownloader, it can't download anything."
+msgstr "Daarom gebruikt gJDownloader het voor alles: JDownloader zoekt de links, downloadt ze en pakt de bestanden uit, en gJDownloader toont hoe het gaat en geeft uw opdrachten door. Zonder JDownloader kan het niets downloaden."
+
+msgid "JDownloader has hundreds of options, and its window shows a lot of them at once, which can be overwhelming at first. As making another JDownloader isn't possible, gJDownloader gives it another window. It isn't a simpler program: it keeps what you use every day at hand and the rest out of the way. To start, you don't have to change any setting."
+msgstr "JDownloader heeft honderden opties, en het venster toont er veel tegelijk, wat in het begin overweldigend kan zijn. Omdat nog een JDownloader maken niet mogelijk is, geeft gJDownloader het een ander venster. Het is geen eenvoudiger programma: het houdt bij de hand wat u elke dag gebruikt en de rest uit de weg. Om te beginnen hoeft u geen enkele instelling te wijzigen."
 
 msgid "And gJDownloader?"
 msgstr "En gJDownloader?"
 
-msgid "It's another window for JDownloader. It isn't a simpler program: it keeps what you use every day at hand and the rest out of the way. To start, you don't have to change any setting."
-msgstr "Het is een ander venster voor JDownloader. Het is geen eenvoudiger programma: het houdt bij de hand wat u elke dag gebruikt en de rest uit de weg. Om te beginnen hoeft u geen enkele instelling te wijzigen."
-
 msgid "Why change the advanced settings in JDownloader?"
 msgstr "Waarom geavanceerde instellingen in JDownloader wijzigen?"
 
-msgid "Each website works in its own way: one asks for a password, another for the cookies of your browser. JDownloader's window knows each case, and gJDownloader can't follow them all. Both windows are of the same program, so what you change in one also applies to the other."
-msgstr "Elke website werkt op zijn eigen manier: de ene vraagt om een wachtwoord, de andere om de cookies van uw browser. Het venster van JDownloader kent elk geval, en gJDownloader kan ze niet allemaal volgen. Beide vensters horen bij hetzelfde programma: wat u in het ene wijzigt, geldt ook in het andere."
+msgid "Each website has its own way to log in. Some need the cookies of your browser or a code, and here you may only be asked for a password. If an account doesn't work, add it in JDownloader."
+msgstr "Elke website heeft zijn eigen manier van inloggen. Sommige hebben de cookies van uw browser of een code nodig, en hier wordt u misschien alleen om een wachtwoord gevraagd. Werkt een account niet, voeg het dan toe in JDownloader."
+
+msgid "Each router is different. Here you can only use UPnP or a script: JDownloader has more methods and helps you to find the one for your router."
+msgstr "Elke router is anders. Hier kunt u alleen UPnP of een script gebruiken: JDownloader heeft meer methoden en helpt u de juiste voor uw router te vinden."
+
+msgid "Each plugin has its own options, and here they are shown as JDownloader gives them. Some may be wrong, be missing or have no effect."
+msgstr "Elke plug-in heeft eigen opties, en hier worden ze getoond zoals JDownloader ze aanlevert. Sommige kunnen onjuist zijn, ontbreken of geen effect hebben."
+
+msgid "These are the internal settings of JDownloader, with the names that it gives them. Some only change its own window, so you won't notice them here. If in doubt, leave them as they are."
+msgstr "Dit zijn de interne instellingen van JDownloader, met de namen die het ze geeft. Sommige veranderen alleen het eigen venster, dus die merkt u hier niet. Laat ze bij twijfel zoals ze zijn."
+
+msgid "Here you can install extensions and turn them on or off. Some only add things to JDownloader's window, so you won't see them here."
+msgstr "Hier kunt u extensies installeren en in- of uitschakelen. Sommige voegen alleen iets toe aan het venster van JDownloader, dus die ziet u hier niet."
+
+msgid "gJDownloader aims to be a pleasant interface for everyday use. For advanced settings, we encourage you to use JDownloader, from {}."
+msgstr "gJDownloader wil een prettige interface voor dagelijks gebruik bieden. Voor geavanceerde instellingen raden we aan JDownloader te gebruiken, via {}."
+
+msgid "JDownloader has a great many settings. Some are made for its own window, and others change with each website, router or extension: gJDownloader can't follow them all. Both windows are of the same program, so what you change in one also applies to the other."
+msgstr "JDownloader heeft heel veel instellingen. Sommige zijn bedoeld voor het eigen venster, andere verschillen per website, router of extensie: gJDownloader kan ze niet allemaal volgen. Beide vensters horen bij hetzelfde programma: wat u in het ene wijzigt, geldt ook in het andere."
 
 msgid "You can open it from {}."
 msgstr "U kunt het openen via {}."

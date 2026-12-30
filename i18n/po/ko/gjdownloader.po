@@ -1860,9 +1860,6 @@ msgstr "다운로드 속도"
 msgid "Beside the icon of the top bar, while downloading"
 msgstr "다운로드 중 상단 바 아이콘 옆에 표시"
 
-msgid "gJDownloader aims to be a pleasant interface for everyday use. For advanced settings, we encourage you to use JDownloader: here, some options may be wrong or have no effect."
-msgstr "gJDownloader는 일상적으로 쾌적하게 쓸 수 있는 인터페이스를 목표로 합니다. 고급 설정에는 JDownloader 사용을 권장합니다. 여기에서는 일부 옵션이 올바르지 않거나 효과가 없을 수 있습니다."
-
 msgid "New to download managers?"
 msgstr "다운로드 관리자가 처음이신가요?"
 
@@ -1872,23 +1869,44 @@ msgstr "다운로드 관리자란 무엇인가요?"
 msgid "It's a program that downloads files instead of your browser. You give it the links and it does the rest: it downloads several at once, tries again if something fails and extracts the compressed files. They are very common, and most people only paste links and wait."
 msgstr "브라우저 대신 파일을 다운로드하는 프로그램입니다. 링크를 주면 나머지는 알아서 합니다. 여러 개를 한꺼번에 다운로드하고, 실패하면 다시 시도하며, 압축 파일을 풉니다. 아주 흔한 프로그램이며, 대부분은 링크를 붙여 넣고 기다리기만 합니다."
 
-msgid "What is JDownloader?"
-msgstr "JDownloader란 무엇인가요?"
+msgid "What is JDownloader, and why and what for does gJDownloader use it?"
+msgstr "JDownloader란 무엇이며, gJDownloader는 왜, 무엇을 위해 사용하나요?"
 
-msgid "One of the best-known download managers, and the one that does the work here. It supports a great many websites, so it has hundreds of options. Its window shows a lot of them at once, which can be overwhelming at first."
-msgstr "가장 잘 알려진 다운로드 관리자 중 하나로, 여기에서 실제 작업을 합니다. 매우 많은 웹사이트를 지원하므로 옵션이 수백 개나 됩니다. JDownloader의 창은 그중 많은 것을 한꺼번에 보여 주어 처음에는 부담스러울 수 있습니다."
+msgid "It's one of the best-known download managers. Its team has spent many years teaching it how to download from a great many websites, and keeps it up to date when they change. A project like this one can't redo that work or replace it."
+msgstr "가장 잘 알려진 다운로드 관리자 중 하나입니다. 개발팀은 오랜 세월에 걸쳐 매우 많은 웹사이트에서 다운로드할 수 있게 만들어 왔고, 사이트가 바뀌면 업데이트합니다. 이런 프로젝트가 그 작업을 다시 하거나 JDownloader를 대체할 수는 없습니다."
+
+msgid "That's why gJDownloader uses it for everything: JDownloader looks for the links, downloads them and extracts the files, and gJDownloader shows how it goes and passes on your orders. Without JDownloader, it can't download anything."
+msgstr "그래서 gJDownloader는 모든 일을 JDownloader에 맡깁니다. JDownloader가 링크를 찾고, 다운로드하고, 압축을 풀며, gJDownloader는 진행 상황을 보여 주고 사용자의 명령을 전달합니다. JDownloader가 없으면 아무것도 다운로드할 수 없습니다."
+
+msgid "JDownloader has hundreds of options, and its window shows a lot of them at once, which can be overwhelming at first. As making another JDownloader isn't possible, gJDownloader gives it another window. It isn't a simpler program: it keeps what you use every day at hand and the rest out of the way. To start, you don't have to change any setting."
+msgstr "JDownloader에는 수백 개의 옵션이 있고, 창에 많은 것을 한꺼번에 보여 주어 처음에는 부담스러울 수 있습니다. 또 다른 JDownloader를 만드는 것은 불가능하므로 gJDownloader는 다른 창을 제공합니다. 더 단순한 프로그램은 아닙니다. 매일 쓰는 것은 가까이에 두고 나머지는 방해되지 않게 합니다. 시작할 때 바꿔야 할 설정은 없습니다."
 
 msgid "And gJDownloader?"
 msgstr "그럼 gJDownloader는요?"
 
-msgid "It's another window for JDownloader. It isn't a simpler program: it keeps what you use every day at hand and the rest out of the way. To start, you don't have to change any setting."
-msgstr "JDownloader의 또 다른 창입니다. 더 단순한 프로그램은 아닙니다. 매일 쓰는 것은 가까이에 두고 나머지는 방해되지 않게 합니다. 시작할 때 바꿔야 할 설정은 없습니다."
-
 msgid "Why change the advanced settings in JDownloader?"
 msgstr "고급 설정은 왜 JDownloader에서 바꾸나요?"
 
-msgid "Each website works in its own way: one asks for a password, another for the cookies of your browser. JDownloader's window knows each case, and gJDownloader can't follow them all. Both windows are of the same program, so what you change in one also applies to the other."
-msgstr "웹사이트마다 방식이 다릅니다. 어떤 곳은 비밀번호를, 어떤 곳은 브라우저의 쿠키를 요구합니다. JDownloader의 창은 각 경우를 알고 있지만 gJDownloader가 모두 따라갈 수는 없습니다. 두 창은 같은 프로그램의 것이므로 한쪽에서 바꾼 내용은 다른 쪽에도 적용됩니다."
+msgid "Each website has its own way to log in. Some need the cookies of your browser or a code, and here you may only be asked for a password. If an account doesn't work, add it in JDownloader."
+msgstr "웹사이트마다 로그인 방식이 다릅니다. 브라우저의 쿠키나 코드가 필요한 곳도 있지만, 여기에서는 비밀번호만 물어볼 수 있습니다. 계정이 작동하지 않으면 JDownloader에서 추가하세요."
+
+msgid "Each router is different. Here you can only use UPnP or a script: JDownloader has more methods and helps you to find the one for your router."
+msgstr "라우터는 모두 다릅니다. 여기에서는 UPnP나 스크립트만 사용할 수 있습니다. JDownloader에는 더 많은 방법이 있으며, 사용 중인 라우터에 맞는 방법을 찾도록 도와줍니다."
+
+msgid "Each plugin has its own options, and here they are shown as JDownloader gives them. Some may be wrong, be missing or have no effect."
+msgstr "플러그인마다 고유한 옵션이 있으며, 여기에는 JDownloader가 제공하는 그대로 표시됩니다. 일부는 올바르지 않거나, 빠져 있거나, 효과가 없을 수 있습니다."
+
+msgid "These are the internal settings of JDownloader, with the names that it gives them. Some only change its own window, so you won't notice them here. If in doubt, leave them as they are."
+msgstr "JDownloader의 내부 설정이며, 이름도 JDownloader가 붙인 것입니다. 일부는 JDownloader의 창만 바꾸므로 여기에서는 알 수 없습니다. 잘 모르겠으면 그대로 두세요."
+
+msgid "Here you can install extensions and turn them on or off. Some only add things to JDownloader's window, so you won't see them here."
+msgstr "여기에서 확장 기능을 설치하고 켜거나 끌 수 있습니다. 일부는 JDownloader의 창에만 기능을 추가하므로 여기에서는 보이지 않습니다."
+
+msgid "gJDownloader aims to be a pleasant interface for everyday use. For advanced settings, we encourage you to use JDownloader, from {}."
+msgstr "gJDownloader는 일상적으로 쾌적하게 쓸 수 있는 인터페이스를 목표로 합니다. 고급 설정에는 {}에서 JDownloader를 사용하기를 권장합니다."
+
+msgid "JDownloader has a great many settings. Some are made for its own window, and others change with each website, router or extension: gJDownloader can't follow them all. Both windows are of the same program, so what you change in one also applies to the other."
+msgstr "JDownloader에는 설정이 매우 많습니다. 일부는 자체 창을 위한 것이고, 일부는 웹사이트, 라우터, 확장 기능마다 달라서 gJDownloader가 모두 따라갈 수는 없습니다. 두 창은 같은 프로그램의 것이므로 한쪽에서 바꾼 내용은 다른 쪽에도 적용됩니다."
 
 msgid "You can open it from {}."
 msgstr "{}에서 열 수 있습니다."

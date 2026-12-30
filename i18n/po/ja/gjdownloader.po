@@ -1869,9 +1869,6 @@ msgstr "ダウンロード速度"
 msgid "Beside the icon of the top bar, while downloading"
 msgstr "ダウンロード中、トップバーのアイコンの横に表示"
 
-msgid "gJDownloader aims to be a pleasant interface for everyday use. For advanced settings, we encourage you to use JDownloader: here, some options may be wrong or have no effect."
-msgstr "gJDownloader は、日常的に心地よく使えるインターフェースを目指しています。高度な設定には JDownloader の使用をお勧めします。ここでは、一部のオプションが正しくないか、効果がない場合があります。"
-
 msgid "New to download managers?"
 msgstr "ダウンロードマネージャーは初めてですか？"
 
@@ -1881,23 +1878,44 @@ msgstr "ダウンロードマネージャーとは？"
 msgid "It's a program that downloads files instead of your browser. You give it the links and it does the rest: it downloads several at once, tries again if something fails and extracts the compressed files. They are very common, and most people only paste links and wait."
 msgstr "ブラウザーの代わりにファイルをダウンロードするプログラムです。リンクを渡せば、あとは任せられます。複数を同時にダウンロードし、失敗すれば再試行し、圧縮ファイルを展開します。とても一般的なもので、ほとんどの人はリンクを貼り付けて待つだけです。"
 
-msgid "What is JDownloader?"
-msgstr "JDownloader とは？"
+msgid "What is JDownloader, and why and what for does gJDownloader use it?"
+msgstr "JDownloader とは何ですか？gJDownloader はなぜ、何のために使うのですか？"
 
-msgid "One of the best-known download managers, and the one that does the work here. It supports a great many websites, so it has hundreds of options. Its window shows a lot of them at once, which can be overwhelming at first."
-msgstr "最もよく知られたダウンロードマネージャーの一つで、ここで実際の作業を行います。非常に多くのウェブサイトに対応しているため、何百ものオプションがあります。そのウィンドウは多くを一度に表示するので、最初は圧倒されるかもしれません。"
+msgid "It's one of the best-known download managers. Its team has spent many years teaching it how to download from a great many websites, and keeps it up to date when they change. A project like this one can't redo that work or replace it."
+msgstr "最もよく知られたダウンロードマネージャーの一つです。開発チームは長年にわたり、非常に多くのウェブサイトからダウンロードできるようにし、サイトが変わるたびに更新しています。このようなプロジェクトがその仕事をやり直すことも、JDownloader に取って代わることもできません。"
+
+msgid "That's why gJDownloader uses it for everything: JDownloader looks for the links, downloads them and extracts the files, and gJDownloader shows how it goes and passes on your orders. Without JDownloader, it can't download anything."
+msgstr "そのため、gJDownloader はすべてを JDownloader に任せています。JDownloader がリンクを探し、ダウンロードし、ファイルを展開します。gJDownloader はその様子を表示し、あなたの指示を伝えます。JDownloader がなければ何もダウンロードできません。"
+
+msgid "JDownloader has hundreds of options, and its window shows a lot of them at once, which can be overwhelming at first. As making another JDownloader isn't possible, gJDownloader gives it another window. It isn't a simpler program: it keeps what you use every day at hand and the rest out of the way. To start, you don't have to change any setting."
+msgstr "JDownloader には何百ものオプションがあり、そのウィンドウは多くを一度に表示するので、最初は圧倒されるかもしれません。もう一つの JDownloader を作ることはできないので、gJDownloader は別のウィンドウを提供します。より単純なプログラムではありません。毎日使うものを手元に置き、残りは邪魔にならないようにしています。使い始めるのに設定を変える必要はありません。"
 
 msgid "And gJDownloader?"
 msgstr "では gJDownloader は？"
 
-msgid "It's another window for JDownloader. It isn't a simpler program: it keeps what you use every day at hand and the rest out of the way. To start, you don't have to change any setting."
-msgstr "JDownloader のもう一つのウィンドウです。より単純なプログラムではありません。毎日使うものを手元に置き、残りは邪魔にならないようにしています。使い始めるのに設定を変える必要はありません。"
-
 msgid "Why change the advanced settings in JDownloader?"
 msgstr "高度な設定を JDownloader で変更するのはなぜですか？"
 
-msgid "Each website works in its own way: one asks for a password, another for the cookies of your browser. JDownloader's window knows each case, and gJDownloader can't follow them all. Both windows are of the same program, so what you change in one also applies to the other."
-msgstr "ウェブサイトごとに仕組みが異なります。パスワードを求めるサイトもあれば、ブラウザーの Cookie を求めるサイトもあります。JDownloader のウィンドウはそれぞれに対応していますが、gJDownloader はすべてには追従できません。どちらも同じプログラムのウィンドウなので、一方での変更はもう一方にも反映されます。"
+msgid "Each website has its own way to log in. Some need the cookies of your browser or a code, and here you may only be asked for a password. If an account doesn't work, add it in JDownloader."
+msgstr "ログインの方法はウェブサイトごとに異なります。ブラウザーの Cookie やコードが必要なサイトもありますが、ここではパスワードしか求められないことがあります。アカウントが機能しない場合は、JDownloader で追加してください。"
+
+msgid "Each router is different. Here you can only use UPnP or a script: JDownloader has more methods and helps you to find the one for your router."
+msgstr "ルーターはそれぞれ異なります。ここで使えるのは UPnP かスクリプトだけです。JDownloader にはほかの方法もあり、お使いのルーターに合うものを探す手助けをします。"
+
+msgid "Each plugin has its own options, and here they are shown as JDownloader gives them. Some may be wrong, be missing or have no effect."
+msgstr "プラグインにはそれぞれ独自のオプションがあり、ここでは JDownloader から渡されたまま表示されます。正しくないもの、表示されないもの、効果がないものがあるかもしれません。"
+
+msgid "These are the internal settings of JDownloader, with the names that it gives them. Some only change its own window, so you won't notice them here. If in doubt, leave them as they are."
+msgstr "これらは JDownloader の内部設定で、名前も JDownloader が付けたものです。JDownloader 自身のウィンドウだけを変えるものもあり、ここでは変化が分かりません。迷ったら、そのままにしてください。"
+
+msgid "Here you can install extensions and turn them on or off. Some only add things to JDownloader's window, so you won't see them here."
+msgstr "ここでは拡張機能をインストールし、オンまたはオフにできます。JDownloader のウィンドウにだけ機能を追加するものもあり、それらはここには表示されません。"
+
+msgid "gJDownloader aims to be a pleasant interface for everyday use. For advanced settings, we encourage you to use JDownloader, from {}."
+msgstr "gJDownloader は、日常的に心地よく使えるインターフェースを目指しています。高度な設定には、{} から JDownloader を使うことをお勧めします。"
+
+msgid "JDownloader has a great many settings. Some are made for its own window, and others change with each website, router or extension: gJDownloader can't follow them all. Both windows are of the same program, so what you change in one also applies to the other."
+msgstr "JDownloader には非常に多くの設定があります。自身のウィンドウのためのものもあれば、ウェブサイト、ルーター、拡張機能ごとに異なるものもあり、gJDownloader はすべてには追従できません。どちらも同じプログラムのウィンドウなので、一方での変更はもう一方にも反映されます。"
 
 msgid "You can open it from {}."
 msgstr "{} から開けます。"

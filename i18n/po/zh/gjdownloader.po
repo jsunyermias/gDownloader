@@ -1843,9 +1843,6 @@ msgstr "下载速度"
 msgid "Beside the icon of the top bar, while downloading"
 msgstr "下载时显示在顶栏图标旁边"
 
-msgid "gJDownloader aims to be a pleasant interface for everyday use. For advanced settings, we encourage you to use JDownloader: here, some options may be wrong or have no effect."
-msgstr "gJDownloader 旨在为日常使用提供舒适的界面。对于高级设置，我们建议使用 JDownloader：此处的某些选项可能不正确或无效。"
-
 msgid "New to download managers?"
 msgstr "不了解下载管理器？"
 
@@ -1855,23 +1852,44 @@ msgstr "什么是下载管理器？"
 msgid "It's a program that downloads files instead of your browser. You give it the links and it does the rest: it downloads several at once, tries again if something fails and extracts the compressed files. They are very common, and most people only paste links and wait."
 msgstr "它是代替浏览器下载文件的程序。您只需提供链接，其余的由它完成：同时下载多个文件、失败时重试并解压压缩文件。这类程序非常常见，大多数人只是粘贴链接然后等待。"
 
-msgid "What is JDownloader?"
-msgstr "什么是 JDownloader？"
+msgid "What is JDownloader, and why and what for does gJDownloader use it?"
+msgstr "什么是 JDownloader？gJDownloader 为什么使用它，用它做什么？"
 
-msgid "One of the best-known download managers, and the one that does the work here. It supports a great many websites, so it has hundreds of options. Its window shows a lot of them at once, which can be overwhelming at first."
-msgstr "它是最知名的下载管理器之一，这里的实际工作由它完成。它支持非常多的网站，因此有数百个选项。它的窗口会同时显示其中许多选项，刚开始可能让人不知所措。"
+msgid "It's one of the best-known download managers. Its team has spent many years teaching it how to download from a great many websites, and keeps it up to date when they change. A project like this one can't redo that work or replace it."
+msgstr "它是最知名的下载管理器之一。多年来，它的团队一直在让它学会从非常多的网站下载，并在网站变化时进行更新。像这样的项目无法重做这项工作，也无法取代它。"
+
+msgid "That's why gJDownloader uses it for everything: JDownloader looks for the links, downloads them and extracts the files, and gJDownloader shows how it goes and passes on your orders. Without JDownloader, it can't download anything."
+msgstr "因此 gJDownloader 的一切都依靠它：JDownloader 查找链接、下载并解压文件，gJDownloader 显示进展并传达您的指令。没有 JDownloader，它就无法下载任何内容。"
+
+msgid "JDownloader has hundreds of options, and its window shows a lot of them at once, which can be overwhelming at first. As making another JDownloader isn't possible, gJDownloader gives it another window. It isn't a simpler program: it keeps what you use every day at hand and the rest out of the way. To start, you don't have to change any setting."
+msgstr "JDownloader 有数百个选项，它的窗口会同时显示其中许多选项，刚开始可能让人不知所措。由于不可能再做一个 JDownloader，gJDownloader 为它提供了另一个窗口。它并不是更简单的程序：它把您每天使用的功能放在手边，其余的则不会碍事。开始使用时无需更改任何设置。"
 
 msgid "And gJDownloader?"
 msgstr "那 gJDownloader 呢？"
 
-msgid "It's another window for JDownloader. It isn't a simpler program: it keeps what you use every day at hand and the rest out of the way. To start, you don't have to change any setting."
-msgstr "它是 JDownloader 的另一个窗口。它并不是更简单的程序：它把您每天使用的功能放在手边，其余的则不会碍事。开始使用时无需更改任何设置。"
-
 msgid "Why change the advanced settings in JDownloader?"
 msgstr "为什么要在 JDownloader 中更改高级设置？"
 
-msgid "Each website works in its own way: one asks for a password, another for the cookies of your browser. JDownloader's window knows each case, and gJDownloader can't follow them all. Both windows are of the same program, so what you change in one also applies to the other."
-msgstr "每个网站都有自己的方式：有的需要密码，有的需要浏览器的 Cookie。JDownloader 的窗口了解每种情况，而 gJDownloader 无法全部跟进。两个窗口属于同一个程序，因此在其中一个窗口中所做的更改也适用于另一个。"
+msgid "Each website has its own way to log in. Some need the cookies of your browser or a code, and here you may only be asked for a password. If an account doesn't work, add it in JDownloader."
+msgstr "每个网站都有自己的登录方式。有些需要浏览器的 Cookie 或验证码，而这里可能只要求输入密码。如果某个账户无法使用，请在 JDownloader 中添加。"
+
+msgid "Each router is different. Here you can only use UPnP or a script: JDownloader has more methods and helps you to find the one for your router."
+msgstr "每台路由器都不同。这里只能使用 UPnP 或脚本：JDownloader 有更多方法，并能帮助您找到适合您路由器的方法。"
+
+msgid "Each plugin has its own options, and here they are shown as JDownloader gives them. Some may be wrong, be missing or have no effect."
+msgstr "每个插件都有自己的选项，这里按 JDownloader 提供的内容显示。有些可能不正确、缺失或无效。"
+
+msgid "These are the internal settings of JDownloader, with the names that it gives them. Some only change its own window, so you won't notice them here. If in doubt, leave them as they are."
+msgstr "这些是 JDownloader 的内部设置，名称也由它给出。有些只会改变它自己的窗口，因此在这里看不出变化。如有疑问，请保持原样。"
+
+msgid "Here you can install extensions and turn them on or off. Some only add things to JDownloader's window, so you won't see them here."
+msgstr "您可以在这里安装扩展，并启用或停用它们。有些扩展只会向 JDownloader 的窗口添加内容，因此在这里看不到。"
+
+msgid "gJDownloader aims to be a pleasant interface for everyday use. For advanced settings, we encourage you to use JDownloader, from {}."
+msgstr "gJDownloader 旨在为日常使用提供舒适的界面。对于高级设置，我们建议从 {} 使用 JDownloader。"
+
+msgid "JDownloader has a great many settings. Some are made for its own window, and others change with each website, router or extension: gJDownloader can't follow them all. Both windows are of the same program, so what you change in one also applies to the other."
+msgstr "JDownloader 的设置非常多。有些是为它自己的窗口准备的，另一些则因网站、路由器或扩展而异：gJDownloader 无法全部跟进。两个窗口属于同一个程序，因此在其中一个窗口中所做的更改也适用于另一个。"
 
 msgid "You can open it from {}."
 msgstr "可从 {} 打开。"

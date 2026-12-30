@@ -22,13 +22,19 @@ A download manager is a program that downloads files instead of your browser. Yo
 does the rest: it downloads several at once, tries again if something fails and extracts the compressed files.
 They are very common, and most people only paste links and wait.
 
-[JDownloader](https://jdownloader.org/) is one of the best-known ones, and the one that does the work here. It
-supports a great many websites, so it has hundreds of options, and its window shows a lot of them at once, which
-can be overwhelming at first. gJDownloader is another window for it. It isn't a simpler program: it keeps what
-you use every day at hand and the rest out of the way. To start, you don't have to change any setting.
+[JDownloader](https://jdownloader.org/) is one of the best-known ones. Its team has spent many years teaching it
+how to download from a great many websites, and keeps it up to date when they change. A project like this one
+can't redo that work or replace it. That's why gJDownloader uses it for everything: JDownloader looks for the
+links, downloads them and extracts the files, and gJDownloader shows how it goes and passes on your orders.
+**Without JDownloader, it can't download anything.**
 
-For the advanced ones, use JDownloader's own window: each website works in its own way (one asks for a password,
-another for the cookies of your browser), and gJDownloader can't follow them all. Both windows are of the same
+JDownloader has hundreds of options, and its window shows a lot of them at once, which can be overwhelming at
+first. As making another JDownloader isn't possible, gJDownloader gives it another window. It isn't a simpler
+program: it keeps what you use every day at hand and the rest out of the way. To start, you don't have to change
+any setting.
+
+For the advanced settings, use JDownloader's own window: some are made for it, and others change
+with each website, router or extension, so gJDownloader can't follow them all. Both windows are of the same
 program, so what you change in one also applies to the other.
 
 #### Core Features

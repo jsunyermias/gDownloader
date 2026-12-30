@@ -1874,9 +1874,6 @@ msgstr "Latausnopeus"
 msgid "Beside the icon of the top bar, while downloading"
 msgstr "Yläpalkin kuvakkeen vieressä latauksen aikana"
 
-msgid "gJDownloader aims to be a pleasant interface for everyday use. For advanced settings, we encourage you to use JDownloader: here, some options may be wrong or have no effect."
-msgstr "gJDownloaderin tavoitteena on tarjota miellyttävä käyttöliittymä arkikäyttöön. Lisäasetuksiin suosittelemme JDownloaderia: täällä jotkin valinnat voivat olla virheellisiä tai vaikutuksettomia."
-
 msgid "New to download managers?"
 msgstr "Ovatko latausohjelmat sinulle uusia?"
 
@@ -1886,23 +1883,44 @@ msgstr "Mikä on latausohjelma?"
 msgid "It's a program that downloads files instead of your browser. You give it the links and it does the rest: it downloads several at once, tries again if something fails and extracts the compressed files. They are very common, and most people only paste links and wait."
 msgstr "Se on ohjelma, joka lataa tiedostoja selaimen sijasta. Annat sille linkit, ja se hoitaa loput: lataa useita kerralla, yrittää uudelleen, jos jokin epäonnistuu, ja purkaa pakatut tiedostot. Ne ovat hyvin yleisiä, ja useimmat vain liittävät linkit ja odottavat."
 
-msgid "What is JDownloader?"
-msgstr "Mikä on JDownloader?"
+msgid "What is JDownloader, and why and what for does gJDownloader use it?"
+msgstr "Mikä JDownloader on, ja miksi ja mihin gJDownloader käyttää sitä?"
 
-msgid "One of the best-known download managers, and the one that does the work here. It supports a great many websites, so it has hundreds of options. Its window shows a lot of them at once, which can be overwhelming at first."
-msgstr "Yksi tunnetuimmista latausohjelmista, ja se tekee työn täällä. Se tukee valtavaa määrää sivustoja, joten siinä on satoja valintoja. Sen ikkuna näyttää niistä monta kerralla, mikä voi aluksi tuntua liialta."
+msgid "It's one of the best-known download managers. Its team has spent many years teaching it how to download from a great many websites, and keeps it up to date when they change. A project like this one can't redo that work or replace it."
+msgstr "Se on yksi tunnetuimmista latausohjelmista. Sen tekijät ovat vuosien ajan opettaneet sitä lataamaan valtavasta määrästä sivustoja ja pitävät sen ajan tasalla, kun ne muuttuvat. Tällainen projekti ei pysty tekemään sitä työtä uudelleen eikä korvaamaan sitä."
+
+msgid "That's why gJDownloader uses it for everything: JDownloader looks for the links, downloads them and extracts the files, and gJDownloader shows how it goes and passes on your orders. Without JDownloader, it can't download anything."
+msgstr "Siksi gJDownloader käyttää sitä kaikkeen: JDownloader etsii linkit, lataa ne ja purkaa tiedostot, ja gJDownloader näyttää edistymisen ja välittää käskysi. Ilman JDownloaderia se ei voi ladata mitään."
+
+msgid "JDownloader has hundreds of options, and its window shows a lot of them at once, which can be overwhelming at first. As making another JDownloader isn't possible, gJDownloader gives it another window. It isn't a simpler program: it keeps what you use every day at hand and the rest out of the way. To start, you don't have to change any setting."
+msgstr "JDownloaderissa on satoja valintoja, ja sen ikkuna näyttää niistä monta kerralla, mikä voi aluksi tuntua liialta. Koska toisen JDownloaderin tekeminen ei ole mahdollista, gJDownloader antaa sille toisen ikkunan. Se ei ole yksinkertaisempi ohjelma: se pitää päivittäin tarvittavat asiat käsillä ja muut poissa tieltä. Alkuun pääsee muuttamatta mitään asetusta."
 
 msgid "And gJDownloader?"
 msgstr "Entä gJDownloader?"
 
-msgid "It's another window for JDownloader. It isn't a simpler program: it keeps what you use every day at hand and the rest out of the way. To start, you don't have to change any setting."
-msgstr "Se on toinen ikkuna JDownloaderille. Se ei ole yksinkertaisempi ohjelma: se pitää päivittäin tarvittavat asiat käsillä ja muut poissa tieltä. Alkuun pääsee muuttamatta mitään asetusta."
-
 msgid "Why change the advanced settings in JDownloader?"
 msgstr "Miksi lisäasetukset kannattaa muuttaa JDownloaderissa?"
 
-msgid "Each website works in its own way: one asks for a password, another for the cookies of your browser. JDownloader's window knows each case, and gJDownloader can't follow them all. Both windows are of the same program, so what you change in one also applies to the other."
-msgstr "Jokainen sivusto toimii omalla tavallaan: yksi pyytää salasanaa, toinen selaimesi evästeitä. JDownloaderin ikkuna tuntee jokaisen tapauksen, eikä gJDownloader pysty seuraamaan niitä kaikkia. Molemmat ikkunat kuuluvat samaan ohjelmaan, joten yhdessä tehty muutos koskee myös toista."
+msgid "Each website has its own way to log in. Some need the cookies of your browser or a code, and here you may only be asked for a password. If an account doesn't work, add it in JDownloader."
+msgstr "Jokaisella sivustolla on oma kirjautumistapansa. Jotkin tarvitsevat selaimesi evästeet tai koodin, ja täällä sinulta saatetaan kysyä vain salasanaa. Jos tili ei toimi, lisää se JDownloaderissa."
+
+msgid "Each router is different. Here you can only use UPnP or a script: JDownloader has more methods and helps you to find the one for your router."
+msgstr "Jokainen reititin on erilainen. Täällä voit käyttää vain UPnP:tä tai komentosarjaa: JDownloaderissa on enemmän menetelmiä, ja se auttaa löytämään reitittimellesi sopivan."
+
+msgid "Each plugin has its own options, and here they are shown as JDownloader gives them. Some may be wrong, be missing or have no effect."
+msgstr "Jokaisella liitännäisellä on omat valintansa, ja ne näytetään täällä sellaisina kuin JDownloader ne antaa. Jotkin voivat olla virheellisiä, puuttua tai olla vaikutuksettomia."
+
+msgid "These are the internal settings of JDownloader, with the names that it gives them. Some only change its own window, so you won't notice them here. If in doubt, leave them as they are."
+msgstr "Nämä ovat JDownloaderin sisäisiä asetuksia sen antamilla nimillä. Jotkin muuttavat vain sen omaa ikkunaa, joten et huomaa niitä täällä. Jos olet epävarma, jätä ne ennalleen."
+
+msgid "Here you can install extensions and turn them on or off. Some only add things to JDownloader's window, so you won't see them here."
+msgstr "Täällä voit asentaa laajennuksia ja ottaa niitä käyttöön tai poistaa käytöstä. Jotkin lisäävät asioita vain JDownloaderin ikkunaan, joten et näe niitä täällä."
+
+msgid "gJDownloader aims to be a pleasant interface for everyday use. For advanced settings, we encourage you to use JDownloader, from {}."
+msgstr "gJDownloaderin tavoitteena on tarjota miellyttävä käyttöliittymä arkikäyttöön. Lisäasetuksiin suosittelemme JDownloaderia: {}."
+
+msgid "JDownloader has a great many settings. Some are made for its own window, and others change with each website, router or extension: gJDownloader can't follow them all. Both windows are of the same program, so what you change in one also applies to the other."
+msgstr "JDownloaderissa on valtavasti asetuksia. Osa on tehty sen omaa ikkunaa varten, ja osa vaihtelee sivuston, reitittimen tai laajennuksen mukaan: gJDownloader ei pysty seuraamaan niitä kaikkia. Molemmat ikkunat kuuluvat samaan ohjelmaan, joten yhdessä tehty muutos koskee myös toista."
 
 msgid "You can open it from {}."
 msgstr "Voit avata sen kohdasta {}."

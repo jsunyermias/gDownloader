@@ -25,4 +25,4 @@ pub use link_filter::link_filter_page;
 pub use notifications::NotificationsPage;
 pub use package_manager::PackageManagerPage;
 pub use reconnection::reconnection_page;
-pub use scope_banner::scope_banner;
+pub use scope_banner::{scope_banner, Scope};

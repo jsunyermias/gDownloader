@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 use adw::prelude::*;
 
 use crate::gui::components::settings::{
-    advanced_page, scope_banner, extension_page, link_filter_page, plugins_page, reconnection_page, AccountManagerPage, ExtensionManagerPage, GeneralSettingsPage, NotificationsPage,
+    advanced_page, scope_banner, Scope, extension_page, link_filter_page, plugins_page, reconnection_page, AccountManagerPage, ExtensionManagerPage, GeneralSettingsPage, NotificationsPage,
     PackageManagerPage,
 };
 use crate::gui::download_limits::DownloadLimitsCache;
@@ -116,15 +116,15 @@ impl SettingsPanel {
                 extensions.show(list);
             }
         });
-        let with_banner = |page: adw::NavigationPage| {
+        let with_banner = |scope, page: adw::NavigationPage| {
             if let Some(view) = page.child().and_downcast::<adw::ToolbarView>() {
-                view.add_top_bar(&scope_banner(&page));
+                view.add_top_bar(&scope_banner(scope, &page));
             }
             page
         };
-        let manager = with_banner(Self::section(&manager, tr!("Extension Manager").as_ref()));
-        let reconnection = with_banner(Self::section(&reconnection_page(), tr!("Reconnection").as_ref()));
-        let accounts = with_banner(Self::section(&AccountManagerPage::build(), tr!("Account Manager").as_ref()));
+        let manager = with_banner(Scope::Extensions, Self::section(&manager, tr!("Extension Manager").as_ref()));
+        let reconnection = with_banner(Scope::Reconnection, Self::section(&reconnection_page(), tr!("Reconnection").as_ref()));
+        let accounts = with_banner(Scope::Accounts, Self::section(&AccountManagerPage::build(), tr!("Account Manager").as_ref()));
         let general = GeneralSettingsPage::build(download_limits, jdownloader).widget;
         use crate::gui::icon_key::*;
         let sections = [

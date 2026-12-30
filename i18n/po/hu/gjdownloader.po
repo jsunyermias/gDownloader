@@ -1880,9 +1880,6 @@ msgstr "Letöltési sebesség"
 msgid "Beside the icon of the top bar, while downloading"
 msgstr "A felső sáv ikonja mellett, letöltés közben"
 
-msgid "gJDownloader aims to be a pleasant interface for everyday use. For advanced settings, we encourage you to use JDownloader: here, some options may be wrong or have no effect."
-msgstr "A gJDownloader célja, hogy kellemes felületet adjon a mindennapi használathoz. A speciális beállításokhoz a JDownloader használatát javasoljuk: itt egyes beállítások hibásak vagy hatástalanok lehetnek."
-
 msgid "New to download managers?"
 msgstr "Újdonság Önnek a letöltéskezelő?"
 
@@ -1892,23 +1889,44 @@ msgstr "Mi az a letöltéskezelő?"
 msgid "It's a program that downloads files instead of your browser. You give it the links and it does the rest: it downloads several at once, tries again if something fails and extracts the compressed files. They are very common, and most people only paste links and wait."
 msgstr "Olyan program, amely a böngésző helyett tölti le a fájlokat. Megadja neki a hivatkozásokat, a többit elvégzi: egyszerre többet tölt le, hiba esetén újra próbálkozik, és kicsomagolja a tömörített fájlokat. Nagyon elterjedtek, és a legtöbben csak beillesztik a hivatkozásokat, és várnak."
 
-msgid "What is JDownloader?"
-msgstr "Mi az a JDownloader?"
+msgid "What is JDownloader, and why and what for does gJDownloader use it?"
+msgstr "Mi az a JDownloader, és miért és mire használja a gJDownloader?"
 
-msgid "One of the best-known download managers, and the one that does the work here. It supports a great many websites, so it has hundreds of options. Its window shows a lot of them at once, which can be overwhelming at first."
-msgstr "Az egyik legismertebb letöltéskezelő, itt ez végzi a munkát. Rengeteg webhelyet támogat, ezért több száz beállítása van. Az ablaka sokat mutat belőlük egyszerre, ami eleinte ijesztő lehet."
+msgid "It's one of the best-known download managers. Its team has spent many years teaching it how to download from a great many websites, and keeps it up to date when they change. A project like this one can't redo that work or replace it."
+msgstr "Az egyik legismertebb letöltéskezelő. A csapata sok éve tanítja arra, hogyan töltsön le rengeteg webhelyről, és frissíti, amikor azok megváltoznak. Egy ilyen projekt nem tudja ezt a munkát újra elvégezni, sem helyettesíteni a programot."
+
+msgid "That's why gJDownloader uses it for everything: JDownloader looks for the links, downloads them and extracts the files, and gJDownloader shows how it goes and passes on your orders. Without JDownloader, it can't download anything."
+msgstr "Ezért használja a gJDownloader mindenre: a JDownloader megkeresi a hivatkozásokat, letölti őket és kicsomagolja a fájlokat, a gJDownloader pedig megmutatja, hogyan halad, és továbbítja az utasításait. JDownloader nélkül semmit sem tud letölteni."
+
+msgid "JDownloader has hundreds of options, and its window shows a lot of them at once, which can be overwhelming at first. As making another JDownloader isn't possible, gJDownloader gives it another window. It isn't a simpler program: it keeps what you use every day at hand and the rest out of the way. To start, you don't have to change any setting."
+msgstr "A JDownloadernek több száz beállítása van, és az ablaka sokat mutat belőlük egyszerre, ami eleinte ijesztő lehet. Mivel másik JDownloadert nem lehet készíteni, a gJDownloader egy másik ablakot ad hozzá. Nem egyszerűbb program: kéznél tartja, amit mindennap használ, a többit pedig félreteszi. A kezdéshez egyetlen beállítást sem kell módosítania."
 
 msgid "And gJDownloader?"
 msgstr "És a gJDownloader?"
 
-msgid "It's another window for JDownloader. It isn't a simpler program: it keeps what you use every day at hand and the rest out of the way. To start, you don't have to change any setting."
-msgstr "Egy másik ablak a JDownloaderhez. Nem egyszerűbb program: kéznél tartja, amit mindennap használ, a többit pedig félreteszi. A kezdéshez egyetlen beállítást sem kell módosítania."
-
 msgid "Why change the advanced settings in JDownloader?"
 msgstr "Miért a JDownloaderben érdemes módosítani a speciális beállításokat?"
 
-msgid "Each website works in its own way: one asks for a password, another for the cookies of your browser. JDownloader's window knows each case, and gJDownloader can't follow them all. Both windows are of the same program, so what you change in one also applies to the other."
-msgstr "Minden webhely másként működik: az egyik jelszót kér, a másik a böngésző sütijeit. A JDownloader ablaka minden esetet ismer, a gJDownloader viszont nem tudja mindet követni. Mindkét ablak ugyanahhoz a programhoz tartozik, így amit az egyikben módosít, a másikban is érvényes."
+msgid "Each website has its own way to log in. Some need the cookies of your browser or a code, and here you may only be asked for a password. If an account doesn't work, add it in JDownloader."
+msgstr "Minden webhelynek megvan a maga bejelentkezési módja. Némelyikhez a böngésző sütijei vagy egy kód kell, itt viszont lehet, hogy csak jelszót kér a program. Ha egy fiók nem működik, adja hozzá a JDownloaderben."
+
+msgid "Each router is different. Here you can only use UPnP or a script: JDownloader has more methods and helps you to find the one for your router."
+msgstr "Minden útválasztó más. Itt csak UPnP-t vagy parancsfájlt használhat: a JDownloader több módszert ismer, és segít megtalálni az útválasztójához valót."
+
+msgid "Each plugin has its own options, and here they are shown as JDownloader gives them. Some may be wrong, be missing or have no effect."
+msgstr "Minden bővítménynek megvannak a saját beállításai, és itt úgy jelennek meg, ahogyan a JDownloader megadja őket. Némelyik hibás vagy hatástalan lehet, vagy hiányozhat."
+
+msgid "These are the internal settings of JDownloader, with the names that it gives them. Some only change its own window, so you won't notice them here. If in doubt, leave them as they are."
+msgstr "Ezek a JDownloader belső beállításai, az általa adott nevekkel. Némelyik csak a saját ablakát módosítja, így itt nem veszi észre. Ha bizonytalan, hagyja őket változatlanul."
+
+msgid "Here you can install extensions and turn them on or off. Some only add things to JDownloader's window, so you won't see them here."
+msgstr "Itt kiterjesztéseket telepíthet, valamint be- és kikapcsolhatja őket. Némelyik csak a JDownloader ablakához ad hozzá valamit, így itt nem látja."
+
+msgid "gJDownloader aims to be a pleasant interface for everyday use. For advanced settings, we encourage you to use JDownloader, from {}."
+msgstr "A gJDownloader célja, hogy kellemes felületet adjon a mindennapi használathoz. A speciális beállításokhoz a JDownloader használatát javasoljuk: {}."
+
+msgid "JDownloader has a great many settings. Some are made for its own window, and others change with each website, router or extension: gJDownloader can't follow them all. Both windows are of the same program, so what you change in one also applies to the other."
+msgstr "A JDownloadernek rengeteg beállítása van. Némelyik a saját ablakához készült, mások a webhelytől, az útválasztótól vagy a kiterjesztéstől függnek: a gJDownloader nem tudja mindet követni. Mindkét ablak ugyanahhoz a programhoz tartozik, így amit az egyikben módosít, a másikban is érvényes."
 
 msgid "You can open it from {}."
 msgstr "Innen nyitható meg: {}."

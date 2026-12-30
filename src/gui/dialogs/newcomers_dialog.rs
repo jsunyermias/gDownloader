@@ -7,8 +7,7 @@ pub fn newcomers_title() -> String {
 
 /// Where JDownloader's own window is opened from.
 pub fn jdownloader_place() -> String {
-    let place = format!("{} › {} › JDownloader › {}", tr!("Settings"), tr!("General"), tr!("Open"));
-    tr!("You can open it from {}.", place).to_string()
+    format!("{} › {} › JDownloader › {}", tr!("Settings"), tr!("General"), tr!("Open"))
 }
 
 /// Explains what all this is to those who have never used a download manager, and why some
@@ -22,8 +21,15 @@ pub fn newcomers_dialog(parent: &impl IsA<gtk4::Widget>) {
         .margin_start(24)
         .margin_end(24)
         .build();
+    let what = tr!(
+        "It's one of the best-known download managers. Its team has spent many years teaching it how to download from a great many websites, and keeps it up to date when they change. A project like this one can't redo that work or replace it."
+    );
+    // Without it there would be nothing.
+    let what_for = tr!(
+        "That's why gJDownloader uses it for everything: JDownloader looks for the links, downloads them and extracts the files, and gJDownloader shows how it goes and passes on your orders. Without JDownloader, it can't download anything."
+    );
     let why = tr!(
-        "Each website works in its own way: one asks for a password, another for the cookies of your browser. JDownloader's window knows each case, and gJDownloader can't follow them all. Both windows are of the same program, so what you change in one also applies to the other."
+        "JDownloader has a great many settings. Some are made for its own window, and others change with each website, router or extension: gJDownloader can't follow them all. Both windows are of the same program, so what you change in one also applies to the other."
     );
     for (question, answer) in [
         (
@@ -33,18 +39,16 @@ pub fn newcomers_dialog(parent: &impl IsA<gtk4::Widget>) {
             ).to_string(),
         ),
         (
-            tr!("What is JDownloader?"),
-            tr!(
-                "One of the best-known download managers, and the one that does the work here. It supports a great many websites, so it has hundreds of options. Its window shows a lot of them at once, which can be overwhelming at first."
-            ).to_string(),
+            tr!("What is JDownloader, and why and what for does gJDownloader use it?"),
+            format!("{what}\n\n{what_for}"),
         ),
         (
             tr!("And gJDownloader?"),
             tr!(
-                "It's another window for JDownloader. It isn't a simpler program: it keeps what you use every day at hand and the rest out of the way. To start, you don't have to change any setting."
+                "JDownloader has hundreds of options, and its window shows a lot of them at once, which can be overwhelming at first. As making another JDownloader isn't possible, gJDownloader gives it another window. It isn't a simpler program: it keeps what you use every day at hand and the rest out of the way. To start, you don't have to change any setting."
             ).to_string(),
         ),
-        (tr!("Why change the advanced settings in JDownloader?"), format!("{why} {}", jdownloader_place())),
+        (tr!("Why change the advanced settings in JDownloader?"), format!("{why} {}", tr!("You can open it from {}.", jdownloader_place()))),
     ] {
         let part = gtk4::Box::new(gtk4::Orientation::Vertical, 6);
         for (text, class) in [(question.to_string(), "heading"), (answer, "body")] {

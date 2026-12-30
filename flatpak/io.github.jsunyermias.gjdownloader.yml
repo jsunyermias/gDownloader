@@ -19,8 +19,8 @@ finish-args:
   # To install its extension for GNOME Shell, keep it up to date and enable it: src/gui/shell_extension.rs.
   - --filesystem=xdg-data/gnome-shell/extensions/gjdownloader@jsunyermias.github.io:create
   - --talk-name=org.gnome.Shell.Extensions
-  # Verify the sender of the extension requests without granting Shell calls.
-  - --see-name=org.gnome.Shell
+  # To verify that the requests of the extension come from the Shell. It can't call it, only see it.
+  - --metadata=Session Bus Policy=org.gnome.Shell=see
   - --env=PATH=/app/bin:/app/jre/bin:/usr/bin
   - --env=JAVA_HOME=/app/jre
 modules:

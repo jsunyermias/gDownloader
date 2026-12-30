@@ -45,7 +45,9 @@ pub fn set_up() {
     }
     // What was written out of them would be lost with the program.
     for place in [gtk4::glib::home_dir().as_path(), Path::new("/media"), Path::new("/mnt"), Path::new("/")] {
-        let _ = allow_writing(place, false);
+        if temporary(place) == Some(true) {
+            let _ = allow_writing(place, false);
+        }
     }
 }
 
@@ -79,9 +81,29 @@ pub fn is_reachable(path: &Path) -> bool {
     if !is_flatpak() {
         return true;
     }
-    let Some(there) = path.ancestors().find(|folder| folder.exists()) else { return false };
-    let system = gio::File::for_path(there).query_filesystem_info("filesystem::type", gio::Cancellable::NONE);
-    system.is_ok_and(|system| system.attribute_string("filesystem::type").is_none_or(|kind| kind != "tmpfs"))
+    existing_directory(path).is_some_and(|dir| temporary(dir) == Some(false))
+}
+
+// Only a missing component can be created later. A broken link, a regular file
+// or a failed lookup must not inherit the filesystem of an earlier ancestor.
+fn existing_directory(path: &Path) -> Option<&Path> {
+    if !path.is_absolute() || path.components().any(|c| c == std::path::Component::ParentDir) {
+        return None;
+    }
+    for dir in path.ancestors() {
+        match dir.symlink_metadata() {
+            Ok(_) => return dir.is_dir().then_some(dir),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(_) => return None,
+        }
+    }
+    None
+}
+
+fn temporary(dir: &Path) -> Option<bool> {
+    let info = gio::File::for_path(dir)
+        .query_filesystem_info("filesystem::type", gio::Cancellable::NONE).ok()?;
+    Some(info.attribute_string("filesystem::type")? == "tmpfs")
 }
 
 fn real_path(path: &Path) -> Result<PathBuf> {
@@ -119,13 +141,18 @@ fn decode(text: &str) -> PathBuf {
 
 fn link(folder: &Folder) -> Result<()> {
     let real = &folder.real;
+    anyhow::ensure!(folder.inside.is_absolute() && real.is_absolute(), "expected absolute paths");
+    anyhow::ensure!(!real.components().any(|c| c == std::path::Component::ParentDir), "invalid alias");
     if real.is_dir() && is_reachable(real) {
         return Ok(());
     }
     let parent = real.parent().context("it has no parent")?;
     // The folders that don't exist here yet, and the one where they start.
     let made: Vec<&Path> = parent.ancestors().take_while(|folder| !folder.exists()).collect();
-    let first = parent.ancestors().find(|folder| folder.exists()).context("there's no folder")?;
+    let first = existing_directory(parent).context("invalid alias parent")?;
+    if is_flatpak() {
+        anyhow::ensure!(temporary(first) == Some(true), "not a temporary alias parent");
+    }
     allow_writing(first, true)?;
     let result = (|| {
         std::fs::create_dir_all(parent)?;
@@ -142,9 +169,13 @@ fn link(folder: &Folder) -> Result<()> {
 /// Removes the links that there are in `path`, which is one or has those of the folders inside it.
 fn clear(path: &Path) -> std::io::Result<()> {
     match path.symlink_metadata() {
-        Err(_) => Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(e),
         Ok(data) if data.is_symlink() => std::fs::remove_file(path),
-        Ok(_) => {
+        Ok(data) => {
+            if !data.is_dir() || (is_flatpak() && temporary(path) != Some(true)) {
+                return Err(std::io::Error::other("not a temporary alias directory"));
+            }
             allow_writing(path, true)?;
             for inside in std::fs::read_dir(path)? {
                 clear(&inside?.path())?;
@@ -162,6 +193,21 @@ fn allow_writing(folder: &Path, is_allowed: bool) -> std::io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_missing_directories_can_be_created_later() {
+        let root = std::env::temp_dir().join(format!("gjd-paths-{}", std::process::id()));
+        std::fs::create_dir(&root).unwrap();
+        std::fs::write(root.join("file"), b"keep").unwrap();
+        std::os::unix::fs::symlink(root.join("missing"), root.join("broken")).unwrap();
+        assert_eq!(existing_directory(&root.join("new/sub")), Some(root.as_path()));
+        for name in ["file", "file/sub", "broken/sub", "new/../other"] {
+            assert_eq!(existing_directory(&root.join(name)), None);
+        }
+        assert!(clear(&root.join("file")).is_err());
+        assert_eq!(std::fs::read(root.join("file")).unwrap(), b"keep");
+        std::fs::remove_dir_all(root).unwrap();
+    }
 
     #[test]
     fn paths_are_decoded() {

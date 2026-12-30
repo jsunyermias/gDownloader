@@ -210,14 +210,21 @@ pub fn folder_row(title: &str, on_chosen: impl Fn(&adw::EntryRow) + 'static) -> 
     row
 }
 
+/// Keep a stable accessible name when a tooltip later gains dynamic details.
+pub fn label_icon(button: &impl IsA<gtk4::Widget>, label: &str) {
+    button.set_tooltip_text(Some(label));
+    button.as_ref().update_property(&[gtk4::accessible::Property::Label(label)]);
+}
+
 /// A flat button for the end of a row, or of the title of a group.
 pub fn icon_button(icon: &str, tooltip: &str) -> gtk4::Button {
-    gtk4::Button::builder()
+    let button = gtk4::Button::builder()
         .icon_name(icon)
-        .tooltip_text(tooltip)
         .valign(gtk4::Align::Center)
         .css_classes(["flat"])
-        .build()
+        .build();
+    label_icon(&button, tooltip);
+    button
 }
 
 /// Groups rows, with a title and a description that may be empty.

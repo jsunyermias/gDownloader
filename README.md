@@ -95,6 +95,8 @@ Opus, GPT Sol and Astra. The original gDownloader is the work of Xavier Fuentes.
 
 ## Installation
 
+### Flatpak
+
 ```shell
 flatpak install --user https://jsunyermias.github.io/gJDownloader/gjdownloader.flatpakref
 ```
@@ -106,8 +108,15 @@ It's then updated like any other Flatpak, with `flatpak update` or from the soft
 desktop. It has all that it needs, also Java, so it works in older systems too. What it runs with comes
 from [Flathub](https://flathub.org).
 
-JDownloader isn't in it: the program downloads it from its website the first time. It can only save in
-Downloads and in the folders that you choose.
+The Flatpak includes Java. On first launch the app downloads JDownloader from its official
+website. JDownloader then updates itself. Downloads go to your Downloads folder or locations
+you grant through the folder picker. The package also has desktop integration permissions.
+See [permissions, profile backup and recovery](docs/package-review.md) before moving your data.
+
+### FlatImage
+
+[FlatImage support is experimental](https://github.com/jsunyermias/gJDownloader/issues/2).
+There is no supported standalone image yet. Use the Flatpak above for regular updates.
 
 ### Extension for GNOME Shell
 

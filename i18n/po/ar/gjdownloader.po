@@ -1617,6 +1617,9 @@ msgstr "بعض الروابط ليس لها عنوان ولم تُضمَّن"
 msgid "From File"
 msgstr "من ملف"
 
+msgid "{} of {} files missing:"
+msgstr "{} من {} ملفات ناقصة:"
+
 msgid "Connection with JDownloader"
 msgstr "الاتصال بـ JDownloader"
 

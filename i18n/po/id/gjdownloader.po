@@ -1601,6 +1601,9 @@ msgstr "Beberapa tautan tidak memiliki alamat dan tidak disertakan"
 msgid "From File"
 msgstr "Dari berkas"
 
+msgid "{} of {} files missing:"
+msgstr "{} dari {} berkas belum ada:"
+
 msgid "Connection with JDownloader"
 msgstr "Koneksi dengan JDownloader"
 

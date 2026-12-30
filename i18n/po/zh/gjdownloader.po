@@ -1576,6 +1576,9 @@ msgstr "部分链接没有地址，未包含在内"
 msgid "From File"
 msgstr "从文件"
 
+msgid "{} of {} files missing:"
+msgstr "缺少的文件：{} / {}"
+
 msgid "Connection with JDownloader"
 msgstr "与 JDownloader 的连接"
 

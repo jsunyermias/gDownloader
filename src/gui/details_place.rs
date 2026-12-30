@@ -80,29 +80,34 @@ struct PanelBar {
     widget: adw::HeaderBar,
     /// What it tells otherwise.
     title: Option<gtk4::Widget>,
+    /// In place of it, as the name goes at the start.
+    no_title: adw::Bin,
+    state: adw::Bin,
+    name: adw::Bin,
     start: adw::Bin,
-    middle: adw::Bin,
     end: adw::Bin,
     progress: adw::Bin,
 }
 
 impl PanelBar {
     fn new(panel: &adw::ToolbarView, widget: adw::HeaderBar) -> Self {
-        let [start, middle, end, progress] = std::array::from_fn(|_| adw::Bin::new());
+        let [no_title, state, name, start, end, progress] = std::array::from_fn(|_| adw::Bin::new());
         start.add_css_class("details-bar-start");
-        end.add_css_class("details-bar-end");
+        state.add_css_class("details-bar-start");
+        widget.pack_start(&state);
+        widget.pack_start(&name);
         widget.pack_start(&start);
         widget.pack_end(&end);
         panel.add_top_bar(&progress);
-        Self { title: widget.title_widget(), widget, start, middle, end, progress }
+        Self { title: widget.title_widget(), widget, no_title, state, name, start, end, progress }
     }
 
     /// Without `parts`, it has only the title.
     fn show(&self, parts: Option<BarParts>) {
-        let title = if parts.is_some() { Some(self.middle.upcast_ref()) } else { self.title.as_ref() };
+        let title = if parts.is_some() { Some(self.no_title.upcast_ref()) } else { self.title.as_ref() };
         self.widget.set_title_widget(title);
-        let parts = parts.map(|parts| [parts.start, parts.title, parts.end, parts.progress]);
-        for (i, slot) in [&self.start, &self.middle, &self.end, &self.progress].into_iter().enumerate() {
+        let parts = parts.map(|parts| [parts.state, parts.start, parts.title, parts.end, parts.progress]);
+        for (i, slot) in [&self.state, &self.start, &self.name, &self.end, &self.progress].into_iter().enumerate() {
             let part = parts.as_ref().map(|parts| &parts[i]);
             if slot.child().as_ref() != part {
                 slot.set_child(part);

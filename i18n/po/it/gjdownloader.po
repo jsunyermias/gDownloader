@@ -1610,6 +1610,9 @@ msgstr "Alcuni link non hanno un indirizzo e non sono stati inclusi"
 msgid "From File"
 msgstr "Da file"
 
+msgid "{} of {} files missing:"
+msgstr "File mancanti: {} di {}"
+
 msgid "Connection with JDownloader"
 msgstr "Connessione con JDownloader"
 

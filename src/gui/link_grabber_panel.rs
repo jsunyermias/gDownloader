@@ -23,7 +23,7 @@ use crate::gui::cells::row_progress::{setup_view, RowState};
 use crate::gui::cells::variant_button;
 use crate::gui::dialogs::links_dialog::Link;
 use crate::gui::downloads_panel::{
-    directory_action,
+    directory_action, enable_action,
     action, archive_actions, archive_options, availability, cleanup_button, cleanup_rows, enable_moving, mover, find_row, format_size_jd, get_num_at,
     get_str_at, id_of, enable_clicks, hoster, link_availability, link_info, name_column, package_info, package_row_from_json,
     ids_of, packages_heading, remove_link, remove_links, remove_package, row_from_json, row_size, selected_rows, set_link_hash, text_column,
@@ -61,7 +61,7 @@ pub struct LinkGrabberPanel {
 }
 
 /// For [`PackageActions::check`].
-fn check_action(
+pub(crate) fn check_action(
     api: &Arc<JdApi>,
     refresh: &Refresh,
     check: fn(&JdApi, i64) -> anyhow::Result<()>,
@@ -118,6 +118,9 @@ fn package_actions(
                     .collect()
             })
         }),
+        set_enabled: enable_action(api, refresh, |api, enabled, package| {
+            api.set_linkgrabber_enabled(enabled, &[], &[package])
+        }),
         set_archive: archive_actions(api, refresh, false).set_archive,
         load_extras: load_archive(api, false),
         set_tags: set_package_tags(refresh, child_stores),
@@ -162,6 +165,9 @@ fn link_actions(
         check: check_action(api, refresh, |api, link| api.check_linkgrabber_availability(&[link], &[])),
         start: Some(Box::new(confirm_link(api, refresh, true))),
         add: Some(Box::new(confirm_link(api, refresh, false))),
+        set_enabled: enable_action(api, refresh, |api, enabled, link| {
+            api.set_linkgrabber_enabled(enabled, &[link], &[])
+        }),
         set_archive: archive_actions(api, refresh, true).set_archive,
         load_extras: load_archive(api, true),
         set_tags: set_link_tags(refresh),

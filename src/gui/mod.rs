@@ -225,6 +225,18 @@ pub fn build_ui(app: &adw::Application) {
 
     collector.view.insert_action_group("linkgrabber", Some(&linkgrabber_actions));
 
+    // Here for the submenus about the archives to show what they find.
+    let toast_overlay = adw::ToastOverlay::new();
+    toast_overlay.set_hexpand(true);
+    toast_overlay.set_vexpand(true);
+
+    let collector_archive_menu = archive_menu::ArchiveMenu::build(
+        downloads_panel::ListKind::Collector,
+        Arc::clone(&api),
+        window.clone().upcast::<gtk4::Window>(),
+        toast_overlay.clone(),
+    );
+    collector.view.insert_action_group("archive", Some(&collector_archive_menu.actions));
     let context_menu = context_menu::build(
         downloads_panel::ListKind::Collector,
         &api,
@@ -232,7 +244,7 @@ pub fn build_ui(app: &adw::Application) {
         &collector.rows,
         &collector.details,
         &collector.refresh,
-        None,
+        Some(collector_archive_menu.menu.clone()),
         "linkgrabber.remove",
     );
 
@@ -241,7 +253,14 @@ pub fn build_ui(app: &adw::Application) {
     context_popover.set_halign(gtk4::Align::Start);
     context_popover.set_parent(&collector.view);
 
-    open_on_rows(&context_popover, &collector.shown, &collector.rows, context_menu.update);
+    open_on_rows(&context_popover, &collector.shown, &collector.rows, {
+        let (api, selection) = (Arc::clone(&api), collector.selection.clone());
+        move || {
+            (context_menu.update)();
+            let (link_ids, package_ids) = downloads_panel::selected_archive_ids(&selection);
+            collector_archive_menu.refresh(&api, link_ids, package_ids);
+        }
+    });
 
     let collector_key_controller = gtk4::EventControllerKey::new();
     collector_key_controller.connect_key_pressed({
@@ -263,14 +282,6 @@ pub fn build_ui(app: &adw::Application) {
     });
     collector.view.add_controller(collector_key_controller);
 
-    // Created here (rather than down by its actual `set_content` use) so
-    // the downloads context menu's "Archive(s)" submenu can show toast
-    // feedback (e.g. "Validate Archive(s)") — everything below still shares
-    // this same outer scope, `toast_overlay` included.
-    let toast_overlay = adw::ToastOverlay::new();
-    toast_overlay.set_hexpand(true);
-    toast_overlay.set_vexpand(true);
-
     // Downloads context menu.
     let downloads_actions = gio::SimpleActionGroup::new();
     let remove_downloads_action = gio::SimpleAction::new("remove", None);
@@ -290,6 +301,7 @@ pub fn build_ui(app: &adw::Application) {
     downloads.view.insert_action_group("downloads", Some(&downloads_actions));
 
     let downloads_archive_menu = archive_menu::ArchiveMenu::build(
+        downloads_panel::ListKind::Downloads,
         Arc::clone(&api),
         window.clone().upcast::<gtk4::Window>(),
         toast_overlay.clone(),

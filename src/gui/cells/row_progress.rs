@@ -4,6 +4,8 @@
 //! GTK has no API to draw on a row, and style sheets can't take a value from
 //! code, so the progress is one CSS class per step.
 
+use std::cell::RefCell;
+
 use gtk4::glib;
 use gtk4::prelude::*;
 
@@ -97,18 +99,25 @@ pub fn row_widget(list_item: &gtk4::ListItem) -> Option<gtk4::Widget> {
     child.parent()?.parent()
 }
 
-/// Fills the bar of the row `list_item` is in up to `fraction` (0.0-1.0), in the color
-/// of `state`, and marks the row if its details are shown. The bar gets there little by little if
+/// Fills the bar of the row `list_item` is in up to `fraction` (0.0-1.0), or with `parts` unless it's empty, in
+/// the color of `state`, and marks the row if its details are shown. The bar gets there little by little if
 /// `is_live`: it's the same thing as before, and not another one in the same row.
-pub fn set_row_progress(list_item: &gtk4::ListItem, fraction: f64, state: RowState, is_shown: bool, is_live: bool) {
+pub fn set_row_progress(
+    list_item: &gtk4::ListItem,
+    fraction: f64,
+    parts: &str,
+    state: RowState,
+    is_shown: bool,
+    is_live: bool,
+) {
     let Some(row) = row_widget(list_item) else {
         // Still being inserted: wait, but with a priority that beats the
         // row's first draw.
         let item = list_item.item();
-        let list_item = list_item.clone();
+        let (list_item, parts) = (list_item.clone(), parts.to_string());
         glib::idle_add_local_full(glib::Priority::HIGH, move || {
             if row_widget(&list_item).is_some() && list_item.item() == item {
-                set_row_progress(&list_item, fraction, state, is_shown, is_live);
+                set_row_progress(&list_item, fraction, &parts, state, is_shown, is_live);
             }
             glib::ControlFlow::Break
         });
@@ -116,6 +125,10 @@ pub fn set_row_progress(list_item: &gtk4::ListItem, fraction: f64, state: RowSta
     };
     let step = (fraction.clamp(0.0, 1.0) * f64::from(STEPS)).round() as u32;
     let mut wanted = vec![step_class(step), state.css_class().to_string()];
+    if !parts.is_empty() {
+        set_parts(&row, parts);
+        wanted.push(format!("{CLASS_PREFIX}parts"));
+    }
     if is_shown {
         wanted.push(format!("{CLASS_PREFIX}shown"));
     }
@@ -130,4 +143,36 @@ pub fn set_row_progress(list_item: &gtk4::ListItem, fraction: f64, state: RowSta
     for class in &wanted {
         row.add_css_class(class);
     }
+}
+
+/// The style of a widget that has had parts, with what it has now.
+struct PartsStyle {
+    widget: glib::WeakRef<gtk4::Widget>,
+    provider: gtk4::CssProvider,
+    parts: String,
+}
+
+thread_local! {
+    static PARTS: RefCell<Vec<PartsStyle>> = RefCell::default();
+}
+
+/// Gives `widget` the image of the parts of its bar, as `--parts`.
+// Each one has its own, and changing a style of the whole window that often would be slow.
+#[allow(deprecated)]
+pub fn set_parts(widget: &gtk4::Widget, parts: &str) {
+    PARTS.with_borrow_mut(|styles| {
+        styles.retain(|style| style.widget.upgrade().is_some());
+        let position = styles.iter().position(|style| style.widget.upgrade().as_ref() == Some(widget));
+        let position = position.unwrap_or_else(|| {
+            let provider = gtk4::CssProvider::new();
+            widget.style_context().add_provider(&provider, gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION);
+            styles.push(PartsStyle { widget: widget.downgrade(), provider, parts: String::new() });
+            styles.len() - 1
+        });
+        let style = &mut styles[position];
+        if style.parts != parts {
+            style.provider.load_from_string(&format!("* {{ --parts: {parts}; }}"));
+            style.parts = parts.to_string();
+        }
+    });
 }

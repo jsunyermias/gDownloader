@@ -33,6 +33,19 @@ pub struct EditableTitle {
 }
 
 impl EditableTitle {
+    /// One for a page, with as many as three lines.
+    pub fn with_lines(edit_tooltip: &str, save: impl Fn(&str) + 'static) -> Rc<Self> {
+        let title = Self::new(edit_tooltip, save);
+        let label = &title.label;
+        label.set_css_classes(&["title-3"]);
+        label.set_wrap(true);
+        label.set_wrap_mode(gtk4::pango::WrapMode::WordChar);
+        label.set_lines(3);
+        label.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+        label.set_justify(gtk4::Justification::Center);
+        title
+    }
+
     /// `save` gets the new text once the user accepts it.
     pub fn new(edit_tooltip: &str, save: impl Fn(&str) + 'static) -> Rc<Self> {
         // The names of the parts of a file only differ at their ends.

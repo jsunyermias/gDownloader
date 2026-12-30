@@ -116,20 +116,22 @@ impl SettingsPanel {
                 extensions.show(list);
             }
         });
-        let manager = {
-            let page = Self::section(&manager, tr!("Extension Manager").as_ref());
+        let with_banner = |page: adw::NavigationPage| {
             if let Some(view) = page.child().and_downcast::<adw::ToolbarView>() {
                 view.add_top_bar(&scope_banner(&page));
             }
             page
         };
+        let manager = with_banner(Self::section(&manager, tr!("Extension Manager").as_ref()));
+        let reconnection = with_banner(Self::section(&reconnection_page(), tr!("Reconnection").as_ref()));
+        let accounts = with_banner(Self::section(&AccountManagerPage::build(), tr!("Account Manager").as_ref()));
         let general = GeneralSettingsPage::build(download_limits, jdownloader).widget;
         use crate::gui::icon_key::*;
         let sections = [
             (ICON_SETTINGS, Self::section(&general, tr!("General").as_ref())),
             (ICON_NOTIFICATIONS, Self::section(&NotificationsPage::build(), tr!("Notifications").as_ref())),
-            (ICON_RECONNECT, Self::section(&reconnection_page(), tr!("Reconnection").as_ref())),
-            (ICON_LOGINS, Self::section(&AccountManagerPage::build(), tr!("Account Manager").as_ref())),
+            (ICON_RECONNECT, reconnection),
+            (ICON_LOGINS, accounts),
             (ICON_FILTER, Self::section(&link_filter_page(), tr!("Link filter").as_ref())),
             (ICON_PACKAGIZER, Self::section(&PackageManagerPage::build(), tr!("Package Manager").as_ref())),
             (ICON_PLUGIN, plugins_page()),

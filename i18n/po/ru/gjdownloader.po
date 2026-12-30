@@ -1615,6 +1615,9 @@ msgstr "У некоторых ссылок нет адреса, они не вк
 msgid "From File"
 msgstr "Из файла"
 
+msgid "{} of {} files missing:"
+msgstr "Не хватает файлов: {} из {}"
+
 msgid "Connection with JDownloader"
 msgstr "Соединение с JDownloader"
 

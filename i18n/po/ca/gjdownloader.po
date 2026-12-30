@@ -1587,6 +1587,9 @@ msgstr "Alguns enllaços no tenen adreça i no s'hi han inclòs"
 msgid "From File"
 msgstr "Des d'un fitxer"
 
+msgid "{} of {} files missing:"
+msgstr "Falten {} de {} fitxers:"
+
 msgid "Connection with JDownloader"
 msgstr "Connexió amb JDownloader"
 

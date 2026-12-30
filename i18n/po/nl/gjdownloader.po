@@ -1608,6 +1608,9 @@ msgstr "Sommige links hebben geen adres en zijn niet opgenomen"
 msgid "From File"
 msgstr "Uit bestand"
 
+msgid "{} of {} files missing:"
+msgstr "{} van {} bestanden ontbreken:"
+
 msgid "Connection with JDownloader"
 msgstr "Verbinding met JDownloader"
 

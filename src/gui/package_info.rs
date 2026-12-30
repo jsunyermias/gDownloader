@@ -23,6 +23,7 @@ use std::rc::Rc;
 use adw::prelude::*;
 use gtk4::gio;
 
+use crate::gui::cells::package_parts::Parts;
 use crate::gui::cells::variant_button;
 use crate::gui::dialogs::links_dialog::Link;
 use crate::gui::downloads_panel::Variant;
@@ -73,6 +74,8 @@ pub struct PackageInfo {
     pub summary: String,
     /// Up to 1, only while there's something left to download.
     pub progress: Option<f64>,
+    /// Only of a package.
+    pub parts: Parts,
     /// Empty if unknown.
     pub added: String,
     pub finished: String,
@@ -131,8 +134,8 @@ pub struct PackageActions {
     /// Checks again whether a link, or those of a package, are online, and calls the function with whether it could
     /// start. There's no button without it.
     pub check: Option<Box<dyn Fn(i64, Box<dyn FnOnce(bool)>)>>,
-    /// Of the package and all its links. There's no button without it.
-    pub set_enabled: Option<Box<dyn Fn(i64, bool)>>,
+    /// Of the package and all its links.
+    pub set_enabled: Box<dyn Fn(i64, bool)>,
     /// Sets the chunk limit of a link, or of all those of a package, and calls the
     /// function with whether it could. They can't be edited without it.
     pub set_max_chunks: Option<Box<dyn Fn(i64, i64, Box<dyn FnOnce(bool)>)>>,
@@ -171,7 +174,7 @@ impl PackageActions {
             set_archive: Box::new(|_, _, _| {}),
             extract: Box::new(|_, on_started| on_started(false)),
             check: None,
-            set_enabled: None,
+            set_enabled: Box::new(|_, _| {}),
             set_max_chunks: None,
             start: None,
             add: None,

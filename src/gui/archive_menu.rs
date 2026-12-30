@@ -8,6 +8,7 @@ use gtk4::glib;
 use serde_json::Value;
 
 use crate::gui::dialogs;
+use crate::gui::downloads_panel::{password_of_archives, set_archives, ListKind};
 use crate::jd::{JdApi, LinkgrabberSettings};
 
 /// One archive found in the current selection, enough of
@@ -101,7 +102,9 @@ fn general_setting(api: &Arc<JdApi>, name: &str) -> anyhow::Result<bool> {
 }
 
 impl ArchiveMenu {
+    /// In the Link Collector there's nothing to extract yet, so it only has how it will be.
     pub fn build(
+        list: ListKind,
         api: Arc<JdApi>,
         parent_window: gtk4::Window,
         toast_overlay: adw::ToastOverlay,
@@ -125,13 +128,16 @@ impl ArchiveMenu {
         );
         let settings = gio::Menu::new();
         append(&settings, tr!("Auto Extract").as_ref(), "gdl-wizard-symbolic", "archive.auto-extract");
-        append(&settings, tr!("Set Extraction Path…").as_ref(), "folder-symbolic", "archive.set-path");
-        append(&settings, tr!("Set Archive Password…").as_ref(), "dialog-password-symbolic", "archive.set-password");
+        let password = format!("{}…", tr!("Extraction Password"));
+        append(&settings, &password, "dialog-password-symbolic", "archive.set-password");
         let submenu = gio::MenuItem::new_submenu(Some(tr!("Cleanup after Extraction").as_ref()), &cleanup);
         crate::gui::context_menu::set_icon(&submenu, "edit-clear-all-symbolic");
-        settings.append_item(&submenu);
         let menu = gio::Menu::new();
-        menu.append_section(None, &extraction);
+        if list == ListKind::Downloads {
+            append(&settings, tr!("Set Extraction Path…").as_ref(), "folder-symbolic", "archive.set-path");
+            settings.append_item(&submenu);
+            menu.append_section(None, &extraction);
+        }
         menu.append_section(None, &settings);
 
         let actions = gio::SimpleActionGroup::new();
@@ -205,17 +211,28 @@ impl ArchiveMenu {
         add_action("set-password", {
             let (api, state) = (api.clone(), state.clone());
             Box::new(move || {
-                let archive_ids = state.borrow().archive_ids();
-                let api = api.clone();
-                dialogs::ArchivePasswordDialog::show(&parent_window, move |password| {
-                    set_all(
-                        &api,
-                        archive_ids.clone(),
-                        serde_json::json!({ "finalPassword": password }),
-                    );
-                    let api = api.clone();
-                    crate::gui::spawn::api_fire(move || {
-                        let _ = api.add_archive_password(&password);
+                let (api, parent_window) = (api.clone(), parent_window.clone());
+                let ids = state.borrow().archive_ids();
+                let read = {
+                    let (api, ids) = (api.clone(), ids.clone());
+                    move || password_of_archives(&api, &ids)
+                };
+                crate::gui::spawn::api_call(read, move |password| {
+                    let password = match password {
+                        Ok(password) => password,
+                        Err(e) => return log::warn!("reading the password of the archives: {e}"),
+                    };
+                    let title = tr!("Extraction Password");
+                    dialogs::ask_text(&parent_window, title.as_ref(), Some(&password), true, move |password| {
+                        let (api, ids) = (api.clone(), ids.clone());
+                        crate::gui::spawn::api_fire(move || {
+                            if let Err(e) = set_archives(&api, &ids, Some(password.clone()), None) {
+                                log::warn!("setting the password of the archives: {e}");
+                            }
+                            if !password.is_empty() {
+                                let _ = api.add_archive_password(&password);
+                            }
+                        });
                     });
                 });
             })

@@ -1616,6 +1616,9 @@ msgstr "Ορισμένοι σύνδεσμοι δεν έχουν διεύθυνσ
 msgid "From File"
 msgstr "Από αρχείο"
 
+msgid "{} of {} files missing:"
+msgstr "Λείπουν {} από {} αρχεία:"
+
 msgid "Connection with JDownloader"
 msgstr "Σύνδεση με το JDownloader"
 

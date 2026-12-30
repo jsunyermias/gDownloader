@@ -13,6 +13,7 @@ use serde_json::Value;
 use crate::gui::cells::row_columns::{
     fit_columns, Columns, ALL_FIGURES,
 };
+use crate::gui::cells::package_parts::{self, Parts};
 use crate::gui::cells::row_progress::{set_row_progress, setup_view, RowState, SELECTING};
 use crate::gui::capabilities;
 use crate::gui::file_hash;
@@ -24,6 +25,7 @@ use crate::gui::details_panel::{Details, Item, Source};
 use crate::gui::package_info::{
     ArchiveOptions, DetailValue, PackageActions, PackageExtras, PackageInfo, SavedDetails, SetDirectory,
 };
+use crate::gui::link_grabber_panel::check_action;
 use crate::gui::list_search::{ListSearch, Filters};
 use crate::gui::list_sort::{ListSort, Sorters};
 use crate::gui::row_drag::Move;
@@ -193,6 +195,7 @@ pub struct PackageRow {
     /// That of its links, `None` if they have different ones.
     pub download_password: Option<String>,
     pub priority: String,
+    pub parts: Parts,
     /// Without mirrors.
     pub finished_file_count: i64,
     pub file_count: i64,
@@ -225,6 +228,19 @@ impl PackageRow {
         }
         self.hosts = hosts.into_iter().map(|(host, count)| (host.to_string(), count)).collect();
         self.has_stop_mark = links.iter().any(|link| link.has_stop_mark);
+        // It's of the extraction meanwhile.
+        let has_parts = self.extraction_progress.is_none()
+            && !matches!(self.state, RowState::Finished | RowState::Disabled | RowState::Waiting);
+        self.parts = if has_parts {
+            Parts::new(links.iter().map(|link| package_parts::File {
+                name: &link.name,
+                size: link.bytes_total,
+                progress: if link.finished { 1.0 } else { link.progress },
+                state: link.state,
+            }))
+        } else {
+            Parts::default()
+        };
         self.tags = crate::gui::link_tags::joined(links.iter().map(|link| link.tags.as_str()));
         let first = links.first().map(|link| link.download_password.clone()).unwrap_or_default();
         self.download_password = links.iter().all(|link| link.download_password == first).then_some(first);
@@ -257,6 +273,7 @@ impl PartialEq for PackageRow {
             && self.comment == other.comment
             && self.hosts == other.hosts
             && self.priority == other.priority
+            && self.parts == other.parts
             && self.finished_file_count == other.finished_file_count
             && self.file_count == other.file_count
             && self.online_count == other.online_count
@@ -524,6 +541,7 @@ pub(crate) fn package_info(api: &Arc<JdApi>, pkg: &PackageRow) -> PackageInfo {
         availability: availability(pkg.online_count, pkg.offline_count, pkg.child_count).text,
         summary: summary(&[&pkg.size_text, pkg.shown_speed().unwrap_or(&pkg.status), &pkg.eta_text]),
         progress: shown_progress(pkg.progress, pkg.state),
+        parts: pkg.parts.clone(),
         added: pkg.added_text.clone(),
         finished: pkg.finished_text.clone(),
         ..Default::default()
@@ -546,6 +564,20 @@ fn archive_passwords(settings: &Value) -> Vec<String> {
     passwords.into_iter().flatten().filter_map(Value::as_str).map(String::from).collect()
 }
 
+fn first_password(settings: &[Value]) -> Option<String> {
+    settings
+        .iter()
+        .flat_map(archive_passwords)
+        .chain(settings.iter().map(|settings| get_str_at(settings, "finalPassword")))
+        .find(|password| !password.is_empty())
+}
+
+/// The password of some archives, given their ids. Empty if there's none. Blocking.
+pub(crate) fn password_of_archives(api: &JdApi, ids: &[String]) -> anyhow::Result<String> {
+    let settings: Vec<Value> = ids.iter().map(|id| archive_settings(api, id)).collect::<anyhow::Result<_>>()?;
+    Ok(first_password(&settings).unwrap_or_default())
+}
+
 /// How the archives of a package or link are extracted, `None` if it has none or if JDownloader
 /// doesn't extract. Blocking.
 pub(crate) fn archive_options(api: &Arc<JdApi>, item: Item) -> Option<ArchiveOptions> {
@@ -562,11 +594,7 @@ pub(crate) fn archive_options(api: &Arc<JdApi>, item: Item) -> Option<ArchiveOpt
         ids.sort();
         let settings: Vec<Value> =
             ids.iter().map(|id| archive_settings(api, id)).collect::<anyhow::Result<_>>()?;
-        let password = settings
-            .iter()
-            .flat_map(archive_passwords)
-            .chain(settings.iter().map(|settings| get_str_at(settings, "finalPassword")))
-            .find(|password| !password.is_empty());
+        let password = first_password(&settings);
         let auto_extract: Vec<Option<bool>> = settings
             .iter()
             .map(|settings| settings.get("autoExtract").and_then(Value::as_bool))
@@ -593,7 +621,7 @@ fn package_extras(api: &Arc<JdApi>, package: i64, links: &[i64]) -> PackageExtra
 }
 
 /// The lowest and highest chunk limits of `links`. Blocking.
-fn chunk_limits(api: &Arc<JdApi>, links: &[i64]) -> Option<(i64, i64)> {
+pub(crate) fn chunk_limits(api: &Arc<JdApi>, links: &[i64]) -> Option<(i64, i64)> {
     let own = crate::jd::saved_downloads::max_chunks(links);
     let general = || GeneralSettings::new(api.clone()).get_max_chunks_per_file().ok().map(i64::from);
     let limits: Vec<i64> = own.into_iter().filter_map(|own| own.or_else(general)).collect();
@@ -601,7 +629,7 @@ fn chunk_limits(api: &Arc<JdApi>, links: &[i64]) -> Option<(i64, i64)> {
 }
 
 /// For [`PackageActions::set_max_chunks`]. `links_of` tells which links change.
-fn max_chunks_action(
+pub(crate) fn max_chunks_action(
     api: &Arc<JdApi>,
     is_link: bool,
     links_of: impl Fn(i64) -> Vec<i64> + 'static,
@@ -651,11 +679,21 @@ fn set_archive(
     password: Option<String>,
     auto_extract: Option<bool>,
 ) -> anyhow::Result<()> {
-    for id in archive_ids(api, item)? {
+    set_archives(api, &archive_ids(api, item)?, password, auto_extract)
+}
+
+/// The same with the ids of the archives. Blocking.
+pub(crate) fn set_archives(
+    api: &JdApi,
+    ids: &[String],
+    password: Option<String>,
+    auto_extract: Option<bool>,
+) -> anyhow::Result<()> {
+    for id in ids {
         let mut settings = serde_json::Map::new();
         if let Some(password) = &password {
             // JDownloader tries several, and may have others of its own.
-            let mut passwords = archive_passwords(&archive_settings(api, &id)?);
+            let mut passwords = archive_passwords(&archive_settings(api, id)?);
             passwords.splice(..passwords.len().min(1), None);
             passwords.retain(|other| other != password);
             if !password.is_empty() {
@@ -666,7 +704,7 @@ fn set_archive(
         if let Some(auto_extract) = auto_extract {
             settings.insert("autoExtract".to_string(), auto_extract.into());
         }
-        api.set_archive_settings(&id, settings.into())?;
+        api.set_archive_settings(id, settings.into())?;
     }
     Ok(())
 }
@@ -754,9 +792,9 @@ pub(crate) fn enable_action(
     api: &Arc<JdApi>,
     refresh: &Refresh,
     call: fn(&JdApi, bool, i64) -> anyhow::Result<()>,
-) -> Option<Box<dyn Fn(i64, bool)>> {
+) -> Box<dyn Fn(i64, bool)> {
     let (api, refresh) = (api.clone(), refresh.clone());
-    Some(Box::new(move |id, enabled| {
+    Box::new(move |id, enabled| {
         let (api, refresh) = (api.clone(), refresh.clone());
         crate::gui::spawn::api_call(
             move || {
@@ -766,7 +804,7 @@ pub(crate) fn enable_action(
             },
             move |_| refresh.now(),
         );
-    }))
+    })
 }
 
 fn link_actions(api: &Arc<JdApi>, refresh: &Refresh, remove: impl Fn(i64) + 'static) -> PackageActions {
@@ -777,6 +815,7 @@ fn link_actions(api: &Arc<JdApi>, refresh: &Refresh, remove: impl Fn(i64) + 'sta
         set_enabled: enable_action(api, refresh, |api, enabled, link| {
             api.set_downloads_enabled(enabled, &[link], &[])
         }),
+        check: check_action(api, refresh, |api, link| api.check_downloads_availability(&[link], &[])),
         set_max_chunks: max_chunks_action(api, true, |link| vec![link]),
         remove: Some(Box::new(remove)),
         load_extras: {
@@ -847,7 +886,7 @@ fn package_actions(
         media_buttons: None,
         add: None,
         links: None,
-        check: None,
+        check: check_action(api, refresh, |api, package| api.check_downloads_availability(&[], &[package])),
         set_name: action(api, |api, package, name| api.rename_download_package(package, name)),
         set_directory: directory_action(ListKind::Downloads, api, refresh, false),
         set_priority: action(api, |api, package, priority| {
@@ -1472,15 +1511,15 @@ pub(crate) fn name_column(
                 row_live.bind(list_item, row, move |row| {
                     let is_live = is_live.replace(true);
                     if let Ok(pkg) = row.try_borrow::<PackageRow>() {
-                        set_row_name(&item, &pkg.name, Some(&count(&pkg)));
+                        set_row_name(&item, &pkg.name, Some((&count(&pkg), &pkg.parts.missing)));
                         let is_shown = details.shown() == Some(Item { is_link: false, uuid: pkg.uuid });
-                        set_row_progress(&item, pkg.progress, pkg.state, is_shown, is_live);
+                        set_row_progress(&item, pkg.progress, &pkg.parts.image, pkg.state, is_shown, is_live);
                         show_priority(&emblem, &pkg.priority);
                     } else if let Ok(link) = row.try_borrow::<DownloadRow>() {
                         set_row_name(&item, &link.name, None);
                         let uuid = link.uuid.parse().unwrap_or(0);
                         let is_shown = details.shown() == Some(Item { is_link: true, uuid });
-                        set_row_progress(&item, link.progress, link.state, is_shown, is_live);
+                        set_row_progress(&item, link.progress, "", link.state, is_shown, is_live);
                         show_priority(&emblem, &link.priority);
                     }
                     show_second_line(&item, &line, row);
@@ -2935,6 +2974,7 @@ pub(crate) fn package_row_from_json(pkg: &Value, state: RowState) -> PackageRow 
         tags: String::new(),
         download_password: Some(String::new()),
         priority: get_str_at(pkg, "priority"),
+        parts: Parts::default(),
         finished_file_count: get_num_at(pkg, "finishedFileCount").unwrap_or(0),
         file_count: get_num_at(pkg, "fileCount").unwrap_or(0),
         online_count: get_num_at(pkg, "onlineCount").unwrap_or(0),

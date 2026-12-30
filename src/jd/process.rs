@@ -101,8 +101,14 @@ pub fn window_command() -> anyhow::Result<Command> {
 
 /// How many times bigger the desktop wants the X11 windows, which Java doesn't look at.
 fn x11_scale() -> Option<u32> {
-    let output = Command::new("xrdb").arg("-query").stderr(Stdio::null()).output().ok()?;
-    scale_in(&String::from_utf8_lossy(&output.stdout))
+    use x11rb::connection::Connection as _;
+    use x11rb::protocol::xproto::{AtomEnum, ConnectionExt as _};
+    // Not with `xrdb`, which isn't in the Flatpak.
+    let (x11, screen) = x11rb::connect(None).ok()?;
+    let root = x11.setup().roots.get(screen)?.root;
+    let (name, kind) = (AtomEnum::RESOURCE_MANAGER, AtomEnum::STRING);
+    let resources = x11.get_property(false, root, name, kind, 0, u32::MAX / 4).ok()?.reply().ok()?.value;
+    scale_in(&String::from_utf8_lossy(&resources))
 }
 
 /// The scale in the X resources, if it isn't the normal one.

@@ -1605,6 +1605,9 @@ msgstr "Vissa länkar saknar adress och togs inte med"
 msgid "From File"
 msgstr "Från fil"
 
+msgid "{} of {} files missing:"
+msgstr "{} av {} filer saknas:"
+
 msgid "Connection with JDownloader"
 msgstr "Anslutning till JDownloader"
 

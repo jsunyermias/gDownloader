@@ -1609,6 +1609,9 @@ msgstr "Některé odkazy nemají adresu a nebyly zahrnuty"
 msgid "From File"
 msgstr "Ze souboru"
 
+msgid "{} of {} files missing:"
+msgstr "Chybí {} z {} souborů:"
+
 msgid "Connection with JDownloader"
 msgstr "Spojení s JDownloaderem"
 

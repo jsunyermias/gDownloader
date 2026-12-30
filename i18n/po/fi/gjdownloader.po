@@ -1607,6 +1607,9 @@ msgstr "Joillakin linkeillä ei ole osoitetta, eikä niitä sisällytetty"
 msgid "From File"
 msgstr "Tiedostosta"
 
+msgid "{} of {} files missing:"
+msgstr "{}/{} tiedostoa puuttuu:"
+
 msgid "Connection with JDownloader"
 msgstr "Yhteys JDownloaderiin"
 

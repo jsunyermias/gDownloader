@@ -25,9 +25,11 @@ use gtk4::prelude::*;
 use gtk4::{gdk, gio, glib};
 
 use crate::gui::details_panel::{Details, Item};
-use crate::gui::{dialogs, dlc, save_to};
+use crate::gui::details_panel::toast;
+use crate::gui::{dialogs, dlc, link_tags, save_to};
 use crate::gui::downloads_panel::{
-    cleanup_rows, id_of, remove_links, Cleanup, DownloadRow, ListKind, PackageRow, Refresh, Removed, ShownRows,
+    chunk_limits, max_chunks_action,
+    cleanup_rows, id_of, remove_links, set_link_hash, Cleanup, DownloadRow, ListKind, PackageRow, Refresh, Removed, ShownRows,
 };
 use crate::gui::package_info::show_in_files;
 use crate::gui::capabilities;
@@ -85,6 +87,13 @@ struct Chosen {
     last_unfinished: Option<i64>,
     /// The downloads stop after one of the links.
     has_stop_mark: bool,
+    /// If they all have the same.
+    comment: Option<String>,
+    download_password: Option<String>,
+    /// Those of all the links, separated by commas.
+    tags: String,
+    /// The one that the file should have, if it's just a link. Not for a package, as each file has its own.
+    hash: Option<String>,
     /// If it's just a link, and it has several formats. Not for a package, as it's never clear which
     /// of its links it would be about.
     with_formats: Option<WithFormats>,
@@ -98,7 +107,7 @@ impl Chosen {
     /// `chosen_rows` are in the order of the list.
     fn read(rows: &ShownRows, chosen_rows: &[gtk4::TreeListRow]) -> Self {
         let mut chosen = Self::default();
-        let mut priorities = Vec::new();
+        let (mut priorities, mut comments, mut passwords, mut tags) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
         let mut links: Vec<glib::BoxedAnyObject> = Vec::new();
         for row in chosen_rows {
             let Some(row) = row.item().and_downcast::<glib::BoxedAnyObject>() else {
@@ -112,6 +121,7 @@ impl Chosen {
             if let Ok(package) = row.try_borrow::<PackageRow>() {
                 chosen.packages.push(item.uuid);
                 priorities.push(package.priority.clone());
+                comments.push(package.comment.clone());
                 if package.hosts.len() > 1 {
                     chosen.mixed_packages.push(item.uuid);
                 }
@@ -123,8 +133,10 @@ impl Chosen {
             } else if let Ok(link) = row.try_borrow::<DownloadRow>() {
                 chosen.links.push(item.uuid);
                 priorities.push(link.priority.clone());
+                comments.push(link.comment.clone());
                 (name, save_to) = (link.name.clone(), link.save_to.clone());
                 chosen.path = PathBuf::from(&save_to).join(&name);
+                chosen.hash = chosen.only.map(|_| link.hash.clone());
                 links.push(row.clone());
             } else {
                 continue;
@@ -133,8 +145,12 @@ impl Chosen {
                 (chosen.name, chosen.folder) = (name, save_to);
             }
         }
-        priorities.dedup();
-        chosen.priority = priorities.pop().filter(|_| priorities.is_empty());
+        let common = |mut values: Vec<String>| {
+            values.dedup();
+            values.pop().filter(|_| values.is_empty())
+        };
+        chosen.priority = common(priorities);
+        chosen.comment = common(comments);
 
         chosen.finished = !links.is_empty();
         for link in links {
@@ -147,6 +163,8 @@ impl Chosen {
             if !link.url.is_empty() {
                 chosen.urls.push(link.url.clone());
             }
+            passwords.push(link.download_password.clone());
+            tags.push(link.tags.clone());
             chosen.some_enabled |= link.enabled;
             chosen.some_disabled |= !link.enabled;
             if link.enabled && !link.finished {
@@ -163,6 +181,8 @@ impl Chosen {
                 chosen.with_formats = Some(WithFormats { name: link.name.clone(), current });
             }
         }
+        chosen.download_password = common(passwords);
+        chosen.tags = link_tags::joined(tags.iter().map(String::as_str));
         chosen
     }
 }
@@ -274,6 +294,70 @@ pub(crate) fn build(
             });
         })
     });
+    add("hash", {
+        let (view, refresh) = (rows.view.clone(), refresh.clone());
+        Box::new(move |chosen| {
+            let Some((item, hash)) = chosen.only.zip(chosen.hash.as_ref()) else {
+                return;
+            };
+            let set_hash = set_link_hash(&refresh);
+            dialogs::ask_hash(&view, hash, move |hash| set_hash(item.uuid, hash));
+        })
+    });
+    add("comment", {
+        let (view, api, refresh) = (rows.view.clone(), api.clone(), refresh.clone());
+        Box::new(move |chosen| {
+            let (api, refresh, chosen) = (api.clone(), refresh.clone(), chosen.clone());
+            let comment = chosen.comment.clone();
+            dialogs::ask_text(&view, tr!("Comment").as_ref(), comment.as_deref(), false, move |comment| {
+                run(&api, &refresh, &chosen, move |api, links, packages| {
+                    if is_download {
+                        api.set_download_comment(links, packages, false, &comment)
+                    } else {
+                        api.set_linkgrabber_comment(links, packages, false, &comment)
+                    }
+                });
+            });
+        })
+    });
+    add("tags", {
+        let (view, refresh) = (rows.view.clone(), refresh.clone());
+        Box::new(move |chosen| {
+            let (refresh, before) = (refresh.clone(), chosen.tags.clone());
+            let links: Vec<String> = chosen.all_links.iter().map(i64::to_string).collect();
+            dialogs::ask_text(&view, tr!("Tags").as_ref(), Some(&chosen.tags), false, move |tags| {
+                link_tags::set_joined(&links, &before, &tags);
+                refresh.now();
+            });
+        })
+    });
+    add("download-password", {
+        let (view, api, refresh) = (rows.view.clone(), api.clone(), refresh.clone());
+        Box::new(move |chosen| {
+            let (api, refresh, chosen) = (api.clone(), refresh.clone(), chosen.clone());
+            let password = chosen.download_password.clone();
+            dialogs::ask_text(&view, tr!("Download Password").as_ref(), password.as_deref(), true, move |password| {
+                run(&api, &refresh, &chosen, move |api, links, packages| {
+                    if is_download {
+                        api.set_download_password(links, packages, &password)
+                    } else {
+                        api.set_linkgrabber_password(links, packages, &password)
+                    }
+                });
+            });
+        })
+    });
+    if is_download {
+        let (api, rows) = (api.clone(), Rc::downgrade(rows));
+        add(
+            "chunks",
+            Box::new(move |chosen| {
+                if let Some((rows, item)) = rows.upgrade().zip(chosen.only) {
+                    ask_chunks(&api, &rows, item);
+                }
+            }),
+        );
+    }
     add("new-package", {
         let (view, api, refresh) = (rows.view.clone(), api.clone(), refresh.clone());
         Box::new(move |chosen| {
@@ -360,7 +444,7 @@ pub(crate) fn build(
             let (api, refresh) = (api.clone(), refresh.clone());
             Box::new(move |chosen| {
                 let links = chosen.all_links.clone();
-                run(&api, &refresh, chosen, move |api, _, _| api.check_downloads_availability(&links));
+                run(&api, &refresh, chosen, move |api, _, _| api.check_downloads_availability(&links, &[]));
             })
         });
         add("stop-after", {
@@ -524,6 +608,21 @@ pub(crate) fn build(
                 (is_download && now.has_stop_mark, tr!("Remove Stop Mark").as_ref(), "gdl-stop-sign-symbolic", "rows.stop-after"),
                 (now.some_disabled, tr!("Enable").as_ref(), "gdl-status-ok-symbolic", "rows.enable"),
                 (now.some_enabled, tr!("Disable").as_ref(), "action-unavailable-symbolic", "rows.disable"),
+                (true, &format!("{}…", tr!("Comment")), "chat-message-new-symbolic", "rows.comment"),
+                (!now.all_links.is_empty(), &format!("{}…", tr!("Tags")), "user-bookmarks-symbolic", "rows.tags"),
+                (
+                    !now.all_links.is_empty(),
+                    &format!("{}…", tr!("Download Password")),
+                    "dialog-password-symbolic",
+                    "rows.download-password",
+                ),
+                (
+                    is_download && is_one && now.unfinished,
+                    &format!("{}…", tr!("Max. Chunks per Download")),
+                    "view-grid-symbolic",
+                    "rows.chunks",
+                ),
+                (now.hash.is_some(), "Hash…", "auth-fingerprint-symbolic", "rows.hash"),
                 (links > 0, tr!("Create DLC…").as_ref(), "document-new-symbolic", "rows.create-dlc"),
                 (!now.all_links.is_empty(), new_package.as_ref(), "folder-new-symbolic", "rows.new-package"),
                 (!now.mixed_packages.is_empty(), tr!("Split by Hoster").as_ref(), "gdl-layers-symbolic", "rows.split"),
@@ -557,6 +656,34 @@ pub(crate) fn build(
         }
     };
     ContextMenu { menu, update: Box::new(update) }
+}
+
+/// Asks for the chunk limit of a link, or of those of a package.
+fn ask_chunks(api: &Arc<JdApi>, rows: &Rc<ShownRows>, item: Item) {
+    let Some((links, _)) = links_of(rows, item) else {
+        return;
+    };
+    let read = {
+        let (api, links) = (api.clone(), links.clone());
+        move || chunk_limits(&api, &links)
+    };
+    let set = max_chunks_action(api, item.is_link, move |_| links.clone());
+    let view = rows.view.clone();
+    crate::gui::spawn::api_call(read, move |limits| {
+        let Some(((current, _), set)) = limits.zip(set) else {
+            return;
+        };
+        let parent = view.clone();
+        dialogs::ask_number(&parent, tr!("Max. Chunks per Download").as_ref(), current, 20, move |chunks| {
+            let view = view.clone();
+            let on_set = move |set: bool| {
+                if !set {
+                    toast(&view, tr!("The maximum number of chunks could not be changed").as_ref());
+                }
+            };
+            set(item.uuid, chunks, Box::new(on_set));
+        });
+    });
 }
 
 /// Lets the user choose another format of a link, or one more.

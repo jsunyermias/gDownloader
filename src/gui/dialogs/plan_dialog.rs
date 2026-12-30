@@ -95,7 +95,7 @@ pub fn plan_dialog(parent: &gtk4::Widget, plan: Plan, on_save: Rc<dyn Fn(Plan)>)
     }
     let names: Vec<String> = actions.iter().map(|action| action_name(action)).collect();
     let action = rows::combo_row(tr!("Action").as_ref(), &names);
-    rows::show_whole_options(&action, |_| None);
+    rows::show_whole_options(&action);
     action.set_selected(actions.iter().position(|action| *action == plan.action).unwrap_or(0) as u32);
     let bytes = Rc::new(std::cell::Cell::new(plan.parameter("downloadspeed").as_i64().unwrap_or(1 << 20) as i32));
     let speed = SpeedRow::new(tr!("Speed").as_ref(), {

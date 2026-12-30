@@ -1593,6 +1593,9 @@ msgstr "일부 링크는 주소가 없어 포함되지 않았습니다"
 msgid "From File"
 msgstr "파일에서"
 
+msgid "{} of {} files missing:"
+msgstr "누락된 파일: {} / {}"
+
 msgid "Connection with JDownloader"
 msgstr "JDownloader와의 연결"
 

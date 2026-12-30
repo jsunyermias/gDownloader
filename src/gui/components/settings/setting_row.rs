@@ -259,7 +259,7 @@ fn choice(binding: &Rc<Binding>, title: &str) -> gtk4::Widget {
         .map(|(value, text)| text.clone().filter(|text| !text.is_empty()).unwrap_or_else(|| value.clone()))
         .collect();
     let row = rows::combo_row(title, &texts);
-    rows::show_whole_options(&row, |_| None);
+    rows::show_whole_options(&row);
     let options = Rc::new(options);
     let shown = row.downgrade();
     binding.show.replace(Some(Rc::new({

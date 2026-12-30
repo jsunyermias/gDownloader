@@ -16,11 +16,20 @@ All notable changes to gJDownloader are documented in this file.
 ### Changed
 - Another icon: the green globe with the yellow arrow.
 - The extension asks the program instead of JDownloader. Update both, and log in to the desktop again.
+- The properties beside the list are more compact: the name is changed in the title, and the priority goes with the buttons, which only have icons.
+- Links and packages can also be enabled and disabled in the properties of the Link Collector.
+- The context menu also has the comment, the tags, the download password, the chunks and the hash. In the Link Collector, it also has how the archives will be extracted.
+- The bar of a package shows which of its files are missing or failed, in the list and in the properties. Their names are in the tooltip of the count and of the bar.
+- The properties in Downloads have the button to check the availability.
+- The priority is chosen from a column of icons, in both places of the properties. Below the list, the name goes at the start.
+- Reconnection and the account manager also tell that some options may depend on JDownloader's window.
 - The first download of JDownloader has time and size limits, and is checked before using it.
 - JDownloader is only looked for in the folder of the program's data, or where `JDOWNLOADER_JAR` tells.
 - The log doesn't have links, paths of files or values of settings.
 
 ### Fixed
+- The properties don't flicker when another package or link is chosen with the keyboard.
+- Open JDownloader works from Settings too, and in the Flatpak its window has the scale of the desktop.
 - The options of Java that the user adds to `JDownloader2.vmoptions` are kept and used.
 - An update of the extension that is interrupted is finished the next time.
 - In the Flatpak, starting when logging in is only shown as on if the desktop allows it.

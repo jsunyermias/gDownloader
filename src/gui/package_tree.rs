@@ -676,8 +676,8 @@ pub(crate) fn show_second_line(list_item: &gtk4::ListItem, line: &SecondLine, ro
 
 /// Changes the name shown in a row of a column built by [`build_name_column`],
 /// and, if it's a package, `files`, which tells how many it has, at the end of the
-/// column.
-pub(crate) fn set_row_name(list_item: &gtk4::ListItem, name: &str, files: Option<&str>) {
+/// column, with what its tooltip says.
+pub(crate) fn set_row_name(list_item: &gtk4::ListItem, name: &str, files: Option<(&str, &str)>) {
     let Some(label) = row_name(list_item) else {
         return;
     };
@@ -685,7 +685,9 @@ pub(crate) fn set_row_name(list_item: &gtk4::ListItem, name: &str, files: Option
     label.set_tooltip_text(Some(name));
     if let Some(count) = label.next_sibling().and_downcast::<gtk4::Label>() {
         count.set_visible(files.is_some());
-        count.set_text(files.unwrap_or_default());
+        let (text, tooltip) = files.unwrap_or_default();
+        count.set_text(text);
+        count.set_tooltip_text(Some(tooltip).filter(|tooltip| !tooltip.is_empty()));
     }
 }
 

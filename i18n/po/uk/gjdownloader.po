@@ -1619,6 +1619,9 @@ msgstr "Деякі посилання не мають адреси й не вк�
 msgid "From File"
 msgstr "З файлу"
 
+msgid "{} of {} files missing:"
+msgstr "Бракує файлів: {} з {}"
+
 msgid "Connection with JDownloader"
 msgstr "З'єднання з JDownloader"
 

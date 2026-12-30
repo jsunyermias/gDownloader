@@ -1602,6 +1602,9 @@ msgstr "アドレスのない一部のリンクは含まれていません"
 msgid "From File"
 msgstr "ファイルから"
 
+msgid "{} of {} files missing:"
+msgstr "不足しているファイル: {} / {}"
+
 msgid "Connection with JDownloader"
 msgstr "JDownloader との接続"
 

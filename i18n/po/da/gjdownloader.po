@@ -1603,6 +1603,9 @@ msgstr "Nogle links har ingen adresse og er ikke medtaget"
 msgid "From File"
 msgstr "Fra fil"
 
+msgid "{} of {} files missing:"
+msgstr "{} af {} filer mangler:"
+
 msgid "Connection with JDownloader"
 msgstr "Forbindelse til JDownloader"
 

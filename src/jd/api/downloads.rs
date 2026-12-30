@@ -319,11 +319,12 @@ impl JdApi {
         Ok(())
     }
 
-    /// Starts checking again whether links are online, via
+    /// Starts checking again whether links, and those of packages, are online, via
     /// `/downloadsV2/startOnlineStatusCheck`. It doesn't wait for the result.
-    pub fn check_downloads_availability(&self, link_ids: &[i64]) -> Result<()> {
+    pub fn check_downloads_availability(&self, link_ids: &[i64], package_ids: &[i64]) -> Result<()> {
         let link_ids_json = serde_json::to_string(link_ids)?;
-        self.call("downloadsV2/startOnlineStatusCheck", &[&link_ids_json, "[]"])?;
+        let package_ids_json = serde_json::to_string(package_ids)?;
+        self.call("downloadsV2/startOnlineStatusCheck", &[&link_ids_json, &package_ids_json])?;
         Ok(())
     }
 

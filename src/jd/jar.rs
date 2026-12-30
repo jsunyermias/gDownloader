@@ -1,6 +1,5 @@
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
-use log::warn;
 
 /// Official JDownloader installer location of the standalone jar.
 const JAR_DOWNLOAD_URL: &str = "https://installer.jdownloader.org/JDownloader.jar";
@@ -10,10 +9,9 @@ fn local_jar_dir() -> Option<PathBuf> {
     dirs::data_local_dir().map(|d| d.join("gdownloader").join("jdownloader"))
 }
 
-/// Whether it has ever been here, which [`find_jar`] may change.
+/// Use the same discovery rules for the welcome screen and the launcher.
 pub fn is_installed() -> bool {
-    std::env::var_os("JDOWNLOADER_JAR").is_some()
-        || local_jar_dir().is_some_and(|folder| folder.join("JDownloader.jar").exists())
+    find_jar().is_some()
 }
 
 /// Where a JDownloader that has never been started will save the downloads.
@@ -28,91 +26,15 @@ pub fn set_first_folder(folder: &Path) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// Returns the path to a source JDownloader jar we can bundle/copy.
-fn source_jar() -> Option<PathBuf> {
-    let mut candidates = vec![
-        PathBuf::from("data/resources/jd/JDownloader.jar"),
-        PathBuf::from("data/JDownloader.jar"),
-        PathBuf::from("JDownloader.jar"),
-    ];
-
-    if let Ok(exe) = std::env::current_exe() {
-        if let Some(exe_dir) = exe.parent() {
-            candidates.push(exe_dir.join("data/resources/jd/JDownloader.jar"));
-            candidates.push(exe_dir.join("data/JDownloader.jar"));
-            candidates.push(exe_dir.join("../share/gjdownloader/data/JDownloader.jar"));
-        }
-    }
-
-    for c in candidates {
-        if c.exists() {
-            return Some(c);
-        }
-    }
-
-    if let Some(home) = dirs::home_dir() {
-        let sys = home.join("Documents/Projects/jdownloader/dev/JDownloader.jar");
-        if sys.exists() {
-            return Some(sys);
-        }
-    }
-
-    None
+/// Neither package bundles an engine. Development builds can opt in explicitly.
+pub fn find_jar() -> Option<PathBuf> {
+    select_jar(std::env::var_os("JDOWNLOADER_JAR").map(PathBuf::from), local_jar_dir())
 }
 
-/// Finds JDownloader.jar in the following order:
-/// 1. The `JDOWNLOADER_JAR` environment variable (development mode, no copy)
-/// 2. The file at `data/JDownloader.jar`, copied into the local data directory
-/// 3. The system JDownloader working-copy jar, copied into the local data directory
-///
-/// The goal is to run JDownloader from its own directory in
-/// `~/.local/share/gdownloader/jdownloader/`, with its own local configuration.
-pub fn find_jar() -> Option<PathBuf> {
-    // Development mode: use the indicated jar without copying it.
-    if let Ok(p) = std::env::var("JDOWNLOADER_JAR") {
-        let path = PathBuf::from(p);
-        if path.exists() {
-            return Some(path);
-        }
-    }
-
-    let local_dir = local_jar_dir()?;
-    let local_jar = local_dir.join("JDownloader.jar");
-
-    // Without a bundled source, a previously downloaded local jar is used as is.
-    let Some(source) = source_jar() else {
-        return local_jar.exists().then_some(local_jar);
-    };
-
-    if let Err(e) = std::fs::create_dir_all(&local_dir) {
-        warn!(
-            "{}",
-            tr!(
-                "Unable to create local JDownloader directory {}: {}",
-                local_dir.display(),
-                e
-            )
-        );
-        return None;
-    }
-
-    // Only the first time: JDownloader updates it by itself, along with the rest of its files, which
-    // wouldn't match an older one.
-    if !local_jar.exists() {
-        if let Err(e) = std::fs::copy(&source, &local_jar) {
-            warn!(
-                "{}",
-                tr!(
-                    "Unable to copy JDownloader.jar to {}: {}",
-                    local_jar.display(),
-                    e
-                )
-            );
-            return None;
-        }
-    }
-
-    Some(local_jar)
+fn select_jar(explicit: Option<PathBuf>, local: Option<PathBuf>) -> Option<PathBuf> {
+    explicit.filter(|p| p.is_file()).or_else(|| {
+        local.map(|dir| dir.join("JDownloader.jar")).filter(|p| p.is_file())
+    })
 }
 
 /// Downloads JDownloader.jar into the local data directory, reporting progress as a 0..1 fraction (negative if unknown).
@@ -147,4 +69,23 @@ pub fn download_jar(mut on_progress: impl FnMut(f64)) -> anyhow::Result<PathBuf>
     }
     std::fs::rename(&partial, &local_jar)?;
     Ok(local_jar)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_regular_files_count_as_installed() {
+        let dir = std::env::temp_dir().join(format!("gjd-engine-{}", std::process::id()));
+        std::fs::create_dir(&dir).unwrap();
+        let local = dir.join("JDownloader.jar");
+        let explicit = dir.join("other.jar");
+        assert_eq!(select_jar(Some(dir.clone()), Some(dir.clone())), None);
+        std::fs::write(&local, b"local").unwrap();
+        assert_eq!(select_jar(Some(explicit.clone()), Some(dir.clone())), Some(local));
+        std::fs::write(&explicit, b"explicit").unwrap();
+        assert_eq!(select_jar(Some(explicit.clone()), Some(dir.clone())), Some(explicit));
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 }

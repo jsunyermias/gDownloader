@@ -62,9 +62,13 @@ fn replace(path: &std::path::Path, bytes: &[u8]) -> anyhow::Result<()> {
     Ok(())
 }
 
+fn try_save(value: &Value) -> anyhow::Result<()> {
+    let path = config_path().ok_or_else(|| anyhow::anyhow!("no directory for the settings"))?;
+    replace(&path, format!("{value:#}").as_bytes())
+}
+
 fn save(value: &Value) {
-    let Some(path) = config_path() else { return };
-    if let Err(e) = replace(&path, format!("{value:#}").as_bytes()) {
+    if let Err(e) = try_save(value) {
         log::warn!("Could not save settings: {e}");
     }
 }
@@ -93,10 +97,17 @@ pub fn get_string(key: &str) -> Option<String> {
 
 /// Persists a text under `key`.
 pub fn set_string(key: &str, value: &str) {
+    if let Err(e) = try_set_string(key, value) {
+        log::warn!("Could not save settings: {e}");
+    }
+}
+
+/// The same, for what can't go on without it.
+pub fn try_set_string(key: &str, value: &str) -> anyhow::Result<()> {
     let _guard = SETTINGS.lock().unwrap_or_else(|e| e.into_inner());
     let mut root = load();
     root[key] = Value::from(value);
-    save(&root);
+    try_save(&root)
 }
 
 /// Reads a `{key: value}` boolean map stored under `section` (e.g.

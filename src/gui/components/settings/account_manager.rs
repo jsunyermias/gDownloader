@@ -183,11 +183,19 @@ fn my_jdownloader_group(api: &Arc<JdApi>) -> adw::PreferencesGroup {
             dialog.connect_response(Some("change"), {
                 let button = button.clone();
                 move |_, _| {
-                    if is_used {
-                        direct::forget_later();
+                    let forgotten = if is_used { direct::forget_later() } else { Ok(()) };
+                    let next = (!is_used).then_some(Connection::MyJDownloader);
+                    match forgotten.and_then(|()| connection::choose_for_next_start(next)) {
+                        Ok(()) => restart(&button),
+                        Err(e) => {
+                            let dialog = adw::AlertDialog::new(
+                                Some(tr!("The login could not be changed").as_ref()),
+                                Some(&format!("{e:#}")),
+                            );
+                            dialog.add_response("close", tr!("Close").as_ref());
+                            dialog.present(Some(&button));
+                        }
                     }
-                    connection::choose_for_next_start((!is_used).then_some(Connection::MyJDownloader));
-                    restart(&button);
                 }
             });
             dialog.present(Some(&button));

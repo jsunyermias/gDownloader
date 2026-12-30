@@ -91,7 +91,7 @@ fn from_latest<T>(get: impl FnOnce(&SavedList) -> Option<T>) -> Option<T> {
             Ok(list) => *latest = Some((path, list)),
             // Perhaps half written: the previous one is good enough until the
             // next time.
-            Err(e) => log::debug!("reading {}: {:#}", path.display(), e),
+            Err(e) => log::debug!("reading the list of downloads: {e:#}"),
         }
     }
     get(&latest.as_ref()?.1)

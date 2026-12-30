@@ -28,8 +28,8 @@ pub fn install() -> Result<()> {
         Ok(path)
     };
     write(ICON_PLACE, ICON)?;
-    let path = write(PLACE, entry(&program, directory.as_deref()).as_bytes())?;
-    log::info!("{} added", path.display());
+    write(PLACE, entry(&program, directory.as_deref()).as_bytes())?;
+    log::info!("the launcher has been added");
     Ok(())
 }
 

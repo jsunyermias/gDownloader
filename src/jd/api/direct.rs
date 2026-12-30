@@ -137,8 +137,9 @@ impl Login {
         cfg["directconnectmode"] = json!("LAN");
         cfg["serverhost"] = json!("api.jdownloader.org");
         cfg["debugenabled"] = json!(false);
+        // Otherwise the new one would be forgotten.
+        config::try_set_string(FORGET, "")?;
         write_profile(folder, &cfg)?;
-        config::set_string(FORGET, "");
         *SESSION.write().unwrap() = Some(Arc::new(self.session));
         Ok(())
     }
@@ -160,8 +161,8 @@ const FORGET: &str = "forget_account";
 
 /// The account is removed once JDownloader ends, as it's connected with it until then and would write
 /// it again. It's tried until it's done: [`forget_if_asked`].
-pub(crate) fn forget_later() {
-    config::set_string(FORGET, "yes");
+pub(crate) fn forget_later() -> Result<()> {
+    config::try_set_string(FORGET, "yes")
 }
 
 /// To call while JDownloader isn't running.
@@ -171,16 +172,18 @@ pub(crate) fn forget_if_asked(folder: &Path) -> Result<()> {
     }
     forget(folder)?;
     clear();
-    config::set_string(FORGET, "");
-    Ok(())
+    config::try_set_string(FORGET, "")
 }
 
 fn forget(folder: &Path) -> Result<()> {
-    if !profile(folder).try_exists()? {
-        return Ok(());
-    }
-    // If it can't be read, nothing in it is worth keeping.
-    let mut cfg = read_profile(folder).unwrap_or_else(|_| json!({}));
+    let content = match std::fs::read(profile(folder)) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        // It may be there the next time: it isn't written over.
+        content => content?,
+    };
+    // JDownloader wouldn't understand it either if it was spoiled, but the password may still be there.
+    let cfg: Option<Value> = serde_json::from_slice(&content).ok();
+    let mut cfg = cfg.filter(Value::is_object).unwrap_or_else(|| json!({}));
     cfg["email"] = Value::Null;
     cfg["password"] = Value::Null;
     cfg["autoconnectenabledv2"] = json!(false);
@@ -389,6 +392,11 @@ mod tests {
         std::fs::write(profile(&folder), "{\"password\":\"x").unwrap();
         forget(&folder).unwrap();
         assert!(!std::fs::read_to_string(profile(&folder)).unwrap().contains('x'));
+        // What can't be read stays as it is.
+        std::fs::remove_file(profile(&folder)).unwrap();
+        std::fs::create_dir(profile(&folder)).unwrap();
+        assert!(forget(&folder).is_err());
+        assert!(profile(&folder).is_dir());
         std::fs::remove_dir_all(folder).unwrap();
     }
     #[test]

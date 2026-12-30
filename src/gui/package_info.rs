@@ -250,7 +250,7 @@ pub(crate) fn open_file<W: IsA<gtk4::Widget>>(widget: &W, path: PathBuf) {
     let launcher = gtk4::FileLauncher::new(Some(&gio::File::for_path(&path)));
     launcher.launch(window.as_ref(), gio::Cancellable::NONE, move |result| {
         if let Err(e) = result {
-            log::warn!("opening {}: {}", path.display(), e);
+            log::warn!("opening a file: {e}");
         }
     });
 }
@@ -279,11 +279,11 @@ pub(crate) fn show_in_files<W: IsA<gtk4::Widget>>(widget: &W, path: PathBuf) {
             let launcher = gtk4::FileLauncher::new(Some(&file));
             launcher.open_containing_folder(window.as_ref(), gio::Cancellable::NONE, move |result| {
                 if let Err(e) = result {
-                    log::warn!("showing {}: {}", path.display(), e);
+                    log::warn!("showing a file: {e}");
                 }
             });
         } else if let Err(e) = gio::AppInfo::launch_default_for_uri(&file.uri(), Some(&context)) {
-            log::warn!("opening {}: {}", path.display(), e);
+            log::warn!("opening a folder: {e}");
         }
     });
 }

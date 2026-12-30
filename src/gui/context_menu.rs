@@ -791,7 +791,7 @@ fn open_file(view: &gtk4::ColumnView, path: &std::path::Path) {
     let launcher = gtk4::FileLauncher::new(Some(&gio::File::for_path(&path)));
     launcher.launch(window.as_ref(), gio::Cancellable::NONE, move |result| {
         if let Err(e) = result {
-            log::warn!("opening {}: {}", path.display(), e);
+            log::warn!("opening a file: {e}");
         }
     });
 }

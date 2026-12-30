@@ -44,16 +44,19 @@ pub fn current() -> Connection {
 }
 
 pub fn choose(connection: Connection) {
-    choose_for_next_start(Some(connection));
+    // It's asked again the next time if it can't be saved.
+    if let Err(e) = choose_for_next_start(Some(connection)) {
+        log::warn!("the connection couldn't be saved: {e}");
+    }
     *CHOSEN.lock().unwrap() = Some(Some(connection));
 }
 
 /// Not for the JDownloader that is running, which still has to be told to close. With `None` it's
 /// asked again.
-pub fn choose_for_next_start(connection: Option<Connection>) {
+pub fn choose_for_next_start(connection: Option<Connection>) -> anyhow::Result<()> {
     // The one of now, before it changes.
     chosen();
-    config::set_string(KEY, connection.map_or("", Connection::name));
+    config::try_set_string(KEY, connection.map_or("", Connection::name))
 }
 
 #[cfg(test)]

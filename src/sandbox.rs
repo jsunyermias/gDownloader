@@ -40,7 +40,7 @@ pub fn set_up() {
     for folder in config::read_file::<Vec<Folder>>(FILE) {
         // Also if it isn't there now, as in a disk that isn't connected: it fails to be written then.
         if let Err(e) = link(&folder) {
-            log::warn!("{}: {e:#}", folder.real.display());
+            log::warn!("a folder chosen before can't be used: {e:#}");
         }
     }
     // What was written out of them would be lost with the program.
@@ -60,13 +60,13 @@ pub fn chosen(path: PathBuf) -> PathBuf {
         Ok(real) => real,
         // As those in Downloads, which aren't in another path.
         Err(e) => {
-            log::debug!("{}: {e:#}", path.display());
+            log::debug!("the chosen folder has no other path: {e:#}");
             return path;
         }
     };
     let folder = Folder { inside: path.clone(), real: real.clone() };
     if let Err(e) = link(&folder) {
-        log::warn!("{}: {e:#}", real.display());
+        log::warn!("the chosen folder can't be put in its place: {e:#}");
         return path;
     }
     let mut folders: Vec<Folder> = config::read_file(FILE);

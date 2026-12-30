@@ -11,8 +11,9 @@ pub fn init() {
         .init();
 }
 
-/// With `…` instead of each absolute path or address, which are taken to end where their quotes do, or at a
-/// colon if they have none.
+/// With `…` instead of each absolute path or address, which are taken to end where their quotes do. Without
+/// them it can't be told, as a name may have anything: only what follows the last colon of the line is left.
+/// So it's better not to write them.
 fn without_paths(text: &str) -> String {
     let mut result = String::with_capacity(text.len());
     let mut rest = text;
@@ -37,7 +38,10 @@ fn without_paths(text: &str) -> String {
         };
         let end = match quote {
             Some(quote) => rest.find(quote),
-            None => [rest.find(": "), rest.find('\n')].into_iter().flatten().min(),
+            None => {
+                let line = rest.find('\n').unwrap_or(rest.len());
+                Some(rest[..line].rfind(": ").unwrap_or(line))
+            }
         };
         result.push('…');
         before = Some('…');
@@ -54,6 +58,8 @@ mod tests {
     fn hides_only_the_paths() {
         for (text, expected) in [
             ("opening /home/ana/Mis fotos/a.zip: No such file", "opening …: No such file"),
+            ("opening /home/ana/Informe: privado.pdf: denied", "opening …: denied"),
+            ("a /b c\nd /e: f", "a …\nd …: f"),
             ("Error opening file “/home/ana/x: y.zip”: denied", "Error opening file “…”: denied"),
             (r#"Folder { real: "/mnt/a b" }"#, r#"Folder { real: "…" }"#),
             ("showing ~/a", "showing …"),

@@ -69,8 +69,12 @@ fn set_up_options(cwd: &Path, ours: bool) -> anyhow::Result<Vec<String>> {
     if new != old {
         gtk4::glib::file_set_contents(&path, new.as_bytes())?;
     }
-    // The file may also have comments and what only its launcher understands.
-    let is_for_java = |line: &&str| line.starts_with("-X") || line.starts_with("-D");
+    // The file may also have comments and what only its launcher understands, with which Java wouldn't start.
+    const KNOWN: [&str; 11] = [
+        "-X", "-D", "--add-opens=", "--add-exports=", "--add-reads=", "--add-modules=", "--enable-native-access=",
+        "--illegal-access=", "-javaagent:", "-agentlib:", "-agentpath:",
+    ];
+    let is_for_java = |line: &&str| KNOWN.iter().any(|option| line.starts_with(option));
     Ok(others.map(str::trim).filter(is_for_java).map(str::to_string).collect())
 }
 
@@ -381,13 +385,13 @@ mod tests {
         let read = || std::fs::read_to_string(&path).unwrap();
         assert!(set_up_options(&folder, true).unwrap().is_empty());
         assert_eq!(read(), format!("{JD_INTERNAL_FLAG}\n{HEADLESS_FLAG}\n"));
-        std::fs::write(&path, "# Memory\n-Xmx1g\n-include-options x\n").unwrap();
+        std::fs::write(&path, "# Memory\n-Xmx1g\n-include-options x\n--add-opens=java.base/java.lang=ALL-UNNAMED\n").unwrap();
         for _ in 0..2 {
-            assert_eq!(set_up_options(&folder, true).unwrap(), ["-Xmx1g"]);
-            assert_eq!(read(), format!("{JD_INTERNAL_FLAG}\n{HEADLESS_FLAG}\n# Memory\n-Xmx1g\n-include-options x\n"));
+            assert_eq!(set_up_options(&folder, true).unwrap(), ["-Xmx1g", "--add-opens=java.base/java.lang=ALL-UNNAMED"]);
+            assert_eq!(read(), format!("{JD_INTERNAL_FLAG}\n{HEADLESS_FLAG}\n# Memory\n-Xmx1g\n-include-options x\n--add-opens=java.base/java.lang=ALL-UNNAMED\n"));
         }
-        assert_eq!(set_up_options(&folder, false).unwrap(), ["-Xmx1g"]);
-        assert_eq!(read(), "# Memory\n-Xmx1g\n-include-options x\n");
+        assert_eq!(set_up_options(&folder, false).unwrap(), ["-Xmx1g", "--add-opens=java.base/java.lang=ALL-UNNAMED"]);
+        assert_eq!(read(), "# Memory\n-Xmx1g\n-include-options x\n--add-opens=java.base/java.lang=ALL-UNNAMED\n");
         std::fs::remove_dir_all(folder).unwrap();
     }
 

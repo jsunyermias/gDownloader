@@ -2,7 +2,11 @@
 
 All notable changes to gJDownloader are documented in this file.
 
-## [Unreleased]
+## [0.6.1] - 2026-12-30
+
+### Added
+- The Flatpak installs the extension for GNOME Shell and enables it, with permission only for its folder.
+- The extension is updated along with the program, once it's installed.
 
 ### Changed
 - The developer that the software applications show is that of this fork: its contributors.

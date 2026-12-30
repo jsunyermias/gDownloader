@@ -10,8 +10,13 @@ use gtk4::prelude::*;
 use rust_embed::RustEmbed;
 
 use super::autostart;
+use crate::config;
+use crate::sandbox::is_flatpak;
 
 const UUID: &str = "gjdownloader@jsunyermias.github.io";
+
+/// The key in the configuration, if it has to be enabled when GNOME loads it.
+const PENDING: &str = "enable_extension";
 
 #[derive(RustEmbed)]
 #[folder = "extension"]
@@ -24,8 +29,6 @@ static INSTALLED_NOW: AtomicBool = AtomicBool::new(false);
 pub enum State {
     /// Another desktop, or a version of GNOME that it isn't for.
     Unsupported,
-    /// From Flatpak it can't be installed, nor known more about it.
-    Apart,
     Missing,
     Outdated,
     Disabled,
@@ -36,9 +39,6 @@ pub enum State {
 
 /// Blocking.
 pub fn state() -> State {
-    if crate::sandbox::is_flatpak() {
-        return if autostart::has_extension() { State::Running } else { State::Apart };
-    }
     let Some(directory) = directory().filter(|_| is_supported()) else {
         return State::Unsupported;
     };
@@ -62,7 +62,40 @@ pub fn install() -> Result<()> {
         write(&directory)?;
         INSTALLED_NOW.store(true, Ordering::Relaxed);
     }
-    enable()
+    if !is_flatpak() {
+        return enable();
+    }
+    // GNOME doesn't enable those that it hasn't loaded yet: it's done the next time.
+    if !enable_loaded() {
+        config::set_string(PENDING, "yes");
+    }
+    Ok(())
+}
+
+/// Updates it if it's installed, for it to go with the program, and enables it if it was left for later.
+/// To call when starting. Blocking.
+pub fn keep_up() -> Result<()> {
+    if is_flatpak() && config::get_string(PENDING).as_deref() == Some("yes") && enable_loaded() {
+        config::set_string(PENDING, "");
+    }
+    let Some(directory) = directory() else { return Ok(()) };
+    let Some(installed) = version_of(std::fs::read(directory.join("metadata.json")).ok()) else { return Ok(()) };
+    let own = version_of(Files::get("metadata.json").map(|file| file.data.into_owned()));
+    // One that is newer has been installed by other means, and a link is of who develops it.
+    if own < Some(installed) || directory.is_symlink() || is_current(&directory) {
+        return Ok(());
+    }
+    write(&directory)?;
+    INSTALLED_NOW.store(true, Ordering::Relaxed);
+    log::info!("The extension for GNOME Shell has been updated");
+    Ok(())
+}
+
+/// The numbers of the version that `metadata` tells.
+fn version_of(metadata: Option<Vec<u8>>) -> Option<Vec<u32>> {
+    let metadata: serde_json::Value = serde_json::from_slice(&metadata?).ok()?;
+    let version = metadata["version-name"].as_str().unwrap_or_default();
+    Some(version.split('.').map(|part| part.parse().unwrap_or(0)).collect())
 }
 
 /// The versions of GNOME that it's for.
@@ -72,8 +105,15 @@ pub fn versions() -> Vec<String> {
     metadata["shell-version"].as_array().into_iter().flatten().filter_map(|v| Some(v.as_str()?.to_string())).collect()
 }
 
+/// In Flatpak it has permission for this folder, which isn't in that of its own data.
 fn directory() -> Option<PathBuf> {
-    Some(dirs::data_dir()?.join("gnome-shell/extensions").join(UUID))
+    let data = if is_flatpak() {
+        let told = std::env::var_os("HOST_XDG_DATA_HOME").map(PathBuf::from).filter(|path| path.is_absolute());
+        told.or_else(|| Some(dirs::home_dir()?.join(".local/share")))
+    } else {
+        dirs::data_dir()
+    };
+    Some(data?.join("gnome-shell/extensions").join(UUID))
 }
 
 /// All that it's made of, with the translations of the program.
@@ -108,21 +148,33 @@ fn write(directory: &Path) -> Result<()> {
     Ok(())
 }
 
+/// Calls the service of GNOME for its extensions, which is the only one of its own allowed in Flatpak.
+fn call(interface: &str, method: &str, arguments: gtk4::glib::Variant) -> Option<gtk4::glib::Variant> {
+    let bus = gio::bus_get_sync(gio::BusType::Session, gio::Cancellable::NONE).ok()?;
+    let answer = bus.call_sync(
+        Some("org.gnome.Shell.Extensions"),
+        "/org/gnome/Shell/Extensions",
+        interface,
+        method,
+        Some(&arguments),
+        None,
+        gio::DBusCallFlags::NONE,
+        5000,
+        gio::Cancellable::NONE,
+    );
+    answer.inspect_err(|e| log::debug!("{method}: {e}")).ok()
+}
+
+/// False if GNOME hasn't loaded it.
+fn enable_loaded() -> bool {
+    let answer = call("org.gnome.Shell.Extensions", "EnableExtension", (UUID,).to_variant());
+    answer.and_then(|answer| answer.get::<(bool,)>()) == Some((true,))
+}
+
 fn is_supported() -> bool {
-    let version = gio::bus_get_sync(gio::BusType::Session, gio::Cancellable::NONE).and_then(|bus| {
-        bus.call_sync(
-            Some("org.gnome.Shell"),
-            "/org/gnome/Shell",
-            "org.freedesktop.DBus.Properties",
-            "Get",
-            Some(&("org.gnome.Shell", "ShellVersion").to_variant()),
-            None,
-            gio::DBusCallFlags::NO_AUTO_START,
-            2000,
-            gio::Cancellable::NONE,
-        )
-    });
-    let version = version.ok().and_then(|answer| answer.child_value(0).as_variant()?.get::<String>());
+    let property = ("org.gnome.Shell.Extensions", "ShellVersion").to_variant();
+    let version = call("org.freedesktop.DBus.Properties", "Get", property);
+    let version = version.and_then(|answer| answer.child_value(0).as_variant()?.get::<String>());
     version.is_some_and(|version| {
         let major = version.split('.').next().unwrap_or_default();
         versions().iter().any(|supported| supported == major)
@@ -141,6 +193,13 @@ fn has(settings: &gio::Settings, key: &str) -> bool {
 }
 
 fn is_enabled() -> bool {
+    if is_flatpak() {
+        let information = call("org.gnome.Shell.Extensions", "GetExtensionInfo", (UUID,).to_variant());
+        let information = information.map(|answer| gtk4::glib::VariantDict::new(Some(&answer.child_value(0))));
+        // It tells nothing of those that it hasn't loaded, which are enabled the next time.
+        let enabled = information.and_then(|all| all.lookup::<bool>("enabled").ok().flatten());
+        return enabled.unwrap_or_else(|| config::get_string(PENDING).as_deref() == Some("yes"));
+    }
     settings().is_some_and(|settings| has(&settings, "enabled-extensions") && !has(&settings, "disabled-extensions"))
 }
 
@@ -162,6 +221,15 @@ fn enable() -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn compares_the_versions() {
+        let version = |name: &str| version_of(Some(format!(r#"{{"version-name": "{name}"}}"#).into_bytes()));
+        assert!(version("0.6.0") < version("0.10.0"));
+        assert!(version("0.6.0") < version("0.6.1"));
+        assert_eq!(version_of(None), None);
+        assert_eq!(version_of(Some(b"no".to_vec())), None);
+    }
 
     #[test]
     fn has_all_that_it_needs() {

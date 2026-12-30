@@ -16,6 +16,9 @@ finish-args:
   - --device=dri
   # The others are asked for when they're chosen: src/sandbox.rs.
   - --filesystem=xdg-download
+  # To install its extension for GNOME Shell, keep it up to date and enable it: src/gui/shell_extension.rs.
+  - --filesystem=xdg-data/gnome-shell/extensions/gjdownloader@jsunyermias.github.io:create
+  - --talk-name=org.gnome.Shell.Extensions
   - --env=PATH=/app/bin:/app/jre/bin:/usr/bin
   - --env=JAVA_HOME=/app/jre
 modules:

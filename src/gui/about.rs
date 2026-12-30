@@ -106,10 +106,6 @@ impl ExtensionRow {
             State::Unsupported => {
                 (tr!("Not available"), tr!("It's for GNOME {}", shell_extension::versions().join(", ")).to_string())
             }
-            State::Apart => (
-                tr!("Not installed"),
-                tr!("It has to be installed apart, as gJDownloader can't do it from Flatpak").to_string(),
-            ),
             State::Missing => (tr!("Not installed"), String::new()),
             State::Outdated => (tr!("There's a new version"), String::new()),
             State::Disabled => (tr!("Disabled"), String::new()),

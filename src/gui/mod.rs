@@ -669,6 +669,11 @@ pub fn build_ui(app: &adw::Application) {
     } else {
         launch();
     }
+    std::thread::spawn(|| {
+        if let Err(e) = shell_extension::keep_up() {
+            log::warn!("The extension for GNOME Shell couldn't be updated: {e:#}");
+        }
+    });
     if autostart::starts_hidden() && !is_first_time {
         // Or it couldn't be closed before it's shown.
         gtk4::prelude::WidgetExt::realize(&window);

@@ -60,46 +60,18 @@ Opus, GPT Sol and Astra. The original gDownloader is the work of Xavier Fuentes.
   <sub>Settings — fine-tune download behavior</sub>
 </p>
 
-## Requirements
-
-- Linux with GTK 4.18, libadwaita 1.7 and GtkSourceView 5.16, or later (e.g. Debian 13).
-- A Java runtime (JRE), used to run JDownloader, which is downloaded from its website the first time.
-
 ## Installation
-
-### Flatpak
 
 ```shell
 flatpak install --user https://jsunyermias.github.io/gJDownloader/gjdownloader.flatpakref
 ```
 
-It's then updated like any other, with `flatpak update` or from the software application of the desktop.
-It has all that it needs, also Java, so it works in older systems too. What it runs with comes from
-[Flathub](https://flathub.org).
+It's then updated like any other Flatpak, with `flatpak update` or from the software application of the
+desktop. It has all that it needs, also Java, so it works in older systems too. What it runs with comes
+from [Flathub](https://flathub.org).
 
 JDownloader isn't in it: the program downloads it from its website the first time. It can only save in
-Downloads and in the folders that you choose. The extension for GNOME Shell has to be installed apart.
-
-To build it, with `flatpak-builder` and Flathub among the remotes:
-
-```shell
-flatpak-builder --user --install --install-deps-from=flathub --force-clean target/flatpak flatpak/io.github.jsunyermias.gjdownloader.yml
-```
-
-After changing `Cargo.lock`, run `python3 flatpak/cargo-sources.py`.
-
-### Build from source
-
-```shell
-git clone https://github.com/jsunyermias/gJDownloader.git
-cd gJDownloader
-cargo build --release
-```
-
-System dependencies (Debian/Ubuntu): `build-essential pkg-config libgtk-4-dev libadwaita-1-dev
-libgtksourceview-5-dev`.
-
-The resulting binary is at `target/release/gjdownloader`.
+Downloads and in the folders that you choose.
 
 ### Extension for GNOME Shell
 
@@ -110,30 +82,31 @@ using other windows, which Wayland doesn't let the program do by itself, and let
 hidden and keep running with its window closed. It can also show the download speed beside its icon.
 
 It's for GNOME 48. The program installs it from **About gJDownloader → Extension for GNOME Shell**, and
-GNOME loads it the next time that you log in. The Flatpak can't do it: download
-`gjdownloader.shell-extension.zip` from the
-[latest release](https://github.com/jsunyermias/gJDownloader/releases/latest), and then:
+GNOME loads it the next time that you log in. From then on it's updated along with the program, which has
+permission for the folder of its extension and for the service of GNOME that enables them.
 
-```bash
-gnome-extensions install gjdownloader.shell-extension.zip
-# Log out and in again, and then:
-gnome-extensions enable gjdownloader@jsunyermias.github.io
+It's also in the [releases](https://github.com/jsunyermias/gJDownloader/releases/latest) as a `.zip`, for
+`gnome-extensions install` or [Extstream](https://github.com/Vyachean/extstream), which is only tested with
+GNOME 51.
+
+## Development
+
+```shell
+git clone https://github.com/jsunyermias/gJDownloader.git
+cd gJDownloader
+cargo build --release
 ```
 
-[Extstream](https://github.com/Vyachean/extstream) can also install it from there and keep it up to date,
-although it's only tested with GNOME 51:
+It needs `build-essential pkg-config libgtk-4-dev libadwaita-1-dev libgtksourceview-5-dev` in Debian and
+Ubuntu, and a Java runtime to run JDownloader. The Flatpak is built with `flatpak-builder`, with Flathub
+among the remotes:
 
-```bash
-extstream install https://github.com/jsunyermias/gJDownloader
+```shell
+flatpak-builder --user --install --install-deps-from=flathub --force-clean target/flatpak flatpak/io.github.jsunyermias.gjdownloader.yml
 ```
 
-From the sources, it can also be installed with:
-
-```bash
-extension/install.sh
-# Log out and in again, and then:
-gnome-extensions enable gjdownloader@jsunyermias.github.io
-```
+After changing `Cargo.lock`, run `python3 flatpak/cargo-sources.py`. `extension/install.sh` installs the
+extension from the sources.
 
 ## License
 

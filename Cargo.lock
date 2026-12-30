@@ -849,7 +849,7 @@ dependencies = [
 
 [[package]]
 name = "gjdownloader"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "aes",
  "anyhow",

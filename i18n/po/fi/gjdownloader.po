@@ -2189,9 +2189,6 @@ msgstr "Kansio"
 msgid "Folders"
 msgstr "Kansiot"
 
-msgid "Force the shutdown"
-msgstr "Pakota sammutus"
-
 msgid "Hibernate the computer"
 msgstr "Aseta tietokone horrostilaan"
 
@@ -2209,9 +2206,6 @@ msgstr "Tunnetut salasanat"
 
 msgid "Limit the speed"
 msgstr "Rajoita nopeutta"
-
-msgid "Log out"
-msgstr "Kirjaudu ulos"
 
 msgid "Medium"
 msgstr "Keskitaso"
@@ -2254,6 +2248,18 @@ msgstr "Toista"
 
 msgid "Seconds between checks"
 msgstr "Sekunteja tarkistusten välillä"
+
+msgid "Everything is downloaded."
+msgstr "Kaikki on ladattu."
+
+msgid "Do it now"
+msgstr "Tee se nyt"
+
+msgid "The system will ask for the password"
+msgstr "Järjestelmä kysyy salasanaa"
+
+msgid "This computer can't do it"
+msgstr "Tämä tietokone ei pysty siihen"
 
 msgid "Seconds to cancel it"
 msgstr "Sekunteja aikaa perua"

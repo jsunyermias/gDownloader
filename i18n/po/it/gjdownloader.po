@@ -2192,9 +2192,6 @@ msgstr "Cartella"
 msgid "Folders"
 msgstr "Cartelle"
 
-msgid "Force the shutdown"
-msgstr "Forza lo spegnimento"
-
 msgid "Hibernate the computer"
 msgstr "Iberna il computer"
 
@@ -2212,9 +2209,6 @@ msgstr "Password conosciute"
 
 msgid "Limit the speed"
 msgstr "Limita la velocità"
-
-msgid "Log out"
-msgstr "Termina la sessione"
 
 msgid "Medium"
 msgstr "Media"
@@ -2257,6 +2251,18 @@ msgstr "Ripeti"
 
 msgid "Seconds between checks"
 msgstr "Secondi tra i controlli"
+
+msgid "Everything is downloaded."
+msgstr "È stato scaricato tutto."
+
+msgid "Do it now"
+msgstr "Fallo ora"
+
+msgid "The system will ask for the password"
+msgstr "Il sistema chiederà la password"
+
+msgid "This computer can't do it"
+msgstr "Questo computer non può farlo"
 
 msgid "Seconds to cancel it"
 msgstr "Secondi per annullare"

@@ -2240,9 +2240,6 @@ msgstr "Carpeta"
 msgid "Folders"
 msgstr "Carpetes"
 
-msgid "Force the shutdown"
-msgstr "Força l'aturada"
-
 msgid "Hibernate the computer"
 msgstr "Hiberna l'equip"
 
@@ -2260,9 +2257,6 @@ msgstr "Contrasenyes conegudes"
 
 msgid "Limit the speed"
 msgstr "Limita la velocitat"
-
-msgid "Log out"
-msgstr "Tanca la sessió"
 
 msgid "Medium"
 msgstr "Mitjana"
@@ -2305,6 +2299,18 @@ msgstr "Repeteix"
 
 msgid "Seconds between checks"
 msgstr "Segons entre comprovacions"
+
+msgid "Everything is downloaded."
+msgstr "S'ha descarregat tot."
+
+msgid "Do it now"
+msgstr "Fes-ho ara"
+
+msgid "The system will ask for the password"
+msgstr "El sistema demanarà la contrasenya"
+
+msgid "This computer can't do it"
+msgstr "Aquest equip no pot fer-ho"
 
 msgid "Seconds to cancel it"
 msgstr "Segons per cancel·lar-ho"

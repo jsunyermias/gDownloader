@@ -2195,9 +2195,6 @@ msgstr "Katalog"
 msgid "Folders"
 msgstr "Katalogi"
 
-msgid "Force the shutdown"
-msgstr "Wymuś wyłączenie"
-
 msgid "Hibernate the computer"
 msgstr "Zahibernuj komputer"
 
@@ -2215,9 +2212,6 @@ msgstr "Znane hasła"
 
 msgid "Limit the speed"
 msgstr "Ogranicz prędkość"
-
-msgid "Log out"
-msgstr "Wyloguj się"
 
 msgid "Medium"
 msgstr "Średni"
@@ -2260,6 +2254,18 @@ msgstr "Powtarzanie"
 
 msgid "Seconds between checks"
 msgstr "Sekundy między sprawdzeniami"
+
+msgid "Everything is downloaded."
+msgstr "Wszystko zostało pobrane."
+
+msgid "Do it now"
+msgstr "Zrób to teraz"
+
+msgid "The system will ask for the password"
+msgstr "System poprosi o hasło"
+
+msgid "This computer can't do it"
+msgstr "Ten komputer nie może tego zrobić"
 
 msgid "Seconds to cancel it"
 msgstr "Sekundy na anulowanie"

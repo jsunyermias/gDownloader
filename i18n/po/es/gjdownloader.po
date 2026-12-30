@@ -2188,9 +2188,6 @@ msgstr "Carpeta"
 msgid "Folders"
 msgstr "Carpetas"
 
-msgid "Force the shutdown"
-msgstr "Forzar el apagado"
-
 msgid "Hibernate the computer"
 msgstr "Hibernar el equipo"
 
@@ -2208,9 +2205,6 @@ msgstr "Contraseñas conocidas"
 
 msgid "Limit the speed"
 msgstr "Limitar la velocidad"
-
-msgid "Log out"
-msgstr "Cerrar la sesión"
 
 msgid "Medium"
 msgstr "Media"
@@ -2253,6 +2247,18 @@ msgstr "Repetir"
 
 msgid "Seconds between checks"
 msgstr "Segundos entre comprobaciones"
+
+msgid "Everything is downloaded."
+msgstr "Se ha descargado todo."
+
+msgid "Do it now"
+msgstr "Hacerlo ya"
+
+msgid "The system will ask for the password"
+msgstr "El sistema pedirá la contraseña"
+
+msgid "This computer can't do it"
+msgstr "Este equipo no puede hacerlo"
 
 msgid "Seconds to cancel it"
 msgstr "Segundos para cancelarlo"

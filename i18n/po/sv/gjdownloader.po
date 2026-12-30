@@ -2187,9 +2187,6 @@ msgstr "Mapp"
 msgid "Folders"
 msgstr "Mappar"
 
-msgid "Force the shutdown"
-msgstr "Tvinga avstängning"
-
 msgid "Hibernate the computer"
 msgstr "Försätt datorn i viloläge"
 
@@ -2207,9 +2204,6 @@ msgstr "Kända lösenord"
 
 msgid "Limit the speed"
 msgstr "Begränsa hastigheten"
-
-msgid "Log out"
-msgstr "Logga ut"
 
 msgid "Medium"
 msgstr "Medel"
@@ -2252,6 +2246,18 @@ msgstr "Upprepa"
 
 msgid "Seconds between checks"
 msgstr "Sekunder mellan kontroller"
+
+msgid "Everything is downloaded."
+msgstr "Allt är nedladdat."
+
+msgid "Do it now"
+msgstr "Gör det nu"
+
+msgid "The system will ask for the password"
+msgstr "Systemet kommer att be om lösenordet"
+
+msgid "This computer can't do it"
+msgstr "Den här datorn kan inte göra det"
 
 msgid "Seconds to cancel it"
 msgstr "Sekunder för att avbryta"

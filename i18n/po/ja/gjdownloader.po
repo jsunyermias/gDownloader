@@ -2184,9 +2184,6 @@ msgstr "フォルダー"
 msgid "Folders"
 msgstr "フォルダー"
 
-msgid "Force the shutdown"
-msgstr "強制的にシャットダウン"
-
 msgid "Hibernate the computer"
 msgstr "コンピューターを休止状態にする"
 
@@ -2204,9 +2201,6 @@ msgstr "既知のパスワード"
 
 msgid "Limit the speed"
 msgstr "速度を制限"
-
-msgid "Log out"
-msgstr "ログアウト"
 
 msgid "Medium"
 msgstr "中"
@@ -2249,6 +2243,18 @@ msgstr "繰り返し"
 
 msgid "Seconds between checks"
 msgstr "確認の間隔 (秒)"
+
+msgid "Everything is downloaded."
+msgstr "すべてダウンロードされました。"
+
+msgid "Do it now"
+msgstr "今すぐ実行"
+
+msgid "The system will ask for the password"
+msgstr "システムがパスワードを求めます"
+
+msgid "This computer can't do it"
+msgstr "このコンピューターではできません"
 
 msgid "Seconds to cancel it"
 msgstr "キャンセルできる秒数"

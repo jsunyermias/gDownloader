@@ -2190,9 +2190,6 @@ msgstr "Map"
 msgid "Folders"
 msgstr "Mappen"
 
-msgid "Force the shutdown"
-msgstr "Afsluiten forceren"
-
 msgid "Hibernate the computer"
 msgstr "De computer in slaapstand zetten"
 
@@ -2210,9 +2207,6 @@ msgstr "Bekende wachtwoorden"
 
 msgid "Limit the speed"
 msgstr "Snelheid beperken"
-
-msgid "Log out"
-msgstr "Afmelden"
 
 msgid "Medium"
 msgstr "Gemiddeld"
@@ -2255,6 +2249,18 @@ msgstr "Herhalen"
 
 msgid "Seconds between checks"
 msgstr "Seconden tussen controles"
+
+msgid "Everything is downloaded."
+msgstr "Alles is gedownload."
+
+msgid "Do it now"
+msgstr "Nu doen"
+
+msgid "The system will ask for the password"
+msgstr "Het systeem zal om het wachtwoord vragen"
+
+msgid "This computer can't do it"
+msgstr "Deze computer kan dit niet"
 
 msgid "Seconds to cancel it"
 msgstr "Seconden om te annuleren"

@@ -2188,9 +2188,6 @@ msgstr "Mappe"
 msgid "Folders"
 msgstr "Mapper"
 
-msgid "Force the shutdown"
-msgstr "Tving avslutning"
-
 msgid "Hibernate the computer"
 msgstr "Sett datamaskinen i dvale"
 
@@ -2208,9 +2205,6 @@ msgstr "Kjente passord"
 
 msgid "Limit the speed"
 msgstr "Begrens hastigheten"
-
-msgid "Log out"
-msgstr "Logg ut"
 
 msgid "Medium"
 msgstr "Middels"
@@ -2253,6 +2247,18 @@ msgstr "Gjenta"
 
 msgid "Seconds between checks"
 msgstr "Sekunder mellom kontroller"
+
+msgid "Everything is downloaded."
+msgstr "Alt er lastet ned."
+
+msgid "Do it now"
+msgstr "Gjør det nå"
+
+msgid "The system will ask for the password"
+msgstr "Systemet vil be om passordet"
+
+msgid "This computer can't do it"
+msgstr "Denne datamaskinen kan ikke gjøre det"
 
 msgid "Seconds to cancel it"
 msgstr "Sekunder til å avbryte"

@@ -2158,9 +2158,6 @@ msgstr "文件夹"
 msgid "Folders"
 msgstr "文件夹"
 
-msgid "Force the shutdown"
-msgstr "强制关机"
-
 msgid "Hibernate the computer"
 msgstr "休眠计算机"
 
@@ -2178,9 +2175,6 @@ msgstr "已知密码"
 
 msgid "Limit the speed"
 msgstr "限制速度"
-
-msgid "Log out"
-msgstr "注销"
 
 msgid "Medium"
 msgstr "中"
@@ -2223,6 +2217,18 @@ msgstr "重复"
 
 msgid "Seconds between checks"
 msgstr "检查间隔（秒）"
+
+msgid "Everything is downloaded."
+msgstr "已全部下载完成。"
+
+msgid "Do it now"
+msgstr "立即执行"
+
+msgid "The system will ask for the password"
+msgstr "系统会要求输入密码"
+
+msgid "This computer can't do it"
+msgstr "这台计算机无法执行此操作"
 
 msgid "Seconds to cancel it"
 msgstr "可取消的秒数"

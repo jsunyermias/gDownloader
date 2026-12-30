@@ -2201,9 +2201,6 @@ msgstr "Тека"
 msgid "Folders"
 msgstr "Теки"
 
-msgid "Force the shutdown"
-msgstr "Примусове вимкнення"
-
 msgid "Hibernate the computer"
 msgstr "Приспати комп’ютер на диск"
 
@@ -2221,9 +2218,6 @@ msgstr "Відомі паролі"
 
 msgid "Limit the speed"
 msgstr "Обмежити швидкість"
-
-msgid "Log out"
-msgstr "Завершити сеанс"
 
 msgid "Medium"
 msgstr "Середній"
@@ -2266,6 +2260,18 @@ msgstr "Повтор"
 
 msgid "Seconds between checks"
 msgstr "Секунд між перевірками"
+
+msgid "Everything is downloaded."
+msgstr "Усе завантажено."
+
+msgid "Do it now"
+msgstr "Виконати зараз"
+
+msgid "The system will ask for the password"
+msgstr "Система попросить пароль"
+
+msgid "This computer can't do it"
+msgstr "Цей комп'ютер не може цього зробити"
 
 msgid "Seconds to cancel it"
 msgstr "Секунд на скасування"

@@ -2197,9 +2197,6 @@ msgstr "Папка"
 msgid "Folders"
 msgstr "Папки"
 
-msgid "Force the shutdown"
-msgstr "Принудительное выключение"
-
 msgid "Hibernate the computer"
 msgstr "Перевести компьютер в гибернацию"
 
@@ -2217,9 +2214,6 @@ msgstr "Известные пароли"
 
 msgid "Limit the speed"
 msgstr "Ограничить скорость"
-
-msgid "Log out"
-msgstr "Завершить сеанс"
 
 msgid "Medium"
 msgstr "Средний"
@@ -2262,6 +2256,18 @@ msgstr "Повтор"
 
 msgid "Seconds between checks"
 msgstr "Секунд между проверками"
+
+msgid "Everything is downloaded."
+msgstr "Всё загружено."
+
+msgid "Do it now"
+msgstr "Выполнить сейчас"
+
+msgid "The system will ask for the password"
+msgstr "Система запросит пароль"
+
+msgid "This computer can't do it"
+msgstr "Этот компьютер не может этого сделать"
 
 msgid "Seconds to cancel it"
 msgstr "Секунд на отмену"

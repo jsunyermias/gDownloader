@@ -10,6 +10,9 @@ use std::time::Duration;
 use crate::gui::notifications::{Kind, Notifier};
 use crate::jd::{DialogAnswer, FileExistsAction, JdApi, JdDialogs, PendingDialogInfo};
 
+/// The time that is shown when JDownloader doesn't tell it.
+const UNKNOWN_SECONDS: u32 = 60;
+
 /// A dialog currently shown by [`start`], along with its own
 /// answered-guard — see [`show_generic`]/[`show_file_exists`] — so a later
 /// poll tick can dismiss it (see the `current`/staleness handling in
@@ -271,22 +274,21 @@ fn suggest_new_name(path: &str) -> String {
 /// ~10-30s depending on the instance's `SilentModeSettings` — confirmed against
 /// the SVN and against a real "Invalid ID" failure this caused).
 ///
-/// Purely visual — reaching zero doesn't do anything on its own; the
+/// Purely visual but for `on_end` — reaching zero doesn't answer it; the
 /// polling loop in [`start`] is what actually detects and dismisses a
 /// dialog JDownloader has expired server-side (see [`ShownDialog`]).
 /// It stops via `answered` as soon as the dialog is genuinely answered or
 /// dismissed, however that happens.
-fn countdown_bar(answered: &Rc<Cell<bool>>) -> gtk4::ProgressBar {
-    const SECONDS: i32 = 60;
+fn countdown_bar(answered: &Rc<Cell<bool>>, total: u32, on_end: impl Fn() + 'static) -> gtk4::ProgressBar {
 
     let bar = gtk4::ProgressBar::new();
     bar.set_show_text(true);
-    let remaining = Cell::new(SECONDS);
-    let show = move |bar: &gtk4::ProgressBar, seconds: i32| {
-        bar.set_fraction(f64::from(seconds) / f64::from(SECONDS));
+    let remaining = Cell::new(total);
+    let show = move |bar: &gtk4::ProgressBar, seconds: u32| {
+        bar.set_fraction(f64::from(seconds) / f64::from(total));
         bar.set_text(Some(&format!("{seconds} s")));
     };
-    show(&bar, SECONDS);
+    show(&bar, total);
     glib::source::timeout_add_local(Duration::from_secs(1), {
         let (answered, bar) = (answered.clone(), bar.downgrade());
         move || {
@@ -295,7 +297,11 @@ fn countdown_bar(answered: &Rc<Cell<bool>>) -> gtk4::ProgressBar {
             };
             remaining.set(remaining.get() - 1);
             show(&bar, remaining.get());
-            if remaining.get() > 0 { glib::ControlFlow::Continue } else { glib::ControlFlow::Break }
+            if remaining.get() > 0 {
+                return glib::ControlFlow::Continue;
+            }
+            on_end();
+            glib::ControlFlow::Break
         }
     });
     bar
@@ -374,6 +380,8 @@ fn show_generic(
         dialog.add_response("close", tr!("Close").as_ref());
         dialog.set_close_response("close");
         (dialog, tr!("Don't show this again"))
+    } else if info.is_shutdown() {
+        return show_shutdown(parent, info, on_answer);
     } else {
         let dialog = question(&title, &message, tr!("Deny").as_ref(), tr!("Allow").as_ref());
         (dialog, tr!("Don't ask again for this"))
@@ -385,7 +393,7 @@ fn show_generic(
     let extra = gtk4::Box::new(gtk4::Orientation::Vertical, 18);
     extra.append(&dont_show_again);
     if !is_notice {
-        extra.append(&countdown_bar(&answered));
+        extra.append(&countdown_bar(&answered, UNKNOWN_SECONDS, || ()));
     }
     dialog.set_extra_child(Some(&extra));
 
@@ -402,6 +410,50 @@ fn show_generic(
             });
         }
     });
+    present(&dialog, parent);
+    ShownDialog { dialog, answered }
+}
+
+/// Shows the warning before turning the computer off. JDownloader does it once the time ends, and only
+/// tells the title, in English.
+fn show_shutdown(
+    parent: &adw::ApplicationWindow,
+    info: &PendingDialogInfo,
+    on_answer: impl Fn(DialogAnswer) + 'static,
+) -> ShownDialog {
+    let title = match info.title() {
+        "Shutdown?" => tr!("Shut down the computer").to_string(),
+        "Standby?" => tr!("Suspend the computer").to_string(),
+        "Hibernate?" => tr!("Hibernate the computer").to_string(),
+        "Close JD?" => tr!("Close JDownloader").to_string(),
+        other => other.to_string(),
+    };
+    let message = tr!("Everything is downloaded.");
+    let dialog = question(&title, message.as_ref(), tr!("Cancel").as_ref(), tr!("Do it now").as_ref());
+    // Not by pressing Enter by chance.
+    dialog.set_default_response(Some("cancel"));
+    dialog.set_response_appearance("accept", adw::ResponseAppearance::Destructive);
+    let answered = Rc::new(Cell::new(false));
+    let on_answer = Rc::new(on_answer);
+    let answer = {
+        let answered = answered.clone();
+        move |allow| {
+            if !answered.replace(true) {
+                on_answer(DialogAnswer { allow, dont_show_again: false, action: None });
+            }
+        }
+    };
+    let bar = countdown_bar(&answered, info.seconds().unwrap_or(UNKNOWN_SECONDS), {
+        let (answer, dialog) = (answer.clone(), dialog.downgrade());
+        move || {
+            answer(true);
+            if let Some(dialog) = dialog.upgrade() {
+                dialog.force_close();
+            }
+        }
+    });
+    dialog.set_extra_child(Some(&bar));
+    dialog.connect_response(None, move |_, response| answer(response == "accept"));
     present(&dialog, parent);
     ShownDialog { dialog, answered }
 }
@@ -521,7 +573,7 @@ fn show_file_exists(
     extra.append(&details_list);
     extra.append(&choices_list);
     extra.append(&dont_show_again);
-    extra.append(&countdown_bar(&answered));
+    extra.append(&countdown_bar(&answered, UNKNOWN_SECONDS, || ()));
     dialog.set_extra_child(Some(&extra));
 
     dialog.connect_response(None, {

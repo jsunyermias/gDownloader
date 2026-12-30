@@ -4,6 +4,13 @@ All notable changes to gJDownloader are documented in this file.
 
 ## [Unreleased]
 
+### Changed
+- The warning before turning the computer off tells what it's going to do, and lasts as long as chosen.
+- JD Shutdown tells what the computer can't do. Logging out and forcing it aren't there, as JDownloader doesn't do them in Linux.
+
+### Fixed
+- The computer is turned off, suspended or hibernated when the downloads finish, also in the Flatpak and in GNOME.
+
 ## [0.7.0] - 2026-12-30
 
 ### Added

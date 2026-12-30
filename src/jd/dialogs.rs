@@ -64,6 +64,18 @@ impl PendingDialogInfo {
         flags.is_some_and(|flags| flags & BUTTONS_HIDE_CANCEL != 0)
     }
 
+    /// Whether it's the warning before turning the computer off or suspending it, that it does if nobody
+    /// answers.
+    pub fn is_shutdown(&self) -> bool {
+        self.type_name.starts_with("org.jdownloader.extensions.shutdown.")
+    }
+
+    /// The seconds there are to answer, if it tells.
+    pub fn seconds(&self) -> Option<u32> {
+        let time: u32 = self.properties.get("timeout")?.parse().ok()?;
+        Some(time.div_ceil(1000)).filter(|seconds| *seconds > 0)
+    }
+
     pub fn is_file_exists(&self) -> bool {
         self.type_name == IF_FILE_EXISTS_TYPE
     }

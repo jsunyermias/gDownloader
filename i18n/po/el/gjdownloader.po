@@ -2198,9 +2198,6 @@ msgstr "Φάκελος"
 msgid "Folders"
 msgstr "Φάκελοι"
 
-msgid "Force the shutdown"
-msgstr "Εξαναγκασμός τερματισμού"
-
 msgid "Hibernate the computer"
 msgstr "Αδρανοποίηση του υπολογιστή"
 
@@ -2218,9 +2215,6 @@ msgstr "Γνωστοί κωδικοί"
 
 msgid "Limit the speed"
 msgstr "Περιορισμός της ταχύτητας"
-
-msgid "Log out"
-msgstr "Αποσύνδεση"
 
 msgid "Medium"
 msgstr "Μεσαία"
@@ -2263,6 +2257,18 @@ msgstr "Επανάληψη"
 
 msgid "Seconds between checks"
 msgstr "Δευτερόλεπτα μεταξύ ελέγχων"
+
+msgid "Everything is downloaded."
+msgstr "Όλα έχουν ληφθεί."
+
+msgid "Do it now"
+msgstr "Να γίνει τώρα"
+
+msgid "The system will ask for the password"
+msgstr "Το σύστημα θα ζητήσει το συνθηματικό"
+
+msgid "This computer can't do it"
+msgstr "Αυτός ο υπολογιστής δεν μπορεί να το κάνει"
 
 msgid "Seconds to cancel it"
 msgstr "Δευτερόλεπτα για ακύρωση"

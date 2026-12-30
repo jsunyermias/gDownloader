@@ -2196,9 +2196,6 @@ msgstr "Dossier"
 msgid "Folders"
 msgstr "Dossiers"
 
-msgid "Force the shutdown"
-msgstr "Forcer l’extinction"
-
 msgid "Hibernate the computer"
 msgstr "Mettre l’ordinateur en veille prolongée"
 
@@ -2216,9 +2213,6 @@ msgstr "Mots de passe connus"
 
 msgid "Limit the speed"
 msgstr "Limiter la vitesse"
-
-msgid "Log out"
-msgstr "Fermer la session"
 
 msgid "Medium"
 msgstr "Moyenne"
@@ -2261,6 +2255,18 @@ msgstr "Répéter"
 
 msgid "Seconds between checks"
 msgstr "Secondes entre les vérifications"
+
+msgid "Everything is downloaded."
+msgstr "Tout est téléchargé."
+
+msgid "Do it now"
+msgstr "Le faire maintenant"
+
+msgid "The system will ask for the password"
+msgstr "Le système demandera le mot de passe"
+
+msgid "This computer can't do it"
+msgstr "Cet ordinateur ne peut pas le faire"
 
 msgid "Seconds to cancel it"
 msgstr "Secondes pour annuler"

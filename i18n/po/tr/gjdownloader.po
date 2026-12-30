@@ -2194,9 +2194,6 @@ msgstr "Klasör"
 msgid "Folders"
 msgstr "Klasörler"
 
-msgid "Force the shutdown"
-msgstr "Kapatmayı zorla"
-
 msgid "Hibernate the computer"
 msgstr "Bilgisayarı hazırda beklet"
 
@@ -2214,9 +2211,6 @@ msgstr "Bilinen parolalar"
 
 msgid "Limit the speed"
 msgstr "Hızı sınırla"
-
-msgid "Log out"
-msgstr "Oturumu kapat"
 
 msgid "Medium"
 msgstr "Orta"
@@ -2259,6 +2253,18 @@ msgstr "Tekrarla"
 
 msgid "Seconds between checks"
 msgstr "Denetimler arasındaki saniye"
+
+msgid "Everything is downloaded."
+msgstr "Her şey indirildi."
+
+msgid "Do it now"
+msgstr "Şimdi yap"
+
+msgid "The system will ask for the password"
+msgstr "Sistem parola isteyecek"
+
+msgid "This computer can't do it"
+msgstr "Bu bilgisayar bunu yapamıyor"
 
 msgid "Seconds to cancel it"
 msgstr "İptal etmek için saniye"

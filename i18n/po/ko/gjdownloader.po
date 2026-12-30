@@ -2175,9 +2175,6 @@ msgstr "폴더"
 msgid "Folders"
 msgstr "폴더"
 
-msgid "Force the shutdown"
-msgstr "강제 종료"
-
 msgid "Hibernate the computer"
 msgstr "컴퓨터 최대 절전"
 
@@ -2195,9 +2192,6 @@ msgstr "알려진 암호"
 
 msgid "Limit the speed"
 msgstr "속도 제한"
-
-msgid "Log out"
-msgstr "로그아웃"
 
 msgid "Medium"
 msgstr "중간"
@@ -2240,6 +2234,18 @@ msgstr "반복"
 
 msgid "Seconds between checks"
 msgstr "확인 간격(초)"
+
+msgid "Everything is downloaded."
+msgstr "모두 다운로드되었습니다."
+
+msgid "Do it now"
+msgstr "지금 실행"
+
+msgid "The system will ask for the password"
+msgstr "시스템이 비밀번호를 요청합니다"
+
+msgid "This computer can't do it"
+msgstr "이 컴퓨터에서는 할 수 없습니다"
 
 msgid "Seconds to cancel it"
 msgstr "취소할 수 있는 시간(초)"

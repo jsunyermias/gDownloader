@@ -2191,9 +2191,6 @@ msgstr "Složka"
 msgid "Folders"
 msgstr "Složky"
 
-msgid "Force the shutdown"
-msgstr "Vynutit vypnutí"
-
 msgid "Hibernate the computer"
 msgstr "Hibernovat počítač"
 
@@ -2211,9 +2208,6 @@ msgstr "Známá hesla"
 
 msgid "Limit the speed"
 msgstr "Omezit rychlost"
-
-msgid "Log out"
-msgstr "Odhlásit se"
 
 msgid "Medium"
 msgstr "Střední"
@@ -2256,6 +2250,18 @@ msgstr "Opakovat"
 
 msgid "Seconds between checks"
 msgstr "Sekundy mezi kontrolami"
+
+msgid "Everything is downloaded."
+msgstr "Vše je staženo."
+
+msgid "Do it now"
+msgstr "Provést hned"
+
+msgid "The system will ask for the password"
+msgstr "Systém požádá o heslo"
+
+msgid "This computer can't do it"
+msgstr "Tento počítač to neumí"
 
 msgid "Seconds to cancel it"
 msgstr "Sekundy na zrušení"

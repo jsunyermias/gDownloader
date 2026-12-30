@@ -2199,9 +2199,6 @@ msgstr "المجلد"
 msgid "Folders"
 msgstr "المجلدات"
 
-msgid "Force the shutdown"
-msgstr "فرض إيقاف التشغيل"
-
 msgid "Hibernate the computer"
 msgstr "إسبات الحاسوب"
 
@@ -2219,9 +2216,6 @@ msgstr "كلمات المرور المعروفة"
 
 msgid "Limit the speed"
 msgstr "تحديد السرعة"
-
-msgid "Log out"
-msgstr "تسجيل الخروج"
 
 msgid "Medium"
 msgstr "متوسطة"
@@ -2264,6 +2258,18 @@ msgstr "التكرار"
 
 msgid "Seconds between checks"
 msgstr "الثواني بين عمليات الفحص"
+
+msgid "Everything is downloaded."
+msgstr "اكتمل تنزيل كل شيء."
+
+msgid "Do it now"
+msgstr "نفّذ الآن"
+
+msgid "The system will ask for the password"
+msgstr "سيطلب النظام كلمة المرور"
+
+msgid "This computer can't do it"
+msgstr "لا يستطيع هذا الحاسوب فعل ذلك"
 
 msgid "Seconds to cancel it"
 msgstr "الثواني المتاحة للإلغاء"

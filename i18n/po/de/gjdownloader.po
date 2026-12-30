@@ -2200,9 +2200,6 @@ msgstr "Ordner"
 msgid "Folders"
 msgstr "Ordner"
 
-msgid "Force the shutdown"
-msgstr "Herunterfahren erzwingen"
-
 msgid "Hibernate the computer"
 msgstr "Computer in den Ruhezustand versetzen"
 
@@ -2220,9 +2217,6 @@ msgstr "Bekannte Passwörter"
 
 msgid "Limit the speed"
 msgstr "Geschwindigkeit begrenzen"
-
-msgid "Log out"
-msgstr "Abmelden"
 
 msgid "Medium"
 msgstr "Mittel"
@@ -2265,6 +2259,18 @@ msgstr "Wiederholen"
 
 msgid "Seconds between checks"
 msgstr "Sekunden zwischen den Prüfungen"
+
+msgid "Everything is downloaded."
+msgstr "Alles ist heruntergeladen."
+
+msgid "Do it now"
+msgstr "Jetzt ausführen"
+
+msgid "The system will ask for the password"
+msgstr "Das System wird nach dem Passwort fragen"
+
+msgid "This computer can't do it"
+msgstr "Dieser Computer kann das nicht"
 
 msgid "Seconds to cancel it"
 msgstr "Sekunden zum Abbrechen"

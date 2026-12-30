@@ -2195,9 +2195,6 @@ msgstr "Mappa"
 msgid "Folders"
 msgstr "Mappák"
 
-msgid "Force the shutdown"
-msgstr "Leállítás kényszerítése"
-
 msgid "Hibernate the computer"
 msgstr "A számítógép hibernálása"
 
@@ -2215,9 +2212,6 @@ msgstr "Ismert jelszavak"
 
 msgid "Limit the speed"
 msgstr "Sebesség korlátozása"
-
-msgid "Log out"
-msgstr "Kijelentkezés"
 
 msgid "Medium"
 msgstr "Közepes"
@@ -2260,6 +2254,18 @@ msgstr "Ismétlés"
 
 msgid "Seconds between checks"
 msgstr "Ellenőrzések közötti másodpercek"
+
+msgid "Everything is downloaded."
+msgstr "Minden letöltődött."
+
+msgid "Do it now"
+msgstr "Végrehajtás most"
+
+msgid "The system will ask for the password"
+msgstr "A rendszer jelszót fog kérni"
+
+msgid "This computer can't do it"
+msgstr "Ez a számítógép erre nem képes"
 
 msgid "Seconds to cancel it"
 msgstr "Másodpercek a megszakításhoz"

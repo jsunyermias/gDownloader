@@ -226,7 +226,17 @@ impl JdProcess {
 
         let options = set_up_options(cwd, true)?;
 
-        let child = Command::new("java")
+        let mut java = Command::new("java");
+        // Without it, it only fails to turn the computer off.
+        let folder = gtk4::glib::user_data_dir().join("gdownloader/bin");
+        match std::env::current_exe().map_err(Into::into).and_then(|program| crate::power::set_up(&folder, &program)) {
+            Ok(path) => {
+                java.env("PATH", path);
+            }
+            Err(e) => log::warn!("JDownloader won't be able to turn the computer off: {e:#}"),
+        }
+
+        let child = java
             .current_dir(cwd)
             .env("LANG", "C.UTF-8")
             .arg(JD_INTERNAL_FLAG)

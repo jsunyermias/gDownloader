@@ -2192,9 +2192,6 @@ msgstr "Pasta"
 msgid "Folders"
 msgstr "Pastas"
 
-msgid "Force the shutdown"
-msgstr "Forçar o desligamento"
-
 msgid "Hibernate the computer"
 msgstr "Hibernar o computador"
 
@@ -2212,9 +2209,6 @@ msgstr "Senhas conhecidas"
 
 msgid "Limit the speed"
 msgstr "Limitar a velocidade"
-
-msgid "Log out"
-msgstr "Encerrar a sessão"
 
 msgid "Medium"
 msgstr "Média"
@@ -2257,6 +2251,18 @@ msgstr "Repetir"
 
 msgid "Seconds between checks"
 msgstr "Segundos entre verificações"
+
+msgid "Everything is downloaded."
+msgstr "Foi tudo transferido."
+
+msgid "Do it now"
+msgstr "Fazer já"
+
+msgid "The system will ask for the password"
+msgstr "O sistema vai pedir a palavra-passe"
+
+msgid "This computer can't do it"
+msgstr "Este computador não o consegue fazer"
 
 msgid "Seconds to cancel it"
 msgstr "Segundos para cancelar"

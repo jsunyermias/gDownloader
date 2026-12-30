@@ -2183,9 +2183,6 @@ msgstr "Folder"
 msgid "Folders"
 msgstr "Folder"
 
-msgid "Force the shutdown"
-msgstr "Paksa mematikan"
-
 msgid "Hibernate the computer"
 msgstr "Hibernasikan komputer"
 
@@ -2203,9 +2200,6 @@ msgstr "Kata sandi yang diketahui"
 
 msgid "Limit the speed"
 msgstr "Batasi kecepatan"
-
-msgid "Log out"
-msgstr "Keluar dari sesi"
 
 msgid "Medium"
 msgstr "Sedang"
@@ -2248,6 +2242,18 @@ msgstr "Ulangi"
 
 msgid "Seconds between checks"
 msgstr "Detik antar pemeriksaan"
+
+msgid "Everything is downloaded."
+msgstr "Semuanya sudah diunduh."
+
+msgid "Do it now"
+msgstr "Lakukan sekarang"
+
+msgid "The system will ask for the password"
+msgstr "Sistem akan meminta kata sandi"
+
+msgid "This computer can't do it"
+msgstr "Komputer ini tidak bisa melakukannya"
 
 msgid "Seconds to cancel it"
 msgstr "Detik untuk membatalkan"

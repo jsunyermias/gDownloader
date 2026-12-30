@@ -12,7 +12,7 @@ use gtk4::glib;
 use serde_json::{json, Value};
 
 use crate::gui::components::rows;
-use crate::gui::spawn::{api_call, api_fire};
+use crate::gui::spawn::{api_call, api_save};
 use crate::jd::JdApi;
 
 /// Where JDownloader has some settings: their interface and their storage.
@@ -75,10 +75,7 @@ impl ConfigRows {
                 return;
             }
             let api = api.clone();
-            api_fire(move || match api.set_config_with_storage(store.0, store.1, key, &value) {
-                Ok(true) => {}
-                result => log::warn!("{key} couldn't be changed: {result:?}"),
-            });
+            api_save(key, move || api.set_config_with_storage(store.0, store.1, key, &value));
         }
     }
 
@@ -155,11 +152,7 @@ impl ConfigRows {
         let (api, shown) = (self.api.clone(), row.clone());
         row.connect_apply(move |row| {
             let (api, value) = (api.clone(), json!(row.text().as_str()));
-            api_fire(move || {
-                if let Err(e) = api.set_secret_config(store.0, store.1, key, &value) {
-                    log::warn!("{key} couldn't be changed: {e:#}");
-                }
-            });
+            api_save(key, move || api.set_secret_config(store.0, store.1, key, &value));
         });
         self.show(store, key, move |value| shown.set_text(value.as_str().unwrap_or_default()));
         row

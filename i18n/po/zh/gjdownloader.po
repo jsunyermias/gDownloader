@@ -1576,6 +1576,9 @@ msgstr "部分链接没有地址，未包含在内"
 msgid "From File"
 msgstr "从文件"
 
+msgid "JDownloader hasn't made the last change"
+msgstr "JDownloader 未执行上一次更改"
+
 msgid "Colors"
 msgstr "配色"
 

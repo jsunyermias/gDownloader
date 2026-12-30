@@ -196,7 +196,17 @@ pub fn setup(
 
     // For the extension of GNOME Shell. It sees all that is copied, while in Wayland a
     // window is only told about it when it has the focus.
-    let monitor = gio::SimpleAction::new("monitor-clipboard", Some(glib::VariantTy::BOOLEAN));
+    // Its state tells whether to read the clipboard at all.
+    let is_monitored = is_on(clipboard_toggle).to_variant();
+    let monitor = gio::SimpleAction::new_stateful("monitor-clipboard", Some(glib::VariantTy::BOOLEAN), &is_monitored);
+    clipboard_toggle.connect_state_notify({
+        let monitor = monitor.downgrade();
+        move |toggle| {
+            if let Some(monitor) = monitor.upgrade() {
+                monitor.set_state(&is_on(toggle).to_variant());
+            }
+        }
+    });
     monitor.connect_activate({
         let clipboard_toggle = clipboard_toggle.clone();
         move |_, active| {

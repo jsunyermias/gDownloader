@@ -1593,6 +1593,9 @@ msgstr "일부 링크는 주소가 없어 포함되지 않았습니다"
 msgid "From File"
 msgstr "파일에서"
 
+msgid "JDownloader hasn't made the last change"
+msgstr "JDownloader가 마지막 변경을 적용하지 않았습니다"
+
 msgid "Colors"
 msgstr "색상"
 

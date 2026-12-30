@@ -1601,6 +1601,9 @@ msgstr "Beberapa tautan tidak memiliki alamat dan tidak disertakan"
 msgid "From File"
 msgstr "Dari berkas"
 
+msgid "JDownloader hasn't made the last change"
+msgstr "JDownloader tidak melakukan perubahan terakhir"
+
 msgid "Colors"
 msgstr "Warna"
 

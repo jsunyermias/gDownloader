@@ -6,7 +6,7 @@ use std::sync::Arc;
 use std::thread;
 use std::time::Duration;
 
-use crate::gui::spawn::{api_call, api_fire};
+use crate::gui::spawn::{api_call, api_save};
 
 use crate::gui::components::rows;
 use crate::gui::components::speed_row::SpeedRow;
@@ -166,12 +166,12 @@ impl GeneralSettingsPage {
         let max_chunks = rows::spin_row(tr!("Max. Chunks per Download").as_ref(), 1.0, 20.0, 1.0);
         let speed_value = SpeedRow::new(tr!("Speed limit").as_ref(), {
             let limits = download_limits.clone();
-            move |speed| limits.update(|limits| limits.speed_limit = speed)
+            move |speed| limits.update(move |limits| limits.speed_limit = speed)
         });
         let speed = rows::optional_row(tr!("Speed limit").as_ref(), &[speed_value.row.upcast_ref()]);
         let pause_speed = SpeedRow::new(tr!("Speed limit in slow mode").as_ref(), {
             let limits = download_limits.clone();
-            move |speed| limits.update(|limits| limits.pause_speed = speed)
+            move |speed| limits.update(move |limits| limits.pause_speed = speed)
         });
 
         let remove_combo = rows::combo_row(
@@ -346,7 +346,7 @@ impl GeneralSettingsPage {
             row.connect_value_notify(move |row| {
                 if !loading.get() {
                     let value = row.value() as i32;
-                    limits.update(|limits| change(limits, value));
+                    limits.update(move |limits| change(limits, value));
                 }
             });
         };
@@ -358,7 +358,7 @@ impl GeneralSettingsPage {
             row.connect_enable_expansion_notify(move |row| {
                 if !loading.get() {
                     let enabled = row.enables_expansion();
-                    limits.update(|limits| change(limits, enabled));
+                    limits.update(move |limits| change(limits, enabled));
                 }
             });
         };
@@ -368,51 +368,37 @@ impl GeneralSettingsPage {
         let loading = Rc::new(Cell::new(true));
         let on_choice = |row: &adw::ComboRow,
                          values: &'static [&'static str],
-                         save: fn(&GeneralSettings, &str)| {
+                         save: fn(&GeneralSettings, &str) -> anyhow::Result<bool>| {
             let (general, loading) = (general.clone(), loading.clone());
             row.connect_selected_notify(move |row| {
                 let Some(value) = values.get(row.selected() as usize) else { return };
                 if !loading.get() {
                     let general = general.clone();
-                    api_fire(move || save(&general, value));
+                    api_save("a general setting", move || save(&general, value));
                 }
             });
         };
-        on_choice(&remove_combo, &CLEANUP_VALUES, |general, value| {
-            let _ = general.set_cleanup_after_download_action(value);
-        });
-        on_choice(&exists_combo, &EXISTS_VALUES, |general, value| {
-            let _ = general.set_if_file_exists_action(value);
-        });
-        on_choice(&auto_combo, &AUTOSTART_VALUES, |general, value| {
-            let _ = general.set_auto_start_download_option(value);
-        });
-        let on_switch = |row: &adw::SwitchRow, save: fn(&GeneralSettings, bool)| {
+        on_choice(&remove_combo, &CLEANUP_VALUES, |general, value| general.set_cleanup_after_download_action(value));
+        on_choice(&exists_combo, &EXISTS_VALUES, |general, value| general.set_if_file_exists_action(value));
+        on_choice(&auto_combo, &AUTOSTART_VALUES, |general, value| general.set_auto_start_download_option(value));
+        let on_switch = |row: &adw::SwitchRow, save: fn(&GeneralSettings, bool) -> anyhow::Result<bool>| {
             let (general, loading) = (general.clone(), loading.clone());
             row.connect_active_notify(move |row| {
                 if !loading.get() {
                     let (general, active) = (general.clone(), row.is_active());
-                    api_fire(move || save(&general, active));
+                    api_save("a general setting", move || save(&general, active));
                 }
             });
         };
-        on_switch(&auto_crc, |general, active| {
-            let _ = general.set_hash_check_enabled(active);
-        });
-        on_switch(&restart_crc, |general, active| {
-            let _ = general.set_hash_retry_enabled(active);
-        });
-        on_switch(&open_container, |general, active| {
-            let _ = general.set_auto_open_container_after_download(active);
-        });
+        on_switch(&auto_crc, |general, active| general.set_hash_check_enabled(active));
+        on_switch(&restart_crc, |general, active| general.set_hash_retry_enabled(active));
+        on_switch(&open_container, |general, active| general.set_auto_open_container_after_download(active));
         various_package.connect_active_notify({
             let (linkgrabber, loading) = (linkgrabber.clone(), loading.clone());
             move |row| {
                 if !loading.get() {
                     let (linkgrabber, active) = (linkgrabber.clone(), row.is_active());
-                    api_fire(move || {
-                        let _ = linkgrabber.set_various_package_enabled(active);
-                    });
+                    api_save("various package", move || linkgrabber.set_various_package_enabled(active));
                 }
             }
         });
@@ -421,9 +407,7 @@ impl GeneralSettingsPage {
             move |row| {
                 if !loading.get() {
                     let (general, enabled) = (general.clone(), row.enables_expansion());
-                    api_fire(move || {
-                        let _ = general.set_show_countdown_on_auto_start_downloads(enabled);
-                    });
+                    api_save("countdown", move || general.set_show_countdown_on_auto_start_downloads(enabled));
                 }
             }
         });
@@ -432,9 +416,7 @@ impl GeneralSettingsPage {
             move |row| {
                 if !loading.get() {
                     let (general, seconds) = (general.clone(), row.value() as i32);
-                    api_fire(move || {
-                        let _ = general.set_auto_start_countdown_seconds(seconds);
-                    });
+                    api_save("countdown", move || general.set_auto_start_countdown_seconds(seconds));
                 }
             }
         });
@@ -481,7 +463,5 @@ fn save_folder(general: &GeneralSettings, row: &adw::EntryRow) {
     };
     row.remove_css_class("error");
     let general = general.clone();
-    api_fire(move || {
-        let _ = general.set_default_download_folder(&folder);
-    });
+    api_save("the download folder", move || general.set_default_download_folder(&folder));
 }

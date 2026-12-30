@@ -20,9 +20,16 @@ pub struct DownloadLimits {
     pub pause_speed: i32,
 }
 
+type Change = Box<dyn FnOnce(&mut DownloadLimits)>;
+
 struct Inner {
+    /// `None` until JDownloader tells them.
     state: Option<DownloadLimits>,
     loading: bool,
+    /// Those made before they were known.
+    waiting: Vec<Change>,
+    /// How many there have been.
+    changes: u32,
     observers: Vec<Rc<dyn Fn(DownloadLimits)>>,
 }
 
@@ -43,6 +50,8 @@ impl DownloadLimitsCache {
             inner: Rc::new(RefCell::new(Inner {
                 state: None,
                 loading: false,
+                waiting: Vec::new(),
+                changes: 0,
                 observers: Vec::new(),
             })),
         }
@@ -65,50 +74,58 @@ impl DownloadLimitsCache {
             observer(state);
             return;
         }
-        let already_loading = inner.loading;
-        inner.loading = true;
         drop(inner);
-        if !already_loading {
+        self.reload();
+    }
+
+    /// Reads them again, as they may have changed: JDownloader has started again or hasn't
+    /// taken a change.
+    pub fn reload(&self) {
+        if !std::mem::replace(&mut self.inner.borrow_mut().loading, true) {
             self.load();
         }
     }
 
     fn load(&self) {
         let api = self.api.clone();
-        let inner_handle = self.inner.clone();
-        let self_for_notify = self.clone();
-        let (tx, rx) = async_channel::bounded::<DownloadLimits>(1);
+        let (tx, rx) = async_channel::bounded(1);
         std::thread::spawn(move || {
-            // The very first load typically fires while building the UI,
-            // well before JDownloader's own RemoteAPI is actually up —
-            // without this wait, every getter below fails and silently
-            // falls back to its hardcoded default (e.g. `unwrap_or(3)`),
-            // caching that wrong value instead of the real one.
-            let start = std::time::Instant::now();
-            while !api.is_ready() && start.elapsed() < std::time::Duration::from_secs(30) {
+            // The very first load typically fires while building the UI, well before
+            // JDownloader's own RemoteAPI is actually up, which may take minutes.
+            while !api.is_ready() {
                 std::thread::sleep(std::time::Duration::from_millis(500));
             }
-            let state = DownloadLimits {
-                max_chunks: api.get_max_chunks_per_file().unwrap_or(1),
-                max_simultaneous: api.get_max_simultane_downloads().unwrap_or(3),
-                max_simultaneous_per_host_enabled: api
-                    .get_max_downloads_per_host_enabled()
-                    .unwrap_or(false),
-                max_simultaneous_per_host: api.get_max_simultane_downloads_per_host().unwrap_or(1),
-                speed_limit_enabled: api.get_download_speed_limit_enabled().unwrap_or(false),
-                speed_limit: api.get_download_speed_limit().unwrap_or(50 * 1024),
-                pause_speed: api.get_pause_speed().unwrap_or(10 * 1024),
-            };
-            let _ = tx.try_send(state);
+            // After what is yet to be written.
+            super::spawn::api_fire(move || {
+                let _ = tx.try_send(read(&api));
+            });
         });
+        let this = self.clone();
+        let changes = self.inner.borrow().changes;
         glib::MainContext::default().spawn_local(async move {
-            if let Ok(state) = rx.recv().await {
-                {
-                    let mut inner = inner_handle.borrow_mut();
-                    inner.state = Some(state);
-                    inner.loading = false;
+            let state = match rx.recv().await {
+                // Unless one has been changed meanwhile, and this may be from before.
+                Ok(Ok(state)) => (this.inner.borrow().changes == changes).then_some(state),
+                Ok(Err(e)) => {
+                    log::warn!("the limits couldn't be read: {e:#}");
+                    None
                 }
-                self_for_notify.notify_observers(state);
+                Err(_) => None,
+            };
+            let Some(state) = state else {
+                glib::timeout_future(std::time::Duration::from_secs(1)).await;
+                this.load();
+                return;
+            };
+            let waiting = {
+                let mut inner = this.inner.borrow_mut();
+                inner.state = Some(state);
+                inner.loading = false;
+                std::mem::take(&mut inner.waiting)
+            };
+            this.notify_observers(state);
+            for change in waiting {
+                this.update(change);
             }
         });
     }
@@ -122,19 +139,23 @@ impl DownloadLimitsCache {
 
     /// The one write accessor: applies `f` to the cached state, then
     /// persists to JDownloader exactly the fields `f` actually changed.
-    pub fn update(&self, f: impl FnOnce(&mut DownloadLimits)) {
+    pub fn update(&self, f: impl FnOnce(&mut DownloadLimits) + 'static) {
         let mut inner = self.inner.borrow_mut();
-        let old = inner.state.unwrap_or_default();
+        let Some(old) = inner.state else {
+            inner.waiting.push(Box::new(f));
+            return;
+        };
         let mut new = old;
         f(&mut new);
         inner.state = Some(new);
+        inner.changes += u32::from(old != new);
         drop(inner);
 
         if old != new {
             self.notify_observers(new);
         }
 
-        // Routed through `api_fire` (rather than a bare `thread::spawn`) so
+        // Routed through `api_save` (rather than a bare `thread::spawn`) so
         // the app's shutdown handler can wait for this write to actually
         // land before asking JDownloader to exit — see
         // `crate::gui::spawn::wait_for_pending`.
@@ -142,50 +163,48 @@ impl DownloadLimitsCache {
         if old.max_chunks != new.max_chunks {
             let v = new.max_chunks;
             let api = api.clone();
-            crate::gui::spawn::api_fire(move || {
-                let _ = api.set_max_chunks_per_file(v);
-            });
+            crate::gui::spawn::api_save("a limit of the downloads", move || api.set_max_chunks_per_file(v));
         }
         if old.max_simultaneous != new.max_simultaneous {
             let v = new.max_simultaneous;
             let api = api.clone();
-            crate::gui::spawn::api_fire(move || {
-                let _ = api.set_max_simultane_downloads(v);
-            });
+            crate::gui::spawn::api_save("a limit of the downloads", move || api.set_max_simultane_downloads(v));
         }
         if old.max_simultaneous_per_host_enabled != new.max_simultaneous_per_host_enabled {
             let v = new.max_simultaneous_per_host_enabled;
             let api = api.clone();
-            crate::gui::spawn::api_fire(move || {
-                let _ = api.set_max_downloads_per_host_enabled(v);
-            });
+            crate::gui::spawn::api_save("a limit of the downloads", move || api.set_max_downloads_per_host_enabled(v));
         }
         if old.max_simultaneous_per_host != new.max_simultaneous_per_host {
             let v = new.max_simultaneous_per_host;
             let api = api.clone();
-            crate::gui::spawn::api_fire(move || {
-                let _ = api.set_max_simultane_downloads_per_host(v);
-            });
+            crate::gui::spawn::api_save("a limit of the downloads", move || api.set_max_simultane_downloads_per_host(v));
         }
         if old.speed_limit_enabled != new.speed_limit_enabled {
             let v = new.speed_limit_enabled;
             let api = api.clone();
-            crate::gui::spawn::api_fire(move || {
-                let _ = api.set_download_speed_limit_enabled(v);
-            });
+            crate::gui::spawn::api_save("a limit of the downloads", move || api.set_download_speed_limit_enabled(v));
         }
         if old.pause_speed != new.pause_speed {
             let v = new.pause_speed;
             let api = api.clone();
-            crate::gui::spawn::api_fire(move || {
-                let _ = api.set_pause_speed(v);
-            });
+            crate::gui::spawn::api_save("a limit of the downloads", move || api.set_pause_speed(v));
         }
         if old.speed_limit != new.speed_limit {
             let v = new.speed_limit;
-            crate::gui::spawn::api_fire(move || {
-                let _ = api.set_download_speed_limit(v);
-            });
+            crate::gui::spawn::api_save("a limit of the downloads", move || api.set_download_speed_limit(v));
         }
     }
+}
+
+fn read(api: &GeneralSettings) -> anyhow::Result<DownloadLimits> {
+    Ok(DownloadLimits {
+        max_chunks: api.get_max_chunks_per_file()?,
+        max_simultaneous: api.get_max_simultane_downloads()?,
+        max_simultaneous_per_host_enabled: api.get_max_downloads_per_host_enabled()?,
+        max_simultaneous_per_host: api.get_max_simultane_downloads_per_host()?,
+        speed_limit_enabled: api.get_download_speed_limit_enabled()?,
+        speed_limit: api.get_download_speed_limit()?,
+        pause_speed: api.get_pause_speed()?,
+    })
 }

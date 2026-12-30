@@ -75,7 +75,7 @@ fn parse(content: &str) -> LogStatus {
             progress: -1.0,
         };
     }
-    if let Some(_) = latest_update_progress(content) {
+    if latest_update_progress(content).is_some() {
         let text = latest_update_message(content).unwrap_or_else(|| tr!("Update").to_string());
         return LogStatus { text, progress: -1.0 };
     }

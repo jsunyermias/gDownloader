@@ -1613,6 +1613,9 @@ msgstr "Néhány hivatkozásnak nincs címe, ezért kimaradt"
 msgid "From File"
 msgstr "Fájlból"
 
+msgid "JDownloader hasn't made the last change"
+msgstr "A JDownloader nem hajtotta végre az utolsó módosítást"
+
 msgid "Colors"
 msgstr "Színek"
 

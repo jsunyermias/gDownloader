@@ -29,3 +29,8 @@ hmac = "0.12"
 base64 = "0.22"
 hex = "0.4"
 x11rb = { version = "0.13", default-features = false }
+
+# Of style: the types and the arguments of the callbacks of GTK are long.
+[lints.clippy]
+type_complexity = "allow"
+too_many_arguments = "allow"

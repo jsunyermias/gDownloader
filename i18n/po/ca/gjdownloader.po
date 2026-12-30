@@ -1587,6 +1587,9 @@ msgstr "Alguns enllaços no tenen adreça i no s'hi han inclòs"
 msgid "From File"
 msgstr "Des d'un fitxer"
 
+msgid "JDownloader hasn't made the last change"
+msgstr "JDownloader no ha fet l'últim canvi"
+
 msgid "Colors"
 msgstr "Colors"
 

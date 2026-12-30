@@ -216,7 +216,7 @@ pub fn setup_close_handler(
             glib::MainContext::default().spawn_local(async move {
                 // If it takes longer than usual, it's because of that.
                 const USUAL: Duration = Duration::from_secs(5);
-                if let Err(_) = glib::future_with_timeout(USUAL, rx.recv()).await {
+                if glib::future_with_timeout(USUAL, rx.recv()).await.is_err() {
                     if let Some(wait) = wait.as_ref().filter(|_| folder.as_deref().is_some_and(has_update_to_install)) {
                         wait.set_detail(tr!("JDownloader is installing an update").as_ref());
                     }

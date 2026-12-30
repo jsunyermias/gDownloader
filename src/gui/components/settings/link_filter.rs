@@ -8,7 +8,7 @@ use super::config_rows::load_when_shown;
 use crate::gui::components::editable_list::ListActions;
 use crate::gui::components::{rows, EditableList};
 use crate::gui::dialogs::link_filter_dialog;
-use crate::gui::spawn::api_fire;
+use crate::gui::spawn::api_save;
 use crate::jd::{JdApi, LinkFilterRule, LinkFilterSettings};
 
 /// The links that JDownloader doesn't add.
@@ -36,11 +36,7 @@ pub fn link_filter_page() -> adw::PreferencesPage {
                 let settings = settings.clone();
                 move |rules| {
                     let (settings, rules) = (settings.clone(), rules.to_vec());
-                    api_fire(move || {
-                        if let Err(e) = settings.set_rules(&rules) {
-                            log::warn!("the rules of the filter couldn't be changed: {e:#}");
-                        }
-                    });
+                    api_save("the rules of the filter", move || settings.set_rules(&rules));
                 }
             }),
         },
@@ -59,11 +55,7 @@ pub fn link_filter_page() -> adw::PreferencesPage {
                 return;
             }
             let settings = settings.clone();
-            api_fire(move || {
-                if let Err(e) = settings.set_link_filter_enabled(active) {
-                    log::warn!("the filter couldn't be changed: {e:#}");
-                }
-            });
+            api_save("the filter", move || settings.set_link_filter_enabled(active));
         }
     });
     let load = move || Ok((settings.get_link_filter_enabled()?, settings.get_rules()?));

@@ -1609,6 +1609,9 @@ msgstr "Některé odkazy nemají adresu a nebyly zahrnuty"
 msgid "From File"
 msgstr "Ze souboru"
 
+msgid "JDownloader hasn't made the last change"
+msgstr "JDownloader neprovedl poslední změnu"
+
 msgid "Colors"
 msgstr "Barvy"
 

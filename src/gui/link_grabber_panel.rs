@@ -775,11 +775,7 @@ fn view_options(api: &Arc<JdApi>) -> crate::gui::menus::Toggles {
                 return;
             }
             let (write, value) = (write.clone(), check.is_active());
-            crate::gui::spawn::api_fire(move || {
-                if let Err(e) = write(value) {
-                    log::warn!("changing an option of the Link Collector: {}", e);
-                }
-            });
+            crate::gui::spawn::api_save("an option of the Link Collector", move || write(value));
         });
         checks.push(check);
         reads.push(read);
@@ -825,7 +821,9 @@ pub(crate) fn paste_links(api: Arc<JdApi>, deep_decrypt: bool) {
         };
         let options = AddLinksOptions { links: text.to_string(), deep_decrypt, ..Default::default() };
         std::thread::spawn(move || {
-            let _ = api.add_links_with_options(&options);
+            if let Err(e) = api.add_links_with_options(&options) {
+                crate::gui::spawn::failed("pasting links", format!("{e:#}"));
+            }
         });
     });
 }

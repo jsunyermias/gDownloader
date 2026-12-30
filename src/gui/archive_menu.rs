@@ -153,9 +153,7 @@ impl ArchiveMenu {
                 let s = state.borrow();
                 let (link_ids, package_ids) = (s.link_ids.clone(), s.package_ids.clone());
                 let api = api.clone();
-                crate::gui::spawn::api_fire(move || {
-                    let _ = api.start_extraction_now(&link_ids, &package_ids);
-                });
+                crate::gui::spawn::api_save("extracting", move || api.start_extraction_now(&link_ids, &package_ids).map(|_| ()));
             })
         });
         add_action("abort", {
@@ -163,10 +161,8 @@ impl ArchiveMenu {
             Box::new(move || {
                 let controller_ids = state.borrow().abortable_controller_ids();
                 let api = api.clone();
-                crate::gui::spawn::api_fire(move || {
-                    for id in controller_ids {
-                        let _ = api.cancel_extraction(id);
-                    }
+                crate::gui::spawn::api_save("cancelling the extraction", move || {
+                    controller_ids.into_iter().try_for_each(|id| api.cancel_extraction(id).map(|_| ()))
                 });
             })
         });
@@ -225,13 +221,9 @@ impl ArchiveMenu {
                     let title = tr!("Extraction Password");
                     dialogs::ask_text(&parent_window, title.as_ref(), Some(&password), true, move |password| {
                         let (api, ids) = (api.clone(), ids.clone());
-                        crate::gui::spawn::api_fire(move || {
-                            if let Err(e) = set_archives(&api, &ids, Some(password.clone()), None) {
-                                log::warn!("setting the password of the archives: {e}");
-                            }
-                            if !password.is_empty() {
-                                let _ = api.add_archive_password(&password);
-                            }
+                        crate::gui::spawn::api_save("the password of the archives", move || {
+                            set_archives(&api, &ids, Some(password.clone()), None)?;
+                            if password.is_empty() { Ok(()) } else { api.add_archive_password(&password) }
                         });
                     });
                 });
@@ -346,10 +338,8 @@ fn set_enabled(actions: &gio::SimpleActionGroup, any: bool, abortable: bool) {
 /// Changes a setting of all the archives.
 fn set_all(api: &Arc<JdApi>, archive_ids: Vec<String>, settings: Value) {
     let api = api.clone();
-    crate::gui::spawn::api_fire(move || {
-        for id in archive_ids {
-            let _ = api.set_archive_settings(&id, settings.clone());
-        }
+    crate::gui::spawn::api_save("a setting of the archives", move || {
+        archive_ids.iter().try_for_each(|id| api.set_archive_settings(id, settings.clone()).map(|_| ()))
     });
 }
 

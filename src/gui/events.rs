@@ -98,7 +98,10 @@ impl CollectorWatch {
     /// Takes the links there are, and whether they have been checked.
     pub fn update(&mut self, links: &[(&str, bool)]) -> Vec<String> {
         let news = self.news.update(links.iter().map(|(uuid, _)| *uuid));
-        self.waiting.retain(|uuid| links.iter().any(|(other, _)| other == uuid));
+        if !self.waiting.is_empty() {
+            let there: HashSet<&str> = links.iter().map(|(uuid, _)| *uuid).collect();
+            self.waiting.retain(|uuid| there.contains(uuid.as_str()));
+        }
         if !news.is_empty() {
             self.waiting.extend(news);
             self.rounds = 0;
@@ -108,7 +111,8 @@ impl CollectorWatch {
             return Vec::new();
         }
         self.rounds += 1;
-        let are_checked = links.iter().filter(|(_, is_checked)| !is_checked).all(|(uuid, _)| !self.waiting.iter().any(|other| other == uuid));
+        let unchecked: HashSet<&str> = links.iter().filter(|(_, is_checked)| !is_checked).map(|(uuid, _)| *uuid).collect();
+        let are_checked = !self.waiting.iter().any(|uuid| unchecked.contains(uuid.as_str()));
         if are_checked || self.rounds >= Self::MAX_ROUNDS { std::mem::take(&mut self.waiting) } else { Vec::new() }
     }
 }

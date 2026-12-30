@@ -6,7 +6,7 @@ use super::config_rows::load_when_shown;
 use crate::gui::components::editable_list::ListActions;
 use crate::gui::components::{rows, EditableList};
 use crate::gui::dialogs::{action_name, plan_dialog};
-use crate::gui::spawn::api_fire;
+use crate::gui::spawn::api_save;
 use crate::jd::{JdApi, Plan, PlanTime, SchedulerSettings};
 
 /// What JDownloader does by itself at some times.
@@ -42,10 +42,7 @@ pub fn scheduler_page(api: &Arc<JdApi>) -> adw::PreferencesPage {
                 let scheduler = scheduler.clone();
                 move |plans| {
                     let (scheduler, plans) = (scheduler.clone(), plans.to_vec());
-                    api_fire(move || match scheduler.set_plans(&plans) {
-                        Ok(true) => {}
-                        result => log::warn!("the plans couldn't be changed: {result:?}"),
-                    });
+                    api_save("the plans", move || scheduler.set_plans(&plans));
                 }
             }),
         },

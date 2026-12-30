@@ -162,7 +162,7 @@ fn encrypt(text: &str, key: &str) -> String {
     data.resize(data.len().next_multiple_of(BLOCK), b' ');
     let cipher = aes::Aes128::new_from_slice(key.as_bytes()).expect("a key of 16 bytes");
     let mut last: Vec<u8> = key.into();
-    for block in data.chunks_exact_mut(BLOCK) {
+    for block in data.as_chunks_mut::<BLOCK>().0 {
         block.iter_mut().zip(&last).for_each(|(byte, other)| *byte ^= other);
         cipher.encrypt_block(aes::Block::from_mut_slice(block));
         last.copy_from_slice(block);
@@ -202,7 +202,7 @@ mod tests {
         let cipher = aes::Aes128::new_from_slice(key.as_bytes()).unwrap();
         let mut last: Vec<u8> = key.into();
         let mut decrypted = Vec::new();
-        for block in data.chunks_exact(BLOCK) {
+        for block in data.as_chunks::<BLOCK>().0 {
             let mut plain = *aes::Block::from_slice(block);
             cipher.decrypt_block(&mut plain);
             decrypted.extend(plain.iter().zip(&last).map(|(byte, other)| byte ^ other));

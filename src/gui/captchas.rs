@@ -96,11 +96,7 @@ pub fn start(api: Arc<JdApi>, window: adw::ApplicationWindow, notifier: Notifier
                             return;
                         };
                         let captchas = for_answer.clone();
-                        crate::gui::spawn::api_fire(move || {
-                            if let Err(e) = captchas.answer(id, &answer) {
-                                log::warn!("captcha {id} not answered: {e}");
-                            }
-                        });
+                        crate::gui::spawn::api_save("answering a captcha", move || captchas.answer(id, &answer));
                     }
                 };
                 notify(&notifier, &next);

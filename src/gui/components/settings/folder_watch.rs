@@ -10,7 +10,7 @@ use serde_json::json;
 
 use super::config_rows::{load_when_shown, ConfigRows, Store};
 use crate::gui::components::rows;
-use crate::gui::spawn::api_fire;
+use crate::gui::spawn::api_save;
 use crate::jd::JdApi;
 
 const STORE: Store = Store(
@@ -49,10 +49,7 @@ impl Folders {
 
     fn change(self: &Rc<Self>, folders: Vec<String>) {
         let (api, value) = (self.api.clone(), json!(folders));
-        api_fire(move || match api.set_config_with_storage(STORE.0, STORE.1, FOLDERS, &value) {
-            Ok(true) => {}
-            result => log::warn!("the watched folders couldn't be changed: {result:?}"),
-        });
+        api_save("the watched folders", move || api.set_config_with_storage(STORE.0, STORE.1, FOLDERS, &value));
         self.load(folders);
     }
 

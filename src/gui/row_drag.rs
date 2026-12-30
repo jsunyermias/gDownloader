@@ -507,7 +507,7 @@ impl RowDrag {
 fn destination(siblings: &[i64], ids: &[i64], index: usize) -> Option<i64> {
     let is_other = |id: &&i64| !ids.contains(id);
     let before = siblings.get(..index)?.iter().filter(is_other);
-    let after = before.clone().last().copied().unwrap_or(0);
+    let after = before.clone().next_back().copied().unwrap_or(0);
     let moved = before.chain(ids).chain(siblings[index..].iter().filter(is_other));
     (!moved.eq(siblings)).then_some(after)
 }

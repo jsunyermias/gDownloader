@@ -47,7 +47,8 @@ jobs:
             build-essential pkg-config libgtk-4-dev libadwaita-1-dev libgtksourceview-5-dev
 
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
+        # Not the latest: each one brings new warnings, and Clippy's stop the build.
+        uses: dtolnay/rust-toolchain@1.101.0
         with:
           components: clippy
 
@@ -60,8 +61,4 @@ jobs:
         run: cargo test --locked
 
       - name: Clippy
-        # Informational only: the codebase hasn't been cleaned up against
-        # strict clippy yet, so this doesn't gate the build on pre-existing
-        # lints (-D warnings would fail CI on unrelated code).
-        run: cargo clippy --locked --all-targets
-        continue-on-error: true
+        run: cargo clippy --locked --all-targets -- -D warnings

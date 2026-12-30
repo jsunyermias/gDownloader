@@ -7,7 +7,7 @@ use std::time::Duration;
 use crate::gui::components::editable_list::ListActions;
 use crate::gui::components::{rows, EditableList};
 use crate::gui::dialogs::PackagizerRuleDialog;
-use crate::gui::spawn::api_fire;
+use crate::gui::spawn::api_save;
 use crate::jd::{JdApi, PackagizerRule, PackagizerSettings};
 
 fn wait_ready(packagizer: &PackagizerSettings) -> bool {
@@ -56,9 +56,7 @@ impl PackageManagerPage {
                             rule.order = order as i32;
                         }
                         let packagizer = packagizer.clone();
-                        api_fire(move || {
-                            let _ = packagizer.set_rule_list(&rules);
-                        });
+                        api_save("the rules of packages", move || packagizer.set_rule_list(&rules));
                     }
                 }),
             },
@@ -90,9 +88,7 @@ impl PackageManagerPage {
                 let active = row.is_active();
                 rules.group.set_sensitive(active);
                 let packagizer = packagizer.clone();
-                api_fire(move || {
-                    let _ = packagizer.set_packagizer_enabled(active);
-                });
+                api_save("the package manager", move || packagizer.set_packagizer_enabled(active));
             });
         });
         page

@@ -89,6 +89,20 @@ function activationToken(app) {
 }
 
 /** One of the actions of the application, which has to be running. */
+function whenMonitored(then) {
+    Gio.DBus.session.call(APP, APP_PATH, "org.gtk.Actions", "Describe",
+        new GLib.Variant("(s)", ["monitor-clipboard"]),
+        new GLib.VariantType("((bgav))"), Gio.DBusCallFlags.NO_AUTO_START, -1, null, (bus, result) => {
+            try {
+                const [[, , [isMonitored]]] = bus.call_finish(result).recursiveUnpack();
+                if (isMonitored)
+                    then();
+            } catch (error) {
+                failed(error);
+            }
+        });
+}
+
 function activate(action, ...values) {
     const token = activationToken(Shell.AppSystem.get_default().lookup_app(`${APP}.desktop`));
     const platform = token ? {"activation-token": new GLib.Variant("s", token)} : {};
@@ -1737,10 +1751,11 @@ class Panels {
 
     /** The application adds the links, if it has to: in Wayland it only sees what is copied when it has the focus. */
     _sendCopied() {
-        copiedLinks(text => {
+        // What is copied is nobody's business otherwise
+        whenMonitored(() => copiedLinks(text => {
             if (!this._destroyed && this._isOpen)
                 activate("text-copied", new GLib.Variant("s", text));
-        });
+        }));
     }
 
     async _addLinks(what) {

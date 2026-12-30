@@ -494,18 +494,14 @@ impl HeaderBar {
             let api = api.clone();
             move |_| {
                 let api = api.clone();
-                spawn::api_fire(move || {
-                    let _ = api.start_all_downloads();
-                });
+                spawn::api_save("starting the downloads", move || api.start_all_downloads().map(|_| ()));
             }
         });
         self.stop_btn.connect_clicked({
             let api = api.clone();
             move |_| {
                 let api = api.clone();
-                spawn::api_fire(move || {
-                    let _ = api.stop_all_downloads();
-                });
+                spawn::api_save("stopping the downloads", move || api.stop_all_downloads().map(|_| ()));
             }
         });
         // `connect_clicked` (not `connect_toggled`) fires only on real user
@@ -515,9 +511,7 @@ impl HeaderBar {
             let api = api.clone();
             move |_| {
                 let api = api.clone();
-                spawn::api_fire(move || {
-                    let _ = api.toggle_pause_downloads();
-                });
+                spawn::api_save("slow mode", move || api.toggle_pause_downloads().map(|_| ()));
             }
         });
 
@@ -541,26 +535,20 @@ impl HeaderBar {
             let gui_settings = GraphicalUserInterfaceSettings::new(Arc::clone(&api));
             Rc::new(move |active| {
                 let gui_settings = gui_settings.clone();
-                spawn::api_fire(move || {
-                    let _ = gui_settings.set_clipboard_monitored(active);
-                });
+                spawn::api_save("clipboard monitoring", move || gui_settings.set_clipboard_monitored(active));
             })
         });
         connect_toggle(&self.premium, {
             Rc::new(move |active| {
                 let general_settings = general_settings.clone();
-                spawn::api_fire(move || {
-                    let _ = general_settings.set_use_available_accounts(active);
-                });
+                spawn::api_save("premium accounts", move || general_settings.set_use_available_accounts(active));
             })
         });
         connect_toggle(&self.auto_reconnect, {
             let reconnect_settings = reconnect_settings.clone();
             Rc::new(move |active| {
                 let reconnect_settings = reconnect_settings.clone();
-                spawn::api_fire(move || {
-                    let _ = reconnect_settings.set_auto_reconnect_enabled(active);
-                });
+                spawn::api_save("auto reconnection", move || reconnect_settings.set_auto_reconnect_enabled(active));
             })
         });
 
@@ -569,8 +557,11 @@ impl HeaderBar {
             let api = api.clone();
             move |_, _| {
                 let api = api.clone();
-                spawn::api_fire(move || {
-                    let _ = api.do_reconnect();
+                // It may take long, and the changes can't wait for it.
+                spawn::api_call(move || api.do_reconnect(), |result| {
+                    if let Err(e) = result {
+                        log::warn!("reconnecting: {e:#}");
+                    }
                 });
             }
         });
@@ -667,16 +658,9 @@ impl HeaderBar {
                         return;
                     };
                     let api = api.clone();
-                    spawn::api_fire(move || {
-                        let result = match target {
-                            ActivePanel::Collector => {
-                                api.move_linkgrabber_packages(&selected, after)
-                            }
-                            ActivePanel::Downloads => api.move_download_packages(&selected, after),
-                        };
-                        if let Err(e) = result {
-                            log::warn!("move packages failed: {}", e);
-                        }
+                    spawn::api_save("moving packages", move || match target {
+                        ActivePanel::Collector => api.move_linkgrabber_packages(&selected, after),
+                        ActivePanel::Downloads => api.move_download_packages(&selected, after),
                     });
                 }
             });
@@ -709,15 +693,21 @@ impl HeaderBar {
 
                 spawn::api_call(
                     move || {
-                        let status = api.get_toolbar_status().unwrap_or_default();
+                        let unchanged = spawn::Unchanged::since_now();
+                        let status = api.get_toolbar_status();
                         let update_available = api.is_update_available().unwrap_or(false);
                         let reconnect_configured = reconnect_settings
                             .get_active_plugin_id()
                             .map(|id| id != crate::jd::settings::reconnect_settings::DUMMY_ROUTER_PLUGIN_ID)
                             .unwrap_or(false);
-                        (status, update_available, reconnect_configured)
+                        (status, unchanged, update_available, reconnect_configured)
                     },
-                    move |(status, update_available, reconnect_configured)| {
+                    move |(status, unchanged, update_available, reconnect_configured)| {
+                        // Without an answer nothing is known, instead of being all off. And what
+                        // has been changed meanwhile will be read the next time.
+                        let Some(status) = status.ok().filter(|_| unchanged.is_true()) else {
+                            return;
+                        };
                         start_btn.set_visible(!status.running);
                         stop_btn.set_visible(status.running);
                         pause_btn.set_visible(status.running || status.pause);

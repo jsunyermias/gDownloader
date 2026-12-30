@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 use crate::gui::components::rows;
 use crate::gui::dialogs::WaitDialog;
 use crate::gui::jd_icon;
-use crate::gui::spawn::{api_call, api_fire};
+use crate::gui::spawn::{api_call, api_save};
 use crate::jd::connection;
 use crate::jd::{
     ExtensionQuery, ExtensionStorable, JdApi, JdExtensions, JdProcess,
@@ -299,9 +299,7 @@ fn build_row(
         let (extensions, id) = (ctx.extensions.clone(), ext.id.clone());
         move |switch| {
             let (extensions, id, active) = (extensions.clone(), id.clone(), switch.is_active());
-            api_fire(move || {
-                let _ = extensions.set_enabled(&id, active);
-            });
+            api_save("an extension", move || extensions.set_enabled(&id, active).map(|_| ()));
             on_enabled(active);
         }
     });

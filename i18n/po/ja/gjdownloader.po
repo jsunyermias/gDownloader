@@ -1602,6 +1602,9 @@ msgstr "アドレスのない一部のリンクは含まれていません"
 msgid "From File"
 msgstr "ファイルから"
 
+msgid "JDownloader hasn't made the last change"
+msgstr "JDownloader は最後の変更を行いませんでした"
+
 msgid "Colors"
 msgstr "配色"
 

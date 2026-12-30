@@ -9,7 +9,7 @@ use std::time::Duration;
 use super::config_rows::load_when_shown;
 use crate::gui::components::editable_list::ListActions;
 use crate::gui::components::{rows, AccountList, EditableList};
-use crate::gui::spawn::{api_call, api_fire};
+use crate::gui::spawn::{api_call, api_save};
 use crate::gui::dialogs::web_login_dialog;
 use crate::jd::connection::{self, Connection};
 use crate::jd::{GeneralSettings, JdAccounts, JdApi, MyJDownloader, MyJdError, WebLogin};
@@ -57,9 +57,7 @@ impl AccountManagerPage {
             }
             use_accounts.connect_active_notify(move |row| {
                 let (general, active) = (general.clone(), row.is_active());
-                api_fire(move || {
-                    let _ = general.set_use_available_accounts(active);
-                });
+                api_save("premium accounts", move || general.set_use_available_accounts(active));
             });
         });
 

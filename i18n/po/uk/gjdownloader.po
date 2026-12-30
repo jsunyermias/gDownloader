@@ -1619,6 +1619,9 @@ msgstr "Деякі посилання не мають адреси й не вк�
 msgid "From File"
 msgstr "З файлу"
 
+msgid "JDownloader hasn't made the last change"
+msgstr "JDownloader не виконав останню зміну"
+
 msgid "Colors"
 msgstr "Кольори"
 

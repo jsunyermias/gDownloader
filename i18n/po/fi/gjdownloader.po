@@ -1607,6 +1607,9 @@ msgstr "Joillakin linkeillä ei ole osoitetta, eikä niitä sisällytetty"
 msgid "From File"
 msgstr "Tiedostosta"
 
+msgid "JDownloader hasn't made the last change"
+msgstr "JDownloader ei tehnyt viimeisintä muutosta"
+
 msgid "Colors"
 msgstr "Värit"
 

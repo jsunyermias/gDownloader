@@ -1608,6 +1608,9 @@ msgstr "Sommige links hebben geen adres en zijn niet opgenomen"
 msgid "From File"
 msgstr "Uit bestand"
 
+msgid "JDownloader hasn't made the last change"
+msgstr "JDownloader heeft de laatste wijziging niet doorgevoerd"
+
 msgid "Colors"
 msgstr "Kleuren"
 

@@ -30,6 +30,11 @@ All notable changes to gJDownloader are documented in this file.
 - The log doesn't have links, paths of files or values of settings.
 
 ### Fixed
+- The extension doesn't read what is copied while the clipboard isn't monitored.
+- What couldn't be removed stays in the list, and a message tells when JDownloader hasn't made a change.
+- The limits of the downloads are the actual ones even if JDownloader takes long to start.
+- Two quick changes of the same setting are made in order.
+- The clipboard isn't added again after JDownloader has taken long to answer.
 - The properties don't flicker when another package or link is chosen with the keyboard.
 - Open JDownloader works from Settings too, and in the Flatpak its window has the scale of the desktop.
 - The options of Java that the user adds to `JDownloader2.vmoptions` are kept and used.

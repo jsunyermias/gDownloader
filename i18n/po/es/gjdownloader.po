@@ -1606,6 +1606,9 @@ msgstr "Algunos enlaces no tienen dirección y no se han incluido"
 msgid "From File"
 msgstr "Desde archivo"
 
+msgid "JDownloader hasn't made the last change"
+msgstr "JDownloader no ha hecho el último cambio"
+
 msgid "Colors"
 msgstr "Colores"
 

@@ -8,7 +8,7 @@ use super::config_rows::load_when_shown;
 use crate::gui::components::editable_list::ListActions;
 use crate::gui::components::{rows, EditableList};
 use crate::gui::dialogs::ScriptEditDialog;
-use crate::gui::spawn::api_fire;
+use crate::gui::spawn::api_save;
 use crate::jd::{EventScripterSettings, EventTrigger, JdApi, ScriptEntry};
 
 /// Mirrors `EventScripterConfigPanel`'s "Example Scripts" menu
@@ -62,9 +62,7 @@ pub fn scripts_page(api: &Arc<JdApi>) -> adw::PreferencesPage {
                 let scripter = scripter.clone();
                 move |scripts| {
                     let (scripter, scripts) = (scripter.clone(), scripts.to_vec());
-                    api_fire(move || {
-                        let _ = scripter.set_scripts(&scripts);
-                    });
+                    api_save("the scripts", move || scripter.set_scripts(&scripts));
                 }
             }),
         },

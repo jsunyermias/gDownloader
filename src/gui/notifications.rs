@@ -363,11 +363,7 @@ pub fn setup(
                 return;
             };
             let api = api.clone();
-            spawn::api_fire(move || {
-                if let Err(e) = run(&api, &ids) {
-                    log::warn!("{name}: {e}");
-                }
-            });
+            spawn::api_save(name, move || run(&api, &ids));
         });
         app.add_action(&action);
     }
@@ -376,11 +372,8 @@ pub fn setup(
         let api = api.clone();
         action.connect_activate(move |_, _| {
             let api = api.clone();
-            spawn::api_fire(move || {
-                let result = if starts { api.start_all_downloads() } else { api.stop_all_downloads() };
-                if let Err(e) = result {
-                    log::warn!("{name}: {e}");
-                }
+            spawn::api_save(name, move || {
+                if starts { api.start_all_downloads() } else { api.stop_all_downloads() }.map(|_| ())
             });
         });
         app.add_action(&action);

@@ -728,7 +728,7 @@ pub(crate) fn archive_actions(api: &Arc<JdApi>, refresh: &Refresh, is_link: bool
                 crate::gui::spawn::api_fire(move || {
                     let item = Item { is_link, uuid };
                     if let Err(e) = set_archive(&api, item, password, auto_extract) {
-                        log::warn!("editing the archives of {:?}: {}", item, e);
+                        crate::gui::spawn::failed("editing the archives", e);
                     }
                     saving.fetch_sub(1, Ordering::SeqCst);
                 });
@@ -770,11 +770,7 @@ pub(crate) fn action(
     let api = api.clone();
     Box::new(move |id, value| {
         let api = api.clone();
-        crate::gui::spawn::api_fire(move || {
-            if let Err(e) = call(&api, id, &value) {
-                log::warn!("editing {}: {}", id, e);
-            }
-        });
+        crate::gui::spawn::api_save("editing a package or a link", move || call(&api, id, &value));
     })
 }
 
@@ -830,7 +826,6 @@ fn link_actions(api: &Arc<JdApi>, refresh: &Refresh, remove: impl Fn(i64) + 'sta
                         max_chunks: chunk_limits(&api, &[link]),
                         duration: duration_text(saved.duration),
                         variant: saved.variant.unwrap_or_default(),
-                        ..Default::default()
                     }
                 };
                 crate::gui::spawn::api_call(load, on_loaded);
@@ -2538,7 +2533,6 @@ fn confirm_remove(
 /// "Remove"/"Delete" action: prompts for confirmation (as JDownloader does)
 /// and, depending on the chosen mode, either only detaches the entries from
 /// the list or also recycles/permanently deletes the downloaded files.
-#[allow(clippy::too_many_arguments)]
 pub fn remove_selected(
     list: ListKind,
     api: &Arc<JdApi>,
@@ -2612,7 +2606,6 @@ pub(crate) fn remove_link(
 
 /// Asks before removing `rows`, as (uuid, bytes loaded), and then moves the focus
 /// to what's at `focus_pos`, leaving nothing selected.
-#[allow(clippy::too_many_arguments)]
 pub(crate) fn remove_links(
     list: ListKind,
     api: &Arc<JdApi>,
@@ -2655,16 +2648,16 @@ pub(crate) fn remove_links(
         move |mode| {
             let ids: Vec<i64> = uuids.iter().filter_map(|u| u.parse().ok()).collect();
             crate::gui::spawn::api_call(
-                move || {
-                    let result = match list {
-                        ListKind::Downloads => api.cleanup_downloads(&ids, mode).map(|_| ()),
-                        ListKind::Collector => api.remove_linkgrabber_links(&ids).map(|_| ()),
-                    };
-                    if let Err(e) = result {
-                        log::warn!("removing links: {}", e);
-                    }
+                move || match list {
+                    ListKind::Downloads => api.cleanup_downloads(&ids, mode),
+                    ListKind::Collector => api.remove_linkgrabber_links(&ids),
                 },
-                move |_| {
+                move |result| {
+                    // They are still there.
+                    if let Err(e) = result {
+                        crate::gui::spawn::failed("removing links", format!("{e:#}"));
+                        return;
+                    }
                     remove_rows_by_uuid(&child_stores, &uuids);
                     prune_empty_packages(&store, &child_stores);
                     selection.unselect_all();

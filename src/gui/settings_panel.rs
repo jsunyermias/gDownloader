@@ -184,7 +184,9 @@ impl SettingsPanel {
         dialog.set_size_request(360, 294);
         dialog.set_content_width(960);
         dialog.set_content_height(680);
-        dialog.set_child(Some(&split));
+        let toasts = adw::ToastOverlay::new();
+        toasts.set_child(Some(&split));
+        dialog.set_child(Some(&toasts));
 
         let narrow = adw::Breakpoint::new(adw::BreakpointCondition::new_length(
             adw::BreakpointConditionLengthType::MaxWidth,

@@ -23,13 +23,13 @@ pub fn speed_dialog(limits: &DownloadLimitsCache) -> impl Fn(&adw::ApplicationWi
     let enabled = rows::switch_row(tr!("Limit speed").as_ref());
     let speed = SpeedRow::new(tr!("Speed limit").as_ref(), {
         let limits = limits.clone();
-        move |speed| limits.update(|limits| limits.speed_limit = speed)
+        move |speed| limits.update(move |limits| limits.speed_limit = speed)
     });
     let main = rows::group("", "", &[enabled.upcast_ref(), speed.row.upcast_ref()]);
     let (frequent, show_frequent) = frequent_values(&SPEEDS, |speed| format!("{}/s", format_size_jd(speed.into())), {
         let limits = limits.clone();
         move |speed| {
-            limits.update(|limits| {
+            limits.update(move |limits| {
                 limits.speed_limit_enabled = true;
                 limits.speed_limit = speed;
             });
@@ -37,13 +37,16 @@ pub fn speed_dialog(limits: &DownloadLimitsCache) -> impl Fn(&adw::ApplicationWi
     });
     let paused = SpeedRow::new(tr!("Slow Mode").as_ref(), {
         let limits = limits.clone();
-        move |speed| limits.update(|limits| limits.pause_speed = speed)
+        move |speed| limits.update(move |limits| limits.pause_speed = speed)
     });
     let paused_group = rows::group("", "", &[paused.row.upcast_ref()]);
 
     enabled.connect_active_notify({
         let limits = limits.clone();
-        move |row| limits.update(|limits| limits.speed_limit_enabled = row.is_active())
+        move |row| {
+            let enabled = row.is_active();
+            limits.update(move |limits| limits.speed_limit_enabled = enabled);
+        }
     });
     limits.subscribe(move |limits| {
         enabled.set_active(limits.speed_limit_enabled);
@@ -64,7 +67,7 @@ pub fn simultaneous_dialog(limits: &DownloadLimitsCache) -> impl Fn(&adw::Applic
     let main = rows::group("", "", &[total.upcast_ref()]);
     let (frequent, show_frequent) = frequent_values(&SIMULTANEOUS, |number| number.to_string(), {
         let limits = limits.clone();
-        move |number| limits.update(|limits| limits.max_simultaneous = number)
+        move |number| limits.update(move |limits| limits.max_simultaneous = number)
     });
     let per_host_number = rows::spin_row(tr!("Download").as_ref(), 1.0, 20.0, 1.0);
     let per_host = rows::optional_row(
@@ -84,7 +87,8 @@ pub fn simultaneous_dialog(limits: &DownloadLimitsCache) -> impl Fn(&adw::Applic
         let (limits, loading) = (limits.clone(), loading.clone());
         row.connect_value_notify(move |row| {
             if !loading.get() {
-                limits.update(|limits| change(limits, row.value() as i32));
+                let value = row.value() as i32;
+                limits.update(move |limits| change(limits, value));
             }
         });
     }
@@ -92,7 +96,8 @@ pub fn simultaneous_dialog(limits: &DownloadLimitsCache) -> impl Fn(&adw::Applic
         let (limits, loading) = (limits.clone(), loading.clone());
         move |row| {
             if !loading.get() {
-                limits.update(|limits| limits.max_simultaneous_per_host_enabled = row.enables_expansion());
+                let enabled = row.enables_expansion();
+                limits.update(move |limits| limits.max_simultaneous_per_host_enabled = enabled);
             }
         }
     });
@@ -124,7 +129,9 @@ fn dialog(title: &str, groups: &[&adw::PreferencesGroup]) -> adw::Dialog {
     let view = adw::ToolbarView::new();
     view.add_top_bar(&adw::HeaderBar::new());
     view.set_content(Some(&scroll));
-    adw::Dialog::builder().title(title).content_width(420).child(&view).build()
+    let toasts = adw::ToastOverlay::new();
+    toasts.set_child(Some(&view));
+    adw::Dialog::builder().title(title).content_width(420).child(&toasts).build()
 }
 
 /// Buttons to choose one of `values`, and a function to tell which one is the current one.

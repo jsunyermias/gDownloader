@@ -1616,6 +1616,9 @@ msgstr "Ορισμένοι σύνδεσμοι δεν έχουν διεύθυνσ
 msgid "From File"
 msgstr "Από αρχείο"
 
+msgid "JDownloader hasn't made the last change"
+msgstr "Το JDownloader δεν έκανε την τελευταία αλλαγή"
+
 msgid "Colors"
 msgstr "Χρώματα"
 

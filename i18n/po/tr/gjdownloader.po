@@ -1612,6 +1612,9 @@ msgstr "Bazı bağlantıların adresi yok ve dahil edilmedi"
 msgid "From File"
 msgstr "Dosyadan"
 
+msgid "JDownloader hasn't made the last change"
+msgstr "JDownloader son değişikliği yapmadı"
+
 msgid "Colors"
 msgstr "Renkler"
 

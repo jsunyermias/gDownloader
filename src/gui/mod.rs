@@ -230,6 +230,22 @@ pub fn build_ui(app: &adw::Application) {
     let toast_overlay = adw::ToastOverlay::new();
     toast_overlay.set_hexpand(true);
     toast_overlay.set_vexpand(true);
+    spawn::on_failed({
+        let (window, toasts, limits) = (window.downgrade(), toast_overlay.downgrade(), download_limits.clone());
+        let shown = Rc::new(std::cell::Cell::new(false));
+        move || {
+            limits.reload();
+            // Over the dialog where it was changed, if any.
+            let dialog = window.upgrade().and_then(|window| window.visible_dialog()).and_then(|dialog| dialog.child());
+            let over = dialog.and_downcast::<adw::ToastOverlay>().or_else(|| toasts.upgrade());
+            if let Some(over) = over.filter(|_| !shown.replace(true)) {
+                let toast = adw::Toast::new(tr!("JDownloader hasn't made the last change").as_ref());
+                let shown = shown.clone();
+                toast.connect_dismissed(move |_| shown.set(false));
+                over.add_toast(toast);
+            }
+        }
+    });
 
     let collector_archive_menu = archive_menu::ArchiveMenu::build(
         downloads_panel::ListKind::Collector,
@@ -405,12 +421,8 @@ pub fn build_ui(app: &adw::Application) {
     {
         let general_settings = GeneralSettings::new(Arc::clone(&api));
         std::thread::spawn(move || {
-            let start = std::time::Instant::now();
-            while start.elapsed() < Duration::from_secs(30) {
-                if general_settings.is_ready() {
-                    let _ = general_settings.set_delay_write_mode("OFF");
-                    return;
-                }
+            // However long it takes to start.
+            while !general_settings.is_ready() || general_settings.set_delay_write_mode("OFF").is_err() {
                 std::thread::sleep(Duration::from_millis(500));
             }
         });
@@ -421,13 +433,14 @@ pub fn build_ui(app: &adw::Application) {
         let (tx_clip, rx_clip) = async_channel::bounded::<bool>(1);
         let gui_settings_c = gui_settings.clone();
         std::thread::spawn(move || {
-            let start = std::time::Instant::now();
-            while start.elapsed() < Duration::from_secs(30) {
-                if gui_settings_c.is_ready() { break; }
+            let active = loop {
+                if gui_settings_c.is_ready() {
+                    if let Ok(active) = gui_settings_c.get_clipboard_monitored() {
+                        break active;
+                    }
+                }
                 std::thread::sleep(Duration::from_millis(500));
-            }
-            if !gui_settings_c.is_ready() { return; }
-            let active = gui_settings_c.get_clipboard_monitored().unwrap_or(true);
+            };
             let _ = tx_clip.send_blocking(active);
         });
         let clipboard = header.clipboard.clone();
@@ -643,6 +656,7 @@ pub fn build_ui(app: &adw::Application) {
     glib::MainContext::default().spawn_local({
         let (app, window, content) = (app.clone(), window.clone(), content.clone());
         let choose_connection = choose_connection.clone();
+        let limits = download_limits.clone();
         let log_in = {
             let (content, launch) = (content.downgrade(), launch.clone());
             move || {
@@ -672,6 +686,7 @@ pub fn build_ui(app: &adw::Application) {
                         content.set_visible_child_name("main");
                         set_accels(&app, true);
                         crate::jd::my_jdownloader::forget_account();
+                        limits.reload();
                         open_waiting();
                     }
                     JdMessage::Error(text) => {

@@ -7,7 +7,7 @@ use serde_json::{json, Value};
 use super::config_rows::{ConfigRows, Store};
 use crate::gui::components::{code_view, rows};
 use crate::gui::dialogs::form_dialog;
-use crate::gui::spawn::{api_call, api_fire};
+use crate::gui::spawn::{api_call, api_save};
 use crate::jd::settings::reconnect_settings::DUMMY_ROUTER_PLUGIN_ID;
 use crate::jd::{upnp, JdApi};
 
@@ -124,18 +124,17 @@ fn upnp_group(api: &Arc<JdApi>, config: &ConfigRows) -> adw::PreferencesGroup {
                 router.set_subtitle(&found.name);
                 url.set_text(&found.control_url);
                 service.set_text(&found.service_type);
-                api_fire(move || {
+                api_save("the router", move || {
                     let values = [
                         ("ModelName", found.name),
                         ("ControlURL", found.control_url),
                         ("ServiceType", found.service_type),
                     ];
+                    let mut are_saved = true;
                     for (key, value) in values {
-                        match api.set_config_with_storage(UPNP.0, UPNP.1, key, &json!(value)) {
-                            Ok(true) => {}
-                            result => log::warn!("{key} couldn't be changed: {result:?}"),
-                        }
+                        are_saved &= api.set_config_with_storage(UPNP.0, UPNP.1, key, &json!(value))?;
                     }
+                    Ok(are_saved)
                 });
             });
         }
@@ -180,11 +179,7 @@ fn script_group(api: &Arc<JdApi>, config: &ConfigRows) -> adw::PreferencesGroup 
 /// It may have a password, so it isn't in any log.
 fn save_script(api: &Arc<JdApi>, script: String) {
     let api = api.clone();
-    api_fire(move || {
-        if let Err(e) = api.set_secret_config(SCRIPT.0, SCRIPT.1, "Script", &Value::String(script)) {
-            log::warn!("the script couldn't be changed: {e:#}");
-        }
-    });
+    api_save("the script", move || api.set_secret_config(SCRIPT.0, SCRIPT.1, "Script", &Value::String(script)));
 }
 
 fn edit_script(parent: &adw::ActionRow, script: &str, on_save: Rc<dyn Fn(String)>) {

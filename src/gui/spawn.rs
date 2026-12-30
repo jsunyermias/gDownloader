@@ -15,7 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::OnceLock;
+use std::sync::{mpsc, OnceLock};
 use std::time::{Duration, Instant};
 
 /// Count of `api_fire` background writes still in flight, so
@@ -26,17 +26,96 @@ fn pending() -> &'static AtomicUsize {
     PENDING.get_or_init(|| AtomicUsize::new(0))
 }
 
-/// Runs a blocking operation in a background thread (fire-and-forget).
+/// How many times [`api_fire`] has been called.
+static FIRED: AtomicUsize = AtomicUsize::new(0);
+
+/// Tells whether something is written meanwhile, so that what was read may be old.
+pub struct Unchanged(usize);
+
+impl Unchanged {
+    pub fn since_now() -> Self {
+        Self(FIRED.load(Ordering::SeqCst))
+    }
+
+    pub fn is_true(&self) -> bool {
+        pending().load(Ordering::SeqCst) == 0 && FIRED.load(Ordering::SeqCst) == self.0
+    }
+}
+
+/// Runs a blocking operation in a background thread (fire-and-forget), after all the
+/// previous ones: of two changes of the same setting, the last one has to stay.
 ///
 /// Use this for API `set_*` calls where the result doesn't need to update the UI.
 pub fn api_fire<F>(work: F)
 where
     F: FnOnce() + Send + 'static,
 {
+    type Work = Box<dyn FnOnce() + Send>;
+    static QUEUE: OnceLock<mpsc::Sender<Work>> = OnceLock::new();
+    let queue = QUEUE.get_or_init(|| {
+        let (queue, works) = mpsc::channel::<Work>();
+        std::thread::spawn(move || {
+            for work in works {
+                if std::panic::catch_unwind(std::panic::AssertUnwindSafe(work)).is_err() {
+                    log::error!("a change couldn't be made");
+                }
+                pending().fetch_sub(1, Ordering::SeqCst);
+            }
+        });
+        queue
+    });
     pending().fetch_add(1, Ordering::SeqCst);
-    std::thread::spawn(move || {
-        work();
+    FIRED.fetch_add(1, Ordering::SeqCst);
+    if queue.send(Box::new(work)).is_err() {
         pending().fetch_sub(1, Ordering::SeqCst);
+    }
+}
+
+/// What JDownloader answers to a change.
+pub trait Answer {
+    fn is_done(&self) -> bool;
+}
+
+impl Answer for () {
+    fn is_done(&self) -> bool {
+        true
+    }
+}
+
+/// Whether it has taken it.
+impl Answer for bool {
+    fn is_done(&self) -> bool {
+        *self
+    }
+}
+
+/// Like [`api_fire`], for what the user does, who is told if it fails. `what` is for the log.
+pub fn api_save<A: Answer>(what: &'static str, work: impl FnOnce() -> anyhow::Result<A> + Send + 'static) {
+    api_fire(move || match work() {
+        Ok(answer) if answer.is_done() => {}
+        Ok(_) => failed(what, "JDownloader refused it"),
+        Err(e) => failed(what, format!("{e:#}")),
+    });
+}
+
+fn failures() -> &'static (async_channel::Sender<()>, async_channel::Receiver<()>) {
+    static FAILURES: OnceLock<(async_channel::Sender<()>, async_channel::Receiver<()>)> = OnceLock::new();
+    // One is enough for several at once.
+    FAILURES.get_or_init(|| async_channel::bounded(1))
+}
+
+/// Tells the user that something that they did hasn't been done.
+pub fn failed(what: &str, why: impl std::fmt::Display) {
+    log::warn!("{what}: {why}");
+    let _ = failures().0.try_send(());
+}
+
+/// Calls `tell` in the GTK main thread each time that something has [`failed`].
+pub fn on_failed(tell: impl Fn() + 'static) {
+    gtk4::glib::MainContext::default().spawn_local(async move {
+        while failures().1.recv().await.is_ok() {
+            tell();
+        }
     });
 }
 
@@ -77,4 +156,40 @@ where
             on_done(result);
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::{Arc, Mutex};
+
+    use super::*;
+
+    #[test]
+    fn changes_are_made_in_order() {
+        let made: Arc<Mutex<Vec<i32>>> = Arc::default();
+        let unchanged = Unchanged::since_now();
+        for n in 0..20 {
+            let made = made.clone();
+            api_fire(move || {
+                // The first ones take longer.
+                std::thread::sleep(Duration::from_millis(20 - n as u64));
+                assert!(n != 3, "one that goes wrong doesn't stop the others");
+                made.lock().unwrap().push(n);
+            });
+        }
+        assert!(!unchanged.is_true());
+        wait_for_pending(Duration::from_secs(10));
+        assert_eq!(*made.lock().unwrap(), (0..20).filter(|n| *n != 3).collect::<Vec<_>>());
+        assert!(!unchanged.is_true());
+    }
+
+    #[test]
+    fn failures_are_told_once() {
+        api_save("nothing", || Ok(()));
+        api_save("a setting", || Ok(false));
+        api_save("another", || -> anyhow::Result<()> { anyhow::bail!("no answer") });
+        wait_for_pending(Duration::from_secs(10));
+        assert!(failures().1.try_recv().is_ok());
+        assert!(failures().1.try_recv().is_err());
+    }
 }

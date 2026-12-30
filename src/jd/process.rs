@@ -2,8 +2,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
-/// Internal API port used by the JDownloader instance launched by gDownloader.
-pub const INTERNAL_JD_PORT: u16 = 5128;
+use super::api::{deprecated, direct};
+use super::connection::{self, Connection};
 
 /// JVM marker used to identify internal JDownloader processes.
 const JD_INTERNAL_FLAG: &str = "-Dgdownloader.internal=1";
@@ -32,10 +32,32 @@ pub fn has_update_to_install(folder: &Path) -> bool {
         || has(&updates.join("self/JDU"), |_| true)
 }
 
+/// Leaves on or off the deprecated API, as it was chosen.
+fn set_up_api(cwd: &Path, connection: Connection) -> anyhow::Result<()> {
+    let folder = cwd.join("cfg");
+    std::fs::create_dir_all(&folder)?;
+    let path = folder.join("org.jdownloader.api.RemoteAPIConfig.json");
+    // It's written again if it was spoiled.
+    let mut config = std::fs::read(&path)
+        .ok()
+        .and_then(|content| serde_json::from_slice::<serde_json::Value>(&content).ok())
+        .filter(serde_json::Value::is_object)
+        .unwrap_or_else(|| serde_json::json!({}));
+    let is_deprecated = connection == Connection::DeprecatedApi;
+    config["deprecatedapienabled"] = is_deprecated.into();
+    config["deprecatedapiport"] = deprecated::PORT.into();
+    config["deprecatedapilocalhostonly"] = true.into();
+    config["headlessmyjdownloadermandatory"] = (!is_deprecated).into();
+    gtk4::glib::file_set_contents_full(&path, &serde_json::to_vec(&config)?,
+        gtk4::glib::FileSetContentsFlags::CONSISTENT, 0o600)?;
+    Ok(())
+}
+
 /// Opens the same JDownloader with its own window. It must not be running.
 pub fn window_command() -> anyhow::Result<Command> {
     let jar = super::find_jar().ok_or_else(|| anyhow::anyhow!("there is no JDownloader.jar"))?;
     let cwd = jar.parent().ok_or_else(|| anyhow::anyhow!("JDownloader.jar has no parent directory"))?;
+    set_up_api(cwd, connection::current())?;
     // Those to run it from here, which it would also use when it restarts itself.
     let options = cwd.join("JDownloader2.vmoptions");
     if let Ok(text) = std::fs::read_to_string(&options) {
@@ -89,13 +111,14 @@ fn running_in(folder: &Path, ours: bool) -> Vec<u32> {
 }
 
 /// Which of the processes listens on the port of the API.
-fn api_owner(processes: &[u32]) -> Option<u32> {
+pub(super) fn owns_port(folder: &Path, port: u16) -> bool {
+    let processes = running_in(folder, true);
     let listening = |table: &str| -> Vec<String> {
         let table = std::fs::read_to_string(table).unwrap_or_default();
-        table.lines().filter_map(|line| listener_at(line, INTERNAL_JD_PORT)).map(|id| format!("socket:[{id}]")).collect()
+        table.lines().filter_map(|line| listener_at(line, port)).map(|id| format!("socket:[{id}]")).collect()
     };
     let sockets = [listening("/proc/net/tcp"), listening("/proc/net/tcp6")].concat();
-    processes.iter().copied().find(|id| {
+    processes.iter().copied().any(|id| {
         std::fs::read_dir(format!("/proc/{id}/fd")).is_ok_and(|files| {
             files
                 .flatten()
@@ -135,7 +158,8 @@ impl JdProcess {
         Self { child: None, started: None, folder: None, closed: false }
     }
 
-    pub fn start(&mut self, jar: &Path) -> anyhow::Result<()> {
+    /// It isn't started, and it's `false`, if it needs the user to log in.
+    pub fn start(&mut self, jar: &Path, connection: Connection) -> anyhow::Result<bool> {
         if self.closed {
             anyhow::bail!("the program is closing");
         }
@@ -158,36 +182,16 @@ impl JdProcess {
         self.folder = Some(cwd.to_path_buf());
         self.end_leftovers(cwd)?;
 
-        let cfg_dir = cwd.join("cfg");
-        std::fs::create_dir_all(&cfg_dir)?;
-        let cfg_path = cfg_dir.join("org.jdownloader.api.RemoteAPIConfig.json");
-        let mut cfg: serde_json::Value = if cfg_path.exists() {
-            match std::fs::read_to_string(&cfg_path) {
-                Ok(content) if !content.trim().is_empty() => {
-                    serde_json::from_str(&content)
-                        .unwrap_or(serde_json::Value::Object(serde_json::Map::new()))
-                }
-                _ => serde_json::Value::Object(serde_json::Map::new()),
+        set_up_api(cwd, connection)?;
+
+        let signed_in = if connection == Connection::MyJDownloader { direct::saved(cwd) } else { Ok(()) };
+        if let Err(e) = signed_in {
+            // The account may be right: it isn't asked for again.
+            if e.downcast_ref() == Some(&super::MyJdError::Offline) {
+                anyhow::bail!("{}", tr!("Can't connect with MyJDownloader. Check the Internet connection."));
             }
-        } else {
-            serde_json::Value::Object(serde_json::Map::new())
-        };
-        if let Some(obj) = cfg.as_object_mut() {
-            obj.insert("deprecatedapienabled".to_string(), serde_json::Value::Bool(true));
-            obj.insert(
-                "deprecatedapiport".to_string(),
-                (INTERNAL_JD_PORT as i64).into(),
-            );
-            obj.insert(
-                "deprecatedapilocalhostonly".to_string(),
-                serde_json::Value::Bool(true),
-            );
-            obj.insert(
-                "headlessmyjdownloadermandatory".to_string(),
-                serde_json::Value::Bool(false),
-            );
+            return Ok(false);
         }
-        std::fs::write(&cfg_path, serde_json::to_string(&cfg)?)?;
 
         let vmoptions_path = cwd.join("JDownloader2.vmoptions");
         let vmoptions = format!("{JD_INTERNAL_FLAG}\n{HEADLESS_FLAG}\n");
@@ -215,7 +219,7 @@ impl JdProcess {
 
         self.child = Some(child);
         self.started = Some(Instant::now());
-        Ok(())
+        Ok(true)
     }
 
     /// When it was last started, and which process has replaced that one, if any, or 0 if there's
@@ -248,14 +252,7 @@ impl JdProcess {
             return Ok(());
         }
         log::warn!("JDownloader was still running: {leftovers:?}");
-        let owner = api_owner(&leftovers);
-        if owner.is_some() {
-            // Nobody could use the others, and they would save the lists that they had over its own.
-            let others: Vec<u32> = leftovers.into_iter().filter(|id| Some(*id) != owner).collect();
-            signal("-KILL", &others);
-            let _ = super::JdApi::new(format!("http://localhost:{INTERNAL_JD_PORT}")).system_exit();
-        }
-        self.stop(owner.is_some())?;
+        self.stop(false)?;
         anyhow::ensure!(running_in(folder, true).is_empty(), "{}", tr!("JDownloader is already running"));
         Ok(())
     }
@@ -360,6 +357,27 @@ impl JdProcess {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_deprecated_api_is_only_on_if_chosen() {
+        let root = std::env::temp_dir().join(gtk4::glib::uuid_string_random().as_str());
+        std::fs::create_dir_all(root.join("cfg")).unwrap();
+        let path = root.join("cfg/org.jdownloader.api.RemoteAPIConfig.json");
+        std::fs::write(&path, br#"{"deprecatedapienabled":true,"other":42}"#).unwrap();
+        let read = || serde_json::from_slice::<serde_json::Value>(&std::fs::read(&path).unwrap()).unwrap();
+        let mut process = JdProcess::new();
+        // Without an account.
+        assert!(!process.start(&root.join("JDownloader.jar"), Connection::MyJDownloader).unwrap());
+        assert!(!process.is_alive());
+        let config = read();
+        assert_eq!((&config["deprecatedapienabled"], &config["headlessmyjdownloadermandatory"]), (&false.into(), &true.into()));
+        assert_eq!(config["other"], 42);
+        set_up_api(&root, Connection::DeprecatedApi).unwrap();
+        let config = read();
+        assert_eq!((&config["deprecatedapienabled"], &config["headlessmyjdownloadermandatory"]), (&true.into(), &false.into()));
+        assert_eq!(config["deprecatedapilocalhostonly"], true);
+        std::fs::remove_dir_all(root).unwrap();
+    }
 
     #[test]
     fn scale_of_the_x11_windows() {

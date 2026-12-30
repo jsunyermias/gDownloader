@@ -47,6 +47,7 @@ pub mod settings_panel;
 mod shell_extension;
 mod unfold;
 pub mod remote_icon;
+mod shell_api;
 pub mod welcome;
 mod window;
 
@@ -61,8 +62,7 @@ use gtk4::glib;
 
 use crate::app::{JdMessage, start_jd};
 use crate::jd::{
-    download_jar, find_jar, GeneralSettings, GraphicalUserInterfaceSettings, JdApi, JdProcess,
-    INTERNAL_JD_PORT,
+    self, download_jar, find_jar, GeneralSettings, GraphicalUserInterfaceSettings, JdApi, JdProcess,
 };
 use crate::gui::details_place::DetailsPlace;
 use crate::gui::downloads_panel::DownloadsPanel;
@@ -112,12 +112,16 @@ pub fn build_ui(app: &adw::Application) {
     let window = window::create_main_window(app, is_dev);
 
     let is_first_time = welcome::is_needed();
+    let is_to_connect = jd::connection::chosen().is_none();
 
     // ── JDownloader API + process ────────────────────────────────────────────
     let jar_path = find_jar();
-    let api = Arc::new(JdApi::new(format!("http://localhost:{}", INTERNAL_JD_PORT)));
+    let api = Arc::new(JdApi::new());
     let process = Arc::new(Mutex::new(JdProcess::new()));
     end_with_session(app, &api, &process);
+    if let Err(e) = shell_api::register(app) {
+        log::warn!("Shell integration unavailable: {e}");
+    }
 
     // ── Panels ───────────────────────────────────────────────────────────────
     let gui_settings = GraphicalUserInterfaceSettings::new(Arc::clone(&api));
@@ -605,11 +609,48 @@ pub fn build_ui(app: &adw::Application) {
             }
         }
     });
+    let choose_connection = {
+        let (content, launch) = (content.downgrade(), launch.clone());
+        move || {
+            let Some(content) = content.upgrade() else { return };
+            if let Some(old) = content.child_by_name("connection") {
+                content.remove(&old);
+            }
+            let (weak, launch) = (content.downgrade(), launch.clone());
+            let page = welcome::build_connection(move || {
+                if let Some(content) = weak.upgrade() {
+                    content.set_visible_child_name("start");
+                }
+                launch();
+            });
+            content.add_named(&page, Some("connection"));
+            content.set_visible_child_name("connection");
+        }
+    };
     glib::MainContext::default().spawn_local({
         let (app, window, content) = (app.clone(), window.clone(), content.clone());
+        let choose_connection = choose_connection.clone();
+        let log_in = {
+            let (content, launch) = (content.downgrade(), launch.clone());
+            move || {
+                welcome::end();
+                if let Some(content) = content.upgrade() {
+                    content.set_visible_child_name("start");
+                }
+                launch();
+            }
+        };
         async move {
             while let Ok(msg) = rx.recv().await {
                 match msg {
+                    JdMessage::Login(path) => {
+                        if let Some(wait) = blocked.take() {
+                            wait.close();
+                        }
+                        choose_connection();
+                        window.present();
+                        dialogs::log_in_dialog(&window, path, log_in.clone());
+                    }
                     JdMessage::Started => {
                         if let Some(wait) = blocked.take() {
                             wait.close();
@@ -671,6 +712,8 @@ pub fn build_ui(app: &adw::Application) {
         });
         content.add_named(&page, Some("welcome"));
         content.set_visible_child_name("welcome");
+    } else if is_to_connect {
+        choose_connection();
     } else {
         launch();
     }
@@ -679,7 +722,7 @@ pub fn build_ui(app: &adw::Application) {
             log::warn!("The extension for GNOME Shell couldn't be updated: {e:#}");
         }
     });
-    if autostart::starts_hidden() && !is_first_time {
+    if autostart::starts_hidden() && !is_first_time && !is_to_connect {
         // Or it couldn't be closed before it's shown.
         gtk4::prelude::WidgetExt::realize(&window);
     } else {

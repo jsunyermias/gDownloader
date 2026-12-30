@@ -92,7 +92,9 @@ switch.still, switch.still > slider { transition: none; }
 window.maximized popover.core-menu > contents { border-bottom-left-radius: 3px; }
 popover.core-menu modelbutton:last-child > image { opacity: 0.45; }
 /* As the items of a menu, in the color of the dot, but easier to read. */
-.core-menu-status { min-height: 32px; padding: 0 12px; color: color-mix(in srgb, var(--core-color) 80%, var(--popover-fg-color)); }
+.core-menu-row { min-height: 32px; padding: 0 12px; }
+.core-menu-row > .deprecated-api { color: #c0a050; }
+.core-menu-status { color: color-mix(in srgb, var(--core-color) 80%, var(--popover-fg-color)); }
 .core-dot { min-width: 8px; min-height: 8px; border-radius: 9999px; }
 /* Muted, as it is always there. */
 .core-dot { background-color: var(--core-color); }

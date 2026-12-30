@@ -1,6 +1,6 @@
 use adw::prelude::*;
 use gtk4::glib;
-use std::cell::{Cell, OnceCell};
+use std::cell::OnceCell;
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
 use std::thread;
@@ -10,14 +10,15 @@ use super::config_rows::load_when_shown;
 use crate::gui::components::editable_list::ListActions;
 use crate::gui::components::{rows, AccountList, EditableList};
 use crate::gui::spawn::{api_call, api_fire};
-use crate::gui::dialogs::{log_in_dialog, web_login_dialog};
-use crate::jd::{GeneralSettings, JdAccounts, JdApi, MyJDownloader, MyJdError, WebLogin, INTERNAL_JD_PORT};
+use crate::gui::dialogs::web_login_dialog;
+use crate::jd::connection::{self, Connection};
+use crate::jd::{GeneralSettings, JdAccounts, JdApi, MyJDownloader, MyJdError, WebLogin};
 
 pub struct AccountManagerPage;
 
 impl AccountManagerPage {
     pub fn build() -> adw::PreferencesPage {
-        let api = Arc::new(JdApi::new(format!("http://localhost:{}", INTERNAL_JD_PORT)));
+        let api = Arc::new(JdApi::new());
         let general = GeneralSettings::new(Arc::clone(&api));
         let accounts = JdAccounts::new(Arc::clone(&api));
 
@@ -110,11 +111,20 @@ fn web_logins(accounts: &JdAccounts) -> Rc<EditableList<WebLogin>> {
 /// How often it's checked whether it's connected, while it's shown.
 const STATUS_INTERVAL: Duration = Duration::from_secs(5);
 
-/// The account of MyJDownloader, to log in or out.
+fn restart(widget: &gtk4::Button) {
+    if let Err(e) = widget.activate_action("win.restart", None) {
+        log::warn!("couldn't restart: {e}");
+    }
+}
+
+/// The account of MyJDownloader, to log out or to start using it.
 fn my_jdownloader_group(api: &Arc<JdApi>) -> adw::PreferencesGroup {
     let service = MyJDownloader::new(Arc::clone(api));
     let row = adw::ActionRow::builder().use_markup(false).title(tr!("Not Connected")).build();
-    let button = gtk4::Button::with_label(tr!("Log In…").as_ref());
+    // With the deprecated API it isn't the account that is used to talk to JDownloader. It may be
+    // chosen after this is built.
+    let is_used = || connection::current() == Connection::MyJDownloader;
+    let button = gtk4::Button::new();
     button.set_valign(gtk4::Align::Center);
     button.set_sensitive(false);
     row.add_suffix(&button);
@@ -124,13 +134,15 @@ fn my_jdownloader_group(api: &Arc<JdApi>) -> adw::PreferencesGroup {
         &[row.upcast_ref()],
     );
 
-    let is_logged_in = Rc::new(Cell::new(false));
     let refresh: Rc<dyn Fn()> = Rc::new({
-        let (service, is_logged_in) = (service.clone(), is_logged_in.clone());
+        let service = service.clone();
         let (row, button) = (row.downgrade(), button.downgrade());
         move || {
             let service = service.clone();
-            let (is_logged_in, row, button) = (is_logged_in.clone(), row.clone(), button.clone());
+            let (row, button) = (row.clone(), button.clone());
+            if let Some(button) = button.upgrade() {
+                button.set_label(&if is_used() { tr!("Log Out") } else { tr!("Use MyJDownloader…") });
+            }
             api_call(
                 move || service.status(),
                 move |status| {
@@ -138,16 +150,13 @@ fn my_jdownloader_group(api: &Arc<JdApi>) -> adw::PreferencesGroup {
                         return;
                     };
                     button.set_sensitive(true);
-                    is_logged_in.set(status.is_some());
                     let Some(status) = status else {
                         row.set_title(tr!("Not Connected").as_ref());
                         row.set_subtitle("");
-                        button.set_label(tr!("Log In…").as_ref());
                         return;
                     };
                     row.set_title(&status.email);
                     row.set_subtitle(status.error.map_or_else(|| tr!("Connected").to_string(), error_text).as_str());
-                    button.set_label(tr!("Log Out").as_ref());
                 },
             );
         }
@@ -155,29 +164,40 @@ fn my_jdownloader_group(api: &Arc<JdApi>) -> adw::PreferencesGroup {
     button.connect_clicked({
         let refresh = refresh.clone();
         move |button| {
-            let (service, refresh) = (service.clone(), refresh.clone());
-            if !is_logged_in.get() {
-                log_in_dialog(button, &service, move || refresh());
-                return;
-            }
-            let dialog = adw::AlertDialog::new(
-                Some(tr!("Log out of MyJDownloader?").as_ref()),
-                Some(tr!("Captchas won't be asked any more: the downloads that need one will be skipped.").as_ref()),
-            );
+            let is_used = is_used();
+            let (title, body, answer) = if is_used {
+                let body = tr!("gJDownloader will restart, and will ask how to connect with JDownloader.");
+                (tr!("Log out of MyJDownloader?"), body, tr!("Log Out"))
+            } else {
+                let body = tr!("gJDownloader will restart, and will ask for the account.");
+                (tr!("Use MyJDownloader?"), body, tr!("Restart"))
+            };
+            let dialog = adw::AlertDialog::new(Some(title.as_ref()), Some(body.as_ref()));
             dialog.add_response("cancel", tr!("Cancel").as_ref());
-            dialog.add_response("log-out", tr!("Log Out").as_ref());
-            dialog.set_response_appearance("log-out", adw::ResponseAppearance::Destructive);
+            dialog.add_response("change", answer.as_ref());
+            let look = if is_used { adw::ResponseAppearance::Destructive } else { adw::ResponseAppearance::Suggested };
+            dialog.set_response_appearance("change", look);
             dialog.set_default_response(Some("cancel"));
             dialog.set_close_response("cancel");
-            dialog.connect_response(Some("log-out"), move |_, _| {
-                let (service, refresh) = (service.clone(), refresh.clone());
+            let (service, refresh, group) = (service.clone(), refresh.clone(), button.clone());
+            dialog.connect_response(Some("change"), move |_, _| {
+                if !is_used {
+                    connection::choose_for_next_start(Some(Connection::MyJDownloader));
+                    restart(&group);
+                    return;
+                }
+                let (service, refresh, group) = (service.clone(), refresh.clone(), group.clone());
                 api_call(
                     move || service.log_out(),
-                    move |result| {
-                        if let Err(e) = result {
-                            log::warn!("couldn't log out of MyJDownloader: {e}");
+                    move |result| match result {
+                        Ok(()) => {
+                            connection::choose_for_next_start(None);
+                            restart(&group);
                         }
-                        refresh();
+                        Err(e) => {
+                            log::warn!("couldn't log out of MyJDownloader: {e}");
+                            refresh();
+                        }
                     },
                 );
             });

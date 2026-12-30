@@ -14,38 +14,19 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-use std::time::Duration;
-
-use anyhow::Result;
-use log::debug;
-
 use super::JdApi;
+use anyhow::Result;
 
 impl JdApi {
     pub fn is_ready(&self) -> bool {
-        if let Ok(r) = self
-            .client
-            .get(format!("{}/", self.base_url))
-            .timeout(Duration::from_millis(1000))
-            .send()
-        {
-            if r.status().is_success() {
-                return true;
-            }
-            if r.json::<serde_json::Value>().is_ok() {
-                return true;
-            }
-        }
-        false
+        self.call("toolbar/getStatus", &[])
+            .is_ok_and(|v| v.is_object())
     }
 
-    /// Asks JDownloader to shut down via `/system/exitJD`. It fails if it isn't up, and
-    /// so hasn't been asked; it may not answer when it has.
     pub fn system_exit(&self) -> Result<()> {
-        let url = format!("{}/system/exitJD", self.base_url);
-        debug!("JDownloader API request: {}", url);
-        match self.client.get(&url).timeout(Duration::from_secs(2)).send() {
-            Err(e) if e.is_connect() => Err(e.into()),
+        match self.call("system/exitJD", &[]) {
+            // It may not answer once it's been asked.
+            Err(e) if e.downcast_ref::<reqwest::Error>().is_none_or(reqwest::Error::is_connect) => Err(e),
             _ => Ok(()),
         }
     }

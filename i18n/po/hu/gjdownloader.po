@@ -1613,6 +1613,54 @@ msgstr "Néhány hivatkozásnak nincs címe, ezért kimaradt"
 msgid "From File"
 msgstr "Fájlból"
 
+msgid "Connection with JDownloader"
+msgstr "Kapcsolat a JDownloaderrel"
+
+msgid "How gJDownloader talks to JDownloader."
+msgstr "Hogyan kommunikál a gJDownloader a JDownloaderrel."
+
+msgid "Encrypted, and lets you answer captchas. It needs a free account, and Internet to start."
+msgstr "Titkosított, és lehetővé teszi a captchák megválaszolását. Ingyenes fiók kell hozzá, indításkor pedig internet."
+
+msgid "Recommended"
+msgstr "Ajánlott"
+
+msgid "Deprecated API"
+msgstr "Elavult API"
+
+msgid "Without an account. JDownloader may remove it at any time, and gJDownloader would stop working."
+msgstr "Fiók nélkül. A JDownloader bármikor eltávolíthatja, és a gJDownloader nem működne tovább."
+
+msgid "Use the Deprecated API?"
+msgstr "Az elavult API-t használja?"
+
+msgid "It asks for no password: any program in this computer can control JDownloader with it. It may stop working with any update of JDownloader."
+msgstr "Nem kér jelszót: ezen a számítógépen bármely program vezérelheti vele a JDownloadert. A JDownloader bármely frissítésével megszűnhet a működése."
+
+msgid "Use MyJDownloader"
+msgstr "A MyJDownloader használata"
+
+msgid "Use Anyway"
+msgstr "Használat mindenképp"
+
+msgid "Use MyJDownloader…"
+msgstr "A MyJDownloader használata…"
+
+msgid "Use MyJDownloader?"
+msgstr "A MyJDownloadert használja?"
+
+msgid "gJDownloader will restart, and will ask how to connect with JDownloader."
+msgstr "A gJDownloader újraindul, és megkérdezi, hogyan kapcsolódjon a JDownloaderhez."
+
+msgid "gJDownloader will restart, and will ask for the account."
+msgstr "A gJDownloader újraindul, és kérni fogja a fiókot."
+
+msgid "JDownloader keeps the account in this computer."
+msgstr "A JDownloader ezen a számítógépen tárolja a fiókot."
+
+msgid "Can't connect with MyJDownloader. Check the Internet connection."
+msgstr "Nem lehet kapcsolódni a MyJDownloaderhez. Ellenőrizze az internetkapcsolatot."
+
 msgid "Changes made with AI"
 msgstr "MI-vel készült módosítások"
 

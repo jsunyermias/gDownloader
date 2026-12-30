@@ -5,14 +5,21 @@ All notable changes to gJDownloader are documented in this file.
 ## [Unreleased]
 
 ### Added
+- It can talk to JDownloader through the direct and encrypted connection of MyJDownloader, with a free
+  account. It's the recommended one: the API used until now is deprecated and may be removed.
+- The first time, and once after updating, it asks how to connect. The deprecated API can still be
+  chosen, after a warning. It can be changed in the account manager of Settings.
+- The menu of the dot of JDownloader has the icon of the connection in use.
 - The buttons that only have an icon tell their name to screen readers.
 
 ### Changed
+- The extension asks the program instead of JDownloader. Update both, and log in to the desktop again.
 - The first download of JDownloader has time and size limits, and is checked before using it.
 - JDownloader is only looked for in the folder of the program's data, or where `JDOWNLOADER_JAR` tells.
 - The log doesn't have links, names of files or values of settings.
 
 ### Fixed
+- Leaving the program with a dialog open closes it, and not only the dialog.
 - The settings aren't lost if the program is interrupted while saving them, and only the user can read them.
 - In the Flatpak, a file or a broken link isn't taken as a folder to save in.
 

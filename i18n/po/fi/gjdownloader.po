@@ -1607,6 +1607,54 @@ msgstr "Joillakin linkeillä ei ole osoitetta, eikä niitä sisällytetty"
 msgid "From File"
 msgstr "Tiedostosta"
 
+msgid "Connection with JDownloader"
+msgstr "Yhteys JDownloaderiin"
+
+msgid "How gJDownloader talks to JDownloader."
+msgstr "Miten gJDownloader keskustelee JDownloaderin kanssa."
+
+msgid "Encrypted, and lets you answer captchas. It needs a free account, and Internet to start."
+msgstr "Salattu, ja captchoihin voi vastata. Tarvitsee ilmaisen tilin ja käynnistyessä internetin."
+
+msgid "Recommended"
+msgstr "Suositeltu"
+
+msgid "Deprecated API"
+msgstr "Vanhentunut rajapinta"
+
+msgid "Without an account. JDownloader may remove it at any time, and gJDownloader would stop working."
+msgstr "Ilman tiliä. JDownloader voi poistaa sen milloin tahansa, jolloin gJDownloader lakkaisi toimimasta."
+
+msgid "Use the Deprecated API?"
+msgstr "Käytetäänkö vanhentunutta rajapintaa?"
+
+msgid "It asks for no password: any program in this computer can control JDownloader with it. It may stop working with any update of JDownloader."
+msgstr "Se ei kysy salasanaa: mikä tahansa tämän tietokoneen ohjelma voi hallita JDownloaderia sen kautta. Se voi lakata toimimasta minkä tahansa JDownloaderin päivityksen myötä."
+
+msgid "Use MyJDownloader"
+msgstr "Käytä MyJDownloaderia"
+
+msgid "Use Anyway"
+msgstr "Käytä silti"
+
+msgid "Use MyJDownloader…"
+msgstr "Käytä MyJDownloaderia…"
+
+msgid "Use MyJDownloader?"
+msgstr "Käytetäänkö MyJDownloaderia?"
+
+msgid "gJDownloader will restart, and will ask how to connect with JDownloader."
+msgstr "gJDownloader käynnistyy uudelleen ja kysyy, miten JDownloaderiin yhdistetään."
+
+msgid "gJDownloader will restart, and will ask for the account."
+msgstr "gJDownloader käynnistyy uudelleen ja pyytää tiliä."
+
+msgid "JDownloader keeps the account in this computer."
+msgstr "JDownloader säilyttää tilin tällä tietokoneella."
+
+msgid "Can't connect with MyJDownloader. Check the Internet connection."
+msgstr "MyJDownloaderiin ei saada yhteyttä. Tarkista internetyhteys."
+
 msgid "Changes made with AI"
 msgstr "Tekoälyllä tehdyt muutokset"
 

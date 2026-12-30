@@ -12,8 +12,9 @@ use crate::gui::components::rows;
 use crate::gui::dialogs::WaitDialog;
 use crate::gui::jd_icon;
 use crate::gui::spawn::{api_call, api_fire};
+use crate::jd::connection;
 use crate::jd::{
-    ExtensionQuery, ExtensionStorable, JdApi, JdExtensions, JdProcess, INTERNAL_JD_PORT,
+    ExtensionQuery, ExtensionStorable, JdApi, JdExtensions, JdProcess,
 };
 
 fn wait_ready(extensions: &JdExtensions) -> bool {
@@ -29,7 +30,7 @@ fn wait_ready(extensions: &JdExtensions) -> bool {
 
 /// Fetches the extension list, retrying for `retry_for` since JDownloader
 /// populates `ExtensionController` asynchronously (its own GUI waits on
-/// `SecondLevelLaunch.EXTENSIONS_LOADED`) well after the deprecated API
+/// `SecondLevelLaunch.EXTENSIONS_LOADED`) well after the engine API
 /// starts responding — an immediate single call can race a still-empty list.
 fn load_list(extensions: &JdExtensions, retry_for: Duration) -> Vec<ExtensionStorable> {
     if !wait_ready(extensions) {
@@ -84,7 +85,7 @@ impl ExtCtx {
             }
             let started = process
                 .lock()
-                .map(|mut p| p.start(&jar_path).is_ok())
+                .map(|mut p| p.start(&jar_path, connection::current()).is_ok())
                 .unwrap_or(false);
             let mut ready = false;
             if started {
@@ -130,7 +131,7 @@ impl ExtensionManagerPage {
         jar_path: Option<PathBuf>,
         on_change: impl Fn(&[ExtensionStorable]) + 'static,
     ) -> adw::PreferencesPage {
-        let api = Arc::new(JdApi::new(format!("http://localhost:{}", INTERNAL_JD_PORT)));
+        let api = Arc::new(JdApi::new());
         let extensions = JdExtensions::new(Arc::clone(&api));
         let extensions_dir = jar_path
             .as_ref()

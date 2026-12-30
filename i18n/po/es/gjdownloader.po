@@ -1606,6 +1606,54 @@ msgstr "Algunos enlaces no tienen dirección y no se han incluido"
 msgid "From File"
 msgstr "Desde archivo"
 
+msgid "Connection with JDownloader"
+msgstr "Conexión con JDownloader"
+
+msgid "How gJDownloader talks to JDownloader."
+msgstr "Cómo habla gJDownloader con JDownloader."
+
+msgid "Encrypted, and lets you answer captchas. It needs a free account, and Internet to start."
+msgstr "Cifrada, y permite responder captchas. Necesita una cuenta gratuita, e Internet al iniciarse."
+
+msgid "Recommended"
+msgstr "Recomendada"
+
+msgid "Deprecated API"
+msgstr "API obsoleta"
+
+msgid "Without an account. JDownloader may remove it at any time, and gJDownloader would stop working."
+msgstr "Sin cuenta. JDownloader puede retirarla en cualquier momento, y gJDownloader dejaría de funcionar."
+
+msgid "Use the Deprecated API?"
+msgstr "¿Usar la API obsoleta?"
+
+msgid "It asks for no password: any program in this computer can control JDownloader with it. It may stop working with any update of JDownloader."
+msgstr "No pide contraseña: cualquier programa de este equipo puede controlar JDownloader con ella. Puede dejar de funcionar con cualquier actualización de JDownloader."
+
+msgid "Use MyJDownloader"
+msgstr "Usar MyJDownloader"
+
+msgid "Use Anyway"
+msgstr "Usar de todos modos"
+
+msgid "Use MyJDownloader…"
+msgstr "Usar MyJDownloader…"
+
+msgid "Use MyJDownloader?"
+msgstr "¿Usar MyJDownloader?"
+
+msgid "gJDownloader will restart, and will ask how to connect with JDownloader."
+msgstr "gJDownloader se reiniciará y preguntará cómo conectarse con JDownloader."
+
+msgid "gJDownloader will restart, and will ask for the account."
+msgstr "gJDownloader se reiniciará y pedirá la cuenta."
+
+msgid "JDownloader keeps the account in this computer."
+msgstr "JDownloader guarda la cuenta en este equipo."
+
+msgid "Can't connect with MyJDownloader. Check the Internet connection."
+msgstr "No se puede conectar con MyJDownloader. Compruebe la conexión a Internet."
+
 msgid "Changes made with AI"
 msgstr "Cambios hechos con IA"
 

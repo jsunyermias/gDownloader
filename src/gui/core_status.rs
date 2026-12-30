@@ -27,6 +27,7 @@ use gtk4::{gio, glib};
 use adw::prelude::*;
 
 use crate::gui::context_menu::{set_icon, show_icons};
+use crate::jd::connection::{self, Connection};
 use crate::jd::{has_update_to_install, JdApi, JdProcess};
 
 /// How often it's checked.
@@ -302,13 +303,39 @@ fn menu(status: &gtk4::Label) -> gtk4::PopoverMenu {
     model.append_section(None, &restarts);
     model.append_section(None, &informs);
     let popover = gtk4::PopoverMenu::from_model(Some(&model));
-    popover.add_child(status, "status");
+    let row = gtk4::Box::builder().spacing(10).css_classes(["core-menu-row"]).build();
+    row.append(&connection_icon());
+    row.append(status);
+    popover.add_child(&row, "status");
     popover.add_css_class("core-menu");
     popover.connect_map(show_icons);
     // For the arrow to reach the dot, past the round corner.
     popover.set_halign(gtk4::Align::Start);
     popover.set_offset(-10, 0);
     popover
+}
+
+const MY_JDOWNLOADER: &[u8] = include_bytes!("../../data/resources/jd/images/logo/myjdownloader.png");
+
+/// How the program talks to JDownloader, as tall as the text. Each time that it's shown, as it may be chosen later.
+fn connection_icon() -> gtk4::Image {
+    let icon = gtk4::Image::builder().pixel_size(14).margin_start(1).build();
+    icon.connect_map(|icon| {
+        let description = match connection::current() {
+            Connection::MyJDownloader => {
+                icon.set_from_gicon(&gio::BytesIcon::new(&glib::Bytes::from_static(MY_JDOWNLOADER)));
+                "MyJDownloader".to_string()
+            }
+            Connection::DeprecatedApi => {
+                icon.set_icon_name(Some("gdl-code-symbolic"));
+                icon.add_css_class("deprecated-api");
+                tr!("Deprecated API").to_string()
+            }
+        };
+        icon.set_tooltip_text(Some(&description));
+        icon.update_property(&[gtk4::accessible::Property::Label(&description)]);
+    });
+    icon
 }
 
 #[derive(Default)]

@@ -3,12 +3,7 @@
 
 import Gio from "gi://Gio";
 import GLib from "gi://GLib";
-import Soup from "gi://Soup?version=3.0";
-
-Gio._promisify(Soup.Session.prototype, "send_and_read_async", "send_and_read_finish");
-
-// That of the JDownloader that gJDownloader starts
-const ADDRESS = "http://localhost:5128";
+const APP = "io.github.jsunyermias.gjdownloader";
 
 const PACKAGES = {
     startAt: 0, maxResults: -1, packageUUIDs: [], enabled: true, bytesTotal: true, bytesLoaded: true, eta: true, saveTo: true,
@@ -26,27 +21,34 @@ const COLLECTED = {startAt: 0, maxResults: -1, packageUUIDs: [], bytesTotal: tru
 
 export class JDownloader {
     constructor() {
-        this._session = new Soup.Session({timeout: 8});
         this._cancellable = new Gio.Cancellable();
     }
 
     destroy() {
         this._cancellable.cancel();
-        this._session.abort();
     }
 
     _get(method, query) {
-        return this._ask(method,
-            Object.entries(query).map(([key, value]) => `${key}=${encodeURIComponent(value)}`).join("&"));
+        return this._request(method, Object.values(query));
     }
 
-    async _ask(method, text) {
-        const message = Soup.Message.new("GET", `${ADDRESS}/${method}?${text}`);
-        const bytes = await this._session.send_and_read_async(message, GLib.PRIORITY_DEFAULT, this._cancellable);
-        if (message.get_status() !== Soup.Status.OK)
-            throw new Error(`${method}: ${message.get_status()} ${message.get_reason_phrase()}`);
-        const answer = JSON.parse(new TextDecoder().decode(bytes.toArray()) || "null");
-        return answer?.data !== undefined ? answer.data : answer;
+    _ask(method, text) {
+        return this._request(method, text.split("&"));
+    }
+
+    _request(method, args) {
+        return new Promise((resolve, reject) => {
+            Gio.DBus.session.call(APP, "/io/github/jsunyermias/gjdownloader/Shell",
+                APP + ".Shell", "Call", new GLib.Variant("(sas)", [method, args]),
+                new GLib.VariantType("(s)"), Gio.DBusCallFlags.NO_AUTO_START, 16000,
+                this._cancellable, (bus, result) => {
+                    try {
+                        resolve(JSON.parse(bus.call_finish(result).deepUnpack()[0]));
+                    } catch (error) {
+                        reject(error);
+                    }
+                });
+        });
     }
 
     _call(method, ...values) {

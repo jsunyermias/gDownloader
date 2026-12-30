@@ -1617,6 +1617,54 @@ msgstr "بعض الروابط ليس لها عنوان ولم تُضمَّن"
 msgid "From File"
 msgstr "من ملف"
 
+msgid "Connection with JDownloader"
+msgstr "الاتصال بـ JDownloader"
+
+msgid "How gJDownloader talks to JDownloader."
+msgstr "كيف يتواصل gJDownloader مع JDownloader."
+
+msgid "Encrypted, and lets you answer captchas. It needs a free account, and Internet to start."
+msgstr "مشفّر، ويتيح لك الإجابة عن اختبارات CAPTCHA. يحتاج إلى حساب مجاني، وإلى الإنترنت عند البدء."
+
+msgid "Recommended"
+msgstr "موصى به"
+
+msgid "Deprecated API"
+msgstr "الواجهة البرمجية المهملة"
+
+msgid "Without an account. JDownloader may remove it at any time, and gJDownloader would stop working."
+msgstr "من دون حساب. قد يزيلها JDownloader في أي وقت، وعندها سيتوقف gJDownloader عن العمل."
+
+msgid "Use the Deprecated API?"
+msgstr "استخدام الواجهة البرمجية المهملة؟"
+
+msgid "It asks for no password: any program in this computer can control JDownloader with it. It may stop working with any update of JDownloader."
+msgstr "لا تطلب كلمة مرور: يمكن لأي برنامج على هذا الحاسوب التحكم في JDownloader من خلالها. وقد تتوقف عن العمل مع أي تحديث لـ JDownloader."
+
+msgid "Use MyJDownloader"
+msgstr "استخدام MyJDownloader"
+
+msgid "Use Anyway"
+msgstr "استخدامها على أي حال"
+
+msgid "Use MyJDownloader…"
+msgstr "استخدام MyJDownloader…"
+
+msgid "Use MyJDownloader?"
+msgstr "استخدام MyJDownloader؟"
+
+msgid "gJDownloader will restart, and will ask how to connect with JDownloader."
+msgstr "سيُعاد تشغيل gJDownloader، وسيسألك عن كيفية الاتصال بـ JDownloader."
+
+msgid "gJDownloader will restart, and will ask for the account."
+msgstr "سيُعاد تشغيل gJDownloader، وسيطلب الحساب."
+
+msgid "JDownloader keeps the account in this computer."
+msgstr "يحتفظ JDownloader بالحساب على هذا الحاسوب."
+
+msgid "Can't connect with MyJDownloader. Check the Internet connection."
+msgstr "تعذر الاتصال بـ MyJDownloader. تحقق من اتصال الإنترنت."
+
 msgid "Changes made with AI"
 msgstr "تغييرات أُجريت بالذكاء الاصطناعي"
 

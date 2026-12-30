@@ -15,7 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 //! What is shown the first time, before there's any JDownloader: what each one does, where to save
-//! the downloads and what works in this desktop. It ends getting JDownloader.
+//! the downloads, what works in this desktop and how to connect. It ends getting JDownloader.
 
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
@@ -28,6 +28,7 @@ use super::components::rows;
 use super::spawn::api_call;
 use super::save_to;
 use super::shell_extension::{self, State};
+use crate::jd::connection::{self, Connection};
 use crate::{config, jd, sandbox};
 
 const SECTION: &str = "welcome";
@@ -43,6 +44,11 @@ pub fn is_shown() -> bool {
     IS_SHOWN.get()
 }
 
+/// When JDownloader starts.
+pub fn end() {
+    IS_SHOWN.set(false);
+}
+
 /// Whether it's the first time. To be asked before looking for JDownloader, which may put it there.
 pub fn is_needed() -> bool {
     !config::get_bool_map(SECTION).contains_key(KEY) && !jd::is_installed()
@@ -54,6 +60,7 @@ pub fn build(on_done: impl Fn() + 'static) -> adw::ToolbarView {
     let folder = Rc::new(RefCell::new(
         glib::user_special_dir(glib::UserDirectory::Downloads).unwrap_or_else(|| glib::home_dir().join("Downloads")),
     ));
+    let connection = Rc::new(Cell::new(Connection::MyJDownloader));
     let carousel = adw::Carousel::builder().vexpand(true).allow_scroll_wheel(false).build();
     let desktop = desktop_name();
     for page in [
@@ -70,6 +77,7 @@ pub fn build(on_done: impl Fn() + 'static) -> adw::ToolbarView {
             &tr!("What works in this desktop."),
             &[features()],
         ),
+        page("network-wired-symbolic", &connection_title(), &tr!("How gJDownloader talks to JDownloader."), &[connections(&connection)]),
         page(
             "system-software-install-symbolic",
             "JDownloader",
@@ -128,6 +136,7 @@ pub fn build(on_done: impl Fn() + 'static) -> adw::ToolbarView {
             if let Err(e) = jd::set_first_folder(&folder.borrow()) {
                 log::warn!("the folder for the downloads couldn't be saved: {e:#}");
             }
+            connection::choose(connection.get());
             config::set_bool_entry(SECTION, KEY, true);
             IS_SHOWN.set(false);
             on_done();
@@ -140,6 +149,103 @@ pub fn build(on_done: impl Fn() + 'static) -> adw::ToolbarView {
     view.set_content(Some(&carousel));
     view.add_bottom_bar(&bottom);
     view
+}
+
+/// To choose only how to connect, for those who had JDownloader before it could be chosen or have
+/// logged out. `on_done` is called each time that it's chosen.
+pub fn build_connection(on_done: impl Fn() + 'static) -> adw::ToolbarView {
+    IS_SHOWN.set(true);
+    let connection = Rc::new(Cell::new(Connection::MyJDownloader));
+    let group = connections(&connection);
+    let next = gtk4::Button::builder()
+        .label(tr!("Continue").to_string())
+        .css_classes(["pill", "suggested-action"])
+        .halign(gtk4::Align::Center)
+        .margin_top(12)
+        .margin_bottom(18)
+        .build();
+    next.connect_clicked(move |_| {
+        connection::choose(connection.get());
+        IS_SHOWN.set(false);
+        on_done();
+    });
+    let view = adw::ToolbarView::new();
+    view.add_top_bar(&adw::HeaderBar::builder().show_title(false).build());
+    let about = tr!("How gJDownloader talks to JDownloader.");
+    view.set_content(Some(&page("network-wired-symbolic", &connection_title(), &about, &[group])));
+    view.add_bottom_bar(&next);
+    view
+}
+
+fn connection_title() -> String {
+    tr!("Connection with JDownloader").to_string()
+}
+
+/// The ways to connect, of which `chosen` tells the one that is marked.
+fn connections(chosen: &Rc<Cell<Connection>>) -> adw::PreferencesGroup {
+    let option = |title: &str, note: &str| {
+        let mark = gtk4::CheckButton::builder().valign(gtk4::Align::Center).build();
+        let row = adw::ActionRow::builder().title(title).subtitle(note).use_markup(false).build();
+        row.add_prefix(&mark);
+        row.set_activatable_widget(Some(&mark));
+        (row, mark)
+    };
+    let (account, account_mark) = option(
+        "MyJDownloader",
+        &tr!("Encrypted, and lets you answer captchas. It needs a free account, and Internet to start."),
+    );
+    let recommended = gtk4::Label::builder()
+        .label(tr!("Recommended").to_string())
+        .css_classes(["caption-heading", "accent"])
+        .valign(gtk4::Align::Center)
+        .build();
+    account.add_suffix(&recommended);
+    let (deprecated, deprecated_mark) = option(
+        &tr!("Deprecated API"),
+        &tr!("Without an account. JDownloader may remove it at any time, and gJDownloader would stop working."),
+    );
+    let warning = gtk4::Image::from_icon_name("dialog-warning-symbolic");
+    warning.add_css_class("warning");
+    deprecated.add_suffix(&warning);
+    deprecated_mark.set_group(Some(&account_mark));
+    account_mark.set_active(true);
+
+    account_mark.connect_toggled({
+        let chosen = chosen.clone();
+        move |mark| {
+            if mark.is_active() {
+                chosen.set(Connection::MyJDownloader);
+            }
+        }
+    });
+    deprecated_mark.connect_toggled({
+        let (chosen, account_mark) = (chosen.clone(), account_mark.downgrade());
+        move |mark| {
+            if !mark.is_active() {
+                return;
+            }
+            let dialog = adw::AlertDialog::new(
+                Some(tr!("Use the Deprecated API?").as_ref()),
+                Some(tr!("It asks for no password: any program in this computer can control JDownloader with it. It may stop working with any update of JDownloader.").as_ref()),
+            );
+            dialog.add_response("cancel", tr!("Use MyJDownloader").as_ref());
+            dialog.add_response("use", tr!("Use Anyway").as_ref());
+            dialog.set_response_appearance("cancel", adw::ResponseAppearance::Suggested);
+            dialog.set_response_appearance("use", adw::ResponseAppearance::Destructive);
+            dialog.set_default_response(Some("cancel"));
+            dialog.set_close_response("cancel");
+            let (chosen, account_mark) = (chosen.clone(), account_mark.clone());
+            dialog.connect_response(None, move |_, answer| {
+                if answer == "use" {
+                    chosen.set(Connection::DeprecatedApi);
+                } else if let Some(mark) = account_mark.upgrade() {
+                    mark.set_active(true);
+                }
+            });
+            dialog.present(Some(mark));
+        }
+    });
+    rows::group("", "", &[account.upcast_ref(), deprecated.upcast_ref()])
 }
 
 fn page(icon: &str, title: &str, description: &str, groups: &[adw::PreferencesGroup]) -> gtk4::Widget {

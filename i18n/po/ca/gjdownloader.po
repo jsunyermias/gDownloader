@@ -1587,6 +1587,54 @@ msgstr "Alguns enllaços no tenen adreça i no s'hi han inclòs"
 msgid "From File"
 msgstr "Des d'un fitxer"
 
+msgid "Connection with JDownloader"
+msgstr "Connexió amb JDownloader"
+
+msgid "How gJDownloader talks to JDownloader."
+msgstr "Com parla gJDownloader amb JDownloader."
+
+msgid "Encrypted, and lets you answer captchas. It needs a free account, and Internet to start."
+msgstr "Xifrada, i permet respondre captchas. Necessita un compte gratuït, i Internet per a iniciar-se."
+
+msgid "Recommended"
+msgstr "Recomanada"
+
+msgid "Deprecated API"
+msgstr "API obsoleta"
+
+msgid "Without an account. JDownloader may remove it at any time, and gJDownloader would stop working."
+msgstr "Sense compte. JDownloader la pot retirar en qualsevol moment, i gJDownloader deixaria de funcionar."
+
+msgid "Use the Deprecated API?"
+msgstr "Voleu fer servir l'API obsoleta?"
+
+msgid "It asks for no password: any program in this computer can control JDownloader with it. It may stop working with any update of JDownloader."
+msgstr "No demana cap contrasenya: qualsevol programa d'aquest ordinador pot controlar JDownloader amb ella. Pot deixar de funcionar amb qualsevol actualització de JDownloader."
+
+msgid "Use MyJDownloader"
+msgstr "Fes servir MyJDownloader"
+
+msgid "Use Anyway"
+msgstr "Fes-la servir igualment"
+
+msgid "Use MyJDownloader…"
+msgstr "Fes servir MyJDownloader…"
+
+msgid "Use MyJDownloader?"
+msgstr "Voleu fer servir MyJDownloader?"
+
+msgid "gJDownloader will restart, and will ask how to connect with JDownloader."
+msgstr "gJDownloader es reiniciarà i preguntarà com es connecta amb JDownloader."
+
+msgid "gJDownloader will restart, and will ask for the account."
+msgstr "gJDownloader es reiniciarà i demanarà el compte."
+
+msgid "JDownloader keeps the account in this computer."
+msgstr "JDownloader desa el compte en aquest ordinador."
+
+msgid "Can't connect with MyJDownloader. Check the Internet connection."
+msgstr "No es pot connectar amb MyJDownloader. Comproveu la connexió a Internet."
+
 msgid "Changes made with AI"
 msgstr "Canvis fets amb IA"
 

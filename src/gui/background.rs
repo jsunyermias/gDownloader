@@ -38,6 +38,10 @@ pub fn exit(window: &adw::ApplicationWindow) {
     IS_EXITING.set(true);
     // It can't be closed if it has never been shown.
     WidgetExt::realize(window);
+    // With one of them open, closing the window would only close it.
+    while let Some(dialog) = window.visible_dialog() {
+        dialog.force_close();
+    }
     window.close();
 }
 

@@ -1613,6 +1613,54 @@ msgstr "Niektóre linki nie mają adresu i nie zostały dołączone"
 msgid "From File"
 msgstr "Z pliku"
 
+msgid "Connection with JDownloader"
+msgstr "Połączenie z JDownloaderem"
+
+msgid "How gJDownloader talks to JDownloader."
+msgstr "Jak gJDownloader komunikuje się z JDownloaderem."
+
+msgid "Encrypted, and lets you answer captchas. It needs a free account, and Internet to start."
+msgstr "Szyfrowane i pozwala odpowiadać na captcha. Wymaga bezpłatnego konta, a przy uruchamianiu Internetu."
+
+msgid "Recommended"
+msgstr "Zalecane"
+
+msgid "Deprecated API"
+msgstr "Przestarzałe API"
+
+msgid "Without an account. JDownloader may remove it at any time, and gJDownloader would stop working."
+msgstr "Bez konta. JDownloader może je usunąć w dowolnej chwili i gJDownloader przestałby działać."
+
+msgid "Use the Deprecated API?"
+msgstr "Użyć przestarzałego API?"
+
+msgid "It asks for no password: any program in this computer can control JDownloader with it. It may stop working with any update of JDownloader."
+msgstr "Nie wymaga hasła: każdy program na tym komputerze może przez nie sterować JDownloaderem. Może przestać działać po dowolnej aktualizacji JDownloadera."
+
+msgid "Use MyJDownloader"
+msgstr "Użyj MyJDownloader"
+
+msgid "Use Anyway"
+msgstr "Użyj mimo to"
+
+msgid "Use MyJDownloader…"
+msgstr "Użyj MyJDownloader…"
+
+msgid "Use MyJDownloader?"
+msgstr "Użyć MyJDownloader?"
+
+msgid "gJDownloader will restart, and will ask how to connect with JDownloader."
+msgstr "gJDownloader uruchomi się ponownie i zapyta, jak połączyć się z JDownloaderem."
+
+msgid "gJDownloader will restart, and will ask for the account."
+msgstr "gJDownloader uruchomi się ponownie i poprosi o konto."
+
+msgid "JDownloader keeps the account in this computer."
+msgstr "JDownloader przechowuje konto na tym komputerze."
+
+msgid "Can't connect with MyJDownloader. Check the Internet connection."
+msgstr "Nie można połączyć się z MyJDownloader. Sprawdź połączenie z Internetem."
+
 msgid "Changes made with AI"
 msgstr "Zmiany wykonane z pomocą AI"
 

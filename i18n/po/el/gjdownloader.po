@@ -1616,6 +1616,54 @@ msgstr "Ορισμένοι σύνδεσμοι δεν έχουν διεύθυνσ
 msgid "From File"
 msgstr "Από αρχείο"
 
+msgid "Connection with JDownloader"
+msgstr "Σύνδεση με το JDownloader"
+
+msgid "How gJDownloader talks to JDownloader."
+msgstr "Πώς επικοινωνεί το gJDownloader με το JDownloader."
+
+msgid "Encrypted, and lets you answer captchas. It needs a free account, and Internet to start."
+msgstr "Κρυπτογραφημένη, και επιτρέπει να απαντάτε σε captcha. Χρειάζεται δωρεάν λογαριασμό, και διαδίκτυο στην εκκίνηση."
+
+msgid "Recommended"
+msgstr "Συνιστάται"
+
+msgid "Deprecated API"
+msgstr "Παρωχημένο API"
+
+msgid "Without an account. JDownloader may remove it at any time, and gJDownloader would stop working."
+msgstr "Χωρίς λογαριασμό. Το JDownloader μπορεί να το αφαιρέσει ανά πάσα στιγμή, και το gJDownloader θα σταματούσε να λειτουργεί."
+
+msgid "Use the Deprecated API?"
+msgstr "Χρήση του παρωχημένου API;"
+
+msgid "It asks for no password: any program in this computer can control JDownloader with it. It may stop working with any update of JDownloader."
+msgstr "Δεν ζητά κωδικό πρόσβασης: οποιοδήποτε πρόγραμμα σε αυτόν τον υπολογιστή μπορεί να ελέγξει το JDownloader με αυτό. Μπορεί να σταματήσει να λειτουργεί με οποιαδήποτε ενημέρωση του JDownloader."
+
+msgid "Use MyJDownloader"
+msgstr "Χρήση του MyJDownloader"
+
+msgid "Use Anyway"
+msgstr "Χρήση παρ' όλα αυτά"
+
+msgid "Use MyJDownloader…"
+msgstr "Χρήση του MyJDownloader…"
+
+msgid "Use MyJDownloader?"
+msgstr "Χρήση του MyJDownloader;"
+
+msgid "gJDownloader will restart, and will ask how to connect with JDownloader."
+msgstr "Το gJDownloader θα επανεκκινηθεί και θα ρωτήσει πώς να συνδεθεί με το JDownloader."
+
+msgid "gJDownloader will restart, and will ask for the account."
+msgstr "Το gJDownloader θα επανεκκινηθεί και θα ζητήσει τον λογαριασμό."
+
+msgid "JDownloader keeps the account in this computer."
+msgstr "Το JDownloader φυλάσσει τον λογαριασμό σε αυτόν τον υπολογιστή."
+
+msgid "Can't connect with MyJDownloader. Check the Internet connection."
+msgstr "Δεν είναι δυνατή η σύνδεση με το MyJDownloader. Ελέγξτε τη σύνδεση στο διαδίκτυο."
+
 msgid "Changes made with AI"
 msgstr "Αλλαγές που έγιναν με ΤΝ"
 

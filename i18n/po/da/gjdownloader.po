@@ -1603,6 +1603,54 @@ msgstr "Nogle links har ingen adresse og er ikke medtaget"
 msgid "From File"
 msgstr "Fra fil"
 
+msgid "Connection with JDownloader"
+msgstr "Forbindelse til JDownloader"
+
+msgid "How gJDownloader talks to JDownloader."
+msgstr "Hvordan gJDownloader taler med JDownloader."
+
+msgid "Encrypted, and lets you answer captchas. It needs a free account, and Internet to start."
+msgstr "Krypteret, og lader dig besvare captchaer. Den kræver en gratis konto og internet ved start."
+
+msgid "Recommended"
+msgstr "Anbefalet"
+
+msgid "Deprecated API"
+msgstr "Forældet API"
+
+msgid "Without an account. JDownloader may remove it at any time, and gJDownloader would stop working."
+msgstr "Uden konto. JDownloader kan fjerne det når som helst, og så holder gJDownloader op med at virke."
+
+msgid "Use the Deprecated API?"
+msgstr "Brug det forældede API?"
+
+msgid "It asks for no password: any program in this computer can control JDownloader with it. It may stop working with any update of JDownloader."
+msgstr "Det beder ikke om adgangskode: ethvert program på denne computer kan styre JDownloader med det. Det kan holde op med at virke ved enhver opdatering af JDownloader."
+
+msgid "Use MyJDownloader"
+msgstr "Brug MyJDownloader"
+
+msgid "Use Anyway"
+msgstr "Brug alligevel"
+
+msgid "Use MyJDownloader…"
+msgstr "Brug MyJDownloader…"
+
+msgid "Use MyJDownloader?"
+msgstr "Brug MyJDownloader?"
+
+msgid "gJDownloader will restart, and will ask how to connect with JDownloader."
+msgstr "gJDownloader genstarter og spørger, hvordan der skal oprettes forbindelse til JDownloader."
+
+msgid "gJDownloader will restart, and will ask for the account."
+msgstr "gJDownloader genstarter og beder om kontoen."
+
+msgid "JDownloader keeps the account in this computer."
+msgstr "JDownloader gemmer kontoen på denne computer."
+
+msgid "Can't connect with MyJDownloader. Check the Internet connection."
+msgstr "Kan ikke oprette forbindelse til MyJDownloader. Kontrollér internetforbindelsen."
+
 msgid "Changes made with AI"
 msgstr "Ændringer lavet med AI"
 

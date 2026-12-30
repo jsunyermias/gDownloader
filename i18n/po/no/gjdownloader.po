@@ -1606,6 +1606,54 @@ msgstr "Noen lenker har ingen adresse og ble ikke tatt med"
 msgid "From File"
 msgstr "Fra fil"
 
+msgid "Connection with JDownloader"
+msgstr "Tilkobling til JDownloader"
+
+msgid "How gJDownloader talks to JDownloader."
+msgstr "Hvordan gJDownloader snakker med JDownloader."
+
+msgid "Encrypted, and lets you answer captchas. It needs a free account, and Internet to start."
+msgstr "Kryptert, og lar deg svare på captchaer. Trenger en gratis konto, og Internett ved oppstart."
+
+msgid "Recommended"
+msgstr "Anbefalt"
+
+msgid "Deprecated API"
+msgstr "Utdatert API"
+
+msgid "Without an account. JDownloader may remove it at any time, and gJDownloader would stop working."
+msgstr "Uten konto. JDownloader kan fjerne det når som helst, og da slutter gJDownloader å virke."
+
+msgid "Use the Deprecated API?"
+msgstr "Bruke det utdaterte API-et?"
+
+msgid "It asks for no password: any program in this computer can control JDownloader with it. It may stop working with any update of JDownloader."
+msgstr "Det ber ikke om passord: ethvert program på denne datamaskinen kan styre JDownloader med det. Det kan slutte å virke ved enhver oppdatering av JDownloader."
+
+msgid "Use MyJDownloader"
+msgstr "Bruk MyJDownloader"
+
+msgid "Use Anyway"
+msgstr "Bruk likevel"
+
+msgid "Use MyJDownloader…"
+msgstr "Bruk MyJDownloader…"
+
+msgid "Use MyJDownloader?"
+msgstr "Bruke MyJDownloader?"
+
+msgid "gJDownloader will restart, and will ask how to connect with JDownloader."
+msgstr "gJDownloader startes på nytt og spør hvordan det skal koble til JDownloader."
+
+msgid "gJDownloader will restart, and will ask for the account."
+msgstr "gJDownloader startes på nytt og ber om kontoen."
+
+msgid "JDownloader keeps the account in this computer."
+msgstr "JDownloader lagrer kontoen på denne datamaskinen."
+
+msgid "Can't connect with MyJDownloader. Check the Internet connection."
+msgstr "Kan ikke koble til MyJDownloader. Kontroller Internett-tilkoblingen."
+
 msgid "Changes made with AI"
 msgstr "Endringer laget med KI"
 

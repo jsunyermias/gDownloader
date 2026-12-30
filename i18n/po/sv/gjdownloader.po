@@ -1605,6 +1605,54 @@ msgstr "Vissa länkar saknar adress och togs inte med"
 msgid "From File"
 msgstr "Från fil"
 
+msgid "Connection with JDownloader"
+msgstr "Anslutning till JDownloader"
+
+msgid "How gJDownloader talks to JDownloader."
+msgstr "Hur gJDownloader pratar med JDownloader."
+
+msgid "Encrypted, and lets you answer captchas. It needs a free account, and Internet to start."
+msgstr "Krypterad, och låter dig svara på captchor. Kräver ett gratis konto, och internet vid start."
+
+msgid "Recommended"
+msgstr "Rekommenderas"
+
+msgid "Deprecated API"
+msgstr "Föråldrat API"
+
+msgid "Without an account. JDownloader may remove it at any time, and gJDownloader would stop working."
+msgstr "Utan konto. JDownloader kan ta bort det när som helst, och då slutar gJDownloader att fungera."
+
+msgid "Use the Deprecated API?"
+msgstr "Använda det föråldrade API:et?"
+
+msgid "It asks for no password: any program in this computer can control JDownloader with it. It may stop working with any update of JDownloader."
+msgstr "Det frågar inte efter lösenord: alla program på den här datorn kan styra JDownloader med det. Det kan sluta fungera med vilken uppdatering av JDownloader som helst."
+
+msgid "Use MyJDownloader"
+msgstr "Använd MyJDownloader"
+
+msgid "Use Anyway"
+msgstr "Använd ändå"
+
+msgid "Use MyJDownloader…"
+msgstr "Använd MyJDownloader…"
+
+msgid "Use MyJDownloader?"
+msgstr "Använda MyJDownloader?"
+
+msgid "gJDownloader will restart, and will ask how to connect with JDownloader."
+msgstr "gJDownloader startar om och frågar hur det ska ansluta till JDownloader."
+
+msgid "gJDownloader will restart, and will ask for the account."
+msgstr "gJDownloader startar om och frågar efter kontot."
+
+msgid "JDownloader keeps the account in this computer."
+msgstr "JDownloader sparar kontot på den här datorn."
+
+msgid "Can't connect with MyJDownloader. Check the Internet connection."
+msgstr "Det går inte att ansluta till MyJDownloader. Kontrollera internetanslutningen."
+
 msgid "Changes made with AI"
 msgstr "Ändringar gjorda med AI"
 

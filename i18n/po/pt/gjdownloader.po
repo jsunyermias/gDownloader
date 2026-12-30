@@ -1610,6 +1610,54 @@ msgstr "Alguns links não têm endereço e não foram incluídos"
 msgid "From File"
 msgstr "De arquivo"
 
+msgid "Connection with JDownloader"
+msgstr "Ligação ao JDownloader"
+
+msgid "How gJDownloader talks to JDownloader."
+msgstr "Como o gJDownloader comunica com o JDownloader."
+
+msgid "Encrypted, and lets you answer captchas. It needs a free account, and Internet to start."
+msgstr "Encriptada, e permite responder a captchas. Precisa de uma conta gratuita, e de Internet ao iniciar."
+
+msgid "Recommended"
+msgstr "Recomendada"
+
+msgid "Deprecated API"
+msgstr "API obsoleta"
+
+msgid "Without an account. JDownloader may remove it at any time, and gJDownloader would stop working."
+msgstr "Sem conta. O JDownloader pode removê-la a qualquer momento, e o gJDownloader deixaria de funcionar."
+
+msgid "Use the Deprecated API?"
+msgstr "Usar a API obsoleta?"
+
+msgid "It asks for no password: any program in this computer can control JDownloader with it. It may stop working with any update of JDownloader."
+msgstr "Não pede palavra-passe: qualquer programa deste computador pode controlar o JDownloader com ela. Pode deixar de funcionar com qualquer atualização do JDownloader."
+
+msgid "Use MyJDownloader"
+msgstr "Usar o MyJDownloader"
+
+msgid "Use Anyway"
+msgstr "Usar mesmo assim"
+
+msgid "Use MyJDownloader…"
+msgstr "Usar o MyJDownloader…"
+
+msgid "Use MyJDownloader?"
+msgstr "Usar o MyJDownloader?"
+
+msgid "gJDownloader will restart, and will ask how to connect with JDownloader."
+msgstr "O gJDownloader será reiniciado e perguntará como se ligar ao JDownloader."
+
+msgid "gJDownloader will restart, and will ask for the account."
+msgstr "O gJDownloader será reiniciado e pedirá a conta."
+
+msgid "JDownloader keeps the account in this computer."
+msgstr "O JDownloader guarda a conta neste computador."
+
+msgid "Can't connect with MyJDownloader. Check the Internet connection."
+msgstr "Não é possível ligar ao MyJDownloader. Verifique a ligação à Internet."
+
 msgid "Changes made with AI"
 msgstr "Alterações feitas com IA"
 

@@ -1601,6 +1601,54 @@ msgstr "Beberapa tautan tidak memiliki alamat dan tidak disertakan"
 msgid "From File"
 msgstr "Dari berkas"
 
+msgid "Connection with JDownloader"
+msgstr "Koneksi dengan JDownloader"
+
+msgid "How gJDownloader talks to JDownloader."
+msgstr "Cara gJDownloader berkomunikasi dengan JDownloader."
+
+msgid "Encrypted, and lets you answer captchas. It needs a free account, and Internet to start."
+msgstr "Terenkripsi, dan memungkinkan Anda menjawab captcha. Memerlukan akun gratis, dan Internet saat dimulai."
+
+msgid "Recommended"
+msgstr "Disarankan"
+
+msgid "Deprecated API"
+msgstr "API usang"
+
+msgid "Without an account. JDownloader may remove it at any time, and gJDownloader would stop working."
+msgstr "Tanpa akun. JDownloader dapat menghapusnya kapan saja, dan gJDownloader akan berhenti berfungsi."
+
+msgid "Use the Deprecated API?"
+msgstr "Gunakan API usang?"
+
+msgid "It asks for no password: any program in this computer can control JDownloader with it. It may stop working with any update of JDownloader."
+msgstr "API ini tidak meminta kata sandi: program apa pun di komputer ini dapat mengendalikan JDownloader dengannya. API ini dapat berhenti berfungsi pada pembaruan JDownloader mana pun."
+
+msgid "Use MyJDownloader"
+msgstr "Gunakan MyJDownloader"
+
+msgid "Use Anyway"
+msgstr "Tetap Gunakan"
+
+msgid "Use MyJDownloader…"
+msgstr "Gunakan MyJDownloader…"
+
+msgid "Use MyJDownloader?"
+msgstr "Gunakan MyJDownloader?"
+
+msgid "gJDownloader will restart, and will ask how to connect with JDownloader."
+msgstr "gJDownloader akan dimulai ulang dan menanyakan cara terhubung dengan JDownloader."
+
+msgid "gJDownloader will restart, and will ask for the account."
+msgstr "gJDownloader akan dimulai ulang dan meminta akun."
+
+msgid "JDownloader keeps the account in this computer."
+msgstr "JDownloader menyimpan akun di komputer ini."
+
+msgid "Can't connect with MyJDownloader. Check the Internet connection."
+msgstr "Tidak dapat terhubung ke MyJDownloader. Periksa koneksi Internet."
+
 msgid "Changes made with AI"
 msgstr "Perubahan dibuat dengan AI"
 

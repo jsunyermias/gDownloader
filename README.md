@@ -28,7 +28,7 @@ Opus, GPT Sol and Astra. The original gDownloader is the work of Xavier Fuentes.
 - **Link Containers:** creates DLC files, and opens DLC, CCF, RSDF, SFDL, Metalink and NZB files, also from the file manager
   once installed.
 - **Account Manager:** manage premium hoster accounts, with automatically fetched hoster favicons.
-- **MyJDownloader & Captchas:** with a free MyJDownloader account, captchas with an image can be
+- **MyJDownloader & Captchas:** with an account of MyJDownloader, captchas with an image can be
   answered in a dialog.
 - **Package Manager (Packagizer):** rules that automatically set download settings (destination,
   auto-extract, auto-start...) based on a package or file's properties.
@@ -92,6 +92,28 @@ Opus, GPT Sol and Astra. The original gDownloader is the work of Xavier Fuentes.
   <img src="docs/extension-settings-dark.png" width="390" alt="Settings of the extension, dark"><br>
   <sub>Settings of the extension</sub>
 </p>
+
+## Connection with JDownloader
+
+The first time, gJDownloader asks how to talk to JDownloader, which always runs in this computer:
+
+- **MyJDownloader (recommended):** encrypted, over its Direct Connection. It needs a free and confirmed
+  [MyJDownloader account](https://my.jdownloader.org/), and Internet access each time it starts.
+  JDownloader stores the email and password in its local settings in plain text, so protect the profile
+  and its backups. JDownloader can also be controlled from my.jdownloader.org with that account, and its
+  listener may be reachable from the local network. The commands of gJDownloader never go through the
+  cloud.
+- **Deprecated API (discouraged):** without an account. It only listens in this computer, but it asks
+  for no password, so any program in it can control JDownloader. AppWork may remove it at any time, and
+  gJDownloader would stop working until MyJDownloader is chosen.
+
+It can be changed in Settings → Account Manager: *Use MyJDownloader…* leaves the deprecated API, and
+logging out of MyJDownloader asks again how to connect. The one that isn't chosen is never used as a
+fallback.
+
+Update the GNOME Shell extension together with the app and start a new desktop
+session. The extension asks the running app for a limited set of actions over
+D-Bus. It does not need your password or session token.
 
 ## Installation
 

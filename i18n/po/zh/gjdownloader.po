@@ -1576,6 +1576,54 @@ msgstr "部分链接没有地址，未包含在内"
 msgid "From File"
 msgstr "从文件"
 
+msgid "Connection with JDownloader"
+msgstr "与 JDownloader 的连接"
+
+msgid "How gJDownloader talks to JDownloader."
+msgstr "gJDownloader 与 JDownloader 通信的方式。"
+
+msgid "Encrypted, and lets you answer captchas. It needs a free account, and Internet to start."
+msgstr "已加密,并可回答验证码。需要免费帐户,启动时需要互联网。"
+
+msgid "Recommended"
+msgstr "推荐"
+
+msgid "Deprecated API"
+msgstr "已弃用的 API"
+
+msgid "Without an account. JDownloader may remove it at any time, and gJDownloader would stop working."
+msgstr "无需帐户。JDownloader 随时可能将其移除,届时 gJDownloader 将无法工作。"
+
+msgid "Use the Deprecated API?"
+msgstr "使用已弃用的 API?"
+
+msgid "It asks for no password: any program in this computer can control JDownloader with it. It may stop working with any update of JDownloader."
+msgstr "它不要求密码:此计算机上的任何程序都可以通过它控制 JDownloader。JDownloader 的任何更新都可能使其停止工作。"
+
+msgid "Use MyJDownloader"
+msgstr "使用 MyJDownloader"
+
+msgid "Use Anyway"
+msgstr "仍然使用"
+
+msgid "Use MyJDownloader…"
+msgstr "使用 MyJDownloader…"
+
+msgid "Use MyJDownloader?"
+msgstr "使用 MyJDownloader?"
+
+msgid "gJDownloader will restart, and will ask how to connect with JDownloader."
+msgstr "gJDownloader 将重新启动,并询问如何连接 JDownloader。"
+
+msgid "gJDownloader will restart, and will ask for the account."
+msgstr "gJDownloader 将重新启动,并要求输入帐户。"
+
+msgid "JDownloader keeps the account in this computer."
+msgstr "JDownloader 会将帐户保存在此计算机上。"
+
+msgid "Can't connect with MyJDownloader. Check the Internet connection."
+msgstr "无法连接 MyJDownloader。请检查互联网连接。"
+
 msgid "Changes made with AI"
 msgstr "使用 AI 完成的更改"
 

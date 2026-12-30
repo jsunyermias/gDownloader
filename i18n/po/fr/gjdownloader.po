@@ -1614,6 +1614,54 @@ msgstr "Certains liens n’ont pas d’adresse et n’ont pas été inclus"
 msgid "From File"
 msgstr "Depuis un fichier"
 
+msgid "Connection with JDownloader"
+msgstr "Connexion à JDownloader"
+
+msgid "How gJDownloader talks to JDownloader."
+msgstr "Comment gJDownloader communique avec JDownloader."
+
+msgid "Encrypted, and lets you answer captchas. It needs a free account, and Internet to start."
+msgstr "Chiffrée, et permet de répondre aux captchas. Nécessite un compte gratuit, et Internet au démarrage."
+
+msgid "Recommended"
+msgstr "Recommandée"
+
+msgid "Deprecated API"
+msgstr "API obsolète"
+
+msgid "Without an account. JDownloader may remove it at any time, and gJDownloader would stop working."
+msgstr "Sans compte. JDownloader peut la supprimer à tout moment, et gJDownloader cesserait de fonctionner."
+
+msgid "Use the Deprecated API?"
+msgstr "Utiliser l'API obsolète ?"
+
+msgid "It asks for no password: any program in this computer can control JDownloader with it. It may stop working with any update of JDownloader."
+msgstr "Elle ne demande pas de mot de passe : n'importe quel programme de cet ordinateur peut contrôler JDownloader avec elle. Elle peut cesser de fonctionner à chaque mise à jour de JDownloader."
+
+msgid "Use MyJDownloader"
+msgstr "Utiliser MyJDownloader"
+
+msgid "Use Anyway"
+msgstr "Utiliser quand même"
+
+msgid "Use MyJDownloader…"
+msgstr "Utiliser MyJDownloader…"
+
+msgid "Use MyJDownloader?"
+msgstr "Utiliser MyJDownloader ?"
+
+msgid "gJDownloader will restart, and will ask how to connect with JDownloader."
+msgstr "gJDownloader va redémarrer et demandera comment se connecter à JDownloader."
+
+msgid "gJDownloader will restart, and will ask for the account."
+msgstr "gJDownloader va redémarrer et demandera le compte."
+
+msgid "JDownloader keeps the account in this computer."
+msgstr "JDownloader conserve le compte sur cet ordinateur."
+
+msgid "Can't connect with MyJDownloader. Check the Internet connection."
+msgstr "Connexion à MyJDownloader impossible. Vérifiez la connexion à Internet."
+
 msgid "Changes made with AI"
 msgstr "Modifications faites avec l'IA"
 

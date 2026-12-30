@@ -1602,6 +1602,54 @@ msgstr "アドレスのない一部のリンクは含まれていません"
 msgid "From File"
 msgstr "ファイルから"
 
+msgid "Connection with JDownloader"
+msgstr "JDownloader との接続"
+
+msgid "How gJDownloader talks to JDownloader."
+msgstr "gJDownloader が JDownloader と通信する方法です。"
+
+msgid "Encrypted, and lets you answer captchas. It needs a free account, and Internet to start."
+msgstr "暗号化され、CAPTCHA に回答できます。無料のアカウントと、起動時のインターネット接続が必要です。"
+
+msgid "Recommended"
+msgstr "推奨"
+
+msgid "Deprecated API"
+msgstr "非推奨の API"
+
+msgid "Without an account. JDownloader may remove it at any time, and gJDownloader would stop working."
+msgstr "アカウントは不要です。JDownloader がいつでも廃止する可能性があり、その場合 gJDownloader は動作しなくなります。"
+
+msgid "Use the Deprecated API?"
+msgstr "非推奨の API を使用しますか?"
+
+msgid "It asks for no password: any program in this computer can control JDownloader with it. It may stop working with any update of JDownloader."
+msgstr "パスワードを求めないため、このコンピューターのどのプログラムからでも JDownloader を操作できます。JDownloader の更新によって動作しなくなる可能性があります。"
+
+msgid "Use MyJDownloader"
+msgstr "MyJDownloader を使用"
+
+msgid "Use Anyway"
+msgstr "それでも使用"
+
+msgid "Use MyJDownloader…"
+msgstr "MyJDownloader を使用…"
+
+msgid "Use MyJDownloader?"
+msgstr "MyJDownloader を使用しますか?"
+
+msgid "gJDownloader will restart, and will ask how to connect with JDownloader."
+msgstr "gJDownloader が再起動し、JDownloader との接続方法を尋ねます。"
+
+msgid "gJDownloader will restart, and will ask for the account."
+msgstr "gJDownloader が再起動し、アカウントの入力を求めます。"
+
+msgid "JDownloader keeps the account in this computer."
+msgstr "JDownloader はアカウントをこのコンピューターに保存します。"
+
+msgid "Can't connect with MyJDownloader. Check the Internet connection."
+msgstr "MyJDownloader に接続できません。インターネット接続を確認してください。"
+
 msgid "Changes made with AI"
 msgstr "AI を使って行われた変更"
 

@@ -22,119 +22,64 @@ mod system;
 
 pub use linkgrabber::AddLinksOptions;
 
+pub(crate) mod deprecated;
+pub(crate) mod direct;
+
 use std::time::Duration;
 
-use anyhow::Result;
-use log::debug;
-use reqwest::blocking::Client;
+use anyhow::{ensure, Result};
 use serde_json::Value;
 
+use super::connection::{self, Connection};
+
 #[derive(Clone)]
-/// Basic client to communicate with JDownloader's local API.
-///
-/// The deprecated API is enabled on `INTERNAL_JD_PORT` by `JdProcess`. It is
-/// unauthenticated and exposes the `/config/get`, `/config/set`, etc. endpoints
-/// of the RemoteAPI.
-pub struct JdApi {
-    pub(super) client: Client,
-    pub(super) base_url: String,
-}
+/// Talks to JDownloader in the way that was chosen: [`Connection`].
+pub struct JdApi;
 
 impl JdApi {
-    pub fn new(base_url: impl Into<String>) -> Self {
-        Self {
-            client: Client::new(),
-            base_url: base_url.into(),
-        }
+    pub fn new() -> Self {
+        Self
     }
 
-    /// Calls a V2-style endpoint with a single JSON `query` parameter.
-    pub(super) fn get_v2(&self, endpoint: &str, query_key: &str, params: Value) -> Result<Value> {
-        let url = format!("{}/{}", self.base_url, endpoint);
-        let params_str = params.to_string();
-        let response = self
-            .client
-            .get(&url)
-            .query(&[(query_key, &params_str)])
-            .timeout(Duration::from_secs(10))
-            .send().map_err(reqwest::Error::without_url)?;
-        decode_response(endpoint, response.status(), &response.text().map_err(reqwest::Error::without_url)?)
+    pub(super) fn get_v2(&self, endpoint: &str, _query_key: &str, params: Value) -> Result<Value> {
+        self.call(endpoint, &[&params.to_string()])
     }
 
-    /// Calls an arbitrary RemoteAPI method with positional parameters.
-    ///
-    /// The request is of the form `/{method}?{param0}&{param1}&...`.
-    /// Parameters are JSON-encoded by the caller when required.
+    /// Calls a method with its parameters by position, which the caller writes as JSON if needed.
     pub fn call(&self, method: &str, params: &[&str]) -> Result<Value> {
-        let (status, text) = self.request(method, params).map_err(reqwest::Error::without_url)?;
-        decode_response(method, status, &text)
-    }
-
-    /// Like [`Self::call`], for what must not be in any log.
-    pub fn secret_call(&self, method: &str, params: &[&str]) -> Result<Value> {
-        // The address has the parameters.
-        let (status, text) = self.request(method, params).map_err(reqwest::Error::without_url)?;
-        anyhow::ensure!(status.is_success(), "JDownloader API call {method} returned {status}");
-        Ok(unwrap_value(serde_json::from_str(&text)?))
-    }
-
-    fn request(&self, method: &str, params: &[&str]) -> reqwest::Result<(reqwest::StatusCode, String)> {
-        let url = format!("{}/{}?", self.base_url, method);
-        let mut request = self.client.get(&url);
-        let query: Vec<(String, String)> = params
-            .iter()
-            .enumerate()
-            .map(|(i, p)| (format!("p{}", i), p.to_string()))
-            .collect();
-        if !query.is_empty() {
-            request = request.query(&query);
+        let (body, rid) = request(method, params)?;
+        let reply: Value = serde_json::from_slice(&body)?;
+        if let Some(rid) = rid {
+            ensure!(reply["rid"].as_u64() == Some(rid), "Unexpected Direct Connection response ID");
         }
-        let response = request.timeout(Duration::from_secs(10)).send()?;
-        Ok((response.status(), response.text()?))
+        Ok(unwrap_value(reply))
+    }
+
+    pub fn secret_call(&self, method: &str, params: &[&str]) -> Result<Value> {
+        self.call(method, params)
     }
 }
 
-/// JDownloader's deprecated API always wraps the response in an
-/// `ObjectData`/`DataObject`: `{"data": <value>, "rid": -1, ...}`. This
-/// function extracts the `data` field.
-///
-/// When the underlying value is Java `null` (e.g. a config key that was
-/// never set), JDownloader serializes the whole envelope as a bare `{}`
-/// with no `data` field at all, rather than `{"data": null, ...}` —
-/// confirmed against a running instance. Without this, that case fell
-/// through and returned the empty envelope object itself unchanged, which
-/// callers expecting e.g. an array (`serde_json::from_value::<Vec<_>>`)
-/// would then fail to deserialize.
-pub(super) fn unwrap_value(mut value: Value) -> Value {
-    if let Value::Object(ref mut m) = value {
-        return m.remove("data").unwrap_or(Value::Null);
+/// What it answers, and the number that has to be in it if it's checked.
+fn request(method: &str, params: &[&str]) -> Result<(Vec<u8>, Option<u64>)> {
+    match connection::current() {
+        Connection::DeprecatedApi => Ok((deprecated::request(method, params)?, None)),
+        Connection::MyJDownloader => direct::request(method, params).map(|(body, rid)| (body, Some(rid))),
+    }
+}
+
+fn timeout(method: &str) -> Duration {
+    Duration::from_secs(match method {
+        "system/exitJD" => 2,
+        "toolbar/getStatus" => 4,
+        _ => 10,
+    })
+}
+
+/// The answer is in `data`, which isn't there when it's null.
+fn unwrap_value(mut value: Value) -> Value {
+    if let Value::Object(ref mut answer) = value {
+        return answer.remove("data").unwrap_or(Value::Null);
     }
     value
-}
-
-// Query parameters and returned data can contain private links, filenames and settings.
-fn decode_response(operation: &str, status: reqwest::StatusCode, text: &str) -> Result<Value> {
-    debug!("JDownloader API {operation}: {status}");
-    anyhow::ensure!(status.is_success(), "JDownloader API {operation} returned {status}");
-    let value = serde_json::from_str(text).map_err(|e| {
-        anyhow::anyhow!("Invalid JSON from {operation} at line {}, column {}", e.line(), e.column())
-    })?;
-    Ok(unwrap_value(value))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use reqwest::StatusCode;
-
-    #[test]
-    fn response_errors_omit_private_data() {
-        for status in [StatusCode::OK, StatusCode::BAD_REQUEST] {
-            let error = decode_response("config/get", status, "private-marker").unwrap_err();
-            assert!(!format!("{error:?}").contains("private-marker"));
-            assert!(error.to_string().contains("config/get"));
-        }
-        let result = decode_response("config/get", StatusCode::OK, r#"{"data":true}"#).unwrap();
-        assert_eq!(result, Value::Bool(true));
-    }
 }

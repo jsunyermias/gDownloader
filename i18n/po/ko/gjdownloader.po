@@ -1593,6 +1593,54 @@ msgstr "일부 링크는 주소가 없어 포함되지 않았습니다"
 msgid "From File"
 msgstr "파일에서"
 
+msgid "Connection with JDownloader"
+msgstr "JDownloader와의 연결"
+
+msgid "How gJDownloader talks to JDownloader."
+msgstr "gJDownloader가 JDownloader와 통신하는 방법입니다."
+
+msgid "Encrypted, and lets you answer captchas. It needs a free account, and Internet to start."
+msgstr "암호화되며 캡차에 응답할 수 있습니다. 무료 계정이 필요하고, 시작할 때 인터넷이 필요합니다."
+
+msgid "Recommended"
+msgstr "권장"
+
+msgid "Deprecated API"
+msgstr "사용 중단된 API"
+
+msgid "Without an account. JDownloader may remove it at any time, and gJDownloader would stop working."
+msgstr "계정이 필요 없습니다. JDownloader가 언제든지 제거할 수 있으며, 그러면 gJDownloader가 작동하지 않게 됩니다."
+
+msgid "Use the Deprecated API?"
+msgstr "사용 중단된 API를 사용할까요?"
+
+msgid "It asks for no password: any program in this computer can control JDownloader with it. It may stop working with any update of JDownloader."
+msgstr "비밀번호를 요구하지 않으므로 이 컴퓨터의 모든 프로그램이 JDownloader를 제어할 수 있습니다. JDownloader 업데이트로 언제든 작동하지 않게 될 수 있습니다."
+
+msgid "Use MyJDownloader"
+msgstr "MyJDownloader 사용"
+
+msgid "Use Anyway"
+msgstr "그래도 사용"
+
+msgid "Use MyJDownloader…"
+msgstr "MyJDownloader 사용…"
+
+msgid "Use MyJDownloader?"
+msgstr "MyJDownloader를 사용할까요?"
+
+msgid "gJDownloader will restart, and will ask how to connect with JDownloader."
+msgstr "gJDownloader가 다시 시작되며 JDownloader에 연결할 방법을 묻습니다."
+
+msgid "gJDownloader will restart, and will ask for the account."
+msgstr "gJDownloader가 다시 시작되며 계정을 요청합니다."
+
+msgid "JDownloader keeps the account in this computer."
+msgstr "JDownloader가 이 컴퓨터에 계정을 저장합니다."
+
+msgid "Can't connect with MyJDownloader. Check the Internet connection."
+msgstr "MyJDownloader에 연결할 수 없습니다. 인터넷 연결을 확인하세요."
+
 msgid "Changes made with AI"
 msgstr "AI로 만든 변경 사항"
 

@@ -17,7 +17,7 @@
 //! gDownloader's own local settings, for preferences JDownloader's config API
 //! has no equivalent key for (e.g. the package tree's expand/collapse state,
 //! which JD stores as a `Property` on its own `FilePackage`/`CrawledPackage`
-//! objects — not reachable through the deprecated RemoteAPI). Stored as a
+//! objects — not reachable through the engine API). Stored as a
 //! JSON file, separate from JDownloader's own config.
 //!
 //! Package UUIDs are stable across JDownloader restarts (they're persisted

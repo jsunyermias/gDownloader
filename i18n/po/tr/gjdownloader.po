@@ -1612,6 +1612,54 @@ msgstr "Bazı bağlantıların adresi yok ve dahil edilmedi"
 msgid "From File"
 msgstr "Dosyadan"
 
+msgid "Connection with JDownloader"
+msgstr "JDownloader ile bağlantı"
+
+msgid "How gJDownloader talks to JDownloader."
+msgstr "gJDownloader'ın JDownloader ile nasıl iletişim kurduğu."
+
+msgid "Encrypted, and lets you answer captchas. It needs a free account, and Internet to start."
+msgstr "Şifrelidir ve captcha'ları yanıtlamanızı sağlar. Ücretsiz bir hesap ve başlarken İnternet gerektirir."
+
+msgid "Recommended"
+msgstr "Önerilen"
+
+msgid "Deprecated API"
+msgstr "Kullanımdan kaldırılan API"
+
+msgid "Without an account. JDownloader may remove it at any time, and gJDownloader would stop working."
+msgstr "Hesap gerekmez. JDownloader bunu istediği an kaldırabilir ve gJDownloader çalışmaz hale gelir."
+
+msgid "Use the Deprecated API?"
+msgstr "Kullanımdan kaldırılan API kullanılsın mı?"
+
+msgid "It asks for no password: any program in this computer can control JDownloader with it. It may stop working with any update of JDownloader."
+msgstr "Parola sormaz: bu bilgisayardaki herhangi bir program bununla JDownloader'ı denetleyebilir. Herhangi bir JDownloader güncellemesiyle çalışmayı durdurabilir."
+
+msgid "Use MyJDownloader"
+msgstr "MyJDownloader Kullan"
+
+msgid "Use Anyway"
+msgstr "Yine de Kullan"
+
+msgid "Use MyJDownloader…"
+msgstr "MyJDownloader Kullan…"
+
+msgid "Use MyJDownloader?"
+msgstr "MyJDownloader kullanılsın mı?"
+
+msgid "gJDownloader will restart, and will ask how to connect with JDownloader."
+msgstr "gJDownloader yeniden başlatılacak ve JDownloader'a nasıl bağlanılacağını soracak."
+
+msgid "gJDownloader will restart, and will ask for the account."
+msgstr "gJDownloader yeniden başlatılacak ve hesabı soracak."
+
+msgid "JDownloader keeps the account in this computer."
+msgstr "JDownloader hesabı bu bilgisayarda saklar."
+
+msgid "Can't connect with MyJDownloader. Check the Internet connection."
+msgstr "MyJDownloader ile bağlantı kurulamıyor. İnternet bağlantısını denetleyin."
+
 msgid "Changes made with AI"
 msgstr "Yapay zekâ ile yapılan değişiklikler"
 

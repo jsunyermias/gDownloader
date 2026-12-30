@@ -1615,6 +1615,54 @@ msgstr "У некоторых ссылок нет адреса, они не вк
 msgid "From File"
 msgstr "Из файла"
 
+msgid "Connection with JDownloader"
+msgstr "Соединение с JDownloader"
+
+msgid "How gJDownloader talks to JDownloader."
+msgstr "Как gJDownloader обменивается данными с JDownloader."
+
+msgid "Encrypted, and lets you answer captchas. It needs a free account, and Internet to start."
+msgstr "С шифрованием и возможностью отвечать на капчи. Нужна бесплатная учётная запись, а при запуске — Интернет."
+
+msgid "Recommended"
+msgstr "Рекомендуется"
+
+msgid "Deprecated API"
+msgstr "Устаревший API"
+
+msgid "Without an account. JDownloader may remove it at any time, and gJDownloader would stop working."
+msgstr "Без учётной записи. JDownloader может убрать его в любой момент, и gJDownloader перестанет работать."
+
+msgid "Use the Deprecated API?"
+msgstr "Использовать устаревший API?"
+
+msgid "It asks for no password: any program in this computer can control JDownloader with it. It may stop working with any update of JDownloader."
+msgstr "Он не запрашивает пароль: через него любая программа на этом компьютере может управлять JDownloader. Он может перестать работать с любым обновлением JDownloader."
+
+msgid "Use MyJDownloader"
+msgstr "Использовать MyJDownloader"
+
+msgid "Use Anyway"
+msgstr "Всё равно использовать"
+
+msgid "Use MyJDownloader…"
+msgstr "Использовать MyJDownloader…"
+
+msgid "Use MyJDownloader?"
+msgstr "Использовать MyJDownloader?"
+
+msgid "gJDownloader will restart, and will ask how to connect with JDownloader."
+msgstr "gJDownloader перезапустится и спросит, как подключаться к JDownloader."
+
+msgid "gJDownloader will restart, and will ask for the account."
+msgstr "gJDownloader перезапустится и запросит учётную запись."
+
+msgid "JDownloader keeps the account in this computer."
+msgstr "JDownloader хранит учётную запись на этом компьютере."
+
+msgid "Can't connect with MyJDownloader. Check the Internet connection."
+msgstr "Не удаётся подключиться к MyJDownloader. Проверьте подключение к Интернету."
+
 msgid "Changes made with AI"
 msgstr "Изменения сделаны с помощью ИИ"
 

@@ -1619,6 +1619,54 @@ msgstr "Деякі посилання не мають адреси й не вк�
 msgid "From File"
 msgstr "З файлу"
 
+msgid "Connection with JDownloader"
+msgstr "З'єднання з JDownloader"
+
+msgid "How gJDownloader talks to JDownloader."
+msgstr "Як gJDownloader обмінюється даними з JDownloader."
+
+msgid "Encrypted, and lets you answer captchas. It needs a free account, and Internet to start."
+msgstr "Із шифруванням і можливістю відповідати на капчі. Потрібен безкоштовний обліковий запис, а під час запуску — Інтернет."
+
+msgid "Recommended"
+msgstr "Рекомендовано"
+
+msgid "Deprecated API"
+msgstr "Застарілий API"
+
+msgid "Without an account. JDownloader may remove it at any time, and gJDownloader would stop working."
+msgstr "Без облікового запису. JDownloader може прибрати його будь-коли, і gJDownloader перестане працювати."
+
+msgid "Use the Deprecated API?"
+msgstr "Використовувати застарілий API?"
+
+msgid "It asks for no password: any program in this computer can control JDownloader with it. It may stop working with any update of JDownloader."
+msgstr "Він не запитує пароль: через нього будь-яка програма на цьому комп'ютері може керувати JDownloader. Він може перестати працювати з будь-яким оновленням JDownloader."
+
+msgid "Use MyJDownloader"
+msgstr "Використовувати MyJDownloader"
+
+msgid "Use Anyway"
+msgstr "Усе одно використовувати"
+
+msgid "Use MyJDownloader…"
+msgstr "Використовувати MyJDownloader…"
+
+msgid "Use MyJDownloader?"
+msgstr "Використовувати MyJDownloader?"
+
+msgid "gJDownloader will restart, and will ask how to connect with JDownloader."
+msgstr "gJDownloader перезапуститься й запитає, як під'єднуватися до JDownloader."
+
+msgid "gJDownloader will restart, and will ask for the account."
+msgstr "gJDownloader перезапуститься й запитає обліковий запис."
+
+msgid "JDownloader keeps the account in this computer."
+msgstr "JDownloader зберігає обліковий запис на цьому комп'ютері."
+
+msgid "Can't connect with MyJDownloader. Check the Internet connection."
+msgstr "Не вдається підключитися до MyJDownloader. Перевірте підключення до Інтернету."
+
 msgid "Changes made with AI"
 msgstr "Зміни зроблено за допомогою ШІ"
 

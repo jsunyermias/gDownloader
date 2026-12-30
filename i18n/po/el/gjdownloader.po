@@ -1617,6 +1617,21 @@ msgstr "Ορισμένοι σύνδεσμοι δεν έχουν διεύθυνσ
 msgid "From File"
 msgstr "Από αρχείο"
 
+msgid "Switch to Links"
+msgstr "Μετάβαση στους Συνδέσμους"
+
+msgid "Switch to Downloads"
+msgstr "Μετάβαση στις Λήψεις"
+
+msgid "Confirmation"
+msgstr "Επιβεβαίωση"
+
+msgid "Visible downloads"
+msgstr "Ορατές λήψεις"
+
+msgid "The rest are reached by scrolling"
+msgstr "Οι υπόλοιπες εμφανίζονται με κύλιση"
+
 msgid "Width"
 msgstr "Πλάτος"
 

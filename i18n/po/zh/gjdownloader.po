@@ -1577,6 +1577,21 @@ msgstr "部分链接没有地址，未包含在内"
 msgid "From File"
 msgstr "从文件"
 
+msgid "Switch to Links"
+msgstr "切换到链接"
+
+msgid "Switch to Downloads"
+msgstr "切换到下载"
+
+msgid "Confirmation"
+msgstr "确认"
+
+msgid "Visible downloads"
+msgstr "可见的下载数"
+
+msgid "The rest are reached by scrolling"
+msgstr "其余的可通过滚动查看"
+
 msgid "Width"
 msgstr "宽度"
 

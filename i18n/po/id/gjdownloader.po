@@ -1602,6 +1602,21 @@ msgstr "Beberapa tautan tidak memiliki alamat dan tidak disertakan"
 msgid "From File"
 msgstr "Dari berkas"
 
+msgid "Switch to Links"
+msgstr "Beralih ke Tautan"
+
+msgid "Switch to Downloads"
+msgstr "Beralih ke Unduhan"
+
+msgid "Confirmation"
+msgstr "Konfirmasi"
+
+msgid "Visible downloads"
+msgstr "Unduhan yang terlihat"
+
+msgid "The rest are reached by scrolling"
+msgstr "Sisanya dicapai dengan menggulir"
+
 msgid "Width"
 msgstr "Lebar"
 

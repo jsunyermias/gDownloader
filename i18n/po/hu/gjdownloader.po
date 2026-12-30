@@ -1614,6 +1614,21 @@ msgstr "Néhány hivatkozásnak nincs címe, ezért kimaradt"
 msgid "From File"
 msgstr "Fájlból"
 
+msgid "Switch to Links"
+msgstr "Váltás a linkekre"
+
+msgid "Switch to Downloads"
+msgstr "Váltás a letöltésekre"
+
+msgid "Confirmation"
+msgstr "Megerősítés"
+
+msgid "Visible downloads"
+msgstr "Látható letöltések"
+
+msgid "The rest are reached by scrolling"
+msgstr "A többi görgetéssel érhető el"
+
 msgid "Width"
 msgstr "Szélesség"
 

@@ -1603,6 +1603,21 @@ msgstr "アドレスのない一部のリンクは含まれていません"
 msgid "From File"
 msgstr "ファイルから"
 
+msgid "Switch to Links"
+msgstr "リンクに切り替え"
+
+msgid "Switch to Downloads"
+msgstr "ダウンロードに切り替え"
+
+msgid "Confirmation"
+msgstr "確認"
+
+msgid "Visible downloads"
+msgstr "表示するダウンロード数"
+
+msgid "The rest are reached by scrolling"
+msgstr "残りはスクロールで表示します"
+
 msgid "Width"
 msgstr "幅"
 

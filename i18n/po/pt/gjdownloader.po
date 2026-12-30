@@ -1611,6 +1611,21 @@ msgstr "Alguns links não têm endereço e não foram incluídos"
 msgid "From File"
 msgstr "De arquivo"
 
+msgid "Switch to Links"
+msgstr "Mudar para Links"
+
+msgid "Switch to Downloads"
+msgstr "Mudar para Transferências"
+
+msgid "Confirmation"
+msgstr "Confirmação"
+
+msgid "Visible downloads"
+msgstr "Transferências visíveis"
+
+msgid "The rest are reached by scrolling"
+msgstr "Chega-se às restantes deslocando a lista"
+
 msgid "Width"
 msgstr "Largura"
 

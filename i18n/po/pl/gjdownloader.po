@@ -1614,6 +1614,21 @@ msgstr "Niektóre linki nie mają adresu i nie zostały dołączone"
 msgid "From File"
 msgstr "Z pliku"
 
+msgid "Switch to Links"
+msgstr "Przełącz na linki"
+
+msgid "Switch to Downloads"
+msgstr "Przełącz na pobieranie"
+
+msgid "Confirmation"
+msgstr "Potwierdzenie"
+
+msgid "Visible downloads"
+msgstr "Widoczne pobierania"
+
+msgid "The rest are reached by scrolling"
+msgstr "Do pozostałych można przewinąć"
+
 msgid "Width"
 msgstr "Szerokość"
 

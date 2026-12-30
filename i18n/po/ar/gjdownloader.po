@@ -1618,6 +1618,21 @@ msgstr "بعض الروابط ليس لها عنوان ولم تُضمَّن"
 msgid "From File"
 msgstr "من ملف"
 
+msgid "Switch to Links"
+msgstr "التبديل إلى الروابط"
+
+msgid "Switch to Downloads"
+msgstr "التبديل إلى التنزيلات"
+
+msgid "Confirmation"
+msgstr "تأكيد"
+
+msgid "Visible downloads"
+msgstr "التنزيلات الظاهرة"
+
+msgid "The rest are reached by scrolling"
+msgstr "يُوصل إلى البقية بالتمرير"
+
 msgid "Width"
 msgstr "العرض"
 

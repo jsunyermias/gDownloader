@@ -1594,6 +1594,21 @@ msgstr "일부 링크는 주소가 없어 포함되지 않았습니다"
 msgid "From File"
 msgstr "파일에서"
 
+msgid "Switch to Links"
+msgstr "링크로 전환"
+
+msgid "Switch to Downloads"
+msgstr "다운로드로 전환"
+
+msgid "Confirmation"
+msgstr "확인"
+
+msgid "Visible downloads"
+msgstr "표시할 다운로드 수"
+
+msgid "The rest are reached by scrolling"
+msgstr "나머지는 스크롤하여 볼 수 있습니다"
+
 msgid "Width"
 msgstr "너비"
 

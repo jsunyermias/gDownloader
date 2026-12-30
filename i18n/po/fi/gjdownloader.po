@@ -1608,6 +1608,21 @@ msgstr "Joillakin linkeillä ei ole osoitetta, eikä niitä sisällytetty"
 msgid "From File"
 msgstr "Tiedostosta"
 
+msgid "Switch to Links"
+msgstr "Vaihda linkkeihin"
+
+msgid "Switch to Downloads"
+msgstr "Vaihda latauksiin"
+
+msgid "Confirmation"
+msgstr "Vahvistus"
+
+msgid "Visible downloads"
+msgstr "Näkyvät lataukset"
+
+msgid "The rest are reached by scrolling"
+msgstr "Muut löytyvät vierittämällä"
+
 msgid "Width"
 msgstr "Leveys"
 

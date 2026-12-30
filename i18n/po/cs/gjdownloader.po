@@ -1610,6 +1610,21 @@ msgstr "Některé odkazy nemají adresu a nebyly zahrnuty"
 msgid "From File"
 msgstr "Ze souboru"
 
+msgid "Switch to Links"
+msgstr "Přepnout na odkazy"
+
+msgid "Switch to Downloads"
+msgstr "Přepnout na stahování"
+
+msgid "Confirmation"
+msgstr "Potvrzení"
+
+msgid "Visible downloads"
+msgstr "Viditelná stahování"
+
+msgid "The rest are reached by scrolling"
+msgstr "K ostatním se dostanete posouváním"
+
 msgid "Width"
 msgstr "Šířka"
 

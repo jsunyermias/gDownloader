@@ -1613,6 +1613,21 @@ msgstr "Bazı bağlantıların adresi yok ve dahil edilmedi"
 msgid "From File"
 msgstr "Dosyadan"
 
+msgid "Switch to Links"
+msgstr "Bağlantılara geç"
+
+msgid "Switch to Downloads"
+msgstr "İndirmelere geç"
+
+msgid "Confirmation"
+msgstr "Onay"
+
+msgid "Visible downloads"
+msgstr "Görünen indirmeler"
+
+msgid "The rest are reached by scrolling"
+msgstr "Kalanlara kaydırarak ulaşılır"
+
 msgid "Width"
 msgstr "Genişlik"
 

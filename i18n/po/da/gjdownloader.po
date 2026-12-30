@@ -1604,6 +1604,21 @@ msgstr "Nogle links har ingen adresse og er ikke medtaget"
 msgid "From File"
 msgstr "Fra fil"
 
+msgid "Switch to Links"
+msgstr "Skift til Links"
+
+msgid "Switch to Downloads"
+msgstr "Skift til Download"
+
+msgid "Confirmation"
+msgstr "Bekræftelse"
+
+msgid "Visible downloads"
+msgstr "Synlige downloads"
+
+msgid "The rest are reached by scrolling"
+msgstr "Resten nås ved at rulle"
+
 msgid "Width"
 msgstr "Bredde"
 

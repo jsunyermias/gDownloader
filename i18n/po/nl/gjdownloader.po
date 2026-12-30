@@ -1609,6 +1609,21 @@ msgstr "Sommige links hebben geen adres en zijn niet opgenomen"
 msgid "From File"
 msgstr "Uit bestand"
 
+msgid "Switch to Links"
+msgstr "Naar Links"
+
+msgid "Switch to Downloads"
+msgstr "Naar Downloads"
+
+msgid "Confirmation"
+msgstr "Bevestiging"
+
+msgid "Visible downloads"
+msgstr "Zichtbare downloads"
+
+msgid "The rest are reached by scrolling"
+msgstr "De rest is te bereiken door te scrollen"
+
 msgid "Width"
 msgstr "Breedte"
 

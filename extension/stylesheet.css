@@ -55,6 +55,7 @@
 .popup-menu-item.gjdownloader-button-row { padding: 6px 8px 4px 8px; }
 .gjdownloader-buttons { spacing: 8px; }
 .gjdownloader-text-button { height: 2.6em; padding: 0 4px; border-radius: 99px; font-weight: bold; }
+.gjdownloader-text-button.gjdownloader-grown { padding: 0 14px; }
 .gjdownloader-text-button-content { spacing: 8px; }
 .gjdownloader-text-button-content StIcon { icon-size: 16px; }
 /* The menu of the quick settings has the color of the buttons. Before those that are checked, which go over them */

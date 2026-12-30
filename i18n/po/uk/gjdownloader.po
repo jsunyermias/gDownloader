@@ -1620,6 +1620,21 @@ msgstr "Деякі посилання не мають адреси й не вк�
 msgid "From File"
 msgstr "З файлу"
 
+msgid "Switch to Links"
+msgstr "Перейти до посилань"
+
+msgid "Switch to Downloads"
+msgstr "Перейти до завантажень"
+
+msgid "Confirmation"
+msgstr "Підтвердження"
+
+msgid "Visible downloads"
+msgstr "Видимі завантаження"
+
+msgid "The rest are reached by scrolling"
+msgstr "До решти можна прокрутити"
+
 msgid "Width"
 msgstr "Ширина"
 

@@ -1607,6 +1607,21 @@ msgstr "Noen lenker har ingen adresse og ble ikke tatt med"
 msgid "From File"
 msgstr "Fra fil"
 
+msgid "Switch to Links"
+msgstr "Bytt til Lenker"
+
+msgid "Switch to Downloads"
+msgstr "Bytt til Nedlastinger"
+
+msgid "Confirmation"
+msgstr "Bekreftelse"
+
+msgid "Visible downloads"
+msgstr "Synlige nedlastinger"
+
+msgid "The rest are reached by scrolling"
+msgstr "Resten nås ved å rulle"
+
 msgid "Width"
 msgstr "Bredde"
 

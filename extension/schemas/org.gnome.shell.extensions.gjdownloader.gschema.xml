@@ -24,6 +24,11 @@
       <default>100</default>
       <summary>How wide the panels are from the top bar, as a percentage of their normal width</summary>
     </key>
+    <key name="visible-rows" type="i">
+      <range min="3" max="13"/>
+      <default>8</default>
+      <summary>How many downloads are seen without scrolling in the panels from the top bar</summary>
+    </key>
     <key name="show-speed" type="b">
       <default>false</default>
       <summary>Whether the speed is shown in the top bar, beside the icon, while downloading</summary>

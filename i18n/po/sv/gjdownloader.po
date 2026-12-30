@@ -1606,6 +1606,21 @@ msgstr "Vissa länkar saknar adress och togs inte med"
 msgid "From File"
 msgstr "Från fil"
 
+msgid "Switch to Links"
+msgstr "Byt till Länkar"
+
+msgid "Switch to Downloads"
+msgstr "Byt till Nedladdningar"
+
+msgid "Confirmation"
+msgstr "Bekräftelse"
+
+msgid "Visible downloads"
+msgstr "Synliga nedladdningar"
+
+msgid "The rest are reached by scrolling"
+msgstr "Resten nås genom att rulla"
+
 msgid "Width"
 msgstr "Bredd"
 

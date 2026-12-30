@@ -1616,6 +1616,21 @@ msgstr "У некоторых ссылок нет адреса, они не вк
 msgid "From File"
 msgstr "Из файла"
 
+msgid "Switch to Links"
+msgstr "Перейти к ссылкам"
+
+msgid "Switch to Downloads"
+msgstr "Перейти к загрузкам"
+
+msgid "Confirmation"
+msgstr "Подтверждение"
+
+msgid "Visible downloads"
+msgstr "Видимые загрузки"
+
+msgid "The rest are reached by scrolling"
+msgstr "Остальные доступны при прокрутке"
+
 msgid "Width"
 msgstr "Ширина"
 

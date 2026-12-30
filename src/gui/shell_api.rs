@@ -18,6 +18,8 @@ fn allowed(method: &str, params: &[String]) -> bool {
         | "linkgrabberv2/queryPackages"
         | "linkgrabberv2/queryLinks" => params.len() == 1,
         "linkcollector/startDownloads" => params.len() == 2,
+        "downloadsV2/cleanup" => is_clean_up(params),
+        "linkgrabberv2/removeLinks" => matches!(params, [links, packages] if are_links(links) && packages == "[]"),
         "config/get" | "config/set" => {
             let confirm =
                 "org.jdownloader.gui.views.linkgrabber.addlinksdialog.LinkgrabberSettings";
@@ -31,6 +33,22 @@ fn allowed(method: &str, params: &[String]) -> bool {
         }
         _ => false,
     }
+}
+
+fn are_links(links: &str) -> bool {
+    serde_json::from_str::<Vec<i64>>(links).is_ok_and(|links| !links.is_empty())
+}
+
+/// Only of the links it tells, and their files only go to the trash.
+fn is_clean_up(params: &[String]) -> bool {
+    let [links, packages, action, mode, selection] = params else {
+        return false;
+    };
+    are_links(links)
+        && packages == "[]"
+        && action == "\"DELETE_ALL\""
+        && matches!(mode.as_str(), "\"REMOVE_LINKS_ONLY\"" | "\"REMOVE_LINKS_AND_RECYCLE_FILES\"")
+        && selection == "\"SELECTED\""
 }
 
 pub fn register(app: &adw::Application) -> anyhow::Result<()> {
@@ -77,6 +95,23 @@ pub fn register(app: &adw::Application) -> anyhow::Result<()> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn only_cleans_up_what_it_tells() {
+        let can = |links: &str, mode: &str, selection: &str| {
+            let params = [links, "[]", "\"DELETE_ALL\"", mode, selection].map(String::from);
+            super::allowed("downloadsV2/cleanup", &params)
+        };
+        assert!(can("[1,2]", "\"REMOVE_LINKS_ONLY\"", "\"SELECTED\""));
+        assert!(can("[1]", "\"REMOVE_LINKS_AND_RECYCLE_FILES\"", "\"SELECTED\""));
+        assert!(!can("[1]", "\"REMOVE_LINKS_AND_DELETE_FILES\"", "\"SELECTED\""));
+        assert!(!can("[1]", "\"REMOVE_LINKS_ONLY\"", "\"ALL\""));
+        let removes = |links: &str, packages: &str| {
+            super::allowed("linkgrabberv2/removeLinks", &[links, packages].map(String::from))
+        };
+        assert!(removes("[1]", "[]") && !removes("[]", "[]") && !removes("[1]", "[2]"));
+        assert!(!can("[]", "\"REMOVE_LINKS_ONLY\"", "\"SELECTED\""));
+    }
+
     #[test]
     fn restrict_shell_operations() {
         assert!(super::allowed("toolbar/getStatus", &[]));

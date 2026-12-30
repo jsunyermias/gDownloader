@@ -1607,6 +1607,27 @@ msgstr "Joillakin linkeillä ei ole osoitetta, eikä niitä sisällytetty"
 msgid "From File"
 msgstr "Tiedostosta"
 
+msgid "Colors"
+msgstr "Värit"
+
+msgid "Background"
+msgstr "Tausta"
+
+msgid "What to do with the downloaded files?"
+msgstr "Mitä ladatuille tiedostoille tehdään?"
+
+msgid "Move to Trash"
+msgstr "Siirrä roskakoriin"
+
+msgid "Keep Files"
+msgstr "Säilytä tiedostot"
+
+msgid "Sepia"
+msgstr "Seepia"
+
+msgid "Paper (less blue light)"
+msgstr "Paperi (vähemmän sinistä valoa)"
+
 msgid "{} of {} files missing:"
 msgstr "{}/{} tiedostoa puuttuu:"
 

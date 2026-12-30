@@ -1587,6 +1587,27 @@ msgstr "Alguns enllaços no tenen adreça i no s'hi han inclòs"
 msgid "From File"
 msgstr "Des d'un fitxer"
 
+msgid "Colors"
+msgstr "Colors"
+
+msgid "Background"
+msgstr "Fons"
+
+msgid "What to do with the downloaded files?"
+msgstr "Què voleu fer amb els fitxers baixats?"
+
+msgid "Move to Trash"
+msgstr "Mou a la paperera"
+
+msgid "Keep Files"
+msgstr "Conserva els fitxers"
+
+msgid "Sepia"
+msgstr "Sèpia"
+
+msgid "Paper (less blue light)"
+msgstr "Paper (menys llum blava)"
+
 msgid "{} of {} files missing:"
 msgstr "Falten {} de {} fitxers:"
 

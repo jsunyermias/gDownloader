@@ -38,6 +38,7 @@ pub mod menus;
 pub mod notifications;
 pub mod package_info;
 pub mod package_tree;
+mod palette;
 pub mod pending_jd_dialogs;
 pub mod priority;
 pub mod row_click;

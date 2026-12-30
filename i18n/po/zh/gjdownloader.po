@@ -1576,6 +1576,27 @@ msgstr "部分链接没有地址，未包含在内"
 msgid "From File"
 msgstr "从文件"
 
+msgid "Colors"
+msgstr "配色"
+
+msgid "Background"
+msgstr "背景"
+
+msgid "What to do with the downloaded files?"
+msgstr "如何处理已下载的文件？"
+
+msgid "Move to Trash"
+msgstr "移到回收站"
+
+msgid "Keep Files"
+msgstr "保留文件"
+
+msgid "Sepia"
+msgstr "棕褐色"
+
+msgid "Paper (less blue light)"
+msgstr "纸张（减少蓝光）"
+
 msgid "{} of {} files missing:"
 msgstr "缺少的文件：{} / {}"
 

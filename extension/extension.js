@@ -1058,11 +1058,129 @@ class GjdownloaderMoreItem extends PopupMenu.PopupMenuItem {
     }
 });
 
+/** Those of a package that are cleaned up at once, as in the application: which are, and whether also among the links. */
+const CLEANUPS = [
+    ["Delete finished", file => file.enabled && file.finished && !file.failed, false],
+    ["Delete failed", file => file.enabled && file.failed, false],
+    ["Delete disabled", file => !file.enabled, true],
+    ["Delete offline", file => file.online === false, true],
+    ["Delete All", () => true, true],
+];
+
+/** What cleans up a package: `button` opens the menu to choose what, and here it asks before doing it. */
+const CleanUp = GObject.registerClass(
+class GjdownloaderCleanUp extends St.BoxLayout {
+    /** `change` does what changes its height, and `clean` removes the files it's given. */
+    _init(name, isLinks, change, clean) {
+        super._init({
+            style_class: "gjdownloader-clean-up", orientation: Clutter.Orientation.VERTICAL, x_expand: true, visible: false,
+        });
+        this._name = name;
+        this._isLinks = isLinks;
+        this._change = change;
+        this._clean = clean;
+        this._files = [];
+        this.button = new St.Button({
+            style_class: "button gjdownloader-close", child: new St.Icon({icon_name: "user-trash-full-symbolic"}),
+            accessible_name: tr("Clean Up"), can_focus: true, y_align: Clutter.ActorAlign.CENTER,
+        });
+        explain(this.button);
+        this._menu = new PopupMenu.PopupMenu(this.button, .5, St.Side.TOP);
+        this._menu.actor.hide();
+        appearance.add(this._menu.actor);
+        Main.uiGroup.add_child(this._menu.actor);
+        this._menus = new PopupMenu.PopupMenuManager(this.button);
+        this._menus.addMenu(this._menu);
+        this.button.connect("clicked", () => {
+            this._fill();
+            this._menu.toggle();
+        });
+        this.connect("destroy", () => this._menu.destroy());
+    }
+
+    update(files) {
+        this._files = files;
+    }
+
+    /** With how many there are of each kind now. */
+    _fill() {
+        this._menu.removeAll();
+        for (const [title, isIncluded, isAlsoOfLinks] of CLEANUPS) {
+            if (this._isLinks && !isAlsoOfLinks)
+                continue;
+            if (title === "Delete All")
+                this._menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+            const files = this._files.filter(isIncluded);
+            const item = new PopupMenu.PopupMenuItem(`${tr(title)} (${files.length})`);
+            item.setSensitive(files.length > 0);
+            item.connect("activate", () => this._begin(tr(title), files));
+            this._menu.addMenuItem(item);
+        }
+    }
+
+    _begin(title, files) {
+        const loaded = this._isLinks ? 0 : sum(files, "loaded");
+        const details = [`${title}: ${files.length}`, loaded > 0 ? size(loaded) : ""].filter(Boolean).join(" · ");
+        const finish = isTrashed => {
+            this.cancel();
+            this._clean(files.map(each => each.uuid), isTrashed);
+        };
+        const askFiles = () => this._ask(tr("What to do with the downloaded files?"), details,
+            [tr("Move to Trash"), "destructive", () => finish(true)], [tr("Keep Files"), "", () => finish(false)]);
+        const next = loaded > 0 ? askFiles : () => finish(false);
+        // Without files, the package goes away too
+        if (files.length === this._files.length)
+            this._ask(fill(tr("Delete the Package “{}”?"), this._name), details, [tr("Delete"), "destructive", next]);
+        else if (loaded > 0)
+            askFiles();
+        else
+            this._ask(this._isLinks ? tr("Are you sure?") : tr("Clean Up Downloads?"), details, [tr("Delete"), "destructive", next]);
+    }
+
+    _ask(question, details, ...answers) {
+        this._change(() => {
+            this.destroy_all_children();
+            for (const [text, style, opacity] of [[question, "gjdownloader-question", 255], [details, "gjdownloader-figures", 150]]) {
+                const line = label(style, {text, opacity});
+                line.clutter_text.set({line_wrap: true, ellipsize: Pango.EllipsizeMode.NONE});
+                this.add_child(line);
+            }
+            const buttons = new St.BoxLayout({style_class: "gjdownloader-answers", x_expand: true});
+            // Three with the same width may not have space for their texts
+            buttons.layout_manager.homogeneous = answers.length === 1;
+            for (const [text, style, action] of [[tr("Cancel"), "", () => this.cancel()], ...answers]) {
+                const button = new St.Button({
+                    style_class: `button gjdownloader-text-button gjdownloader-answer ${style}`, label: text,
+                    can_focus: true, x_expand: true,
+                });
+                button.connect("clicked", action);
+                buttons.add_child(button);
+            }
+            this.add_child(buttons);
+            this.show();
+            buttons.get_first_child().grab_key_focus();
+        });
+        fadeIn(this.get_first_child(), this.get_last_child());
+    }
+
+    cancel() {
+        this._change(() => {
+            this.hide();
+            this.destroy_all_children();
+        });
+        // What had the focus is gone
+        this.button.grab_key_focus();
+    }
+});
+
 /** The files of a package and how they go, while it's open. */
 const ContentsDialog = GObject.registerClass(
 class GjdownloaderContentsDialog extends ModalDialog.ModalDialog {
-    /** `contents` is what `read` gave: both have the files and whether the downloads are paused. */
-    _init(name, icon, isLinks, contents, read) {
+    /**
+     * `contents` is what `read` gave: both have the files and whether the downloads are paused. `clean` removes
+     * files.
+     */
+    _init(name, icon, isLinks, contents, read, clean) {
         super._init({styleClass: "gjdownloader-contents", destroyOnClose: true});
         appearance.add(this);
         this.buttonLayout.hide();
@@ -1098,6 +1216,16 @@ class GjdownloaderContentsDialog extends ModalDialog.ModalDialog {
         const top = new St.BoxLayout({style_class: "gjdownloader-contents-top", x_expand: true});
         top.add_child(listIcon);
         top.add_child(titles);
+        this._cleanUp = new CleanUp(name, isLinks, change => resize(this._box, this._scroll, change), async (files, isTrashed) => {
+            try {
+                await clean(files, isTrashed);
+            } catch (error) {
+                failed(error);
+            }
+            if (!this._stopped)
+                this._load();
+        });
+        top.add_child(this._cleanUp.button);
         top.add_child(close);
         this._list = new St.BoxLayout({
             style_class: "gjdownloader-contents-list", orientation: Clutter.Orientation.VERTICAL, x_expand: true,
@@ -1111,13 +1239,17 @@ class GjdownloaderContentsDialog extends ModalDialog.ModalDialog {
         });
         box.add_child(top);
         box.add_child(this._scroll);
+        box.add_child(this._cleanUp);
         this.contentLayout.add_child(box);
         this.dialogLayout.accessible_name = `${name}, ${isLinks ? tr("Links") : tr("Download")}`;
 
         this.connect("key-press-event", (_, event) => {
             if (event.get_key_symbol() !== Clutter.KEY_Escape)
                 return Clutter.EVENT_PROPAGATE;
-            this.close();
+            if (this._cleanUp.visible)
+                this._cleanUp.cancel();
+            else
+                this.close();
             return Clutter.EVENT_STOP;
         });
         // With a click that is all of it outside, not with what is dragged from inside
@@ -1177,6 +1309,7 @@ class GjdownloaderContentsDialog extends ModalDialog.ModalDialog {
     _draw(contents) {
         this._contents = contents;
         this._summary.text = summarize(contents.files, this._isLinks);
+        this._cleanUp.update(contents.files);
         const files = new Map(contents.files.map(each => [each.uuid, each]));
         const known = new Set(this._order);
         this._order = [...this._order.filter(uuid => files.has(uuid)), ...[...files.keys()].filter(uuid => !known.has(uuid))];
@@ -1779,7 +1912,8 @@ class Panels {
             if (this._destroyed || !this._isOpen || contents.files.length === 0)
                 return;
             this._contents?.close();
-            const dialog = new ContentsDialog(name, this._listIcons[isLinks ? "links" : "downloads"], isLinks, contents, read);
+            const dialog = new ContentsDialog(name, this._listIcons[isLinks ? "links" : "downloads"], isLinks, contents, read,
+                (files, isTrashed) => this._jd.clean(files, isLinks, isTrashed));
             this._contents = dialog;
             dialog.connect("destroy", () => {
                 if (this._contents === dialog)

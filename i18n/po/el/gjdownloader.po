@@ -1616,6 +1616,27 @@ msgstr "Ορισμένοι σύνδεσμοι δεν έχουν διεύθυνσ
 msgid "From File"
 msgstr "Από αρχείο"
 
+msgid "Colors"
+msgstr "Χρώματα"
+
+msgid "Background"
+msgstr "Φόντο"
+
+msgid "What to do with the downloaded files?"
+msgstr "Τι να γίνει με τα ληφθέντα αρχεία;"
+
+msgid "Move to Trash"
+msgstr "Μετακίνηση στα απορρίμματα"
+
+msgid "Keep Files"
+msgstr "Διατήρηση αρχείων"
+
+msgid "Sepia"
+msgstr "Σέπια"
+
+msgid "Paper (less blue light)"
+msgstr "Χαρτί (λιγότερο μπλε φως)"
+
 msgid "{} of {} files missing:"
 msgstr "Λείπουν {} από {} αρχεία:"
 

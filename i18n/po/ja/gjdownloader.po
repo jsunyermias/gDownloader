@@ -1602,6 +1602,27 @@ msgstr "アドレスのない一部のリンクは含まれていません"
 msgid "From File"
 msgstr "ファイルから"
 
+msgid "Colors"
+msgstr "配色"
+
+msgid "Background"
+msgstr "背景"
+
+msgid "What to do with the downloaded files?"
+msgstr "ダウンロードしたファイルをどうしますか?"
+
+msgid "Move to Trash"
+msgstr "ゴミ箱に移動"
+
+msgid "Keep Files"
+msgstr "ファイルを残す"
+
+msgid "Sepia"
+msgstr "セピア"
+
+msgid "Paper (less blue light)"
+msgstr "紙 (ブルーライト軽減)"
+
 msgid "{} of {} files missing:"
 msgstr "不足しているファイル: {} / {}"
 

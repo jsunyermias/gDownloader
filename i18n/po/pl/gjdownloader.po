@@ -1613,6 +1613,27 @@ msgstr "Niektóre linki nie mają adresu i nie zostały dołączone"
 msgid "From File"
 msgstr "Z pliku"
 
+msgid "Colors"
+msgstr "Kolory"
+
+msgid "Background"
+msgstr "Tło"
+
+msgid "What to do with the downloaded files?"
+msgstr "Co zrobić z pobranymi plikami?"
+
+msgid "Move to Trash"
+msgstr "Przenieś do kosza"
+
+msgid "Keep Files"
+msgstr "Zachowaj pliki"
+
+msgid "Sepia"
+msgstr "Sepia"
+
+msgid "Paper (less blue light)"
+msgstr "Papier (mniej niebieskiego światła)"
+
 msgid "{} of {} files missing:"
 msgstr "Brakujące pliki: {} z {}"
 

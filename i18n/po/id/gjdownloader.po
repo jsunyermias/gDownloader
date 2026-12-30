@@ -1601,6 +1601,27 @@ msgstr "Beberapa tautan tidak memiliki alamat dan tidak disertakan"
 msgid "From File"
 msgstr "Dari berkas"
 
+msgid "Colors"
+msgstr "Warna"
+
+msgid "Background"
+msgstr "Latar"
+
+msgid "What to do with the downloaded files?"
+msgstr "Apa yang dilakukan dengan berkas yang diunduh?"
+
+msgid "Move to Trash"
+msgstr "Pindahkan ke Tong Sampah"
+
+msgid "Keep Files"
+msgstr "Simpan Berkas"
+
+msgid "Sepia"
+msgstr "Sepia"
+
+msgid "Paper (less blue light)"
+msgstr "Kertas (lebih sedikit cahaya biru)"
+
 msgid "{} of {} files missing:"
 msgstr "{} dari {} berkas belum ada:"
 

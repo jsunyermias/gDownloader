@@ -1593,6 +1593,27 @@ msgstr "일부 링크는 주소가 없어 포함되지 않았습니다"
 msgid "From File"
 msgstr "파일에서"
 
+msgid "Colors"
+msgstr "색상"
+
+msgid "Background"
+msgstr "배경"
+
+msgid "What to do with the downloaded files?"
+msgstr "다운로드한 파일을 어떻게 할까요?"
+
+msgid "Move to Trash"
+msgstr "휴지통으로 이동"
+
+msgid "Keep Files"
+msgstr "파일 유지"
+
+msgid "Sepia"
+msgstr "세피아"
+
+msgid "Paper (less blue light)"
+msgstr "종이 (블루라이트 감소)"
+
 msgid "{} of {} files missing:"
 msgstr "누락된 파일: {} / {}"
 

@@ -132,6 +132,16 @@ pub fn try_set_strings(entries: &[(&str, &str)]) -> anyhow::Result<()> {
     try_change(|root| root.extend(entries.iter().map(|(key, value)| (key.to_string(), Value::from(*value)))))
 }
 
+pub fn get_bool(key: &str) -> Option<bool> {
+    load().get(key).and_then(Value::as_bool)
+}
+
+pub fn set_bool(key: &str, value: bool) {
+    change(|root| {
+        root.insert(key.to_string(), value.into());
+    });
+}
+
 /// Reads a `{key: value}` boolean map stored under `section` (e.g.
 /// `"downloads_columns"` or `"linkgrabber"`).
 pub fn get_bool_map(section: &str) -> HashMap<String, bool> {

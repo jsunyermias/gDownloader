@@ -96,6 +96,13 @@
 .gjdownloader-close { width: 30px; height: 30px; min-height: 0; padding: 0; border-radius: 99px; }
 .gjdownloader-close StIcon { icon-size: 16px; }
 .gjdownloader-contents-list { spacing: 20px; }
+.gjdownloader-clean-up { spacing: 4px; padding: 24px 0 0 0; }
+.gjdownloader-question { font-weight: bold; }
+.gjdownloader-answers { spacing: 8px; padding: 12px 0 0 0; }
+.gjdownloader-clean-up .gjdownloader-answer { padding: 0 10px; }
+.gjdownloader-answer.destructive, .gjdownloader-answer.destructive:focus { background-color: rgba(224, 69, 60, 0.25); }
+.gjdownloader-answer.destructive:hover { background-color: rgba(224, 69, 60, 0.38); }
+.gjdownloader-answer.destructive:active { background-color: rgba(224, 69, 60, 0.5); }
 /* Apart from the sizes */
 .gjdownloader-contents StScrollView StScrollBar { margin-left: 12px; }
 .gjdownloader-file { spacing: 7px; }

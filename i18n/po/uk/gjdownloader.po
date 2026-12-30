@@ -1619,6 +1619,27 @@ msgstr "Деякі посилання не мають адреси й не вк�
 msgid "From File"
 msgstr "З файлу"
 
+msgid "Colors"
+msgstr "Кольори"
+
+msgid "Background"
+msgstr "Тло"
+
+msgid "What to do with the downloaded files?"
+msgstr "Що зробити із завантаженими файлами?"
+
+msgid "Move to Trash"
+msgstr "До смітника"
+
+msgid "Keep Files"
+msgstr "Залишити файли"
+
+msgid "Sepia"
+msgstr "Сепія"
+
+msgid "Paper (less blue light)"
+msgstr "Папір (менше синього світла)"
+
 msgid "{} of {} files missing:"
 msgstr "Бракує файлів: {} з {}"
 

@@ -734,6 +734,7 @@ impl Pane {
         summary.set_wrap(true);
         summary.set_justify(gtk4::Justification::Center);
         let progress = gtk4::ProgressBar::new();
+        progress.add_css_class("download");
         let (buttons, main_button, links) = head_buttons(&actions, &uuid, is_link, is_download);
         let state = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
         state.append(&enabled);

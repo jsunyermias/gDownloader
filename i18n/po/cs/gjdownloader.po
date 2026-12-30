@@ -1609,6 +1609,27 @@ msgstr "Některé odkazy nemají adresu a nebyly zahrnuty"
 msgid "From File"
 msgstr "Ze souboru"
 
+msgid "Colors"
+msgstr "Barvy"
+
+msgid "Background"
+msgstr "Pozadí"
+
+msgid "What to do with the downloaded files?"
+msgstr "Co udělat se staženými soubory?"
+
+msgid "Move to Trash"
+msgstr "Přesunout do koše"
+
+msgid "Keep Files"
+msgstr "Ponechat soubory"
+
+msgid "Sepia"
+msgstr "Sépie"
+
+msgid "Paper (less blue light)"
+msgstr "Papír (méně modrého světla)"
+
 msgid "{} of {} files missing:"
 msgstr "Chybí {} z {} souborů:"
 

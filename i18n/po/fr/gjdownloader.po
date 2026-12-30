@@ -1614,6 +1614,27 @@ msgstr "Certains liens n’ont pas d’adresse et n’ont pas été inclus"
 msgid "From File"
 msgstr "Depuis un fichier"
 
+msgid "Colors"
+msgstr "Couleurs"
+
+msgid "Background"
+msgstr "Arrière-plan"
+
+msgid "What to do with the downloaded files?"
+msgstr "Que faire des fichiers téléchargés ?"
+
+msgid "Move to Trash"
+msgstr "Mettre à la corbeille"
+
+msgid "Keep Files"
+msgstr "Garder les fichiers"
+
+msgid "Sepia"
+msgstr "Sépia"
+
+msgid "Paper (less blue light)"
+msgstr "Papier (moins de lumière bleue)"
+
 msgid "{} of {} files missing:"
 msgstr "Fichiers manquants : {} sur {}"
 

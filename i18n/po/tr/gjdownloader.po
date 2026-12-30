@@ -1612,6 +1612,27 @@ msgstr "Bazı bağlantıların adresi yok ve dahil edilmedi"
 msgid "From File"
 msgstr "Dosyadan"
 
+msgid "Colors"
+msgstr "Renkler"
+
+msgid "Background"
+msgstr "Arka plan"
+
+msgid "What to do with the downloaded files?"
+msgstr "İndirilen dosyalara ne yapılsın?"
+
+msgid "Move to Trash"
+msgstr "Çöpe Taşı"
+
+msgid "Keep Files"
+msgstr "Dosyaları Koru"
+
+msgid "Sepia"
+msgstr "Sepya"
+
+msgid "Paper (less blue light)"
+msgstr "Kâğıt (daha az mavi ışık)"
+
 msgid "{} of {} files missing:"
 msgstr "Eksik dosyalar: {} / {}"
 

@@ -1615,6 +1615,27 @@ msgstr "У некоторых ссылок нет адреса, они не вк
 msgid "From File"
 msgstr "Из файла"
 
+msgid "Colors"
+msgstr "Цвета"
+
+msgid "Background"
+msgstr "Фон"
+
+msgid "What to do with the downloaded files?"
+msgstr "Что сделать со скачанными файлами?"
+
+msgid "Move to Trash"
+msgstr "В корзину"
+
+msgid "Keep Files"
+msgstr "Оставить файлы"
+
+msgid "Sepia"
+msgstr "Сепия"
+
+msgid "Paper (less blue light)"
+msgstr "Бумага (меньше синего света)"
+
 msgid "{} of {} files missing:"
 msgstr "Не хватает файлов: {} из {}"
 

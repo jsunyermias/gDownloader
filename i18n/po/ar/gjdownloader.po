@@ -1617,6 +1617,27 @@ msgstr "بعض الروابط ليس لها عنوان ولم تُضمَّن"
 msgid "From File"
 msgstr "من ملف"
 
+msgid "Colors"
+msgstr "الألوان"
+
+msgid "Background"
+msgstr "الخلفية"
+
+msgid "What to do with the downloaded files?"
+msgstr "ماذا تريد أن تفعل بالملفات التي تم تنزيلها؟"
+
+msgid "Move to Trash"
+msgstr "نقل إلى المهملات"
+
+msgid "Keep Files"
+msgstr "الاحتفاظ بالملفات"
+
+msgid "Sepia"
+msgstr "بني داكن"
+
+msgid "Paper (less blue light)"
+msgstr "ورق (ضوء أزرق أقل)"
+
 msgid "{} of {} files missing:"
 msgstr "{} من {} ملفات ناقصة:"
 

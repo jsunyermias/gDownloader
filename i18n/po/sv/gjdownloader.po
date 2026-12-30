@@ -1605,6 +1605,27 @@ msgstr "Vissa länkar saknar adress och togs inte med"
 msgid "From File"
 msgstr "Från fil"
 
+msgid "Colors"
+msgstr "Färger"
+
+msgid "Background"
+msgstr "Bakgrund"
+
+msgid "What to do with the downloaded files?"
+msgstr "Vad ska göras med de hämtade filerna?"
+
+msgid "Move to Trash"
+msgstr "Flytta till papperskorgen"
+
+msgid "Keep Files"
+msgstr "Behåll filer"
+
+msgid "Sepia"
+msgstr "Sepia"
+
+msgid "Paper (less blue light)"
+msgstr "Papper (mindre blått ljus)"
+
 msgid "{} of {} files missing:"
 msgstr "{} av {} filer saknas:"
 

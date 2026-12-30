@@ -5,6 +5,8 @@ All notable changes to gJDownloader are documented in this file.
 ## [Unreleased]
 
 ### Added
+- The panel of the extension with the files of a package has the menu to clean up: those finished, failed, disabled, offline or all. It asks before removing the whole package, and whether what was downloaded goes to the trash.
+- Appearance has palettes, light and dark: gJDownloader, with the green and the yellow of the icon, Sepia, Nord, Solarized and Catppuccin. Any of them can look like paper, with less blue light.
 - It can talk to JDownloader through the direct and encrypted connection of MyJDownloader, with a free
   account. It's the recommended one: the API used until now is deprecated and may be removed.
 - The first time, and once after updating, it asks how to connect. The deprecated API can still be

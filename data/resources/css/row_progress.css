@@ -16,6 +16,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+/* Palettes have their own. */
+:root { --download-color: var(--accent-blue); }
+
 /* The downloads table: each row has a progress bar for a background, in a color that
  * tells its state. `gui::cells::row_progress` sets --progress (0-1) through a
  * `progress-step-N` class in each row.
@@ -88,7 +91,7 @@
 /* All downloads are paused at once, so the button that does it tells. */
 .progress-rows > listview > row.progress-active,
 .progress-rows > listview > row.progress-paused {
-    --row-fill: color-mix(in srgb, var(--accent-blue) 25%, transparent);
+    --row-fill: color-mix(in srgb, var(--download-color) 25%, transparent);
 }
 /* Only what's being downloaded has a color. What failed tells it in its text. */
 .progress-rows > listview > row.progress-stopped,
@@ -146,9 +149,11 @@
     background-size: 100% 100%, 100% 100%;
 }
 
+/* As in the list. */
+progressbar.download > trough > progress { background-color: var(--download-color); }
 /* The same in the properties, over the bar of GTK. */
 progressbar.parts {
-    --part-loaded: var(--accent-bg-color);
+    --part-loaded: var(--download-color);
     --part-failed: var(--error-bg-color);
     --part-soft-failed: color-mix(in srgb, var(--error-bg-color) 55%, transparent);
     --part-disabled: color-mix(in srgb, currentColor 30%, transparent);
@@ -243,7 +248,7 @@ popover.bubble > contents { padding: 6px 10px; border-radius: 9px; background-co
 }
 /* As in the progress bar. */
 .progress-rows .progress-active .row-icon,
-.progress-rows .progress-paused .row-icon { color: oklab(from var(--accent-blue) var(--standalone-color-oklab)); }
+.progress-rows .progress-paused .row-icon { color: oklab(from var(--download-color) var(--standalone-color-oklab)); }
 .progress-rows .progress-failed .row-icon { color: var(--error-color); }
 
 /* In narrow windows, the name has the whole width and the rest goes below it. */

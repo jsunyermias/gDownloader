@@ -102,6 +102,14 @@ export class JDownloader {
         };
     }
 
+    /** Removes files of a list, and what was downloaded of them too if `isTrashed`. An empty package goes away. */
+    clean(files, isCollected, isTrashed) {
+        if (isCollected)
+            return this._call("linkgrabberv2/removeLinks", files, []);
+        return this._call("downloadsV2/cleanup", files, [], "DELETE_ALL",
+            isTrashed ? "REMOVE_LINKS_AND_RECYCLE_FILES" : "REMOVE_LINKS_ONLY", "SELECTED");
+    }
+
     /** Its folder and the rest are those of the settings. */
     add({links, name, priority}) {
         return this._get("linkgrabberv2/addLinks", {query: JSON.stringify({
@@ -158,7 +166,7 @@ function describeProgress({uuid, name, enabled, bytesTotal, bytesLoaded, finishe
 
 function isFailed({advancedStatus}) {
     const how = advancedStatus?.FinalLinkState?.id;
-    return Boolean(how) && !how.startsWith("FINISHED");
+    return Boolean(how) && !how.startsWith("FINISHED") || Boolean(advancedStatus?.ExtractionStatus?.id?.startsWith("ERR"));
 }
 
 function describeDownload(each, links) {
@@ -171,7 +179,8 @@ function describeFile(link) {
         failed: isFailed(link),
         reason: link.status ?? "",
         host: link.host ?? "",
-        online: {ONLINE: true, OFFLINE: false}[link.availability] ?? null,
+        online: {ONLINE: true, OFFLINE: false, TRUE: true, FALSE: false}[
+            link.availability ?? link.advancedStatus?.AvailableStatus?.id] ?? null,
     };
 }
 

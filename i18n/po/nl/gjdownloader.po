@@ -1608,6 +1608,27 @@ msgstr "Sommige links hebben geen adres en zijn niet opgenomen"
 msgid "From File"
 msgstr "Uit bestand"
 
+msgid "Colors"
+msgstr "Kleuren"
+
+msgid "Background"
+msgstr "Achtergrond"
+
+msgid "What to do with the downloaded files?"
+msgstr "Wat moet er met de gedownloade bestanden gebeuren?"
+
+msgid "Move to Trash"
+msgstr "Naar prullenbak"
+
+msgid "Keep Files"
+msgstr "Bestanden behouden"
+
+msgid "Sepia"
+msgstr "Sepia"
+
+msgid "Paper (less blue light)"
+msgstr "Papier (minder blauw licht)"
+
 msgid "{} of {} files missing:"
 msgstr "{} van {} bestanden ontbreken:"
 

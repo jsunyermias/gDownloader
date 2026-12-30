@@ -19,6 +19,7 @@ install -Dm644 "data/$app.desktop" -t "$stage/share/applications"
 install -Dm644 "data/$app.metainfo.xml" -t "$stage/share/metainfo"
 install -Dm644 "data/$app.mime.xml" "$stage/share/mime/packages/$app.xml"
 install -Dm644 "data/resources/icons/hicolor/scalable/apps/$app.svg" -t "$stage/share/icons/hicolor/scalable/apps"
+install -Dm644 "data/resources/icons/hicolor/symbolic/apps/$app-symbolic.svg" -t "$stage/share/icons/hicolor/symbolic/apps"
 mkdir -p "$stage/share/gjdownloader/data"
 cp -R data/resources "$stage/share/gjdownloader/data/"
 if [[ -n $(find "$stage" \( -iname '*.jar' -o -type l \) -print -quit) ]]; then

@@ -4,6 +4,8 @@ All notable changes to gJDownloader are documented in this file.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-30
+
 ### Added
 - An explanation for those who have never used a download manager, from the welcome and from the note about advanced settings.
 - The panel of the extension with the files of a package has the menu to clean up: those finished, failed, disabled, offline or all. It asks before removing the whole package, and whether what was downloaded goes to the trash.
@@ -25,7 +27,7 @@ All notable changes to gJDownloader are documented in this file.
 - The bar of a package shows which of its files are missing or failed, in the list and in the properties. Their names are in the tooltip of the count and of the bar.
 - The properties in Downloads have the button to check the availability.
 - The priority is chosen from a column of icons, in both places of the properties. Below the list, the name goes at the start.
-- The advanced settings, reconnection and the account manager encourage to use JDownloader for them, as some options may be wrong or have no effect here, and tell where to open it.
+- The account manager, reconnection, the plugins, the advanced settings and the extensions tell what may not work from here, and encourage to use JDownloader for it.
 - The first download of JDownloader has time and size limits, and is checked before using it.
 - JDownloader is only looked for in the folder of the program's data, or where `JDOWNLOADER_JAR` tells.
 - The log doesn't have links, paths of files or values of settings.

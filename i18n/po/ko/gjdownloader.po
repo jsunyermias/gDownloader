@@ -2644,8 +2644,8 @@ msgid "Waiting for JDownloader to exit..."
 msgstr "JDownloader가 종료되기를 기다리는 중..."
 
 #: src/gui/mod.rs:185
-msgid "The power of JDownloader, the elegance of GNOME"
-msgstr "JDownloader의 강력함, GNOME의 우아함"
+msgid "JDownloader at heart, GNOME by design"
+msgstr "JDownloader의 심장, GNOME의 자태"
 
 #: src/gui/mod.rs:276 src/gui/mod.rs:304
 #, fuzzy

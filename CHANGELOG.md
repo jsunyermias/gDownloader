@@ -2,6 +2,12 @@
 
 All notable changes to gJDownloader are documented in this file.
 
+## [Unreleased]
+
+### Changed
+- Another motto: JDownloader at heart, GNOME by design.
+- The splash images of gDownloader and JDownloader, which weren't used, aren't in it any more.
+
 ## [0.6.1] - 2026-12-30
 
 ### Added

@@ -2676,8 +2676,8 @@ msgid "Waiting for JDownloader to exit..."
 msgstr "Warten auf das Beenden von JDownloader..."
 
 #: src/gui/mod.rs:185
-msgid "The power of JDownloader, the elegance of GNOME"
-msgstr "Die Kraft von JDownloader, die Eleganz von GNOME"
+msgid "JDownloader at heart, GNOME by design"
+msgstr "Im Herzen JDownloader, in der Form GNOME"
 
 #: src/gui/mod.rs:276 src/gui/mod.rs:304
 #, fuzzy

@@ -2627,8 +2627,8 @@ msgid "Waiting for JDownloader to exit..."
 msgstr "正在等待 JDownloader 退出…"
 
 #: src/gui/mod.rs:185
-msgid "The power of JDownloader, the elegance of GNOME"
-msgstr "JDownloader 的强大，GNOME 的优雅"
+msgid "JDownloader at heart, GNOME by design"
+msgstr "JDownloader 之心,GNOME 之形"
 
 #: src/gui/mod.rs:276 src/gui/mod.rs:304
 #, fuzzy

@@ -14,7 +14,7 @@ const MODELS: (&str, &str) = ("Claude Opus, GPT Sol", "Astra");
 
 pub fn show(parent: &adw::ApplicationWindow) {
     let comments = [
-        tr!("The power of JDownloader, the elegance of GNOME").to_string(),
+        tr!("JDownloader at heart, GNOME by design").to_string(),
         tr!("gJDownloader began as a fork of gDownloader, by Xavier Fuentes. It has changed a lot since then, in how it looks and in what it does.").to_string(),
     ];
     let about = adw::AboutDialog::builder()

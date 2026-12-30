@@ -1837,6 +1837,9 @@ msgstr "Den installeres bare for deg. GNOME laster den når du logger inn, og in
 msgid "The extension couldn't be installed"
 msgstr "Utvidelsen kunne ikke installeres"
 
+msgid "Full-color icon"
+msgstr "Farget ikon"
+
 msgid "Download speed"
 msgstr "Nedlastingshastighet"
 

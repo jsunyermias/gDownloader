@@ -1844,6 +1844,9 @@ msgstr "Instaluje się tylko dla ciebie. GNOME wczytuje je przy logowaniu, a jeg
 msgid "The extension couldn't be installed"
 msgstr "Nie udało się zainstalować rozszerzenia"
 
+msgid "Full-color icon"
+msgstr "Kolorowa ikona"
+
 msgid "Download speed"
 msgstr "Prędkość pobierania"
 

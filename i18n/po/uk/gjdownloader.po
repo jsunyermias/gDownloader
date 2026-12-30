@@ -1850,6 +1850,9 @@ msgstr "Встановлюється лише для вас. GNOME завант�
 msgid "The extension couldn't be installed"
 msgstr "Не вдалося встановити розширення"
 
+msgid "Full-color icon"
+msgstr "Кольорова піктограма"
+
 msgid "Download speed"
 msgstr "Швидкість завантаження"
 

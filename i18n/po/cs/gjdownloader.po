@@ -1840,6 +1840,9 @@ msgstr "Instaluje se jen pro vás. GNOME jej načte při přihlášení a jeho n
 msgid "The extension couldn't be installed"
 msgstr "Rozšíření se nepodařilo nainstalovat"
 
+msgid "Full-color icon"
+msgstr "Barevná ikona"
+
 msgid "Download speed"
 msgstr "Rychlost stahování"
 

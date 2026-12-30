@@ -1843,6 +1843,9 @@ msgstr "Yalnızca sizin için kurulur. GNOME onu oturum açtığınızda yükler
 msgid "The extension couldn't be installed"
 msgstr "Uzantı kurulamadı"
 
+msgid "Full-color icon"
+msgstr "Renkli simge"
+
 msgid "Download speed"
 msgstr "İndirme hızı"
 

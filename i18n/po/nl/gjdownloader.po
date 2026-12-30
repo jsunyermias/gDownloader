@@ -1839,6 +1839,9 @@ msgstr "Ze wordt alleen voor u geïnstalleerd. GNOME laadt haar bij het aanmelde
 msgid "The extension couldn't be installed"
 msgstr "De extensie kon niet worden geïnstalleerd"
 
+msgid "Full-color icon"
+msgstr "Gekleurd pictogram"
+
 msgid "Download speed"
 msgstr "Downloadsnelheid"
 

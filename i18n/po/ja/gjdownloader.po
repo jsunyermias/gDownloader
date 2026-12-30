@@ -1833,6 +1833,9 @@ msgstr "あなた専用にインストールされます。GNOME がログイン
 msgid "The extension couldn't be installed"
 msgstr "拡張機能をインストールできませんでした"
 
+msgid "Full-color icon"
+msgstr "カラーアイコン"
+
 msgid "Download speed"
 msgstr "ダウンロード速度"
 

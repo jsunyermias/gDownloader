@@ -1836,6 +1836,9 @@ msgstr "Det installeras bara för dig. GNOME läser in det när du loggar in, oc
 msgid "The extension couldn't be installed"
 msgstr "Tillägget kunde inte installeras"
 
+msgid "Full-color icon"
+msgstr "Färgad ikon"
+
 msgid "Download speed"
 msgstr "Hämtningshastighet"
 

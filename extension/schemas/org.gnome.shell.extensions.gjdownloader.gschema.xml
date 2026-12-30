@@ -29,6 +29,10 @@
       <default>8</default>
       <summary>How many downloads are seen without scrolling in the panels from the top bar</summary>
     </key>
+    <key name="color-icon" type="b">
+      <default>false</default>
+      <summary>Use the full-color application icon in the top bar</summary>
+    </key>
     <key name="show-speed" type="b">
       <default>false</default>
       <summary>Whether the speed is shown in the top bar, beside the icon, while downloading</summary>

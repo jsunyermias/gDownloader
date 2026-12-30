@@ -1832,6 +1832,9 @@ msgstr "Dipasang hanya untuk Anda. GNOME memuatnya saat Anda masuk, dan pengatur
 msgid "The extension couldn't be installed"
 msgstr "Ekstensi tidak dapat dipasang"
 
+msgid "Full-color icon"
+msgstr "Ikon berwarna"
+
 msgid "Download speed"
 msgstr "Kecepatan unduh"
 

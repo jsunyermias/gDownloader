@@ -143,6 +143,17 @@ export default class GjdownloaderPreferences extends ExtensionPreferences {
         const group = new Adw.PreferencesGroup({title: tr("Panels")});
         addRow("place", {title: tr("Location"), subtitle: tr("What is copied is captured even if they're hidden")},
             [tr("Top bar"), tr("Quick Settings"), tr("Hidden")], ["top-bar", "quick-settings", "hidden"]);
+        const color = new Adw.SwitchRow({title: tr("Full-color icon")});
+        const preview = new Gtk.Image({pixel_size: 20});
+        const showIcon = () => {
+            const file = color.active ? "gjdownloader.svg" : "gjdownloader-symbolic.svg";
+            preview.gicon = Gio.icon_new_for_string(`${this.path}/icons/${file}`);
+        };
+        settings.bind("color-icon", color, "active", Gio.SettingsBindFlags.DEFAULT);
+        color.connect("notify::active", showIcon);
+        showIcon();
+        color.add_prefix(preview);
+        group.add(color);
         const speed = new Adw.SwitchRow({title: tr("Download speed"), subtitle: tr("Beside the icon of the top bar, while downloading")});
         settings.bind("show-speed", speed, "active", Gio.SettingsBindFlags.DEFAULT);
         group.add(speed);
@@ -159,6 +170,7 @@ export default class GjdownloaderPreferences extends ExtensionPreferences {
         const allow = () => {
             const place = settings.get_string("place");
             appearance.sensitive = place !== "hidden";
+            color.visible = place === "top-bar";
             speed.sensitive = place === "top-bar";
             // The quick settings have their own
             for (const row of sizes)

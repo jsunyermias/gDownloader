@@ -1848,6 +1848,9 @@ msgstr "تُثبَّت لك وحدك. يحمّلها GNOME عند تسجيل ا�
 msgid "The extension couldn't be installed"
 msgstr "تعذر تثبيت الإضافة"
 
+msgid "Full-color icon"
+msgstr "أيقونة ملوّنة"
+
 msgid "Download speed"
 msgstr "سرعة التنزيل"
 

@@ -1847,6 +1847,9 @@ msgstr "Εγκαθίσταται μόνο για εσάς. Το GNOME τη φο�
 msgid "The extension couldn't be installed"
 msgstr "Δεν ήταν δυνατή η εγκατάσταση της επέκτασης"
 
+msgid "Full-color icon"
+msgstr "Έγχρωμο εικονίδιο"
+
 msgid "Download speed"
 msgstr "Ταχύτητα λήψης"
 

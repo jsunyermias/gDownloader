@@ -1846,6 +1846,9 @@ msgstr "Устанавливается только для вас. GNOME заг�
 msgid "The extension couldn't be installed"
 msgstr "Не удалось установить расширение"
 
+msgid "Full-color icon"
+msgstr "Цветной значок"
+
 msgid "Download speed"
 msgstr "Скорость загрузки"
 

@@ -1812,7 +1812,7 @@ export default class GjdownloaderExtension extends Extension {
         appearance = new Appearance(settings);
         tooltip = new Tooltip();
         this._settings = settings;
-        this._placed = ["place", "show-speed"].map(key => settings.connect(`changed::${key}`, () => this._place()));
+        this._placed = ["place", "show-speed", "color-icon"].map(key => settings.connect(`changed::${key}`, () => this._place()));
         for (const key of ["panel-width", "visible-rows"])
             this._placed.push(settings.connect(`changed::${key}`, () => this._panels.fit()));
         this._place();
@@ -1822,7 +1822,9 @@ export default class GjdownloaderExtension extends Extension {
     _place() {
         this._panels?.destroy();
         const place = this._settings.get_string("place");
-        const icon = Gio.icon_new_for_string(`${this.path}/icons/gjdownloader-symbolic.svg`);
+        const color = place === "top-bar" && this._settings.get_boolean("color-icon");
+        const file = color ? "gjdownloader.svg" : "gjdownloader-symbolic.svg";
+        const icon = Gio.icon_new_for_string(`${this.path}/icons/${file}`);
         const button = place === "quick-settings" ? new QuickButton(icon) : new BarButton(icon, this._settings);
         const showsSpeed = place === "top-bar" && this._settings.get_boolean("show-speed");
         this._panels = new Panels(this.path, button, place !== "hidden", showsSpeed);

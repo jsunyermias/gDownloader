@@ -1807,6 +1807,9 @@ msgstr "仅为您安装。GNOME 会在您登录时加载它,其设置位于“�
 msgid "The extension couldn't be installed"
 msgstr "无法安装扩展"
 
+msgid "Full-color icon"
+msgstr "彩色图标"
+
 msgid "Download speed"
 msgstr "下载速度"
 

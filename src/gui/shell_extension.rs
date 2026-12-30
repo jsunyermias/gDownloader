@@ -121,6 +121,8 @@ fn files() -> impl Iterator<Item = (String, Vec<u8>)> {
     // The rest is to make them.
     let own = Files::iter().filter(|path| !path.ends_with(".sh") && !path.ends_with(".py"));
     let own = own.filter_map(|path| Some((path.to_string(), Files::get(&path)?.data.into_owned())));
+    let icon = include_bytes!("../../data/resources/icons/hicolor/scalable/apps/io.github.jsunyermias.gjdownloader.svg");
+    let own = own.chain(std::iter::once(("icons/gjdownloader.svg".to_owned(), icon.to_vec())));
     own.chain(crate::i18n::catalogs().map(|(language, catalog)| {
         // As the system calls it.
         let language = if language == "no" { "nb" } else { &language };
@@ -238,7 +240,9 @@ mod tests {
         for path in ["metadata.json", "extension.js", "prefs.js", "jd.js", "stylesheet.css", "schemes.css"] {
             assert!(paths.iter().any(|each| each == path), "{path}");
         }
-        assert!(paths.iter().any(|path| path.starts_with("icons/")));
+        for icon in ["icons/gjdownloader.svg", "icons/gjdownloader-symbolic.svg"] {
+            assert!(paths.iter().any(|path| path == icon), "{icon}");
+        }
         assert!(paths.iter().any(|path| path.ends_with(".gschema.xml")));
         assert!(paths.iter().any(|path| path == "locale/nb/LC_MESSAGES/gjdownloader.mo"));
         assert!(!paths.iter().any(|path| path.ends_with(".sh") || path.ends_with(".py")));

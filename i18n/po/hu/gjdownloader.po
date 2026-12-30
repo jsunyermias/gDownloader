@@ -1844,6 +1844,9 @@ msgstr "Csak Önnek települ. A GNOME bejelentkezéskor tölti be, beállítása
 msgid "The extension couldn't be installed"
 msgstr "A bővítményt nem sikerült telepíteni"
 
+msgid "Full-color icon"
+msgstr "Színes ikon"
+
 msgid "Download speed"
 msgstr "Letöltési sebesség"
 

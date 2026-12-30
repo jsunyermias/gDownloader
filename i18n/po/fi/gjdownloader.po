@@ -1838,6 +1838,9 @@ msgstr "Se asennetaan vain sinulle. GNOME lataa sen kirjautuessasi, ja sen asetu
 msgid "The extension couldn't be installed"
 msgstr "Laajennusta ei voitu asentaa"
 
+msgid "Full-color icon"
+msgstr "Värillinen kuvake"
+
 msgid "Download speed"
 msgstr "Latausnopeus"
 

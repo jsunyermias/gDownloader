@@ -1824,6 +1824,9 @@ msgstr "현재 사용자에게만 설치됩니다. GNOME이 로그인할 때 불
 msgid "The extension couldn't be installed"
 msgstr "확장을 설치할 수 없습니다"
 
+msgid "Full-color icon"
+msgstr "컬러 아이콘"
+
 msgid "Download speed"
 msgstr "다운로드 속도"
 

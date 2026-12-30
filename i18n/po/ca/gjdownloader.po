@@ -1870,6 +1870,9 @@ msgstr ""
 msgid "The extension couldn't be installed"
 msgstr "No s'ha pogut instal·lar l'extensió"
 
+msgid "Full-color icon"
+msgstr "Icona en color"
+
 msgid "Download speed"
 msgstr "Velocitat de baixada"
 

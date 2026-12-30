@@ -1849,6 +1849,9 @@ msgstr "Sie wird nur für Sie installiert. GNOME lädt sie bei der Anmeldung, un
 msgid "The extension couldn't be installed"
 msgstr "Die Erweiterung konnte nicht installiert werden"
 
+msgid "Full-color icon"
+msgstr "Farbiges Symbol"
+
 msgid "Download speed"
 msgstr "Downloadgeschwindigkeit"
 

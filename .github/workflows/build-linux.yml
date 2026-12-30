@@ -8,6 +8,10 @@ on:
       - 'Cargo.toml'
       - 'Cargo.lock'
       - 'i18n/**'
+      - 'flatpak/**'
+      - 'data/**'
+      - 'extension/**'
+      - '.github/workflows/build-linux.yml'
   pull_request:
     branches: ['main']
     paths:
@@ -15,6 +19,10 @@ on:
       - 'Cargo.toml'
       - 'Cargo.lock'
       - 'i18n/**'
+      - 'flatpak/**'
+      - 'data/**'
+      - 'extension/**'
+      - '.github/workflows/build-linux.yml'
   workflow_dispatch:
 
 jobs:
@@ -28,6 +36,9 @@ jobs:
 
     steps:
       - uses: actions/checkout@v6
+
+      - name: Check offline Flatpak sources
+        run: python3 flatpak/cargo-sources.py --check
 
       - name: Install system dependencies
         run: |
@@ -43,14 +54,14 @@ jobs:
       - uses: Swatinem/rust-cache@v2
 
       - name: Build
-        run: cargo build --all-targets
+        run: cargo build --locked --all-targets
 
       - name: Test
-        run: cargo test
+        run: cargo test --locked
 
       - name: Clippy
         # Informational only: the codebase hasn't been cleaned up against
         # strict clippy yet, so this doesn't gate the build on pre-existing
         # lints (-D warnings would fail CI on unrelated code).
-        run: cargo clippy --all-targets
+        run: cargo clippy --locked --all-targets
         continue-on-error: true

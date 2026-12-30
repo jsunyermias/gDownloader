@@ -42,21 +42,12 @@ impl JdApi {
     /// registered under the default (`"null"`) storage — see its docs.
     pub fn get_config_with_storage(&self, interface: &str, storage: &str, key: &str) -> Result<Value> {
         let url = format!("{}/config/get?{}&{}&{}", self.base_url, interface, storage, key);
-        debug!("JDownloader API request: {}", url);
         let response = self
             .client
             .get(&url)
             .timeout(Duration::from_secs(5))
-            .send()?;
-        let status = response.status();
-        let text = response.text()?;
-        debug!("JDownloader API response ({} {}): {}", status, key, text);
-        if !status.is_success() {
-            anyhow::bail!("JDownloader API returned {}: {}", status, text);
-        }
-        let value: Value = serde_json::from_str(&text)
-            .map_err(|e| anyhow::anyhow!("Invalid JSON from JDownloader ({}): {}", e, text))?;
-        Ok(unwrap_value(value))
+            .send().map_err(reqwest::Error::without_url)?;
+        super::decode_response("config/get", response.status(), &response.text().map_err(reqwest::Error::without_url)?)
     }
 
     /// Fails if JDownloader doesn't have some settings, as those of an extension that isn't
@@ -91,10 +82,6 @@ impl JdApi {
     ) -> Result<bool> {
         let url = format!("{}/config/set", self.base_url);
         let value_json = value.to_string();
-        debug!(
-            "JDownloader API set request: {}?{}&{}&{}&{}",
-            url, interface, storage, key, value_json
-        );
         let response = self
             .client
             .get(&url)
@@ -105,23 +92,10 @@ impl JdApi {
                 ("value", &value_json),
             ])
             .timeout(Duration::from_secs(5))
-            .send()?;
+            .send().map_err(reqwest::Error::without_url)?;
         let status = response.status();
-        let text = response.text()?;
-        debug!(
-            "JDownloader API set response ({} {}): {}",
-            status, key, text
-        );
-        if !status.is_success() {
-            anyhow::bail!("JDownloader API set returned {}: {}", status, text);
-        }
-        let value: Value = serde_json::from_str(&text).map_err(|e| {
-            anyhow::anyhow!("Invalid JSON from JDownloader set ({}): {}", e, text)
-        })?;
-        match unwrap_value(value) {
-            Value::Bool(b) => Ok(b),
-            _ => Ok(false),
-        }
+        let text = response.text().map_err(reqwest::Error::without_url)?;
+        Ok(super::decode_response("config/set", status, &text)? == Value::Bool(true))
     }
 
     /// Like [`Self::set_config`], for what must not be in any log.
@@ -133,9 +107,9 @@ impl JdApi {
             .post(format!("{}/config/set", self.base_url))
             .form(&[("interface", interface), ("storage", storage), ("key", key), ("value", &value)])
             .timeout(Duration::from_secs(5))
-            .send()?;
+            .send().map_err(reqwest::Error::without_url)?;
         anyhow::ensure!(response.status().is_success(), "JDownloader didn't take {key}: {}", response.status());
-        let answer: Value = serde_json::from_str(&response.text()?)?;
+        let answer: Value = serde_json::from_str(&response.text().map_err(reqwest::Error::without_url)?)?;
         anyhow::ensure!(unwrap_value(answer) == Value::Bool(true), "JDownloader didn't take {key}");
         Ok(())
     }
@@ -143,8 +117,10 @@ impl JdApi {
     /// Like [`Self::get_config_with_storage`], for what must not be in any log.
     pub fn get_secret_config(&self, interface: &str, storage: &str, key: &str) -> Result<Value> {
         let url = format!("{}/config/get?{interface}&{storage}&{key}", self.base_url);
-        let response = self.client.get(url).timeout(Duration::from_secs(5)).send()?.error_for_status()?;
-        Ok(unwrap_value(serde_json::from_str(&response.text()?)?))
+        let response = self.client.get(url).timeout(Duration::from_secs(5))
+            .send().map_err(reqwest::Error::without_url)?
+            .error_for_status().map_err(reqwest::Error::without_url)?;
+        Ok(unwrap_value(serde_json::from_str(&response.text().map_err(reqwest::Error::without_url)?)?))
     }
 
     /// The PNG with the icon of a hoster, via `/contentV2/getFavIcon`.
@@ -158,8 +134,8 @@ impl JdApi {
             .get(format!("{}/contentV2/getFavIcon", self.base_url))
             .query(&[("hostername", host)])
             .timeout(Duration::from_secs(10))
-            .send()?
-            .error_for_status()?;
+            .send().map_err(reqwest::Error::without_url)?
+            .error_for_status().map_err(reqwest::Error::without_url)?;
         let image = response.bytes()?.to_vec();
         anyhow::ensure!(image.starts_with(b"\x89PNG"), "it isn't an image");
         Ok(image)
@@ -181,14 +157,14 @@ impl JdApi {
     pub fn fetch_icon(&self, key: &str, size: u32) -> Result<Vec<u8>> {
         let url = format!("{}/contentV2/getIcon", self.base_url);
         let size_str = size.to_string();
-        debug!("JDownloader icon fetch: {} key={} size={}", url, key, size_str);
+        debug!("JDownloader icon fetch: size={size_str}");
         let response = self
             .client
             .get(&url)
             .query(&[("key", key), ("size", &size_str)])
             .timeout(Duration::from_secs(10))
-            .send()?
-            .error_for_status()?;
+            .send().map_err(reqwest::Error::without_url)?
+            .error_for_status().map_err(reqwest::Error::without_url)?;
         Ok(response.bytes()?.to_vec())
     }
 }

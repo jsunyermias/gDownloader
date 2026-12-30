@@ -52,33 +52,13 @@ impl JdApi {
     pub(super) fn get_v2(&self, endpoint: &str, query_key: &str, params: Value) -> Result<Value> {
         let url = format!("{}/{}", self.base_url, endpoint);
         let params_str = params.to_string();
-        debug!(
-            "JDownloader API v2: {}?{}={}",
-            endpoint, query_key, params_str
-        );
         let response = self
             .client
             .get(&url)
             .query(&[(query_key, &params_str)])
             .timeout(Duration::from_secs(10))
-            .send()?;
-        let status = response.status();
-        let text = response.text()?;
-        debug!(
-            "JDownloader API v2 response ({} {}): {}",
-            status, endpoint, text
-        );
-        if !status.is_success() {
-            anyhow::bail!(
-                "JDownloader API v2 {} returned {}: {}",
-                endpoint,
-                status,
-                text
-            );
-        }
-        let value: Value = serde_json::from_str(&text)
-            .map_err(|e| anyhow::anyhow!("Invalid JSON from JDownloader v2 ({}): {}", e, text))?;
-        Ok(unwrap_value(value))
+            .send().map_err(reqwest::Error::without_url)?;
+        decode_response(endpoint, response.status(), &response.text().map_err(reqwest::Error::without_url)?)
     }
 
     /// Calls an arbitrary RemoteAPI method with positional parameters.
@@ -86,15 +66,8 @@ impl JdApi {
     /// The request is of the form `/{method}?{param0}&{param1}&...`.
     /// Parameters are JSON-encoded by the caller when required.
     pub fn call(&self, method: &str, params: &[&str]) -> Result<Value> {
-        debug!("JDownloader API call: {} with {} params: {:?}", method, params.len(), params);
-        let (status, text) = self.request(method, params)?;
-        debug!("JDownloader API call response ({} {}): {}", status, method, text);
-        if !status.is_success() {
-            anyhow::bail!("JDownloader API call {} returned {}: {}", method, status, text);
-        }
-        let value: Value = serde_json::from_str(&text)
-            .map_err(|e| anyhow::anyhow!("Invalid JSON from JDownloader ({}): {}", e, text))?;
-        Ok(unwrap_value(value))
+        let (status, text) = self.request(method, params).map_err(reqwest::Error::without_url)?;
+        decode_response(method, status, &text)
     }
 
     /// Like [`Self::call`], for what must not be in any log.
@@ -137,4 +110,31 @@ pub(super) fn unwrap_value(mut value: Value) -> Value {
         return m.remove("data").unwrap_or(Value::Null);
     }
     value
+}
+
+// Query parameters and returned data can contain private links, filenames and settings.
+fn decode_response(operation: &str, status: reqwest::StatusCode, text: &str) -> Result<Value> {
+    debug!("JDownloader API {operation}: {status}");
+    anyhow::ensure!(status.is_success(), "JDownloader API {operation} returned {status}");
+    let value = serde_json::from_str(text).map_err(|e| {
+        anyhow::anyhow!("Invalid JSON from {operation} at line {}, column {}", e.line(), e.column())
+    })?;
+    Ok(unwrap_value(value))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use reqwest::StatusCode;
+
+    #[test]
+    fn response_errors_omit_private_data() {
+        for status in [StatusCode::OK, StatusCode::BAD_REQUEST] {
+            let error = decode_response("config/get", status, "private-marker").unwrap_err();
+            assert!(!format!("{error:?}").contains("private-marker"));
+            assert!(error.to_string().contains("config/get"));
+        }
+        let result = decode_response("config/get", StatusCode::OK, r#"{"data":true}"#).unwrap();
+        assert_eq!(result, Value::Bool(true));
+    }
 }

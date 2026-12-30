@@ -44,13 +44,15 @@ Opus, GPT Sol and Astra. The original gDownloader is the work of Xavier Fuentes.
   notifications with buttons to act on what they tell: downloads complete or failed, new links, captchas... Each can be turned off.
 - **Extension for GNOME Shell:** the downloads and the links in the top bar or in the quick settings.
 - **Adaptive:** follows the system's light or dark style, or the one you choose, and fits narrow windows.
+- **Palettes:** besides GNOME's, gJDownloader, Sepia, Nord, Solarized and Catppuccin, light and dark, and a
+  background like paper with less blue light.
 - **Multilingual:** available in 24 languages, which can be chosen from the main menu.
 
 ## Screenshots
 
 <p align="center">
   <img src="docs/downloads-light.png" width="800" alt="Downloads"><br>
-  <sub>Downloads: packages and files with their progress</sub>
+  <sub>Downloads: packages and files with their progress, and in red what failed</sub>
 </p>
 
 <p align="center">
@@ -73,12 +75,32 @@ Opus, GPT Sol and Astra. The original gDownloader is the work of Xavier Fuentes.
   <sub>Adding links</sub>
 </p>
 
+### Palettes
+
+<p align="center">
+  <img src="docs/palette-gjdownloader-light.png" width="390" alt="gJDownloader palette, light">
+  <img src="docs/palette-gjdownloader-dark.png" width="390" alt="gJDownloader palette, dark"><br>
+  <sub>gJDownloader, with the colors of the icon</sub>
+</p>
+
+<p align="center">
+  <img src="docs/palette-paper-light.png" width="390" alt="Sepia palette on paper">
+  <img src="docs/palette-nord-dark.png" width="390" alt="Nord palette, dark"><br>
+  <sub>Sepia on paper, and Nord</sub>
+</p>
+
 ### The extension for GNOME Shell
 
 <p align="center">
   <img src="docs/extension-downloads-light.png" width="390" alt="Downloads in the top bar, light">
   <img src="docs/extension-downloads-dark.png" width="390" alt="Downloads in the top bar, dark"><br>
   <sub>Downloads, from the top bar</sub>
+</p>
+
+<p align="center">
+  <img src="docs/extension-package-light.png" width="390" alt="Files of a package, light">
+  <img src="docs/extension-package-dark.png" width="390" alt="Files of a package, dark"><br>
+  <sub>The files of a package, with the menu to clean up</sub>
 </p>
 
 <p align="center">

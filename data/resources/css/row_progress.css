@@ -17,7 +17,7 @@
  */
 
 /* Palettes have their own. */
-:root { --download-color: var(--accent-blue); }
+:root { --download-color: var(--accent-blue); --download-strength: 25%; }
 
 /* The downloads table: each row has a progress bar for a background, in a color that
  * tells its state. `gui::cells::row_progress` sets --progress (0-1) through a
@@ -91,7 +91,7 @@
 /* All downloads are paused at once, so the button that does it tells. */
 .progress-rows > listview > row.progress-active,
 .progress-rows > listview > row.progress-paused {
-    --row-fill: color-mix(in srgb, var(--download-color) 25%, transparent);
+    --row-fill: color-mix(in srgb, var(--download-color) var(--download-strength), transparent);
 }
 /* Only what's being downloaded has a color. What failed tells it in its text. */
 .progress-rows > listview > row.progress-stopped,
@@ -140,7 +140,7 @@
     --part-loaded: var(--row-fill);
     --part-failed: color-mix(in srgb, var(--error-bg-color) 30%, transparent);
     --part-soft-failed: color-mix(in srgb, var(--error-bg-color) 13%, transparent);
-    --part-disabled: color-mix(in srgb, currentColor 5%, transparent);
+    --part-disabled: color-mix(in srgb, currentColor 16%, transparent);
     background-image: var(--parts);
     background-size: 100% 100%;
 }
@@ -156,7 +156,7 @@ progressbar.parts {
     --part-loaded: var(--download-color);
     --part-failed: var(--error-bg-color);
     --part-soft-failed: color-mix(in srgb, var(--error-bg-color) 55%, transparent);
-    --part-disabled: color-mix(in srgb, currentColor 30%, transparent);
+    --part-disabled: color-mix(in srgb, currentColor 45%, transparent);
 }
 progressbar.parts > trough { background-image: var(--parts); }
 progressbar.parts > trough > progress { opacity: 0; }

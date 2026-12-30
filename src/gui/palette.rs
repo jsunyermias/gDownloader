@@ -109,7 +109,7 @@ pub const PALETTES: [Palette; 6] = [
             text: 0xf0f7f2,
             accent: 0x298854,
             on_accent: WHITE,
-            download: 0xffcc00,
+            download: 0xffae00,
         },
     },
     Palette {
@@ -255,6 +255,13 @@ impl Colors {
         }
     }
 
+    /// How much of its color a row has while it's downloaded: a bit of yellow on something dark is olive green.
+    fn download_strength(&self) -> u32 {
+        let [red, green, blue] = channels(self.download);
+        let [below, ..] = channels(self.window);
+        if below < 128.0 && red.min(green) > 180.0 && blue < 80.0 { 42 } else { 25 }
+    }
+
     fn css(&self) -> String {
         let hex = |color: Rgb| format!("#{color:06x}");
         let [red, green, blue] = channels(self.card.0);
@@ -286,6 +293,7 @@ impl Colors {
             ("accent-bg-color", &hex(self.accent)),
             ("accent-fg-color", &hex(self.on_accent)),
             ("download-color", &hex(self.download)),
+            ("download-strength", &format!("{}%", self.download_strength())),
         ] {
             css += &format!("    --{name}: {value};\n");
         }

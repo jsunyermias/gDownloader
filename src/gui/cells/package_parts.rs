@@ -23,6 +23,8 @@ use crate::gui::cells::row_progress::RowState;
 
 /// The least that a stripe that failed takes, for it to be seen whatever its size is.
 const MIN_FAILED: f64 = 0.006;
+/// How wide the lines of those disabled are, and the gaps between them.
+const LINE: f64 = 0.004;
 /// How many of the missing files are named.
 const MAX_NAMES: usize = 8;
 
@@ -134,7 +136,7 @@ fn image(files: &[File]) -> String {
         }
     }
     let mut start = 0.0;
-    let stops: Vec<String> = stripes
+    let stops: Vec<String> = with_lines(&stripes)
         .iter()
         .map(|(color, end)| {
             let (from, to) = (std::mem::replace(&mut start, *end) * 100.0, end * 100.0);
@@ -142,6 +144,24 @@ fn image(files: &[File]) -> String {
         })
         .collect();
     format!("linear-gradient(to right, {})", stops.join(", "))
+}
+
+/// With the stripes of those disabled made of thin lines, as any plain gray would look like another state.
+fn with_lines(stripes: &[(Color, f64)]) -> Vec<(Color, f64)> {
+    let mut all = Vec::new();
+    let mut start = 0.0;
+    for &(color, end) in stripes {
+        if color == Color::Disabled {
+            let lines = ((end - start) / LINE) as usize;
+            let line = |n: usize| if n % 2 == 0 { Color::Disabled } else { Color::Missing };
+            all.extend((1..lines).map(|n| (line(n - 1), start + n as f64 * LINE)));
+            all.push((line(lines.max(1) - 1), end));
+        } else {
+            all.push((color, end));
+        }
+        start = end;
+    }
+    all
 }
 
 /// With only the link of each file that has got further.
@@ -190,6 +210,17 @@ mod tests {
         // Its mirror has it.
         let mirror = bar(&[("a", 10, 0.0, Failed), ("a", 10, 1.0, Finished), ("b", 0, 1.0, Finished)]);
         assert!(!mirror.contains("failed") && !mirror.contains("transparent"), "{mirror}");
+    }
+
+    #[test]
+    fn those_disabled_have_lines() {
+        let lines = with_lines(&[(Color::Loaded, 0.5), (Color::Disabled, 0.512), (Color::Missing, 1.0)]);
+        let colors: Vec<Color> = lines.iter().map(|(color, _)| *color).collect();
+        use Color::*;
+        assert_eq!(colors[..3], [Loaded, Disabled, Missing]);
+        assert!(lines.is_sorted_by(|a, b| a.1 <= b.1) && lines.contains(&(Missing, 1.0)));
+        // Not even the narrowest is lost.
+        assert_eq!(with_lines(&[(Disabled, 0.001), (Missing, 1.0)]), [(Disabled, 0.001), (Missing, 1.0)]);
     }
 
     #[test]

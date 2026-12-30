@@ -164,6 +164,9 @@
 .details-content { padding: 6px 14px 24px; }
 .details-below { background-color: var(--sidebar-bg-color); color: var(--sidebar-fg-color); }
 .details-buttons { margin-top: 4px; }
+/* In the bar, while the panel is below the list. */
+.details-bar-end .details-buttons { margin-top: 0; }
+.details-bar-start { margin-left: 6px; }
 .details-buttons .remove-button { color: var(--destructive-color); }
 .hosters-row, .halves-row { padding: 10px 12px; }
 

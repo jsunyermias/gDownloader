@@ -318,7 +318,6 @@ msgid "Please enter the domain you are looking for..."
 msgstr "Masukkan domain yang Anda cari..."
 
 #: src/gui/link_grabber_panel.rs:1197 src/gui/downloads_panel.rs:1356
-#, fuzzy
 msgid "Package Name"
 msgstr "Nama paket"
 

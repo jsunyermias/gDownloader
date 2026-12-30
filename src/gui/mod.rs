@@ -14,6 +14,7 @@ pub mod core_status;
 pub mod spawn;
 pub mod details_panel;
 mod details_place;
+mod editable_title;
 pub mod dialogs;
 mod dlc;
 pub mod donate;
@@ -872,7 +873,7 @@ fn with_details(
         content,
         (panel, bar, back),
         button,
-        details.iter().map(|(_, details)| details.clone()).collect(),
+        (&pages, details.iter().map(|(_, details)| details.clone()).collect()),
     );
 
     let current = {
@@ -1027,6 +1028,7 @@ fn open_on_rows(
             let menu = menu.clone();
             glib::idle_add_local_once(move || {
                 context_menu::show_icons(&menu);
+                context_menu::go_back_from_submenus(&menu);
                 menu.popup();
             });
         }

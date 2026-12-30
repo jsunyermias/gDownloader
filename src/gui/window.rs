@@ -83,7 +83,7 @@ pub fn create_main_window(
         .application(app)
         .title("gJDownloader")
         .default_width(1100)
-        .default_height(700)
+        .default_height(super::details_place::window_height())
         .width_request(500)
         .height_request(300)
         .build();

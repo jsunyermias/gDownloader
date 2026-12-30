@@ -326,7 +326,6 @@ msgid "Please enter the domain you are looking for..."
 msgstr "يُرجى إدخال النطاق الذي تبحث عنه..."
 
 #: src/gui/link_grabber_panel.rs:1197 src/gui/downloads_panel.rs:1356
-#, fuzzy
 msgid "Package Name"
 msgstr "اسم الحزمة"
 

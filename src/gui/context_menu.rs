@@ -344,7 +344,7 @@ pub(crate) fn build(
     });
     let details_actions = gio::SimpleActionGroup::new();
     details_actions.add_action(&create_dlc);
-    details.widget.insert_action_group("details", Some(&details_actions));
+    details.set_actions(&details_actions);
     if is_download {
         add("reset", {
             let (view, api, refresh) = (rows.view.clone(), api.clone(), refresh.clone());
@@ -637,6 +637,48 @@ pub(crate) fn close_on_outside_clicks(menu: &gtk4::PopoverMenu) {
         }
     });
     menu.add_controller(events);
+}
+
+/// Goes back from the submenus of `menu` with the arrow. GTK closes all of it, as it does when
+/// something is chosen in a submenu. To call each time that the menu changes.
+pub(crate) fn go_back_from_submenus(menu: &gtk4::PopoverMenu) {
+    const CONTROLLER: &str = "go-back";
+    let mut widgets = vec![menu.clone().upcast::<gtk4::Widget>()];
+    while let Some(widget) = widgets.pop() {
+        widgets.extend(std::iter::successors(widget.first_child(), |child| child.next_sibling()));
+        let Some(submenu) = widget.downcast_ref::<gtk4::PopoverMenu>().filter(|submenu| *submenu != menu) else {
+            continue;
+        };
+        let controllers = submenu.observe_controllers();
+        let mut controllers =
+            (0..controllers.n_items()).filter_map(|i| controllers.item(i).and_downcast::<gtk4::EventController>());
+        if controllers.any(|controller| controller.name().as_deref() == Some(CONTROLLER)) {
+            continue;
+        }
+        // The keys don't go further than the submenu.
+        let keys = gtk4::EventControllerKey::new();
+        keys.set_name(Some(CONTROLLER));
+        keys.set_propagation_phase(gtk4::PropagationPhase::Capture);
+        keys.connect_key_pressed(|keys, key, _, _| {
+            let submenu = keys.widget();
+            let menu = submenu.as_ref().and_then(|submenu| submenu.parent()?.ancestor(gtk4::PopoverMenu::static_type()));
+            let Some((submenu, menu)) = submenu.zip(menu) else {
+                return glib::Propagation::Proceed;
+            };
+            let is_back = match submenu.direction() {
+                gtk4::TextDirection::Rtl => matches!(key, gdk::Key::Right | gdk::Key::KP_Right),
+                _ => matches!(key, gdk::Key::Left | gdk::Key::KP_Left),
+            };
+            if !is_back {
+                return glib::Propagation::Proceed;
+            }
+            submenu.set_visible(false);
+            // GTK forgets the submenu and goes to its item.
+            menu.child_focus(gtk4::DirectionType::Left);
+            glib::Propagation::Stop
+        });
+        submenu.add_controller(keys);
+    }
 }
 
 /// Puts the marks back where GTK expects them, to call once the menu closes: it takes them

@@ -1,0 +1,3266 @@
+# Catalan translations for gJDownloader.
+# This file is distributed under the same license as the gJDownloader package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: gdownloader 0.2.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-14 17:20+0000\n"
+"PO-Revision-Date: 2026-12-30 02:10+0100\n"
+"Last-Translator: \n"
+"Language-Team: Catalan\n"
+"Language: ca\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: src/app.rs:18
+msgid "Error: {}"
+msgstr "Error: {}"
+
+#: src/app.rs:39
+msgid "JDownloader did not respond in time"
+msgstr "El JDownloader no ha respost a temps"
+
+#: src/gui/overview_panel.rs:114 src/gui/properties_panel.rs:218
+msgid "Choose visible fields"
+msgstr "Trieu els camps visibles"
+
+#: src/gui/pending_jd_dialogs.rs:302
+msgid "JDownloader"
+msgstr "JDownloader"
+
+#: src/gui/pending_jd_dialogs.rs:355
+msgid "Don't ask again for this"
+msgstr "No m'ho tornis a preguntar"
+
+#: src/gui/pending_jd_dialogs.rs:361
+msgid "Deny"
+msgstr "Denega"
+
+#: src/gui/pending_jd_dialogs.rs:362
+msgid "Allow"
+msgstr "Permet"
+
+#: src/gui/pending_jd_dialogs.rs:487
+msgid "File already exists"
+msgstr "El fitxer ja existeix"
+
+#: src/gui/pending_jd_dialogs.rs:522
+msgid ""
+"There is a problem downloading a file!\n"
+"The file already exists on disk. What do you want to do?"
+msgstr ""
+"Hi ha un problema en baixar un fitxer!\n"
+"El fitxer ja existeix al disc. Què voleu fer?"
+
+#: src/gui/pending_jd_dialogs.rs:525
+msgid ""
+"There is a problem extracting an archive.\n"
+"The file to extract already exists on your harddisk. Please choose what to "
+"do:"
+msgstr ""
+"Hi ha un problema en extreure un arxiu.\n"
+"El fitxer que s'ha d'extreure ja existeix al disc. Trieu què voleu fer:"
+
+#: src/gui/pending_jd_dialogs.rs:545
+msgid "Filename:"
+msgstr "Nom del fitxer:"
+
+#: src/gui/pending_jd_dialogs.rs:547
+msgid "New File's size:"
+msgstr "Mida del fitxer nou:"
+
+#: src/gui/pending_jd_dialogs.rs:554
+msgid "Existing File's size:"
+msgstr "Mida del fitxer existent:"
+
+#: src/gui/pending_jd_dialogs.rs:560
+msgid "Package:"
+msgstr "Paquet:"
+
+#: src/gui/pending_jd_dialogs.rs:563
+msgid "Hoster:"
+msgstr "Proveïdor:"
+
+#: src/gui/pending_jd_dialogs.rs:566
+msgid "Archive:"
+msgstr "Arxiu:"
+
+#: src/gui/pending_jd_dialogs.rs:600 src/gui/components/settings/general.rs:193
+msgid "Skip file"
+msgstr "Omet el fitxer"
+
+#: src/gui/pending_jd_dialogs.rs:601 src/gui/components/settings/general.rs:192
+msgid "Overwrite existing file"
+msgstr "Sobreescriu el fitxer existent"
+
+#: src/gui/pending_jd_dialogs.rs:603
+msgid "Rename file"
+msgstr "Canvia el nom del fitxer"
+
+#: src/gui/pending_jd_dialogs.rs:629
+msgid "New Name:"
+msgstr "Nom nou:"
+
+#: src/gui/pending_jd_dialogs.rs:651
+msgid "Remember selection for this Package"
+msgstr "Recorda la selecció per a aquest paquet"
+
+#: src/gui/pending_jd_dialogs.rs:653
+msgid "Don't show again for this archive"
+msgstr "No ho tornis a mostrar per a aquest arxiu"
+
+#: src/gui/pending_jd_dialogs.rs:661
+#: src/gui/dialogs/archive_password_dialog.rs:34
+msgid "OK"
+msgstr "D'acord"
+
+#. #-#-#-#-#  packagizer_rule_dialog.pot (gdownloader 0.5.0)  #-#-#-#-#
+#. Buttons
+#: src/gui/pending_jd_dialogs.rs:663 src/gui/link_grabber_panel.rs:2168
+#: src/gui/link_grabber_panel.rs:2340 src/gui/downloads_panel.rs:2335
+#: src/gui/dialogs/account_add_dialog.rs:114
+#: src/gui/dialogs/add_links_dialog.rs:264
+#: src/gui/dialogs/archive_password_dialog.rs:33
+#: src/gui/dialogs/packagizer_rule_dialog.rs:444
+#: src/gui/dialogs/script_edit_dialog.rs:119 src/gui/donate.rs:34
+msgid "Cancel"
+msgstr "Cancel·la"
+
+#: src/gui/clipboard.rs:208
+msgid "New links from clipboard"
+msgstr "Enllaços nous del porta-retalls"
+
+#: src/gui/clipboard.rs:210
+msgid "New links from clipboard ({})"
+msgstr "Enllaços nous del porta-retalls ({})"
+
+#: src/gui/clipboard.rs:212
+msgid "One link captured"
+msgid_plural "{n} links captured"
+msgstr[0] "S'ha capturat un enllaç"
+msgstr[1] "S'han capturat {n} enllaços"
+
+#: src/gui/clipboard.rs:225
+msgid "Show"
+msgstr "Mostra"
+
+#: src/gui/settings_panel.rs:73 src/gui/settings_panel.rs:94
+msgid "General"
+msgstr "General"
+
+#: src/gui/settings_panel.rs:76 src/gui/settings_panel.rs:97
+#: src/gui/components/settings/account_manager.rs:43
+msgid "Account Manager"
+msgstr "Gestor de comptes"
+
+#: src/gui/settings_panel.rs:80 src/gui/settings_panel.rs:101
+#: src/gui/components/settings/package_manager.rs:54
+msgid "Package Manager"
+msgstr "Gestor de paquets"
+
+#: src/gui/settings_panel.rs:84 src/gui/settings_panel.rs:105
+#: src/gui/components/settings/extension_manager.rs:172
+msgid "Extension Manager"
+msgstr "Gestor d'extensions"
+
+#: src/gui/settings_panel.rs:86 src/gui/settings_panel.rs:91
+#: src/gui/components/settings/scripts.rs:84
+msgid "Scripts"
+msgstr "Scripts"
+
+#: src/gui/settings_panel.rs:198 src/gui/settings_panel.rs:249
+#: src/gui/settings_panel.rs:264 src/gui/main_menu_bar.rs:50
+#: src/gui/menus/settings.rs:15 src/gui/menus/settings.rs:242
+#: src/gui/menus/tools.rs:21 src/gui/menus/tools.rs:42
+msgid "Settings"
+msgstr "Configuració"
+
+#: src/gui/link_grabber_panel.rs:145 src/gui/downloads_panel.rs:198
+msgid "Packages"
+msgstr "Paquets"
+
+#: src/gui/link_grabber_panel.rs:151 src/gui/downloads_panel.rs:204
+msgid "Links"
+msgstr "Enllaços"
+
+#: src/gui/link_grabber_panel.rs:157 src/gui/link_grabber_panel.rs:608
+#: src/gui/link_grabber_panel.rs:613 src/gui/downloads_panel.rs:210
+#: src/gui/downloads_panel.rs:737 src/gui/downloads_panel.rs:740
+msgid "Size"
+msgstr "Mida"
+
+#: src/gui/link_grabber_panel.rs:163 src/gui/link_grabber_panel.rs:2557
+msgid "Online"
+msgstr "En línia"
+
+#: src/gui/link_grabber_panel.rs:169 src/gui/link_grabber_panel.rs:679
+#: src/gui/link_grabber_panel.rs:681 src/gui/link_grabber_panel.rs:1192
+#: src/gui/downloads_panel.rs:749 src/gui/downloads_panel.rs:751
+#: src/gui/downloads_panel.rs:1351 src/gui/components/account_table.rs:182
+msgid "Hoster"
+msgstr "Proveïdor"
+
+#: src/gui/link_grabber_panel.rs:175 src/gui/link_grabber_panel.rs:2561
+msgid "Offline"
+msgstr "Fora de línia"
+
+#: src/gui/link_grabber_panel.rs:181 src/gui/link_grabber_panel.rs:2569
+msgid "Unknown"
+msgstr "Desconegut"
+
+#: src/gui/link_grabber_panel.rs:372 src/gui/main_menu_bar.rs:49
+msgid "File"
+msgstr "Fitxer"
+
+#: src/gui/link_grabber_panel.rs:585 src/gui/link_grabber_panel.rs:587
+msgid "Variant"
+msgstr "Variant"
+
+#: src/gui/link_grabber_panel.rs:595 src/gui/link_grabber_panel.rs:600
+#: src/gui/downloads_panel.rs:945 src/gui/downloads_panel.rs:951
+msgid "Save To"
+msgstr "Desa a"
+
+#: src/gui/link_grabber_panel.rs:688 src/gui/link_grabber_panel.rs:692
+msgid "Availability"
+msgstr "Disponibilitat"
+
+#: src/gui/link_grabber_panel.rs:717 src/gui/downloads_panel.rs:990
+msgid "Choose visible columns"
+msgstr "Trieu les columnes visibles"
+
+#: src/gui/link_grabber_panel.rs:912 src/gui/link_grabber_panel.rs:1506
+#: src/gui/downloads_panel.rs:1110 src/gui/components/account_table.rs:248
+msgid "Overview"
+msgstr "Resum"
+
+#: src/gui/link_grabber_panel.rs:952 src/gui/downloads_panel.rs:1153
+msgid "Add Links"
+msgstr "Afegeix enllaços"
+
+#: src/gui/link_grabber_panel.rs:954 src/gui/downloads_panel.rs:1155
+msgid "Add links to linkgrabber"
+msgstr "Afegeix enllaços al recollector d'enllaços"
+
+#: src/gui/link_grabber_panel.rs:967 src/gui/downloads_panel.rs:1168
+#: src/gui/menus/file.rs:35 src/gui/menus/file.rs:71
+msgid "Analyse Text with Links"
+msgstr "Analitza un text amb enllaços"
+
+#: src/gui/link_grabber_panel.rs:981 src/gui/downloads_panel.rs:1182
+#: src/gui/menus/file.rs:40 src/gui/menus/file.rs:80
+msgid "Add Container"
+msgstr "Afegeix un contenidor"
+
+#: src/gui/link_grabber_panel.rs:990 src/gui/downloads_panel.rs:1191
+msgid "Loading link container files isn't supported yet."
+msgstr "Encara no es poden carregar fitxers contenidors d'enllaços."
+
+#: src/gui/link_grabber_panel.rs:997 src/gui/downloads_panel.rs:1198
+msgid "Paste Links"
+msgstr "Enganxa enllaços"
+
+#: src/gui/link_grabber_panel.rs:1009 src/gui/downloads_panel.rs:1210
+msgid "Paste Links (Deep Analyse)"
+msgstr "Enganxa enllaços (anàlisi profunda)"
+
+#: src/gui/link_grabber_panel.rs:1036
+msgid "Clear linkgrabber"
+msgstr "Buida el recollector d'enllaços"
+
+#: src/gui/link_grabber_panel.rs:1046
+msgid "Clear filtered links"
+msgstr "Suprimeix els enllaços filtrats"
+
+#: src/gui/link_grabber_panel.rs:1056
+msgid "Restore filtered links"
+msgstr "Restaura els enllaços filtrats"
+
+#: src/gui/link_grabber_panel.rs:1070
+msgid ""
+"Not available: JDownloader doesn't expose its filtered-links list over the "
+"RemoteAPI."
+msgstr ""
+"No disponible: el JDownloader no exposa la llista d'enllaços filtrats a "
+"través de la RemoteAPI."
+
+#: src/gui/link_grabber_panel.rs:1092
+msgid "Clear {n} link from the Link Collector"
+msgid_plural "Clear {n} links from the Link Collector"
+msgstr[0] "Suprimeix {n} enllaç del recollector d'enllaços"
+msgstr[1] "Suprimeix {n} enllaços del recollector d'enllaços"
+
+#: src/gui/link_grabber_panel.rs:1182 src/gui/downloads_panel.rs:1341
+msgid "File Name"
+msgstr "Nom del fitxer"
+
+#: src/gui/link_grabber_panel.rs:1183 src/gui/downloads_panel.rs:1342
+msgid "Please enter the file name you are looking for..."
+msgstr "Introduïu el nom del fitxer que busqueu..."
+
+#: src/gui/link_grabber_panel.rs:1187 src/gui/downloads_panel.rs:1346
+msgid "File Path"
+msgstr "Camí del fitxer"
+
+#: src/gui/link_grabber_panel.rs:1188 src/gui/downloads_panel.rs:1347
+msgid "Please enter the file path you are looking for..."
+msgstr "Introduïu el camí del fitxer que busqueu..."
+
+#: src/gui/link_grabber_panel.rs:1193 src/gui/downloads_panel.rs:1352
+msgid "Please enter the domain you are looking for..."
+msgstr "Introduïu el domini que busqueu..."
+
+#: src/gui/link_grabber_panel.rs:1197 src/gui/downloads_panel.rs:1356
+msgid "Package Name"
+msgstr "Nom del paquet"
+
+#: src/gui/link_grabber_panel.rs:1198 src/gui/downloads_panel.rs:1357
+msgid "Please enter the package name you are looking for..."
+msgstr "Introduïu el nom del paquet que busqueu..."
+
+#: src/gui/link_grabber_panel.rs:1202 src/gui/downloads_panel.rs:960
+#: src/gui/downloads_panel.rs:966 src/gui/downloads_panel.rs:1361
+#: src/gui/dialogs/packagizer_rule_dialog.rs:243
+#: src/gui/dialogs/packagizer_rule_dialog.rs:386
+#: src/gui/properties_panel.rs:324
+msgid "Comment"
+msgstr "Comentari"
+
+#: src/gui/link_grabber_panel.rs:1203 src/gui/link_grabber_panel.rs:1208
+#: src/gui/downloads_panel.rs:1362 src/gui/downloads_panel.rs:1367
+msgid "Please enter the comment you are looking for..."
+msgstr "Introduïu el comentari que busqueu..."
+
+#: src/gui/link_grabber_panel.rs:1207 src/gui/downloads_panel.rs:1366
+msgid "Comment(Package)"
+msgstr "Comentari (paquet)"
+
+#: src/gui/link_grabber_panel.rs:1263
+msgid "Start all Downloads"
+msgstr "Inicia totes les baixades"
+
+#: src/gui/link_grabber_panel.rs:1284
+msgid "... add to Download List"
+msgstr "... afegeix a la llista de baixades"
+
+#: src/gui/link_grabber_panel.rs:1299
+msgid "... start Downloads"
+msgstr "... inicia les baixades"
+
+#: src/gui/link_grabber_panel.rs:1314
+msgid "... Force Start"
+msgstr "... inici forçat"
+
+#: src/gui/link_grabber_panel.rs:1321
+msgid ""
+"Not available: JDownloader keeps \"forced\" as an in-memory flag that isn't "
+"exposed over the RemoteAPI."
+msgstr ""
+"No disponible: el JDownloader manté «forçat» com un indicador intern que no "
+"s'exposa a través de la RemoteAPI."
+
+#: src/gui/link_grabber_panel.rs:1379
+msgid "Download All"
+msgstr "Baixa-ho tot"
+
+#: src/gui/link_grabber_panel.rs:1423
+msgid "Download Selected"
+msgstr "Baixa la selecció"
+
+#: src/gui/link_grabber_panel.rs:1480
+msgid "Add at top"
+msgstr "Afegeix al principi"
+
+#: src/gui/link_grabber_panel.rs:1485
+msgid "Auto confirm"
+msgstr "Confirmació automàtica"
+
+#: src/gui/link_grabber_panel.rs:1490
+msgid "Auto start"
+msgstr "Inici automàtic"
+
+#: src/gui/link_grabber_panel.rs:1495
+msgid "Link filter"
+msgstr "Filtre d'enllaços"
+
+#: src/gui/link_grabber_panel.rs:1501
+msgid "Properties"
+msgstr "Propietats"
+
+#: src/gui/link_grabber_panel.rs:1511
+msgid "Sidebar"
+msgstr "Barra lateral"
+
+#: src/gui/link_grabber_panel.rs:2103 src/gui/link_grabber_panel.rs:2280
+#: src/gui/downloads_panel.rs:2246
+msgid "Are you sure?"
+msgstr "N'esteu segur?"
+
+#: src/gui/link_grabber_panel.rs:2125 src/gui/link_grabber_panel.rs:2302
+#: src/gui/downloads_panel.rs:2268
+msgid "Do you really want to perform this clean up action:"
+msgstr "Segur que voleu fer aquesta neteja:"
+
+#: src/gui/link_grabber_panel.rs:2126 src/gui/link_grabber_panel.rs:2303
+msgid "Delete Selected Links?"
+msgstr "Voleu suprimir els enllaços seleccionats?"
+
+#: src/gui/link_grabber_panel.rs:2134 src/gui/link_grabber_panel.rs:2311
+#: src/gui/downloads_panel.rs:2277
+msgid "Tasks to do:"
+msgstr "Tasques per fer:"
+
+#: src/gui/link_grabber_panel.rs:2143 src/gui/downloads_panel.rs:2286
+msgid "Delete selected link"
+msgid_plural "Delete selected links"
+msgstr[0] "Suprimeix l'enllaç seleccionat"
+msgstr[1] "Suprimeix els enllaços seleccionats"
+
+#: src/gui/link_grabber_panel.rs:2144 src/gui/downloads_panel.rs:2287
+msgid "{n} link remaining"
+msgid_plural "{n} links remaining"
+msgstr[0] "Queda {n} enllaç"
+msgstr[1] "Queden {n} enllaços"
+
+#: src/gui/link_grabber_panel.rs:2162 src/gui/link_grabber_panel.rs:2334
+#: src/gui/downloads_panel.rs:2329
+msgid "Don't show this again"
+msgstr "No ho tornis a mostrar"
+
+#. #-#-#-#-#  mod.pot (gdownloader 0.5.0)  #-#-#-#-#
+#. Bottom row: the "overwrites packagizer rules" checkbox on the
+#. left, Cancel and Continue (+ its Deep/Normal Analyse arrow menu,
+#. visually joined via GTK's "linked" segmented style) on the right.
+#. #-#-#-#-#  add_links_dialog.pot (gdownloader 0.5.0)  #-#-#-#-#
+#. Bottom row: the "overwrites packagizer rules" checkbox on the
+#. left, Cancel and Continue (+ its Deep/Normal Analyse arrow menu,
+#. visually joined via GTK's "linked" segmented style) on the right.
+#: src/gui/link_grabber_panel.rs:2169 src/gui/link_grabber_panel.rs:2341
+#: src/gui/downloads_panel.rs:2336 src/gui/dialogs/add_links_dialog.rs:232
+#: src/gui/donate.rs:38
+msgid "Continue"
+msgstr "Continua"
+
+#: src/gui/link_grabber_panel.rs:2565
+msgid "Temporarily Unknown"
+msgstr "Desconegut temporalment"
+
+#: src/gui/downloads_panel.rs:216 src/gui/downloads_panel.rs:900
+#: src/gui/downloads_panel.rs:906
+msgid "Speed"
+msgstr "Velocitat"
+
+#: src/gui/downloads_panel.rs:222 src/gui/downloads_panel.rs:930
+#: src/gui/downloads_panel.rs:936
+msgid "Loaded"
+msgstr "Carregat"
+
+#: src/gui/downloads_panel.rs:228
+msgid "Remaining"
+msgstr "Restant"
+
+#: src/gui/downloads_panel.rs:234 src/gui/downloads_panel.rs:915
+#: src/gui/downloads_panel.rs:921
+msgid "ETA"
+msgstr "Temps restant"
+
+#: src/gui/downloads_panel.rs:240
+msgid "Running downloads"
+msgstr "Baixades en curs"
+
+#: src/gui/downloads_panel.rs:246
+msgid "Finished downloads"
+msgstr "Baixades acabades"
+
+#: src/gui/downloads_panel.rs:252
+msgid "Skipped downloads"
+msgstr "Baixades omeses"
+
+#: src/gui/downloads_panel.rs:258
+msgid "Failed downloads"
+msgstr "Baixades fallides"
+
+#: src/gui/downloads_panel.rs:579
+#: src/gui/components/settings/package_manager.rs:115
+#: src/gui/components/settings/scripts.rs:166
+#: src/gui/dialogs/script_edit_dialog.rs:41
+msgid "Name"
+msgstr "Nom"
+
+#: src/gui/downloads_panel.rs:596 src/gui/downloads_panel.rs:657
+msgid "Progress"
+msgstr "Progrés"
+
+#: src/gui/downloads_panel.rs:802 src/gui/downloads_panel.rs:805
+msgid "Connection"
+msgstr "Connexió"
+
+#: src/gui/downloads_panel.rs:888 src/gui/downloads_panel.rs:891
+#: src/gui/downloads_panel.rs:1371 src/gui/components/account_table.rs:183
+msgid "Status"
+msgstr "Estat"
+
+#: src/gui/downloads_panel.rs:1300
+msgid "Clear Downloadlist"
+msgstr "Buida la llista de baixades"
+
+#: src/gui/downloads_panel.rs:1308
+msgid "Delete disabled"
+msgstr "Suprimeix les desactivades"
+
+#: src/gui/downloads_panel.rs:1309
+msgid "Delete failed"
+msgstr "Suprimeix les fallides"
+
+#: src/gui/downloads_panel.rs:1310
+msgid "Delete finished"
+msgstr "Suprimeix les acabades"
+
+#: src/gui/downloads_panel.rs:1311
+msgid "Delete offline"
+msgstr "Suprimeix les fora de línia"
+
+#: src/gui/downloads_panel.rs:1372
+msgid "Please enter the Status you are looking for..."
+msgstr "Introduïu l'estat que busqueu..."
+
+#: src/gui/downloads_panel.rs:1420
+msgid "All Downloads"
+msgstr "Totes les baixades"
+
+#: src/gui/downloads_panel.rs:1421
+msgid "Running Downloads"
+msgstr "Baixades en curs"
+
+#: src/gui/downloads_panel.rs:1422
+msgid "Failed Downloads"
+msgstr "Baixades fallides"
+
+#: src/gui/downloads_panel.rs:1423
+msgid "File exists"
+msgstr "El fitxer existeix"
+
+#: src/gui/downloads_panel.rs:1424
+msgid "Offline Downloads"
+msgstr "Baixades fora de línia"
+
+#: src/gui/downloads_panel.rs:1425
+msgid "Skipped Downloads"
+msgstr "Baixades omeses"
+
+#: src/gui/downloads_panel.rs:1426
+msgid "Successful Downloads"
+msgstr "Baixades correctes"
+
+#: src/gui/downloads_panel.rs:1427
+msgid "Pending Downloads"
+msgstr "Baixades pendents"
+
+#: src/gui/downloads_panel.rs:1476 src/gui/menus/settings.rs:28
+#: src/gui/menus/settings.rs:78
+msgid "Max. chunks per download"
+msgstr "Màx. de fragments per baixada"
+
+#: src/gui/downloads_panel.rs:1491 src/gui/menus/settings.rs:33
+#: src/gui/menus/settings.rs:90
+msgid "Max. simultaneous downloads"
+msgstr "Màx. de baixades simultànies"
+
+#: src/gui/downloads_panel.rs:1510 src/gui/menus/settings.rs:38
+#: src/gui/menus/settings.rs:103
+msgid "Max. sim. Downloads per Hoster"
+msgstr "Màx. de baixades simultànies per proveïdor"
+
+#: src/gui/downloads_panel.rs:1527 src/gui/menus/settings.rs:43
+#: src/gui/menus/settings.rs:118
+msgid "Speed limit (KiB/s)"
+msgstr "Límit de velocitat (KiB/s)"
+
+#: src/gui/downloads_panel.rs:1544
+msgid "Package or Link Properties"
+msgstr "Propietats del paquet o de l'enllaç"
+
+#: src/gui/downloads_panel.rs:1547
+msgid "Overview Panel visible"
+msgstr "Tauler de resum visible"
+
+#: src/gui/downloads_panel.rs:1882
+msgid "Downloads complete"
+msgstr "Baixades completades"
+
+#: src/gui/downloads_panel.rs:1883
+msgid "One file downloaded successfully"
+msgid_plural "{n} files downloaded successfully"
+msgstr[0] "S'ha baixat un fitxer correctament"
+msgstr[1] "S'han baixat {n} fitxers correctament"
+
+#: src/gui/downloads_panel.rs:2269
+msgid "Delete Selected Downloads?"
+msgstr "Voleu suprimir les baixades seleccionades?"
+
+#: src/gui/downloads_panel.rs:2292
+msgid "{n} file ({}) on disk"
+msgid_plural "{n} files ({}) on disk"
+msgstr[0] "{n} fitxer ({}) al disc"
+msgstr[1] "{n} fitxers ({}) al disc"
+
+#: src/gui/downloads_panel.rs:2305
+msgid "Keep all downloaded files - just remove links from JDownloader"
+msgstr ""
+"Conserva tots els fitxers baixats: només suprimeix els enllaços del "
+"JDownloader"
+
+#: src/gui/downloads_panel.rs:2306
+msgid "Move downloaded files to Trash & remove links from JDownloader"
+msgstr ""
+"Mou els fitxers baixats a la paperera i suprimeix els enllaços del "
+"JDownloader"
+
+#: src/gui/downloads_panel.rs:2307
+msgid ""
+"Delete downloaded files permanently from disk & remove links from JDownloader"
+msgstr ""
+"Suprimeix definitivament del disc els fitxers baixats i suprimeix els "
+"enllaços del JDownloader"
+
+#: src/gui/main_menu_bar.rs:51
+msgid "Tools"
+msgstr "Eines"
+
+#: src/gui/main_menu_bar.rs:52
+msgid "Help"
+msgstr "Ajuda"
+
+#: src/gui/menus/file.rs:11 src/gui/menus/file.rs:23
+msgid "Backup all settings"
+msgstr "Fes una còpia de tota la configuració"
+
+#: src/gui/menus/file.rs:16 src/gui/menus/file.rs:27
+msgid "Restore settings"
+msgstr "Restaura la configuració"
+
+#: src/gui/menus/file.rs:48 src/gui/menus/file.rs:84
+msgid "Backup"
+msgstr "Còpia de seguretat"
+
+#: src/gui/menus/file.rs:56 src/gui/menus/file.rs:88
+msgid "Restart"
+msgstr "Reinicia"
+
+#: src/gui/menus/file.rs:61 src/gui/menus/file.rs:92 src/gui/tray.rs:204
+msgid "Exit"
+msgstr "Surt"
+
+#: src/gui/menus/help.rs:10 src/gui/menus/help.rs:49
+msgid "Online Help"
+msgstr "Ajuda en línia"
+
+#: src/gui/menus/help.rs:15 src/gui/menus/help.rs:53
+msgid "Create a Log"
+msgstr "Crea un registre"
+
+#: src/gui/menus/help.rs:23 src/gui/menus/help.rs:57
+msgid "Find Updates"
+msgstr "Cerca actualitzacions"
+
+#: src/gui/menus/help.rs:28 src/gui/menus/help.rs:61
+msgid "Changelog"
+msgstr "Registre de canvis"
+
+#: src/gui/menus/help.rs:36 src/gui/menus/help.rs:65
+msgid "Contribute"
+msgstr "Contribuïu-hi"
+
+#: src/gui/menus/help.rs:41 src/gui/menus/help.rs:69
+msgid "About JDownloader"
+msgstr "Quant al JDownloader"
+
+#: src/gui/menus/settings.rs:20 src/gui/menus/settings.rs:246
+msgid "My.JDownloader"
+msgstr "My.JDownloader"
+
+#: src/gui/menus/tools.rs:11 src/gui/menus/tools.rs:34 src/gui/mod.rs:194
+msgid "Download"
+msgstr "Baixades"
+
+#: src/gui/menus/tools.rs:16 src/gui/menus/tools.rs:38 src/gui/mod.rs:198
+msgid "Link Collector"
+msgstr "Recollector d'enllaços"
+
+#: src/gui/menus/tools.rs:26 src/gui/menus/tools.rs:46 src/gui/mod.rs:203
+msgid "Donate"
+msgstr "Feu un donatiu"
+
+#: src/gui/menus/tools.rs:54 src/gui/menus/tools.rs:61
+msgid "Windows"
+msgstr "Finestres"
+
+#. ── Extract Now ─────────────────────────────────────────────────
+#: src/gui/archive_menu.rs:138 src/gui/archive_menu.rs:178
+msgid "Extract Now"
+msgstr "Extreu ara"
+
+#. ── Abort extraction ────────────────────────────────────────────
+#: src/gui/archive_menu.rs:143 src/gui/archive_menu.rs:196
+msgid "Abort extraction"
+msgstr "Interromp l'extracció"
+
+#. ── Validate Archive(s) ─────────────────────────────────────────
+#. JDownloader opens a dedicated `DummyArchiveDialog` here, showing
+#. each part's checksum/presence check interactively — not exposed
+#. over the RemoteAPI at all. This instead summarizes
+#. `getArchiveInfo`'s own per-file `states` as a toast, which is the
+#. same completeness information (`COMPLETE`/`INCOMPLETE`/`MISSING`)
+#. without needing a from-scratch validation UI.
+#: src/gui/archive_menu.rs:148 src/gui/archive_menu.rs:220
+msgid "Validate Archive(s)"
+msgstr "Valida els arxius"
+
+#. ── Auto Extract Enabled ────────────────────────────────────────
+#: src/gui/archive_menu.rs:154 src/gui/archive_menu.rs:270
+msgid "Auto Extract Enabled"
+msgstr "Extracció automàtica activada"
+
+#: src/gui/archive_menu.rs:159 src/gui/archive_menu.rs:294
+#: src/gui/archive_menu.rs:304
+msgid "Set Extraction Path"
+msgstr "Estableix la carpeta d'extracció"
+
+#: src/gui/archive_menu.rs:164 src/gui/archive_menu.rs:328
+#: src/gui/dialogs/archive_password_dialog.rs:15
+msgid "Set Archive Password"
+msgstr "Estableix la contrasenya de l'arxiu"
+
+#: src/gui/archive_menu.rs:169 src/gui/archive_menu.rs:428
+msgid "Cleanup after Extraction"
+msgstr "Neteja després de l'extracció"
+
+#: src/gui/archive_menu.rs:251
+msgid "Archive validated: {} file(s) present"
+msgstr "Arxiu validat: {} fitxer(s) present(s)"
+
+#: src/gui/archive_menu.rs:254
+msgid "Archive incomplete: {} present, {} incomplete, {} missing"
+msgstr "Arxiu incomplet: {} presents, {} incomplets, {} absents"
+
+#: src/gui/archive_menu.rs:357 src/gui/archive_menu.rs:370
+msgid "'Delete Archive Files' enabled"
+msgstr "«Suprimeix els arxius» activat"
+
+#: src/gui/archive_menu.rs:362 src/gui/archive_menu.rs:399
+msgid "'Remove Links from Downloadlist' enabled"
+msgstr "«Treu els enllaços de la llista de baixades» activat"
+
+#: src/gui/archive_menu.rs:433 src/gui/mod.rs:388
+msgid "Archive(s)"
+msgstr "Arxiu(s)"
+
+#: src/gui/components/account_table.rs:31
+#: src/gui/dialogs/packagizer_rule_dialog.rs:107
+msgid "Disabled"
+msgstr "Desactivat"
+
+#: src/gui/components/account_table.rs:37
+msgid "Invalid"
+msgstr "No vàlid"
+
+#: src/gui/components/account_table.rs:42
+msgid "Account is ok"
+msgstr "El compte és correcte"
+
+#: src/gui/components/account_table.rs:70
+msgid "Unlimited"
+msgstr "Il·limitat"
+
+#. #-#-#-#-#  account_table.pot (gdownloader 0.5.0)  #-#-#-#-#
+#. Icon names and sizes from JDownloader's AccountListPanel.
+#: src/gui/components/account_table.rs:146
+#: src/gui/components/settings/package_manager.rs:81
+#: src/gui/components/settings/scripts.rs:125
+msgid "Add"
+msgstr "Afegeix"
+
+#: src/gui/components/account_table.rs:147
+#: src/gui/components/settings/extension_manager.rs:325
+#: src/gui/components/settings/package_manager.rs:84
+#: src/gui/components/settings/scripts.rs:128
+msgid "Remove"
+msgstr "Suprimeix"
+
+#: src/gui/components/account_table.rs:148
+msgid "Buy"
+msgstr "Compra"
+
+#: src/gui/components/account_table.rs:149
+#: src/gui/components/settings/extension_manager.rs:178
+msgid "Refresh"
+msgstr "Actualitza"
+
+#: src/gui/components/account_table.rs:152
+msgid "Buy premium account"
+msgstr "Compra un compte prèmium"
+
+#: src/gui/components/account_table.rs:184
+msgid "Username"
+msgstr "Nom d'usuari"
+
+#: src/gui/components/account_table.rs:185
+#: src/gui/dialogs/archive_password_dialog.rs:23
+msgid "Password"
+msgstr "Contrasenya"
+
+#: src/gui/components/account_table.rs:186
+msgid "Expire Date"
+msgstr "Data de venciment"
+
+#: src/gui/components/account_table.rs:187
+msgid "Download Traffic left"
+msgstr "Trànsit de baixada restant"
+
+#: src/gui/components/settings/account_manager.rs:36
+msgid "Use Account(s) to download"
+msgstr "Utilitza els comptes per baixar"
+
+#: src/gui/components/settings/account_manager.rs:45
+msgid "Enter and manage all your Premium/Gold/Platinum accounts."
+msgstr "Introduïu i gestioneu tots els vostres comptes Premium/Gold/Platinum."
+
+#: src/gui/components/settings/extension_manager.rs:173
+msgid "Enable, disable or install JDownloader extensions."
+msgstr "Activeu, desactiveu o instal·leu extensions del JDownloader."
+
+#: src/gui/components/settings/extension_manager.rs:194
+msgid "Loading extensions…"
+msgstr "S'estan carregant les extensions…"
+
+#: src/gui/components/settings/extension_manager.rs:235
+msgid "No extensions found."
+msgstr "No s'ha trobat cap extensió."
+
+#: src/gui/components/settings/extension_manager.rs:338
+msgid "Removing extension…"
+msgstr "S'està suprimint l'extensió…"
+
+#: src/gui/components/settings/extension_manager.rs:362
+msgid "This extension is built into JDownloader and cannot be removed."
+msgstr "Aquesta extensió forma part del JDownloader i no es pot suprimir."
+
+#: src/gui/components/settings/extension_manager.rs:369
+msgid "Install"
+msgstr "Instal·la"
+
+#: src/gui/components/settings/extension_manager.rs:380
+msgid "Installing extension…"
+msgstr "S'està instal·lant l'extensió…"
+
+#: src/gui/components/settings/general.rs:131
+#: src/gui/dialogs/add_links_dialog.rs:82
+#: src/gui/dialogs/packagizer_rule_dialog.rs:154
+msgid "Browse"
+msgstr "Navega"
+
+#: src/gui/components/settings/general.rs:140
+#: src/gui/components/settings/general.rs:144
+msgid "Download Folder"
+msgstr "Carpeta de baixades"
+
+#: src/gui/components/settings/general.rs:146
+msgid ""
+"Set the default download path here. Changing default path here, affects only "
+"new downloads."
+msgstr ""
+"Definiu aquí el camí de baixada predeterminat. Canviar-lo només afecta les "
+"baixades noves."
+
+#: src/gui/components/settings/general.rs:160
+msgid "Max. simultaneous Downloads"
+msgstr "Màx. de baixades simultànies"
+
+#: src/gui/components/settings/general.rs:167
+msgid "Maximum of simultaneous downloads per host"
+msgstr "Màxim de baixades simultànies per proveïdor"
+
+#: src/gui/components/settings/general.rs:174
+msgid "Max. Chunks per Download"
+msgstr "Màx. de fragments per baixada"
+
+#: src/gui/components/settings/general.rs:183
+msgid "Immediate"
+msgstr "Immediatament"
+
+#: src/gui/components/settings/general.rs:184
+msgid "At start"
+msgstr "En iniciar"
+
+#: src/gui/components/settings/general.rs:185
+msgid "Package ready"
+msgstr "Quan el paquet estigui llest"
+
+#: src/gui/components/settings/general.rs:186
+#: src/gui/components/settings/general.rs:217
+msgid "Never"
+msgstr "Mai"
+
+#: src/gui/components/settings/general.rs:188
+msgid "Remove finished downloads"
+msgstr "Suprimeix les baixades acabades"
+
+#: src/gui/components/settings/general.rs:194
+msgid "Auto-rename"
+msgstr "Canvia el nom automàticament"
+
+#: src/gui/components/settings/general.rs:195
+msgid "Ask for each file"
+msgstr "Pregunta per a cada fitxer"
+
+#: src/gui/components/settings/general.rs:197
+msgid "If the file already exists"
+msgstr "Si el fitxer ja existeix"
+
+#: src/gui/components/settings/general.rs:201
+msgid "Download Management"
+msgstr "Gestió de baixades"
+
+#: src/gui/components/settings/general.rs:203
+msgid ""
+"Connection limits, Download order, Priorities, ... Set up the Download "
+"controller details."
+msgstr ""
+"Límits de connexió, ordre de baixada, prioritats... Configureu els detalls "
+"del controlador de baixades."
+
+#: src/gui/components/settings/general.rs:215
+msgid "Always"
+msgstr "Sempre"
+
+#: src/gui/components/settings/general.rs:216
+msgid "Only if downloads were running at last Session's end"
+msgstr "Només si hi havia baixades en curs en acabar l'última sessió"
+
+#: src/gui/components/settings/general.rs:220
+msgid "Autostart downloads at application start"
+msgstr "Inicia les baixades automàticament en obrir l'aplicació"
+
+#: src/gui/components/settings/general.rs:231
+msgid "Show Countdown (seconds)"
+msgstr "Mostra el compte enrere (segons)"
+
+#: src/gui/components/settings/general.rs:238
+msgid "Autostart Downloads"
+msgstr "Inici automàtic de les baixades"
+
+#: src/gui/components/settings/general.rs:240
+msgid ""
+"Choose if, and when JDownloader should start pending downloads without user "
+"interaction."
+msgstr ""
+"Trieu si el JDownloader ha d'iniciar les baixades pendents sense intervenció "
+"de l'usuari, i quan."
+
+#: src/gui/components/settings/general.rs:252
+msgid "Group single files in a Various package"
+msgstr "Agrupa els fitxers solts en un paquet Various"
+
+#: src/gui/components/settings/general.rs:259
+msgid "LinkGrabber"
+msgstr "Recollector d'enllaços"
+
+#: src/gui/components/settings/general.rs:270
+msgid "SFV / CRC check when possible"
+msgstr "Comprovació SFV/CRC quan sigui possible"
+
+#: src/gui/components/settings/general.rs:274
+msgid "Restart Downloads when SFV/CRC check fails"
+msgstr "Reinicia les baixades quan falli la comprovació SFV/CRC"
+
+#: src/gui/components/settings/general.rs:281
+msgid "File Writing"
+msgstr "Escriptura de fitxers"
+
+#: src/gui/components/settings/general.rs:283
+msgid ""
+"JDownloader will verify your downloads for correctness after download using "
+"the hash/check option"
+msgstr ""
+"El JDownloader verificarà la integritat de les baixades en acabar mitjançant "
+"la comprovació per hash"
+
+#: src/gui/components/settings/general.rs:295
+msgid "Auto open Link Containers (dlc,rsdf,...)"
+msgstr "Obre automàticament els contenidors d'enllaços (dlc, rsdf...)"
+
+#: src/gui/components/settings/general.rs:302
+msgid "Miscellaneous"
+msgstr "Miscel·lània"
+
+#: src/gui/components/settings/general.rs:325
+#: src/gui/dialogs/add_links_dialog.rs:318
+#: src/gui/dialogs/packagizer_rule_dialog.rs:161
+#: src/gui/properties_panel.rs:419
+msgid "Select Folder"
+msgstr "Selecciona una carpeta"
+
+#: src/gui/components/settings/package_manager.rs:50
+msgid "Enable Package Manager"
+msgstr "Activa el gestor de paquets"
+
+#: src/gui/components/settings/package_manager.rs:56
+msgid ""
+"Rules that automatically set the download settings of files based on their "
+"properties."
+msgstr ""
+"Regles que ajusten automàticament la configuració de baixada dels fitxers "
+"segons les seves propietats."
+
+#: src/gui/components/settings/package_manager.rs:82
+#: src/gui/components/settings/scripts.rs:126
+msgid "Edit"
+msgstr "Edita"
+
+#: src/gui/components/settings/package_manager.rs:86
+msgid "Duplicate"
+msgstr "Duplica"
+
+#: src/gui/components/settings/package_manager.rs:88
+#: src/gui/main_tool_bar.rs:150
+msgid "Move up"
+msgstr "Mou amunt"
+
+#: src/gui/components/settings/package_manager.rs:90
+#: src/gui/main_tool_bar.rs:152
+msgid "Move down"
+msgstr "Mou avall"
+
+#: src/gui/components/settings/package_manager.rs:107
+#: src/gui/components/settings/scripts.rs:158
+#: src/gui/dialogs/packagizer_rule_dialog.rs:106
+msgid "Enabled"
+msgstr "Activat"
+
+#: src/gui/components/settings/package_manager.rs:201
+msgid "New rule"
+msgstr "Regla nova"
+
+#: src/gui/components/settings/package_manager.rs:287
+msgid "copy"
+msgstr "còpia"
+
+#: src/gui/components/settings/scripts.rs:26
+msgid "Create an Info-File in the Download-Folder with detailed information"
+msgstr "Crea un fitxer d'informació detallada a la carpeta de baixades"
+
+#: src/gui/components/settings/scripts.rs:32
+msgid "Play a Wav File"
+msgstr "Reprodueix un fitxer Wav"
+
+#: src/gui/components/settings/scripts.rs:37
+msgid "Play a Sound (Wav) when downloads and extraction stopped"
+msgstr "Reprodueix un so (Wav) quan s'aturin les baixades i l'extracció"
+
+#: src/gui/components/settings/scripts.rs:44
+msgid "Reset a Download if the speed is low"
+msgstr "Reinicia una baixada si la velocitat és baixa"
+
+#: src/gui/components/settings/scripts.rs:86
+msgid ""
+"Run JavaScript automatically when a chosen event occurs (Eventscripter)."
+msgstr ""
+"Executa JavaScript automàticament quan es produeix un esdeveniment triat "
+"(Eventscripter)."
+
+#: src/gui/components/settings/scripts.rs:131
+msgid "Example Scripts"
+msgstr "Scripts d'exemple"
+
+#: src/gui/components/settings/scripts.rs:175
+#: src/gui/dialogs/script_edit_dialog.rs:48
+msgid "Event trigger"
+msgstr "Esdeveniment desencadenant"
+
+#: src/gui/components/settings/scripts.rs:327
+msgid "New script"
+msgstr "Script nou"
+
+#: src/gui/dialogs/account_add_dialog.rs:35
+msgid "Add new Account"
+msgstr "Afegeix un compte nou"
+
+#: src/gui/dialogs/account_add_dialog.rs:43
+msgid "1. Choose a Hoster"
+msgstr "1. Trieu un proveïdor"
+
+#: src/gui/dialogs/account_add_dialog.rs:53
+msgid "Search"
+msgstr "Cerca"
+
+#: src/gui/dialogs/account_add_dialog.rs:63
+msgid "Domain"
+msgstr "Domini"
+
+#: src/gui/dialogs/account_add_dialog.rs:78
+msgid "2. Enter your Login Information"
+msgstr "2. Introduïu les vostres dades d'accés"
+
+#: src/gui/dialogs/account_add_dialog.rs:85
+msgid "Name:"
+msgstr "Nom:"
+
+#: src/gui/dialogs/account_add_dialog.rs:86
+#: src/jd/plugins/hoster/onefichiercom.rs:56
+msgid "Pass:"
+msgstr "Contrasenya:"
+
+#: src/gui/dialogs/account_add_dialog.rs:91
+msgid "Enter Username..."
+msgstr "Introduïu el nom d'usuari..."
+
+#: src/gui/dialogs/account_add_dialog.rs:96
+#: src/jd/plugins/hoster/onefichiercom.rs:61
+msgid "Enter password..."
+msgstr "Introduïu la contrasenya..."
+
+#: src/gui/dialogs/account_add_dialog.rs:115
+#: src/gui/dialogs/packagizer_rule_dialog.rs:445
+#: src/gui/dialogs/script_edit_dialog.rs:120
+msgid "Save"
+msgstr "Desa"
+
+#: src/gui/dialogs/account_add_dialog.rs:163
+msgid "2. Enter your {} Login Information"
+msgstr "2. Introduïu les vostres dades d'accés a {}"
+
+#: src/gui/dialogs/account_add_dialog.rs:253
+msgid "Adding account..."
+msgstr "S'està afegint el compte..."
+
+#: src/gui/dialogs/add_links_dialog.rs:39
+msgid "Analyse and Add Links"
+msgstr "Analitza i afegeix enllaços"
+
+#: src/gui/dialogs/add_links_dialog.rs:63
+msgid "Enter Links, URLs, Websites, or any other text here..."
+msgstr "Introduïu aquí enllaços, URL, llocs web o qualsevol altre text..."
+
+#: src/gui/dialogs/add_links_dialog.rs:91
+msgid "Please choose Download Destination here."
+msgstr "Trieu aquí la destinació de la baixada."
+
+#: src/gui/dialogs/add_links_dialog.rs:98
+msgid "Enter a Package name, or leave empty for auto mode"
+msgstr "Introduïu un nom de paquet, o deixeu-lo buit per al mode automàtic"
+
+#: src/gui/dialogs/add_links_dialog.rs:102
+msgid ""
+"Choose a Package Name for the Downloads above. If empty, JDownloader will "
+"create Packages based on the filenames"
+msgstr ""
+"Trieu un nom de paquet per a les baixades anteriors. Si és buit, el "
+"JDownloader crearà paquets basats en els noms dels fitxers"
+
+#: src/gui/dialogs/add_links_dialog.rs:108
+msgid "Enter a comment or leave empty..."
+msgstr "Introduïu un comentari o deixeu-lo buit..."
+
+#: src/gui/dialogs/add_links_dialog.rs:112
+msgid ""
+"Enter a comment. This comment will be stored in every package and "
+"downloadlink."
+msgstr "Introduïu un comentari. Es desarà a cada paquet i enllaç de baixada."
+
+#: src/gui/dialogs/add_links_dialog.rs:120
+#: src/gui/dialogs/add_links_dialog.rs:131
+msgid "Enter the archive's extraction password"
+msgstr "Introduïu la contrasenya d'extracció de l'arxiu"
+
+#: src/gui/dialogs/add_links_dialog.rs:121
+msgid "Auto Extract"
+msgstr "Extracció automàtica"
+
+#: src/gui/dialogs/add_links_dialog.rs:123
+msgid "Enable this option to extract all found archives after download"
+msgstr ""
+"Activeu aquesta opció per extreure tots els arxius trobats després de la "
+"baixada"
+
+#: src/gui/dialogs/add_links_dialog.rs:139
+#: src/gui/dialogs/add_links_dialog.rs:155
+msgid "Enter a Password for protected Links"
+msgstr "Introduïu una contrasenya per als enllaços protegits"
+
+#: src/gui/dialogs/add_links_dialog.rs:165
+msgid "Information overwrites packagizer rules"
+msgstr "La informació introduïda sobreescriu les regles del Packagizer"
+
+#: src/gui/dialogs/add_links_dialog.rs:242
+msgid "Start Deep Link Analyse"
+msgstr "Inicia l'anàlisi profunda d'enllaços"
+
+#: src/gui/dialogs/add_links_dialog.rs:247
+msgid "Start Normal Link Analyse"
+msgstr "Inicia l'anàlisi normal d'enllaços"
+
+#: src/gui/dialogs/add_links_dialog.rs:425
+msgid "Adding links..."
+msgstr "S'estan afegint els enllaços..."
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:21
+msgid "Contains"
+msgstr "Conté"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:22
+msgid "Equals"
+msgstr "És igual a"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:23
+msgid "Does not contain"
+msgstr "No conté"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:24
+msgid "Does not equal"
+msgstr "No és igual a"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:48
+msgid "Regex"
+msgstr "Expressió regular"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:210
+msgid "Package Manager Rule"
+msgstr "Regla del gestor de paquets"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:231
+msgid "Rule name"
+msgstr "Nom de la regla"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:239
+msgid "Always matches"
+msgstr "Coincideix sempre"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:241
+#: src/gui/dialogs/packagizer_rule_dialog.rs:385
+msgid "Filename"
+msgstr "Nom del fitxer"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:242
+#: src/gui/dialogs/packagizer_rule_dialog.rs:383
+#: src/gui/properties_panel.rs:257
+msgid "Package name"
+msgstr "Nom del paquet"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:244
+msgid "Hoster / URL"
+msgstr "Proveïdor / URL"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:245
+msgid "Source URL"
+msgstr "URL d'origen"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:250
+msgid "Between"
+msgstr "Entre"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:251
+msgid "Not between"
+msgstr "No entre"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:270
+#: src/gui/dialogs/packagizer_rule_dialog.rs:272
+msgid "MiB"
+msgstr "MiB"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:273
+msgid "File size"
+msgstr "Mida del fitxer"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:289
+msgid "Is"
+msgstr "És"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:290
+msgid "Is not"
+msgstr "No és"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:293
+msgid "Video"
+msgstr "Vídeo"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:294
+msgid "Audio"
+msgstr "Àudio"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:295
+msgid "Archives"
+msgstr "Arxius"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:296
+msgid "Images"
+msgstr "Imatges"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:297
+msgid "Documents"
+msgstr "Documents"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:298
+msgid "Subtitles"
+msgstr "Subtítols"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:299
+msgid "Executables"
+msgstr "Executables"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:300
+msgid "Hash files"
+msgstr "Fitxers de hash"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:303
+msgid "Custom extensions (e.g. iso,bin)"
+msgstr "Extensions personalitzades (p. ex. iso,bin)"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:329
+msgid "File type"
+msgstr "Tipus de fitxer"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:353
+msgid "If"
+msgstr "Si"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:354
+msgid "Match downloads based on these conditions."
+msgstr "Coincideix amb les baixades segons aquestes condicions."
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:363
+msgid "Destination Folder"
+msgstr "Carpeta de destinació"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:367
+msgid "Highest"
+msgstr "Màxima"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:368
+msgid "Higher"
+msgstr "Molt alta"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:369
+msgid "High"
+msgstr "Alta"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:370
+msgid "Default"
+msgstr "Predeterminada"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:371
+msgid "Low"
+msgstr "Baixa"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:372
+msgid "Lower"
+msgstr "Molt baixa"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:373
+msgid "Lowest"
+msgstr "Mínima"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:377
+msgid "Priority"
+msgstr "Prioritat"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:384
+msgid "Package key"
+msgstr "Clau del paquet"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:392
+msgid "Chunks"
+msgstr "Fragments"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:398
+msgid "Auto extract"
+msgstr "Extracció automàtica"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:399
+msgid "Auto add"
+msgstr "Afegeix automàticament"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:400
+msgid "Autostart"
+msgstr "Inici automàtic"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:401
+msgid "Forced start"
+msgstr "Inici forçat"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:402
+msgid "Link enabled"
+msgstr "Enllaç activat"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:406
+msgid "Then"
+msgstr "Aleshores"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:415
+msgid "Move to"
+msgstr "Mou a"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:416
+msgid "Rename to"
+msgstr "Canvia el nom a"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:420
+msgid "...and do"
+msgstr "...i fes"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:431
+msgid "Stop processing further rules if this rule matches"
+msgstr "No processis més regles si aquesta coincideix"
+
+#: src/gui/dialogs/packagizer_rule_dialog.rs:450
+msgid "This is a predefined rule and cannot be modified."
+msgstr "Aquesta regla és predefinida i no es pot modificar."
+
+#: src/gui/dialogs/script_edit_dialog.rs:19
+msgid "Edit Script"
+msgstr "Edita l'script"
+
+#: src/gui/dialogs/script_edit_dialog.rs:59
+msgid "Run synchronously"
+msgstr "Executa de manera síncrona"
+
+#: src/gui/dialogs/script_edit_dialog.rs:66
+msgid "Interval (ms)"
+msgstr "Interval (ms)"
+
+#: src/gui/dialogs/script_edit_dialog.rs:70
+msgid "Trigger"
+msgstr "Desencadenant"
+
+#: src/gui/dialogs/script_edit_dialog.rs:71
+msgid "Choose when this script should run."
+msgstr "Trieu quan s'ha d'executar aquest script."
+
+#: src/gui/dialogs/script_edit_dialog.rs:76
+msgid "Script (JavaScript)"
+msgstr "Script (JavaScript)"
+
+#: src/gui/donate.rs:11
+msgid "The JDownloader project needs your help!"
+msgstr "El projecte JDownloader necessita la vostra ajuda!"
+
+#: src/gui/donate.rs:13
+msgid ""
+"If you are a satisfied user of JDownloader, please think about contributing "
+"to this project. JDownloader is the result of daily hard work since more "
+"than %s1 years. We need your help to keep it free of charge, free of "
+"advertising, free of installer bundles and to improve JDownloader even more. "
+"Moreover, donating is a good way to tell us what modules we should focus our "
+"work on."
+msgstr ""
+"Si esteu satisfet amb el JDownloader, penseu a contribuir a aquest projecte. "
+"El JDownloader és el resultat d'una feina diària intensa des de fa més de "
+"%s1 anys. Necessitem la vostra ajuda per mantenir-lo gratuït, sense "
+"publicitat i sense programes afegits a l'instal·lador, i per continuar "
+"millorant-lo. A més, fer un donatiu és una bona manera de dir-nos en quins "
+"mòduls hauríem de centrar la feina."
+
+#: src/gui/main_tool_bar.rs:121 src/gui/tray.rs:143
+msgid "Start downloads"
+msgstr "Inicia les baixades"
+
+#: src/gui/main_tool_bar.rs:140 src/gui/tray.rs:151
+msgid "Stop downloads"
+msgstr "Atura les baixades"
+
+#. Move actions
+#: src/gui/main_tool_bar.rs:148
+msgid "Move to top"
+msgstr "Mou al principi"
+
+#: src/gui/main_tool_bar.rs:154
+msgid "Move bottom"
+msgstr "Mou al final"
+
+#: src/gui/main_tool_bar.rs:162 src/gui/tray.rs:178
+msgid "Clipboard monitoring"
+msgstr "Monitoratge del porta-retalls"
+
+#: src/gui/main_tool_bar.rs:167 src/gui/tray.rs:186
+msgid "Auto reconnect"
+msgstr "Reconnexió automàtica"
+
+#: src/gui/main_tool_bar.rs:175 src/gui/tray.rs:195
+msgid "Use premium accounts"
+msgstr "Utilitza els comptes prèmium"
+
+#. Misc
+#: src/gui/main_tool_bar.rs:187
+msgid "Reconnect"
+msgstr "Torna a connectar"
+
+#: src/gui/main_tool_bar.rs:195
+msgid "Check for updates"
+msgstr "Cerca actualitzacions"
+
+#: src/gui/properties_panel.rs:103
+msgid "Highest priority"
+msgstr "Prioritat màxima"
+
+#: src/gui/properties_panel.rs:104
+msgid "Higher priority"
+msgstr "Prioritat molt alta"
+
+#: src/gui/properties_panel.rs:105
+msgid "High priority"
+msgstr "Prioritat alta"
+
+#: src/gui/properties_panel.rs:106
+msgid "Low priority"
+msgstr "Prioritat baixa"
+
+#: src/gui/properties_panel.rs:107
+msgid "Lower priority"
+msgstr "Prioritat molt baixa"
+
+#: src/gui/properties_panel.rs:108
+msgid "Lowest priority"
+msgstr "Prioritat mínima"
+
+#: src/gui/properties_panel.rs:109
+msgid "Default priority"
+msgstr "Prioritat predeterminada"
+
+#: src/gui/properties_panel.rs:252
+msgid "Package name:"
+msgstr "Nom del paquet:"
+
+#: src/gui/properties_panel.rs:266
+msgid "File name:"
+msgstr "Nom del fitxer:"
+
+#: src/gui/properties_panel.rs:271
+msgid "File name"
+msgstr "Nom del fitxer"
+
+#: src/gui/properties_panel.rs:277
+msgid "Browse…"
+msgstr "Navega…"
+
+#: src/gui/properties_panel.rs:283
+msgid "Save to:"
+msgstr "Desa a:"
+
+#: src/gui/properties_panel.rs:288
+msgid "Save to"
+msgstr "Desa a"
+
+#: src/gui/properties_panel.rs:295
+msgid "Source:"
+msgstr "Origen:"
+
+#: src/gui/properties_panel.rs:300
+msgid "Source"
+msgstr "Origen"
+
+#: src/gui/properties_panel.rs:306
+msgid "Comment:"
+msgstr "Comentari:"
+
+#: src/gui/properties_panel.rs:509
+msgid "File Properties: {}"
+msgstr "Propietats del fitxer: {}"
+
+#: src/gui/package_info.rs
+msgid "Browse in Files"
+msgstr "Explora a Fitxers"
+
+msgid "Create DLC…"
+msgstr "Crea un DLC…"
+
+msgid "DLC created"
+msgstr "S'ha creat el DLC"
+
+msgid "The DLC couldn't be created: {}"
+msgstr "No s'ha pogut crear el DLC: {}"
+
+msgid "Some links have no address and weren't included"
+msgstr "Alguns enllaços no tenen adreça i no s'hi han inclòs"
+
+msgid "From File"
+msgstr "Des d'un fitxer"
+
+msgid "Switch to Links"
+msgstr "Canvia a Enllaços"
+
+msgid "Switch to Downloads"
+msgstr "Canvia a Baixades"
+
+msgid "Confirmation"
+msgstr "Confirmació"
+
+msgid "Visible downloads"
+msgstr "Baixades visibles"
+
+msgid "The rest are reached by scrolling"
+msgstr "A la resta s'hi arriba desplaçant la llista"
+
+msgid "Width"
+msgstr "Amplada"
+
+msgid "Welcome to gJDownloader"
+msgstr "Us donem la benvinguda al gJDownloader"
+
+msgid ""
+"JDownloader does the downloads, and gJDownloader is the window to handle it "
+"from your desktop."
+msgstr ""
+"El JDownloader fa les baixades, i el gJDownloader és la finestra per "
+"gestionar-lo des de l'escriptori."
+
+msgid "Where to Save"
+msgstr "On es desa"
+
+msgid "You can choose another folder for each package later."
+msgstr "Més endavant podeu triar una altra carpeta per a cada paquet."
+
+msgid "Your Desktop"
+msgstr "El vostre escriptori"
+
+msgid "gJDownloader in {}"
+msgstr "El gJDownloader a {}"
+
+msgid "What works in this desktop."
+msgstr "El que funciona en aquest escriptori."
+
+msgid ""
+"It's another program, made by AppWork. It's downloaded from its official "
+"website, and then it updates itself."
+msgstr ""
+"És un altre programa, fet per AppWork. Es baixa del seu web oficial i "
+"després s'actualitza sol."
+
+msgid "Back"
+msgstr "Enrere"
+
+msgid "Next"
+msgstr "Següent"
+
+msgid "Download and Start"
+msgstr "Baixa i comença"
+
+msgid "Add links"
+msgstr "Afegiu enllaços"
+
+msgid ""
+"Copy them, or add them with the + button. They wait in Links, where "
+"JDownloader checks them."
+msgstr ""
+"Copieu-los, o afegiu-los amb el botó +. Esperen a Enllaços, on el "
+"JDownloader els comprova."
+
+msgid "Download them"
+msgstr "Baixeu-los"
+
+msgid ""
+"JDownloader does it with your premium accounts, if you have any, and "
+"extracts the archives."
+msgstr ""
+"El JDownloader ho fa amb els vostres comptes prèmium, si en teniu, i extreu "
+"els arxius."
+
+msgid "Follow them"
+msgstr "Seguiu-los"
+
+msgid ""
+"See how they go, pause them or limit their speed. They can go on with the "
+"window closed."
+msgstr ""
+"Mireu com van, poseu-los en pausa o limiteu-ne la velocitat. Poden continuar "
+"amb la finestra tancada."
+
+msgid "Add Folder…"
+msgstr "Afegeix una carpeta…"
+
+msgid "Other Folders"
+msgstr "Altres carpetes"
+
+msgid ""
+"gJDownloader can only save in the folders that you choose, here or whenever "
+"you want."
+msgstr ""
+"El gJDownloader només pot desar a les carpetes que trieu, aquí o quan "
+"vulgueu."
+
+msgid "With the extension for GNOME Shell, for GNOME {}"
+msgstr "Amb l'extensió per al GNOME Shell, per al GNOME {}"
+
+msgid "Without buttons"
+msgstr "Sense botons"
+
+msgid "Light or dark as the system is"
+msgstr "Clar o fosc segons el sistema"
+
+msgid "It can be chosen in the main menu"
+msgstr "Es pot triar al menú principal"
+
+msgid "Not suspending while downloading"
+msgstr "No suspendre l'equip mentre es baixa"
+
+msgid "Going on with the window closed"
+msgstr "Continuar amb la finestra tancada"
+
+msgid "Open gJDownloader again to get its window back."
+msgstr "Torneu a obrir el gJDownloader per recuperar-ne la finestra."
+
+msgid "Capturing copied links"
+msgstr "Capturar els enllaços copiats"
+
+msgid "Only while its window is in use, as Wayland doesn't allow more"
+msgstr ""
+"Només mentre se'n fa servir la finestra, perquè el Wayland no permet més"
+
+msgid "Controls in the top bar"
+msgstr "Controls a la barra superior"
+
+msgid "It has to be installed apart, as gJDownloader can't do it from Flatpak"
+msgstr ""
+"S'ha d'instal·lar a part, perquè el gJDownloader no ho pot fer des del "
+"Flatpak"
+
+msgid ""
+"It's added as a new link in the same package. The current one doesn't change."
+msgstr "S'afegeix com un enllaç nou al mateix paquet. L'actual no canvia."
+
+msgid "Properties Panel"
+msgstr "Tauler de propietats"
+
+msgid "Beside the list"
+msgstr "Al costat de la llista"
+
+msgid "Below the list"
+msgstr "Sota la llista"
+
+msgid "Save To…"
+msgstr "Desa a…"
+
+msgid "Move What Was Downloaded?"
+msgstr "Voleu moure el que ja s'ha baixat?"
+
+msgid "There are already files, finished or not, in the current folder."
+msgstr "Ja hi ha fitxers, acabats o a mitges, a la carpeta actual."
+
+msgid ""
+"If they aren't moved, they stay there in their own package, and only the "
+"rest is saved in the new folder."
+msgstr ""
+"Si no es mouen, es queden allà en el seu propi paquet, i només la resta es "
+"desa a la carpeta nova."
+
+msgid "Don't Move"
+msgstr "No ho moguis"
+
+msgid ""
+"gJDownloader began as a fork of gDownloader, by Xavier Fuentes. It has "
+"changed a lot since then, in how it looks and in what it does."
+msgstr ""
+"El gJDownloader va començar com una bifurcació del gDownloader, de Xavier "
+"Fuentes. Des d'aleshores ha canviat molt, tant en l'aspecte com en el que fa."
+
+msgid "Based on gDownloader"
+msgstr "Basat en el gDownloader"
+
+msgid "By Xavier Fuentes, with many changes since then"
+msgstr "De Xavier Fuentes, amb molts canvis des d'aleshores"
+
+msgid "Extension for GNOME Shell"
+msgstr "Extensió per al GNOME Shell"
+
+msgid "Not available"
+msgstr "No disponible"
+
+msgid "It's for GNOME {}"
+msgstr "És per al GNOME {}"
+
+msgid "Not installed"
+msgstr "Sense instal·lar"
+
+msgid "There's a new version"
+msgstr "Hi ha una versió nova"
+
+msgid "Installed"
+msgstr "Instal·lada"
+
+msgid "Log out and in again to start using it"
+msgstr "Tanqueu la sessió i torneu a entrar per començar a utilitzar-la"
+
+msgid ""
+"It shows the downloads and the links in the top bar or in the quick "
+"settings, to follow and control them and to add more without opening the "
+"window.\n"
+"\n"
+"It also captures the links that are copied in other windows, which Wayland "
+"doesn't let gJDownloader do by itself."
+msgstr ""
+"Mostra les baixades i els enllaços a la barra superior o a la configuració "
+"ràpida, per seguir-los, controlar-los i afegir-ne més sense obrir la "
+"finestra.\n"
+"\n"
+"També captura els enllaços que es copien en altres finestres, cosa que el "
+"Wayland no permet fer al gJDownloader tot sol."
+
+msgid "Installation"
+msgstr "Instal·lació"
+
+msgid ""
+"It's installed only for you. GNOME loads it when you log in, and its "
+"settings are in the Extensions application."
+msgstr ""
+"S'instal·la només per a vós. El GNOME la carrega en iniciar la sessió, i la "
+"seva configuració és a l'aplicació Extensions."
+
+msgid "The extension couldn't be installed"
+msgstr "No s'ha pogut instal·lar l'extensió"
+
+msgid "Download speed"
+msgstr "Velocitat de baixada"
+
+msgid "Beside the icon of the top bar, while downloading"
+msgstr "Al costat de la icona de la barra superior, mentre es baixa"
+
+msgid ""
+"Some options may have no effect: gJDownloader uses JDownloader without its "
+"window, and they depend on it."
+msgstr ""
+"Algunes opcions poden no tenir efecte: depenen de la finestra del "
+"JDownloader, i el gJDownloader l'utilitza sense ella."
+
+msgid "Hide"
+msgstr "Amaga"
+
+msgid "Location"
+msgstr "Ubicació"
+
+msgid "What is copied is captured even if they're hidden"
+msgstr "El que es copia es captura encara que estiguin amagats"
+
+msgid "Top bar"
+msgstr "Barra superior"
+
+msgid "Quick Settings"
+msgstr "Configuració ràpida"
+
+msgid "Hidden"
+msgstr "Amagats"
+
+msgid ""
+"The downloads will go on. Open gJDownloader again to get its window back."
+msgstr ""
+"Les baixades continuaran. Torneu a obrir el gJDownloader per recuperar-ne la "
+"finestra."
+
+msgid "Open gJDownloader again to get its window back"
+msgstr "Torneu a obrir el gJDownloader per recuperar-ne la finestra"
+
+msgid "In the background, without its window"
+msgstr "En segon pla, sense la finestra"
+
+msgid "Keep Running in the Background?"
+msgstr "Voleu que continuï en segon pla?"
+
+msgid "Remember my choice"
+msgstr "Recorda la meva elecció"
+
+msgid "Keep Running"
+msgstr "Continua en execució"
+
+msgid "Ask again when closing"
+msgstr "Torna a preguntar en tancar"
+
+msgid "It will be asked when the window is closed"
+msgstr "Es preguntarà en tancar la finestra"
+
+msgid "Panels"
+msgstr "Taulers"
+
+msgid "JDownloader is installing an update"
+msgstr "El JDownloader està instal·lant una actualització"
+
+msgid "Update Now"
+msgstr "Actualitza ara"
+
+msgid "Updating JDownloader…"
+msgstr "S'està actualitzant el JDownloader…"
+
+msgid "Restarting JDownloader…"
+msgstr "S'està reiniciant el JDownloader…"
+
+msgid "Speed limit in slow mode"
+msgstr "Límit de velocitat en mode lent"
+
+msgid "Looking for updates of JDownloader…"
+msgstr "S'estan cercant actualitzacions del JDownloader…"
+
+msgid "No updates of JDownloader found"
+msgstr "No s'ha trobat cap actualització del JDownloader"
+
+msgid "There's an update of JDownloader"
+msgstr "Hi ha una actualització del JDownloader"
+
+msgid "The updates couldn't be checked"
+msgstr "No s'han pogut cercar actualitzacions"
+
+msgid "Use This Account"
+msgstr "Utilitza aquest compte"
+
+msgid "Change Login…"
+msgstr "Canvia les dades d'accés…"
+
+msgid "Change Login"
+msgstr "Canvia les dades d'accés"
+
+msgid "The login could not be changed"
+msgstr "No s'han pogut canviar les dades d'accés"
+
+msgid "Web Logins"
+msgstr "Accessos web"
+
+msgid "Web Login"
+msgstr "Accés web"
+
+msgid ""
+"For the sites that ask for a user name and a password in the browser, and "
+"for FTP servers."
+msgstr ""
+"Per als llocs que demanen usuari i contrasenya al navegador, i per als "
+"servidors FTP."
+
+msgid "Leave the password empty to keep the current one."
+msgstr "Deixeu la contrasenya buida per conservar l'actual."
+
+msgid "Protocol"
+msgstr "Protocol"
+
+msgid "Server"
+msgstr "Servidor"
+
+msgid "Merge Packages…"
+msgstr "Uneix els paquets…"
+
+msgid "Merge Packages"
+msgstr "Uneix els paquets"
+
+msgid "Merge"
+msgstr "Uneix"
+
+msgid "Split by Hoster"
+msgstr "Separa per proveïdor"
+
+msgid "Stop After This"
+msgstr "Atura després d'aquest"
+
+msgid "Remove Stop Mark"
+msgstr "Treu la marca d'aturada"
+
+msgid "The downloads stop after this one"
+msgstr "Les baixades s'aturen després d'aquesta"
+
+msgid "Reconnection"
+msgstr "Reconnexió"
+
+msgid "Method"
+msgstr "Mètode"
+
+msgid "Router script"
+msgstr "Script de l'encaminador"
+
+msgid ""
+"Some hosters limit what each IP address downloads. Many routers get another "
+"one when they reconnect."
+msgstr ""
+"Alguns proveïdors limiten el que baixa cada adreça IP. Molts encaminadors "
+"n'obtenen una altra quan es tornen a connectar."
+
+msgid "Don't start more downloads while some wait for it"
+msgstr "No iniciïs més baixades mentre alguna l'esperi"
+
+msgid "Interrupt the downloads that can be resumed"
+msgstr "Interromp les baixades que es puguin reprendre"
+
+msgid "Router"
+msgstr "Encaminador"
+
+msgid "Control URL"
+msgstr "URL de control"
+
+msgid "Service type"
+msgstr "Tipus de servei"
+
+msgid "No router with UPnP was found"
+msgstr "No s'ha trobat cap encaminador amb UPnP"
+
+msgid "The router must allow it in its own settings."
+msgstr "L'encaminador ho ha de permetre a la seva pròpia configuració."
+
+msgid "Router address"
+msgstr "Adreça de l'encaminador"
+
+msgid "Script"
+msgstr "Script"
+
+msgid ""
+"What JDownloader asks the web page of the router, in its LiveHeader format."
+msgstr ""
+"El que el JDownloader demana a la pàgina web de l'encaminador, en el seu "
+"format LiveHeader."
+
+msgid "Links that match one of the rules are left out when they are found."
+msgstr ""
+"Els enllaços que compleixen alguna de les regles es descarten quan es troben."
+
+msgid "The links that meet all of these conditions aren't added."
+msgstr "Els enllaços que compleixen totes aquestes condicions no s'afegeixen."
+
+msgid "Plugins"
+msgstr "Connectors"
+
+msgid "Advanced Settings"
+msgstr "Configuració avançada"
+
+msgid "Captcha Services"
+msgstr "Serveis de captchas"
+
+msgid "Reset to Default"
+msgstr "Restableix el valor predeterminat"
+
+msgid "JDownloader doesn't accept that value"
+msgstr "El JDownloader no accepta aquest valor"
+
+msgid "One per line"
+msgstr "Un per línia"
+
+msgid ""
+"A wrong value here can make JDownloader fail. These names are only in "
+"English."
+msgstr ""
+"Un valor incorrecte pot fer que el JDownloader falli. Aquests noms només són "
+"en anglès."
+
+msgid "Expand or Collapse Package"
+msgstr "Desplega o plega el paquet"
+
+msgid "Account"
+msgstr "Compte"
+
+msgid "Action"
+msgstr "Acció"
+
+msgid "Add all the links to the downloads"
+msgstr "Afegeix tots els enllaços a Baixades"
+
+msgid "Ask for the passwords that aren't known"
+msgstr "Demana les contrasenyes desconegudes"
+
+msgid "At intervals"
+msgstr "A intervals"
+
+msgid "Change the chunks per download"
+msgstr "Canvia els fragments per baixada"
+
+msgid "Change the simultaneous downloads"
+msgstr "Canvia les baixades simultànies"
+
+msgid "Close JDownloader"
+msgstr "Tanca el JDownloader"
+
+msgid "Close gJDownloader"
+msgstr "Tanca el gJDownloader"
+
+msgid "Create a subfolder"
+msgstr "Crea una subcarpeta"
+
+msgid "Date"
+msgstr "Data"
+
+msgid "Delete permanently"
+msgstr "Suprimeix definitivament"
+
+msgid "Destination"
+msgstr "Destinació"
+
+msgid "Disable an account"
+msgstr "Desactiva un compte"
+
+msgid "Enable an account"
+msgstr "Activa un compte"
+
+msgid "Every day, {}"
+msgstr "Cada dia, {}"
+
+msgid "Every hour"
+msgstr "Cada hora"
+
+msgid "Every hour, at minute {}"
+msgstr "Cada hora, al minut {}"
+
+msgid "Every {} h {} min"
+msgstr "Cada {} h {} min"
+
+msgid "Extract the archives inside others"
+msgstr "Extreu els arxius que hi hagi dins d'altres"
+
+msgid "Extract to another folder"
+msgstr "Extreu a una altra carpeta"
+
+msgid "Folder"
+msgstr "Carpeta"
+
+msgid "Folders"
+msgstr "Carpetes"
+
+msgid "Force the shutdown"
+msgstr "Força l'aturada"
+
+msgid "Hibernate the computer"
+msgstr "Hiberna l'equip"
+
+msgid "Hours"
+msgstr "Hores"
+
+msgid "Keep it on the next time"
+msgstr "Mantén-lo activat la propera vegada"
+
+msgid "Keep the date of the files"
+msgstr "Conserva la data dels fitxers"
+
+msgid "Known passwords"
+msgstr "Contrasenyes conegudes"
+
+msgid "Limit the speed"
+msgstr "Limita la velocitat"
+
+msgid "Log out"
+msgstr "Tanca la sessió"
+
+msgid "Medium"
+msgstr "Mitjana"
+
+msgid "Minute"
+msgstr "Minut"
+
+msgid "Minutes"
+msgstr "Minuts"
+
+msgid "Move to the trash"
+msgstr "Mou a la paperera"
+
+msgid "Name of the subfolder"
+msgstr "Nom de la subcarpeta"
+
+msgid "On some days"
+msgstr "Alguns dies"
+
+msgid "Only once"
+msgstr "Només una vegada"
+
+msgid "Otherwise, it's off each time JDownloader starts"
+msgstr "Si no, es desactiva cada vegada que s'inicia el JDownloader"
+
+msgid "Plan"
+msgstr "Pla"
+
+msgid "Plans"
+msgstr "Plans"
+
+msgid "Processor priority"
+msgstr "Prioritat del processador"
+
+msgid "Remove the speed limit"
+msgstr "Treu el límit de velocitat"
+
+msgid "Repeat"
+msgstr "Repeteix"
+
+msgid "Seconds between checks"
+msgstr "Segons entre comprovacions"
+
+msgid "Seconds to cancel it"
+msgstr "Segons per cancel·lar-ho"
+
+msgid "Shut down the computer"
+msgstr "Atura l'equip"
+
+msgid "Stop after the current downloads"
+msgstr "Atura després de les baixades en curs"
+
+msgid "Suspend the computer"
+msgstr "Suspèn l'equip"
+
+msgid ""
+"The links of the DLC and .crawljob files that are put in them are added."
+msgstr "S'afegeixen els enllaços dels fitxers DLC i .crawljob que s'hi deixin."
+
+msgid "Time"
+msgstr "Hora"
+
+msgid "Turn off when the downloads finish"
+msgstr "Atura l'equip quan acabin les baixades"
+
+msgid "Turn the automatic reconnection off"
+msgstr "Desactiva la reconnexió automàtica"
+
+msgid "Turn the automatic reconnection on"
+msgstr "Activa la reconnexió automàtica"
+
+msgid "Turn the slow mode off"
+msgstr "Desactiva el mode lent"
+
+msgid "Turn the slow mode on"
+msgstr "Activa el mode lent"
+
+msgid "What to do"
+msgstr "Què s'ha de fer"
+
+msgid "Working"
+msgstr "Funciona bé"
+
+msgid "Starting or closing"
+msgstr "S'està iniciant o tancant"
+
+msgid "Not responding"
+msgstr "No respon"
+
+msgid "Not running"
+msgstr "No està en marxa"
+
+msgid "Donate to JDownloader"
+msgstr "Feu un donatiu al JDownloader"
+
+msgid "JDownloader's service isn't available"
+msgstr "El servei del JDownloader no està disponible"
+
+msgid "Keep running when the window is closed"
+msgstr "Continua en execució en tancar la finestra"
+
+msgid "gJDownloader keeps running in the background"
+msgstr "El gJDownloader continua en segon pla"
+
+msgid "Download Again"
+msgstr "Torna a baixar"
+
+msgid "Package complete"
+msgstr "Paquet completat"
+
+msgid "File downloaded"
+msgstr "Fitxer baixat"
+
+msgid "Downloads started"
+msgstr "Baixades iniciades"
+
+msgid "Downloads stopped"
+msgstr "Baixades aturades"
+
+msgid "Not enough disk space"
+msgstr "No hi ha prou espai al disc"
+
+msgid "Extraction finished"
+msgstr "Extracció acabada"
+
+msgid "Extraction failed"
+msgstr "L'extracció ha fallat"
+
+msgid "New links"
+msgstr "Enllaços nous"
+
+msgid "Links offline"
+msgstr "Enllaços fora de línia"
+
+msgid "JDownloader has a question"
+msgstr "El JDownloader té una pregunta"
+
+msgid "Problem with an account"
+msgstr "Problema amb un compte"
+
+msgid "There are {} free, and the downloads need {}"
+msgstr "Hi ha {} lliures i les baixades necessiten {}"
+
+msgid "Notifications"
+msgstr "Notificacions"
+
+msgid "Download failed"
+msgstr "La baixada ha fallat"
+
+msgid "Downloads failed"
+msgstr "Baixades fallides"
+
+msgid "In the window while it's in use, and from the system otherwise."
+msgstr "A la finestra mentre s'utilitza i, si no, pel sistema."
+
+msgid "Add to the applications menu"
+msgstr "Afegeix al menú d'aplicacions"
+
+msgid "GNOME only shows the notifications of the programs that are in it"
+msgstr "El GNOME només mostra les notificacions dels programes que hi són"
+
+msgid "System notification settings"
+msgstr "Configuració de notificacions del sistema"
+
+msgid "Slow Mode"
+msgstr "Mode lent"
+
+msgid "Stop"
+msgstr "Atura"
+
+msgid "Start"
+msgstr "Inicia"
+
+msgid "Clipboard"
+msgstr "Porta-retalls"
+
+msgid "Open gJDownloader"
+msgstr "Obre el gJDownloader"
+
+msgid "gJDownloader isn't open"
+msgstr "El gJDownloader no està obert"
+
+msgid "gJDownloader isn't installed"
+msgstr "El gJDownloader no està instal·lat"
+
+msgid "Show {} more"
+msgstr "Mostra'n {} més"
+
+msgid "Start when logging in"
+msgstr "Inicia en entrar a la sessió"
+
+msgid "Don't suspend while downloading"
+msgstr "No suspenguis l'equip mentre es baixa"
+
+msgid "Downloading files"
+msgstr "S'estan baixant fitxers"
+
+msgid "Passwords"
+msgstr "Contrasenyes"
+
+msgid "Extraction Passwords"
+msgstr "Contrasenyes d'extracció"
+
+msgid ""
+"One per line. They are tried in this order with each archive that needs a "
+"password."
+msgstr ""
+"Una per línia. Es proven en aquest ordre amb cada arxiu que demani "
+"contrasenya."
+
+msgid "The passwords couldn't be saved"
+msgstr "No s'han pogut desar les contrasenyes"
+
+msgid "Captcha"
+msgstr "Captcha"
+
+msgid "Captcha Needed"
+msgstr "Cal resoldre un captcha"
+
+msgid "Enter the text of the image"
+msgstr "Escriviu el text de la imatge"
+
+msgid "Click where the image tells"
+msgstr "Feu clic on indiqui la imatge"
+
+msgid "This one can only be answered in the site of MyJDownloader"
+msgstr "Aquest només es pot respondre al web de MyJDownloader"
+
+msgid "Open MyJDownloader"
+msgstr "Obre MyJDownloader"
+
+msgid "If skipped, skip all those of {}"
+msgstr "Si s'omet, omet tots els de {}"
+
+msgid "{} s left"
+msgstr "Queden {} s"
+
+msgid "Skip"
+msgstr "Omet"
+
+msgid "Send"
+msgstr "Envia"
+
+msgid "Image of the captcha"
+msgstr "Imatge del captcha"
+
+msgid "Not Connected"
+msgstr "Sense connexió"
+
+msgid "Connected"
+msgstr "Connectat"
+
+msgid "Log In…"
+msgstr "Inicia la sessió…"
+
+msgid "Log In"
+msgstr "Inicia la sessió"
+
+msgid "Log Out"
+msgstr "Tanca la sessió"
+
+msgid "Log out of MyJDownloader?"
+msgstr "Voleu tancar la sessió de MyJDownloader?"
+
+msgid ""
+"Captchas won't be asked any more: the downloads that need one will be "
+"skipped."
+msgstr ""
+"No es tornaran a demanar captchas: s'ometran les baixades que en necessitin "
+"un."
+
+msgid ""
+"With a free account, captchas with an image can be answered here. It also "
+"lets you control JDownloader from my.jdownloader.org."
+msgstr ""
+"Amb un compte gratuït es poden respondre aquí els captchas d'imatge. També "
+"permet controlar el JDownloader des de my.jdownloader.org."
+
+msgid "Create an Account"
+msgstr "Crea un compte"
+
+msgid "The e-mail or the password is wrong"
+msgstr "El correu o la contrasenya no són correctes"
+
+msgid ""
+"The account isn't confirmed yet: follow the link in the e-mail you were sent"
+msgstr ""
+"El compte encara no està confirmat: seguiu l'enllaç del correu que heu rebut"
+
+msgid "JDownloader has to be updated to connect"
+msgstr "Cal actualitzar el JDownloader per connectar-se"
+
+msgid "Can't connect now. JDownloader will keep trying"
+msgstr "Ara no es pot connectar. El JDownloader ho continuarà intentant"
+
+msgid "JDownloader doesn't answer"
+msgstr "El JDownloader no respon"
+
+msgid "Add to Downloads"
+msgstr "Afegeix a Baixades"
+
+msgid "Add to Downloads and Start"
+msgstr "Afegeix a Baixades i inicia"
+
+msgid "Add to Downloads and Start All"
+msgstr "Afegeix-los tots a Baixades i inicia"
+
+#: src/gui/header.rs
+msgid "Language"
+msgstr "Llengua"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "Later"
+msgstr "Més tard"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "The language will change the next time gJDownloader starts."
+msgstr "La llengua canviarà la propera vegada que s'iniciï el gJDownloader."
+
+#: src/gui/header.rs
+msgid "Appearance"
+msgstr "Aparença"
+
+#: src/gui/appearance.rs
+msgid "Follow system"
+msgstr "Segueix el sistema"
+
+#: src/gui/appearance.rs
+msgid "Light"
+msgstr "Clar"
+
+#: src/gui/appearance.rs
+msgid "Dark"
+msgstr "Fosc"
+
+#: src/gui/header.rs
+msgid "Open JDownloader"
+msgstr "Obre el JDownloader"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid ""
+"gJDownloader will close, as both use the same downloads. Open it again once "
+"you have closed JDownloader."
+msgstr ""
+"El gJDownloader es tancarà, perquè tots dos utilitzen les mateixes baixades. "
+"Torneu-lo a obrir quan hàgiu tancat el JDownloader."
+
+#: src/jd/process.rs
+msgid "JDownloader is open in its own window. Close it to use gJDownloader."
+msgstr ""
+"El JDownloader és obert a la seva pròpia finestra. Tanqueu-lo per utilitzar "
+"el gJDownloader."
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "Limit speed"
+msgstr "Limita la velocitat"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "Frequent values"
+msgstr "Valors freqüents"
+
+#: src/gui/dialogs/limits_dialog.rs
+msgid "In total"
+msgstr "En total"
+
+#: src/gui/core_status.rs
+msgid "Restart JDownloader"
+msgstr "Reinicia el JDownloader"
+
+#: src/gui/core_status.rs
+msgid "Restart gJDownloader"
+msgstr "Reinicia el gJDownloader"
+
+#: src/gui/header.rs
+msgid "Options"
+msgstr "Opcions"
+
+#: src/gui/header.rs
+msgid "Other…"
+msgstr "Altres…"
+
+#: src/gui/context_menu.rs
+msgid "Rename"
+msgstr "Canvia el nom"
+
+#: src/gui/context_menu.rs
+msgid "Rename…"
+msgstr "Canvia el nom…"
+
+#: src/gui/context_menu.rs
+msgid "Move to New Package"
+msgstr "Mou a un paquet nou"
+
+#: src/gui/context_menu.rs
+msgid "Move to New Package…"
+msgstr "Mou a un paquet nou…"
+
+#: src/gui/context_menu.rs
+msgid "Move"
+msgstr "Mou"
+
+#: src/gui/context_menu.rs
+msgid "Reset…"
+msgstr "Restableix…"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "Reset"
+msgstr "Restableix"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid "Reset Selected Downloads?"
+msgstr "Voleu restablir les baixades seleccionades?"
+
+#: src/gui/dialogs/confirm_dialog.rs
+msgid ""
+"What was downloaded of {n} link will be deleted from disk, to download it "
+"again from the start."
+msgid_plural ""
+"What was downloaded of {n} links will be deleted from disk, to download them "
+"again from the start."
+msgstr[0] ""
+"Se suprimirà del disc el que s'ha baixat de {n} enllaç, per tornar-lo a "
+"baixar des del principi."
+msgstr[1] ""
+"Se suprimirà del disc el que s'ha baixat de {n} enllaços, per tornar-los a "
+"baixar des del principi."
+
+#: src/gui/context_menu.rs
+msgid "Copy Link"
+msgid_plural "Copy Links"
+msgstr[0] "Copia l'enllaç"
+msgstr[1] "Copia els enllaços"
+
+#: src/gui/context_menu.rs
+msgid "Download Now"
+msgstr "Baixa ara"
+
+#: src/gui/context_menu.rs
+msgid "Delete…"
+msgstr "Suprimeix…"
+
+#: src/gui/details_panel.rs
+msgid "It counts from the next time the download starts"
+msgstr "Compta a partir de la propera vegada que s'iniciï la baixada"
+
+#: src/gui/details_panel.rs
+msgid "The maximum number of chunks could not be changed"
+msgstr "No s'ha pogut canviar el màxim de fragments"
+
+#: src/gui/core_status.rs
+msgid "{n} selected"
+msgid_plural "{n} selected"
+msgstr[0] "{n} seleccionat"
+msgstr[1] "{n} seleccionats"
+
+#: src/gui/details_panel.rs
+msgid "Enable Link"
+msgstr "Activa l'enllaç"
+
+#: src/gui/details_panel.rs
+msgid "Disable Link"
+msgstr "Desactiva l'enllaç"
+
+#: src/gui/details_panel.rs
+msgid "Enable Package"
+msgstr "Activa el paquet"
+
+#: src/gui/details_panel.rs
+msgid "Disable Package"
+msgstr "Desactiva el paquet"
+
+#: src/gui/details_panel.rs
+msgid "Hosters"
+msgstr "Proveïdors"
+
+#: src/gui/details_panel.rs
+msgid "Information"
+msgstr "Informació"
+
+#: src/gui/details_panel.rs
+msgid "For the whole archive, with all its parts"
+msgstr "Per a tot l'arxiu, amb totes les parts"
+
+#: src/gui/downloads_panel.rs
+msgid "{} of {}"
+msgstr "{} de {}"
+
+#: src/gui/downloads_panel.rs
+msgid "{} s"
+msgstr "{} s"
+
+#: src/gui/downloads_panel.rs
+msgid "{} min"
+msgstr "{} min"
+
+#: src/gui/downloads_panel.rs
+msgid "{} h {} min"
+msgstr "{} h {} min"
+
+#: src/gui/downloads_panel.rs
+msgid "{} d {} h"
+msgstr "{} d {} h"
+
+#: src/gui/downloads_panel.rs
+msgid "{}%"
+msgstr "{} %"
+
+#: src/gui/downloads_panel.rs
+msgid "Select"
+msgstr "Selecciona"
+
+#: src/gui/mod.rs
+msgid "Close"
+msgstr "Tanca"
+
+#: src/gui/package_info.rs
+msgid "Download Package"
+msgstr "Baixa el paquet"
+
+#: src/gui/package_info.rs
+msgid "Download Link"
+msgstr "Baixa l'enllaç"
+
+#: src/gui/package_info.rs
+msgid "View Link List"
+msgstr "Mostra la llista d'enllaços"
+
+#: src/gui/package_info.rs
+msgid "Open in Browser"
+msgstr "Obre al navegador"
+
+#: src/gui/dialogs/links_dialog.rs
+msgid "Copy All"
+msgstr "Copia-ho tot"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} offline"
+msgid_plural "{n} offline"
+msgstr[0] "{n} fora de línia"
+msgstr[1] "{n} fora de línia"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} online"
+msgid_plural "{n} online"
+msgstr[0] "{n} en línia"
+msgstr[1] "{n} en línia"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} not checked"
+msgid_plural "{n} not checked"
+msgstr[0] "{n} sense comprovar"
+msgstr[1] "{n} sense comprovar"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{n} cannot be checked"
+msgid_plural "{n} cannot be checked"
+msgstr[0] "{n} no es pot comprovar"
+msgstr[1] "{n} no es poden comprovar"
+
+#: src/gui/link_grabber_panel.rs
+msgid "{} and {}"
+msgstr "{} i {}"
+
+#: src/gui/package_info.rs
+msgid "Check"
+msgstr "Comprova"
+
+#: src/gui/package_info.rs
+msgid "Check Availability"
+msgstr "Comprova la disponibilitat"
+
+#: src/gui/package_info.rs
+msgid "Checking the availability"
+msgstr "S'està comprovant la disponibilitat"
+
+#: src/gui/package_info.rs
+msgid "Could not check the availability"
+msgstr "No s'ha pogut comprovar la disponibilitat"
+
+#: src/gui/package_info.rs
+msgid "Multimedia"
+msgstr "Multimèdia"
+
+#: src/gui/package_info.rs
+msgid "Format"
+msgstr "Format"
+
+#: src/gui/package_info.rs
+msgid "Add Format"
+msgstr "Afegeix un format"
+
+#: src/gui/package_info.rs
+msgid "Download it in another format too"
+msgstr "Baixa-ho també en un altre format"
+
+#: src/gui/window.rs:151
+msgid "Waiting for JDownloader to exit..."
+msgstr "S'està esperant que el JDownloader es tanqui..."
+
+#: src/gui/mod.rs:185
+msgid "The power of JDownloader, the elegance of GNOME"
+msgstr "La potència del JDownloader, l'elegància del GNOME"
+
+#: src/gui/mod.rs:276 src/gui/mod.rs:304
+msgid "Add New Links"
+msgstr "Afegeix enllaços nous"
+
+#: src/gui/mod.rs:282 src/gui/mod.rs:314
+msgid "Start Downloads"
+msgstr "Inicia les baixades"
+
+#: src/gui/mod.rs:287 src/gui/mod.rs:321
+msgid "Start All Downloads"
+msgstr "Inicia totes les baixades"
+
+#: src/gui/mod.rs:293 src/gui/mod.rs:327 src/gui/mod.rs:394 src/gui/mod.rs:410
+msgid "Delete"
+msgstr "Suprimeix"
+
+#. Status bar.
+#: src/gui/mod.rs:615
+msgid "Ready"
+msgstr "A punt"
+
+#: src/gui/mod.rs:671 src/jd/settings/event_scripter_settings.rs:138
+msgid "JDownloader started"
+msgstr "S'ha iniciat el JDownloader"
+
+#: src/gui/mod.rs:703 src/gui/mod.rs:710
+msgid "Downloading JDownloader..."
+msgstr "S'està baixant el JDownloader..."
+
+#: src/gui/mod.rs:716
+msgid "Unable to download JDownloader.jar: {}"
+msgstr "No s'ha pogut baixar JDownloader.jar: {}"
+
+#: src/jd/jar.rs:82
+msgid "Unable to create local JDownloader directory {}: {}"
+msgstr "No s'ha pogut crear el directori local del JDownloader {}: {}"
+
+#: src/jd/jar.rs:96
+msgid "Unable to copy JDownloader.jar to {}: {}"
+msgstr "No s'ha pogut copiar JDownloader.jar a {}: {}"
+
+#: src/jd/log_watcher.rs:62
+msgid "JDownloader starting, please wait..."
+msgstr "S'està iniciant el JDownloader, espereu..."
+
+#: src/jd/log_watcher.rs:68
+msgid "Restarting after update"
+msgstr "S'està reiniciant després de l'actualització"
+
+#: src/jd/log_watcher.rs:73
+msgid "Update"
+msgstr "Actualització"
+
+#: src/jd/log_watcher.rs:78
+msgid "JDownloader starting"
+msgstr "S'està iniciant el JDownloader"
+
+#: src/jd/log_watcher.rs:83
+msgid "Initialization"
+msgstr "Inicialització"
+
+#: src/jd/plugins/hoster/onefichiercom.rs:21
+msgid "Account Type:"
+msgstr "Tipus de compte:"
+
+#: src/jd/plugins/hoster/onefichiercom.rs:25
+msgid "Premium Account | API Login [Recommended]"
+msgstr "Compte Premium | Accés per API [Recomanat]"
+
+#: src/jd/plugins/hoster/onefichiercom.rs:26
+msgid "Premium GOLD Account | API Login [Recommended]"
+msgstr "Compte Premium GOLD | Accés per API [Recomanat]"
+
+#: src/jd/plugins/hoster/onefichiercom.rs:27
+msgid "Premium Account | Website Login"
+msgstr "Compte Premium | Accés pel lloc web"
+
+#: src/jd/plugins/hoster/onefichiercom.rs:28
+msgid "Premium GOLD Account | Website Login"
+msgstr "Compte Premium GOLD | Accés pel lloc web"
+
+#: src/jd/plugins/hoster/onefichiercom.rs:29
+msgid "Free Account with paid CDN credits"
+msgstr "Compte gratuït amb crèdits CDN de pagament"
+
+#: src/jd/plugins/hoster/onefichiercom.rs:30
+msgid "Free Account"
+msgstr "Compte gratuït"
+
+#: src/jd/plugins/hoster/onefichiercom.rs:41
+msgid "Premium API Key:"
+msgstr "Clau API Premium:"
+
+#: src/jd/plugins/hoster/onefichiercom.rs:46
+msgid "Enter API key (click here to find it)"
+msgstr "Introduïu la clau API (feu clic aquí per trobar-la)"
+
+#: src/jd/plugins/hoster/onefichiercom.rs:51
+msgid "E-Mail:"
+msgstr "Correu electrònic:"
+
+#: src/jd/plugins/hoster/onefichiercom.rs:55
+msgid "Enter e-mail..."
+msgstr "Introduïu el correu electrònic..."
+
+#: src/jd/process.rs:24
+msgid "JDownloader is already running"
+msgstr "El JDownloader ja s'està executant"
+
+#: src/jd/process.rs:29
+msgid "JDownloader.jar has no parent directory"
+msgstr "JDownloader.jar no té directori pare"
+
+#: src/jd/process.rs:32
+msgid "JDownloader.jar has no file name"
+msgstr "JDownloader.jar no té nom de fitxer"
+
+#: src/jd/settings/event_scripter_settings.rs:133
+msgid "A Download started"
+msgstr "S'ha iniciat una baixada"
+
+#: src/jd/settings/event_scripter_settings.rs:134
+msgid "A Download stopped"
+msgstr "S'ha aturat una baixada"
+
+#: src/jd/settings/event_scripter_settings.rs:135
+msgid "Package finished"
+msgstr "Paquet acabat"
+
+#: src/jd/settings/event_scripter_settings.rs:136
+msgid "Any Extraction Event"
+msgstr "Qualsevol esdeveniment d'extracció"
+
+#: src/jd/settings/event_scripter_settings.rs:137
+msgid "Archive extraction finished"
+msgstr "Extracció d'un arxiu acabada"
+
+#: src/jd/settings/event_scripter_settings.rs:139
+msgid "None"
+msgstr "Cap"
+
+#: src/jd/settings/event_scripter_settings.rs:140
+msgid "Remote API Event fired"
+msgstr "S'ha produït un esdeveniment de l'API remota"
+
+#: src/jd/settings/event_scripter_settings.rs:141
+msgid "A new file has been created"
+msgstr "S'ha creat un fitxer nou"
+
+#: src/jd/settings/event_scripter_settings.rs:142
+msgid "New Crawler Job"
+msgstr "Tasca nova del rastrejador"
+
+#: src/jd/settings/event_scripter_settings.rs:143
+msgid "Finished Crawler Job"
+msgstr "Tasca del rastrejador acabada"
+
+#: src/jd/settings/event_scripter_settings.rs:144
+msgid "A new link has been added"
+msgstr "S'ha afegit un enllaç nou"
+
+#: src/jd/settings/event_scripter_settings.rs:145
+msgid "Packagizer Hook"
+msgstr "Ganxo del Packagizer"
+
+#: src/jd/settings/event_scripter_settings.rs:146
+msgid "Download Controller paused"
+msgstr "Controlador de baixades en pausa"
+
+#: src/jd/settings/event_scripter_settings.rs:147
+msgid "Download Controller started"
+msgstr "Controlador de baixades iniciat"
+
+#: src/jd/settings/event_scripter_settings.rs:148
+msgid "Download Controller stopped"
+msgstr "Controlador de baixades aturat"
+
+#: src/jd/settings/event_scripter_settings.rs:149
+msgid "Before a Reconnect"
+msgstr "Abans d'una reconnexió"
+
+#: src/jd/settings/event_scripter_settings.rs:150
+msgid "After a Reconnect"
+msgstr "Després d'una reconnexió"
+
+#: src/jd/settings/event_scripter_settings.rs:151
+msgid "Before a Captcha Challenge"
+msgstr "Abans d'un captcha"
+
+#: src/jd/settings/event_scripter_settings.rs:152
+msgid "After a Captcha Challenge"
+msgstr "Després d'un captcha"
+
+#: src/jd/settings/event_scripter_settings.rs:153
+msgid "Interval"
+msgstr "Interval"
+
+#: src/jd/settings/event_scripter_settings.rs:154
+msgid "Toolbar Button Pressed"
+msgstr "S'ha premut un botó de la barra d'eines"
+
+#: src/jd/settings/event_scripter_settings.rs:155
+msgid "Main Menu Button Pressed"
+msgstr "S'ha premut un botó del menú principal"
+
+#: src/jd/settings/event_scripter_settings.rs:157
+msgid "Downloadlist Contextmenu Button Pressed"
+msgstr "S'ha premut un botó del menú contextual de la llista de baixades"
+
+#: src/jd/settings/event_scripter_settings.rs:160
+msgid "Linkgrabber Contextmenu Button Pressed"
+msgstr "S'ha premut un botó del menú contextual d'Enllaços"
+
+#: src/jd/settings/event_scripter_settings.rs:163
+msgid "Downloadlist Bottombar Button Pressed"
+msgstr "S'ha premut un botó de la barra inferior de la llista de baixades"
+
+#: src/jd/settings/event_scripter_settings.rs:166
+msgid "Linkgrabber Bottombar Button Pressed"
+msgstr "S'ha premut un botó de la barra inferior d'Enllaços"
+
+#: src/jd/settings/event_scripter_settings.rs:168
+msgid "Traymenu Button Pressed"
+msgstr "S'ha premut un botó del menú de la safata"
+
+#: src/gui/header.rs
+msgid "About gJDownloader"
+msgstr "Quant al gJDownloader"
+
+#: src/gui/header.rs
+msgid "Main Menu"
+msgstr "Menú principal"
+
+#: src/gui/downloads_panel.rs
+msgid "No Downloads"
+msgstr "No hi ha baixades"
+
+#: src/gui/link_grabber_panel.rs
+msgid "No Links"
+msgstr "No hi ha enllaços"
+
+#: src/gui/package_tree.rs
+msgid "View Options"
+msgstr "Opcions de visualització"
+
+#: src/gui/downloads_panel.rs
+msgid "Added"
+msgstr "Afegit"
+
+#: src/gui/downloads_panel.rs
+msgid "Finished"
+msgstr "Acabat"
+
+#: src/gui/package_info.rs
+msgid "Extraction Password"
+msgstr "Contrasenya d'extracció"
+
+#: src/gui/package_info.rs
+msgid "Download from"
+msgstr "Baixa des de"
+
+#: src/gui/downloads_panel.rs
+msgid "Modified"
+msgstr "Modificat"
+
+#: src/gui/downloads_panel.rs
+msgid "Duration"
+msgstr "Durada"
+
+#: src/gui/downloads_panel.rs
+msgid "Not checked"
+msgstr "Sense comprovar"
+
+#: src/gui/downloads_panel.rs
+msgid "{}/{} online"
+msgstr "{}/{} en línia"
+
+#: src/gui/package_info.rs
+msgid "Enable"
+msgstr "Activa"
+
+#: src/gui/package_info.rs
+msgid "Disable"
+msgstr "Desactiva"
+
+#: src/gui/downloads_panel.rs
+msgid "Delete the Package “{}”?"
+msgstr "Voleu suprimir el paquet «{}»?"
+
+#: src/gui/package_info.rs
+msgid "More"
+msgstr "Més"
+
+#: src/gui/package_info.rs
+msgid "Yes"
+msgstr "Sí"
+
+#: src/gui/package_info.rs
+msgid "No"
+msgstr "No"
+
+msgid "There is no complete archive to extract"
+msgstr "No hi ha cap arxiu complet per extreure"
+
+msgid "New File's size"
+msgstr "Mida del fitxer nou"
+
+msgid "Existing File's size"
+msgstr "Mida del fitxer existent"
+
+msgid "Archive"
+msgstr "Arxiu"
+
+msgid "Package"
+msgstr "Paquet"
+
+msgid "Account Type"
+msgstr "Tipus de compte"
+
+msgid "Premium API Key"
+msgstr "Clau API Premium"
+
+msgid "E-Mail"
+msgstr "Correu electrònic"
+
+msgid "Set Extraction Path…"
+msgstr "Estableix la carpeta d'extracció…"
+
+msgid "Set Archive Password…"
+msgstr "Estableix la contrasenya de l'arxiu…"
+
+msgid "Speed limit"
+msgstr "Límit de velocitat"
+
+msgid "Delete Archive Files"
+msgstr "Suprimeix els arxius"
+
+msgid "Remove Links from Downloadlist"
+msgstr "Treu els enllaços de la llista de baixades"
+
+msgid "Keyboard Shortcuts"
+msgstr "Dreceres de teclat"
+
+msgid "List"
+msgstr "Llista"
+
+msgid "Open"
+msgstr "Obre"
+
+msgid "Clear"
+msgstr "Neteja"
+
+msgid "Columns"
+msgstr "Columnes"
+
+msgid "Starting JDownloader…"
+msgstr "S'està iniciant el JDownloader…"
+
+msgid "Try Again"
+msgstr "Torna-ho a provar"
+
+msgid "JDownloader Could Not Start"
+msgstr "No s'ha pogut iniciar el JDownloader"
+
+msgid "Copy"
+msgstr "Copia"
+
+msgid "Accounts"
+msgstr "Comptes"
+
+msgid "Rules"
+msgstr "Regles"
+
+msgid "Choose a Hoster"
+msgstr "Trieu un proveïdor"
+
+msgid "The account could not be added"
+msgstr "No s'ha pogut afegir el compte"
+
+msgid "Condition"
+msgstr "Condició"
+
+msgid "Don't change"
+msgstr "No ho canviïs"
+
+msgid "Minimum (MiB)"
+msgstr "Mínim (MiB)"
+
+msgid "Maximum (MiB)"
+msgstr "Màxim (MiB)"
+
+msgid "What's left empty doesn't change."
+msgstr "El que es deixi buit no canvia."
+
+msgid "Java is needed to run JDownloader, and it isn't installed."
+msgstr "El JDownloader necessita Java, que no està instal·lat."
+
+msgid "Show Countdown"
+msgstr "Mostra el compte enrere"
+
+msgid "No Results Found"
+msgstr "No s'ha trobat cap resultat"
+
+msgid "Inactive"
+msgstr "Inactiu"
+
+msgid "Extraction"
+msgstr "Extracció"
+
+#. Of the extraction.
+msgid "Automatic"
+msgstr "Automàtica"
+
+msgid "In Progress"
+msgstr "En curs"
+
+msgid "With Errors"
+msgstr "Amb errors"
+
+msgid "Filters"
+msgstr "Filtres"
+
+msgid "Previous Result"
+msgstr "Resultat anterior"
+
+msgid "Next Result"
+msgstr "Resultat següent"
+
+msgid "Clear Filters"
+msgstr "Treu els filtres"
+
+msgid "{} link"
+msgid_plural "{} links"
+msgstr[0] "{} enllaç"
+msgstr[1] "{} enllaços"
+
+msgid "Clean Up"
+msgstr "Neteja"
+
+msgid "Clean Up Downloads?"
+msgstr "Voleu netejar les baixades?"
+
+msgid "Delete All"
+msgstr "Suprimeix-les totes"
+
+msgid "Sort By"
+msgstr "Ordena per"
+
+msgid "Download Order"
+msgstr "Ordre de baixada"
+
+msgid "Ascending"
+msgstr "Ascendent"
+
+msgid "Descending"
+msgstr "Descendent"
+
+msgid "Select All"
+msgstr "Selecciona-ho tot"
+
+msgid "Will be checked once downloaded"
+msgstr "Es comprovarà quan acabi la baixada"
+
+msgid "Checking the file"
+msgstr "S'està comprovant el fitxer"
+
+msgid "The file is correct"
+msgstr "El fitxer és correcte"
+
+msgid "The file is not the expected one"
+msgstr "El fitxer no és l'esperat"
+
+msgid "Wrong hash"
+msgstr "El hash no coincideix"
+
+msgid "Tags"
+msgstr "Etiquetes"
+
+msgid "Download Password"
+msgstr "Contrasenya de baixada"
+
+msgid "Stopped"
+msgstr "Aturades"
+
+msgid "Not Started"
+msgstr "Sense començar"
+
+msgid "Downloaded"
+msgstr "Baixat"
+
+#. How many packages or links there are, and how many of them are being downloaded.
+msgid "{} ({} downloading)"
+msgstr "{} ({} baixant)"
+
+msgid "JDownloader is working"
+msgstr "El JDownloader funciona bé"
+
+msgid "JDownloader is starting or closing"
+msgstr "El JDownloader s'està iniciant o tancant"
+
+msgid "JDownloader is not responding"
+msgstr "El JDownloader no respon"
+
+msgid "JDownloader is not running"
+msgstr "El JDownloader no està en marxa"
+
+msgid "Several passwords"
+msgstr "Diverses contrasenyes"
+
+msgid "Add from File…"
+msgstr "Afegeix des d'un fitxer…"
+
+msgid "DLC, CCF, RSDF, Metalink or text with links"
+msgstr "DLC, CCF, RSDF, Metalink o text amb enllaços"
+
+msgid "Deep analysis"
+msgstr "Anàlisi profunda"
+
+msgid "Look for links inside the pages too"
+msgstr "Cerca enllaços també dins de les pàgines"
+
+msgid "Add to Download List"
+msgstr "Afegeix a la llista de baixades"

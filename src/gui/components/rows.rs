@@ -14,60 +14,83 @@ pub fn combo_row(title: &str, options: &[String]) -> adw::ComboRow {
         .build()
 }
 
+/// The icon for the name of an option.
+type OptionIcon = fn(&str) -> Option<&'static str>;
+
+/// How the options of a row or a drop-down show.
+#[derive(Clone, Copy, PartialEq)]
+enum OptionLook {
+    /// In the list, with a mark in the chosen one.
+    Listed,
+    Chosen,
+    /// The chosen one, where there's little space.
+    ChosenIcon,
+}
+
 /// Shows the options of `row` with their whole names, which are cut otherwise, after the icon that
 /// `icon` gives for each name.
-pub fn show_whole_options(row: &adw::ComboRow, icon: fn(&str) -> Option<&'static str>) {
-    let factory = |is_list: bool| {
-        let factory = gtk4::SignalListItemFactory::new();
-        let row = row.downgrade();
-        factory.connect_setup(move |_, item| {
-            let Some(item) = item.downcast_ref::<gtk4::ListItem>() else { return };
-            let content = gtk4::Box::new(gtk4::Orientation::Horizontal, 8);
-            let label = gtk4::Label::builder().xalign(0.0).build();
-            content.append(&gtk4::Image::new());
-            content.append(&label);
-            item.set_child(Some(&content));
-            let Some(row) = row.upgrade().filter(|_| is_list) else {
-                label.set_ellipsize(gtk4::pango::EllipsizeMode::End);
-                return;
-            };
-            let mark = gtk4::Image::from_icon_name("object-select-symbolic");
-            content.append(&mark);
-            let update = {
-                let (item, mark, row) = (item.downgrade(), mark.downgrade(), row.downgrade());
-                move || {
-                    if let (Some(item), Some(mark), Some(row)) = (item.upgrade(), mark.upgrade(), row.upgrade()) {
-                        mark.set_opacity(if item.position() == row.selected() { 1.0 } else { 0.0 });
-                    }
-                }
-            };
-            row.connect_selected_notify({
-                let update = update.clone();
-                move |_| update()
-            });
-            item.connect_position_notify(move |_| update());
-        });
-        factory.connect_bind(move |_, item| {
-            let Some(item) = item.downcast_ref::<gtk4::ListItem>() else { return };
-            // Its position is of no use: that of the chosen one is always the first.
-            let Some(name) = item.item().and_downcast::<gtk4::StringObject>() else { return };
-            let image = item.child().and_then(|content| content.first_child()).and_downcast::<gtk4::Image>();
-            let label = image.as_ref().and_then(|image| image.next_sibling()).and_downcast::<gtk4::Label>();
-            if let (Some(image), Some(label)) = (image, label) {
-                let icon = icon(&name.string());
-                image.set_visible(icon.is_some());
-                image.set_icon_name(icon);
-                label.set_label(&name.string());
-                // Enough to tell which one is chosen, next to a long subtitle.
-                if label.ellipsize() != gtk4::pango::EllipsizeMode::None {
-                    label.set_width_chars(name.string().chars().count().min(20) as i32);
+pub fn show_whole_options(row: &adw::ComboRow, icon: OptionIcon) {
+    row.set_factory(Some(&option_factory(row.upcast_ref(), icon, OptionLook::Chosen)));
+    row.set_list_factory(Some(&option_factory(row.upcast_ref(), icon, OptionLook::Listed)));
+}
+
+/// The same for a drop-down, which only shows the icon of the chosen one if `is_small`.
+pub fn show_options(drop_down: &gtk4::DropDown, icon: OptionIcon, is_small: bool) {
+    let look = if is_small { OptionLook::ChosenIcon } else { OptionLook::Chosen };
+    drop_down.set_factory(Some(&option_factory(drop_down.upcast_ref(), icon, look)));
+    drop_down.set_list_factory(Some(&option_factory(drop_down.upcast_ref(), icon, OptionLook::Listed)));
+}
+
+/// `chooser` tells which one is `selected`.
+fn option_factory(chooser: &gtk4::Widget, icon: OptionIcon, look: OptionLook) -> gtk4::SignalListItemFactory {
+    let factory = gtk4::SignalListItemFactory::new();
+    let chooser = chooser.downgrade();
+    factory.connect_setup(move |_, item| {
+        let Some(item) = item.downcast_ref::<gtk4::ListItem>() else { return };
+        let content = gtk4::Box::new(gtk4::Orientation::Horizontal, 8);
+        let label = gtk4::Label::builder().xalign(0.0).visible(look != OptionLook::ChosenIcon).build();
+        content.append(&gtk4::Image::new());
+        content.append(&label);
+        item.set_child(Some(&content));
+        let Some(chooser) = chooser.upgrade().filter(|_| look == OptionLook::Listed) else {
+            label.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+            return;
+        };
+        let mark = gtk4::Image::from_icon_name("object-select-symbolic");
+        content.append(&mark);
+        let update = {
+            let (item, mark, chooser) = (item.downgrade(), mark.downgrade(), chooser.downgrade());
+            move || {
+                if let (Some(item), Some(mark), Some(chooser)) = (item.upgrade(), mark.upgrade(), chooser.upgrade()) {
+                    let is_chosen = item.position() == chooser.property::<u32>("selected");
+                    mark.set_opacity(if is_chosen { 1.0 } else { 0.0 });
                 }
             }
+        };
+        chooser.connect_notify_local(Some("selected"), {
+            let update = update.clone();
+            move |_, _| update()
         });
-        factory
-    };
-    row.set_factory(Some(&factory(false)));
-    row.set_list_factory(Some(&factory(true)));
+        item.connect_position_notify(move |_| update());
+    });
+    factory.connect_bind(move |_, item| {
+        let Some(item) = item.downcast_ref::<gtk4::ListItem>() else { return };
+        // Its position is of no use: that of the chosen one is always the first.
+        let Some(name) = item.item().and_downcast::<gtk4::StringObject>() else { return };
+        let image = item.child().and_then(|content| content.first_child()).and_downcast::<gtk4::Image>();
+        let label = image.as_ref().and_then(|image| image.next_sibling()).and_downcast::<gtk4::Label>();
+        if let (Some(image), Some(label)) = (image, label) {
+            let icon = icon(&name.string());
+            image.set_visible(icon.is_some());
+            image.set_icon_name(icon);
+            label.set_label(&name.string());
+            // Enough to tell which one is chosen, next to a long subtitle.
+            if label.ellipsize() != gtk4::pango::EllipsizeMode::None {
+                label.set_width_chars(name.string().chars().count().min(20) as i32);
+            }
+        }
+    });
+    factory
 }
 
 /// Selects the option of `row` that stands for `current`, if any does.

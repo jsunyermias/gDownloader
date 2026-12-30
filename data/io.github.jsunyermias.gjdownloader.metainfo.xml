@@ -5,8 +5,54 @@
   <project_license>GPL-3.0-or-later</project_license>
   <name>gJDownloader</name>
   <summary>Download files with JDownloader</summary>
+  <summary xml:lang="ar">نزّل الملفات باستخدام JDownloader</summary>
+  <summary xml:lang="ca">Baixeu fitxers amb el JDownloader</summary>
+  <summary xml:lang="cs">Stahujte soubory pomocí JDownloaderu</summary>
+  <summary xml:lang="da">Hent filer med JDownloader</summary>
+  <summary xml:lang="de">Dateien mit JDownloader herunterladen</summary>
+  <summary xml:lang="el">Λήψη αρχείων με το JDownloader</summary>
+  <summary xml:lang="es">Descarga archivos con JDownloader</summary>
+  <summary xml:lang="fi">Lataa tiedostoja JDownloaderilla</summary>
+  <summary xml:lang="fr">Téléchargez des fichiers avec JDownloader</summary>
+  <summary xml:lang="hu">Fájlok letöltése a JDownloaderrel</summary>
+  <summary xml:lang="id">Unduh berkas dengan JDownloader</summary>
+  <summary xml:lang="it">Scarica file con JDownloader</summary>
+  <summary xml:lang="ja">JDownloader でファイルをダウンロード</summary>
+  <summary xml:lang="ko">JDownloader로 파일 다운로드</summary>
+  <summary xml:lang="nb">Last ned filer med JDownloader</summary>
+  <summary xml:lang="nl">Download bestanden met JDownloader</summary>
+  <summary xml:lang="pl">Pobieraj pliki za pomocą JDownloadera</summary>
+  <summary xml:lang="pt">Transfira ficheiros com o JDownloader</summary>
+  <summary xml:lang="ru">Загрузка файлов с помощью JDownloader</summary>
+  <summary xml:lang="sv">Hämta filer med JDownloader</summary>
+  <summary xml:lang="tr">JDownloader ile dosya indirin</summary>
+  <summary xml:lang="uk">Завантаження файлів за допомогою JDownloader</summary>
+  <summary xml:lang="zh">使用 JDownloader 下载文件</summary>
   <description>
     <p>gJDownloader is a GNOME interface for JDownloader: it collects links, downloads them with your premium accounts and extracts the archives.</p>
+    <p xml:lang="ar">gJDownloader واجهة لبرنامج JDownloader على GNOME: يجمع الروابط، وينزّلها بحساباتك المميزة، ويستخرج الأرشيفات.</p>
+    <p xml:lang="ca">El gJDownloader és una interfície del GNOME per al JDownloader: recull enllaços, els baixa amb els vostres comptes prèmium i extreu els arxius.</p>
+    <p xml:lang="cs">gJDownloader je rozhraní GNOME pro JDownloader: sbírá odkazy, stahuje je s vašimi prémiovými účty a rozbaluje archivy.</p>
+    <p xml:lang="da">gJDownloader er en GNOME-grænseflade til JDownloader: den samler links, henter dem med dine premiumkonti og udpakker arkiverne.</p>
+    <p xml:lang="de">gJDownloader ist eine GNOME-Oberfläche für JDownloader: Es sammelt Links, lädt sie mit Ihren Premium-Konten herunter und entpackt die Archive.</p>
+    <p xml:lang="el">Το gJDownloader είναι ένα περιβάλλον GNOME για το JDownloader: συλλέγει συνδέσμους, τους κατεβάζει με τους premium λογαριασμούς σας και αποσυμπιέζει τα αρχεία.</p>
+    <p xml:lang="es">gJDownloader es una interfaz de GNOME para JDownloader: recopila enlaces, los descarga con tus cuentas prémium y extrae los archivos comprimidos.</p>
+    <p xml:lang="fi">gJDownloader on GNOME-käyttöliittymä JDownloaderille: se kerää linkkejä, lataa ne premium-tileilläsi ja purkaa arkistot.</p>
+    <p xml:lang="fr">gJDownloader est une interface GNOME pour JDownloader : il collecte les liens, les télécharge avec vos comptes premium et extrait les archives.</p>
+    <p xml:lang="hu">A gJDownloader a JDownloader GNOME-felülete: összegyűjti a hivatkozásokat, letölti őket a prémium fiókjaival, és kibontja az archívumokat.</p>
+    <p xml:lang="id">gJDownloader adalah antarmuka GNOME untuk JDownloader: mengumpulkan tautan, mengunduhnya dengan akun premium Anda, dan mengekstrak arsip.</p>
+    <p xml:lang="it">gJDownloader è un'interfaccia GNOME per JDownloader: raccoglie i collegamenti, li scarica con i tuoi account premium ed estrae gli archivi.</p>
+    <p xml:lang="ja">gJDownloader は JDownloader の GNOME 向けインターフェースです。リンクを収集し、プレミアムアカウントでダウンロードして、アーカイブを展開します。</p>
+    <p xml:lang="ko">gJDownloader는 JDownloader의 GNOME 인터페이스입니다. 링크를 수집하고, 프리미엄 계정으로 다운로드하고, 압축 파일을 풉니다.</p>
+    <p xml:lang="nb">gJDownloader er et GNOME-grensesnitt for JDownloader: det samler lenker, laster dem ned med premiumkontoene dine og pakker ut arkivene.</p>
+    <p xml:lang="nl">gJDownloader is een GNOME-interface voor JDownloader: het verzamelt links, downloadt ze met uw premiumaccounts en pakt de archieven uit.</p>
+    <p xml:lang="pl">gJDownloader to interfejs GNOME dla JDownloadera: zbiera odnośniki, pobiera je za pomocą kont premium i rozpakowuje archiwa.</p>
+    <p xml:lang="pt">O gJDownloader é uma interface GNOME para o JDownloader: recolhe ligações, transfere-as com as suas contas premium e extrai os arquivos.</p>
+    <p xml:lang="ru">gJDownloader — это интерфейс GNOME для JDownloader: он собирает ссылки, загружает их через ваши премиум-аккаунты и распаковывает архивы.</p>
+    <p xml:lang="sv">gJDownloader är ett GNOME-gränssnitt för JDownloader: det samlar länkar, hämtar dem med dina premiumkonton och packar upp arkiven.</p>
+    <p xml:lang="tr">gJDownloader, JDownloader için bir GNOME arayüzüdür: bağlantıları toplar, premium hesaplarınızla indirir ve arşivleri çıkarır.</p>
+    <p xml:lang="uk">gJDownloader — це інтерфейс GNOME для JDownloader: він збирає посилання, завантажує їх через ваші преміум-акаунти та розпаковує архіви.</p>
+    <p xml:lang="zh">gJDownloader 是 JDownloader 的 GNOME 界面:收集链接,使用您的高级帐户下载,并解压压缩包。</p>
   </description>
   <developer id="io.github.xfuentes">
     <name>Xavier Fuentes</name>

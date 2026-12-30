@@ -36,6 +36,24 @@ columnview listview button { min-height: 0; padding: 0 6px; font-weight: normal;
 /* Expands and collapses a package, at the end of its row. */
 columnview listview button.expander-button { min-width: 28px; min-height: 28px; padding: 0; }
 
+/* The empty circles. As a shadow, GTK draws them in four parts, which overlap with a fractional
+ * scale: a lighter dot is seen where they meet. */
+checkbutton.selection-mode > check:not(:checked):not(:indeterminate),
+checkbutton > radio:not(:checked):not(:indeterminate) {
+    --ring: color-mix(in srgb, currentColor 15%, transparent);
+    box-shadow: none;
+    background-image: radial-gradient(circle closest-side, transparent calc(100% - 2.5px), var(--ring) calc(100% - 1.5px), var(--ring) 100%);
+}
+checkbutton.selection-mode > check:not(:checked):not(:indeterminate):hover,
+checkbutton > radio:not(:checked):not(:indeterminate):hover { --ring: color-mix(in srgb, currentColor 20%, transparent); }
+checkbutton.selection-mode > check:not(:checked):not(:indeterminate):active,
+checkbutton > radio:not(:checked):not(:indeterminate):active { background-image: none; }
+/* When moving through the list, the last one would be left behind, filled and without its mark. */
+checkbutton.selection-mode > check { transition: none; }
+
+/* It shows something else, rather than having been changed. */
+switch.still, switch.still > slider { transition: none; }
+
 /* How JDownloader is, in a circle with the same center as the round corner of the window,
  * whose radius, 15px, is that of the circle and its margin. It isn't `--window-radius` as
  * it has none while maximized. */

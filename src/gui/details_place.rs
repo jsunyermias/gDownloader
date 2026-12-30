@@ -25,7 +25,7 @@ use std::rc::Rc;
 use adw::prelude::*;
 use gtk4::glib;
 
-use crate::gui::details_panel::{Columns, Details};
+use crate::gui::details_panel::{BarParts, Columns, Details};
 
 const KEY: &str = "details_place";
 const BELOW: &str = "below";
@@ -33,6 +33,12 @@ const BELOW: &str = "below";
 /// The least height for the details, and what they have until the user changes it.
 const MIN_HEIGHT: i32 = 160;
 const HEIGHT: i32 = 300;
+
+/// The height of the window, and with the details below the list, for it to show enough of it.
+const WINDOW_HEIGHT: i32 = 700;
+const TALL_WINDOW_HEIGHT: i32 = 900;
+/// What the window leaves of the screen for the bars of the desktop.
+const AROUND_WINDOW: i32 = 64;
 
 thread_local! {
     static ON_CHANGED: RefCell<Vec<Rc<dyn Fn()>>> = RefCell::default();
@@ -49,6 +55,17 @@ pub fn set_below(below: bool) {
     callbacks.iter().for_each(|callback| callback());
 }
 
+/// The height for the window to open with.
+pub fn window_height() -> i32 {
+    if !is_below() {
+        return WINDOW_HEIGHT;
+    }
+    let monitors = gtk4::gdk::Display::default().map(|display| display.monitors());
+    let monitor = monitors.and_then(|monitors| monitors.item(0)).and_downcast::<gtk4::gdk::Monitor>();
+    let available = monitor.map_or(i32::MAX, |monitor| monitor.geometry().height() - AROUND_WINDOW);
+    TALL_WINDOW_HEIGHT.min(available).max(WINDOW_HEIGHT.min(available))
+}
+
 /// The space that the window has.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Space {
@@ -58,12 +75,51 @@ pub enum Space {
     Wide,
 }
 
+/// The bar of the details, which tells what they're of while they're below the list.
+struct PanelBar {
+    widget: adw::HeaderBar,
+    /// What it tells otherwise.
+    title: Option<gtk4::Widget>,
+    start: adw::Bin,
+    middle: adw::Bin,
+    end: adw::Bin,
+    progress: adw::Bin,
+}
+
+impl PanelBar {
+    fn new(panel: &adw::ToolbarView, widget: adw::HeaderBar) -> Self {
+        let [start, middle, end, progress] = std::array::from_fn(|_| adw::Bin::new());
+        start.add_css_class("details-bar-start");
+        end.add_css_class("details-bar-end");
+        widget.pack_start(&start);
+        widget.pack_end(&end);
+        panel.add_top_bar(&progress);
+        Self { title: widget.title_widget(), widget, start, middle, end, progress }
+    }
+
+    /// Without `parts`, it has only the title.
+    fn show(&self, parts: Option<BarParts>) {
+        let title = if parts.is_some() { Some(self.middle.upcast_ref()) } else { self.title.as_ref() };
+        self.widget.set_title_widget(title);
+        let parts = parts.map(|parts| [parts.start, parts.title, parts.end, parts.progress]);
+        for (i, slot) in [&self.start, &self.middle, &self.end, &self.progress].into_iter().enumerate() {
+            let part = parts.as_ref().map(|parts| &parts[i]);
+            if slot.child().as_ref() != part {
+                slot.set_child(part);
+            }
+            slot.set_visible(part.is_some());
+        }
+    }
+}
+
 /// The window with the list and its details, which are in sight while `button` is on.
 pub struct DetailsPlace {
     pub split: adw::OverlaySplitView,
     paned: gtk4::Paned,
     panel: adw::ToolbarView,
-    bar: adw::HeaderBar,
+    bar: PanelBar,
+    /// Those with the pages of the details.
+    pages: gtk4::Stack,
     /// To close them when they are over the list.
     back: gtk4::Button,
     button: gtk4::ToggleButton,
@@ -81,7 +137,7 @@ impl DetailsPlace {
         list: &impl IsA<gtk4::Widget>,
         (panel, bar, back): (adw::ToolbarView, adw::HeaderBar, gtk4::Button),
         button: &gtk4::ToggleButton,
-        details: Vec<Rc<Details>>,
+        (pages, details): (&gtk4::Stack, Vec<Rc<Details>>),
     ) -> Rc<Self> {
         let paned = gtk4::Paned::builder()
             .orientation(gtk4::Orientation::Vertical)
@@ -104,8 +160,9 @@ impl DetailsPlace {
         let place = Rc::new(Self {
             split,
             paned,
+            bar: PanelBar::new(&panel, bar),
             panel,
-            bar,
+            pages: pages.clone(),
             back,
             button: button.clone(),
             details,
@@ -155,8 +212,34 @@ impl DetailsPlace {
                 }
             }));
         });
+        let show_bar = {
+            let place = Rc::downgrade(&place);
+            move || {
+                if let Some(place) = place.upgrade() {
+                    place.show_bar();
+                }
+            }
+        };
+        for details in &place.details {
+            details.connect_shown(show_bar.clone());
+        }
+        pages.connect_visible_child_notify(move |_| show_bar());
         place.update();
         place
+    }
+
+    /// Puts in the bar what's of the details in sight.
+    fn show_bar(&self) {
+        if !self.is_below.get() {
+            self.bar.show(None);
+            return;
+        }
+        let page = self.pages.visible_child();
+        let details = self.details.iter().find(|details| page.as_ref() == Some(details.widget.upcast_ref()));
+        // Once there's nothing, it stays while the panel closes.
+        if let Some(parts) = details.and_then(|details| details.bar_parts()) {
+            self.bar.show(Some(parts));
+        }
     }
 
     pub fn set_space(&self, space: Space) {
@@ -184,8 +267,8 @@ impl DetailsPlace {
             }
             self.is_below.set(below);
             // Those of the window stay above the list.
-            self.bar.set_show_end_title_buttons(!below);
-            self.bar.set_show_start_title_buttons(!below);
+            self.bar.widget.set_show_end_title_buttons(!below);
+            self.bar.widget.set_show_start_title_buttons(!below);
             if below {
                 self.panel.add_css_class("details-below");
             } else {
@@ -193,6 +276,9 @@ impl DetailsPlace {
             }
             self.button.set_icon_name(if below { "gdl-bottom-bar-symbolic" } else { "sidebar-show-right-symbolic" });
             self.show_or_hide(false);
+            if below {
+                self.make_taller();
+            }
         }
         self.update_back();
         let columns = match self.space.get() {
@@ -200,7 +286,27 @@ impl DetailsPlace {
             Space::Wide => Columns::Three,
             _ => Columns::Two,
         };
+        if !below {
+            // They go back to the details.
+            self.bar.show(None);
+        }
         self.details.iter().for_each(|details| details.set_columns(columns));
+        self.show_bar();
+    }
+
+    /// Makes the window as high as if it had been opened with the details below the list.
+    fn make_taller(&self) {
+        let window = self.split.root().and_downcast::<gtk4::Window>();
+        let Some(window) = window.filter(|window| window.is_mapped() && !window.is_maximized() && !window.is_fullscreen())
+        else {
+            return;
+        };
+        // Once the details have their height, for the list to take what's added.
+        glib::timeout_add_local_once(std::time::Duration::from_millis(100), move || {
+            if window.height() < window_height() {
+                window.set_default_size(window.width(), window_height());
+            }
+        });
     }
 
     fn update_back(&self) {
@@ -215,7 +321,8 @@ impl DetailsPlace {
         }
         let was_moving = self.stop_animation();
         let (whole, position) = (self.paned.height(), self.paned.position());
-        if self.panel.is_visible() && !shows && !was_moving && whole > 0 {
+        // Not when they've just been put there.
+        if animated && self.panel.is_visible() && !shows && !was_moving && whole > 0 {
             self.height.set((whole - position).max(MIN_HEIGHT));
         }
         let was_visible = self.panel.is_visible();

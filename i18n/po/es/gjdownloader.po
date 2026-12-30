@@ -2372,7 +2372,7 @@ msgid "Add to Downloads and Start"
 msgstr "Añadir a Descargas e iniciar"
 
 msgid "Add to Downloads and Start All"
-msgstr "Añadir todas a Descargas e iniciar"
+msgstr "Añadir todos a Descargas e iniciar"
 
 #: src/gui/header.rs
 msgid "Language"

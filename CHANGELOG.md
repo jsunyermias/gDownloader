@@ -5,6 +5,8 @@ All notable changes to gJDownloader are documented in this file.
 ## [Unreleased]
 
 ### Added
+- Catalan, also in the extension. The applications menu, the software centre and the types of the link
+  containers are in all the languages.
 - The first time, it tells how it works, where to save and what works in the desktop, before
   downloading JDownloader.
 - It can be built as a Flatpak, which only sees Downloads and the folders that are chosen.
@@ -12,6 +14,8 @@ All notable changes to gJDownloader are documented in this file.
   downloads without scrolling. The wider they are, the more buttons have their names.
 
 ### Changed
+- Below the list, the properties have the name, which can be changed there, the size, the priority and
+  the buttons in their bar, and the window is taller.
 - JDownloader no longer comes with the program: it's downloaded from its website the first time.
 - The links of a package unfold from under it, moving down what's below, and fold back.
 - The total speed is next to the dot of the bottom corner while something is being downloaded.
@@ -273,6 +277,10 @@ All notable changes to gJDownloader are documented in this file.
   Collector, and permanently disabled menu entries.
 
 ### Fixed
+- Going back from a submenu with the keyboard closed the whole menu.
+- With a fractional scale, the circles to select had lighter dots at their sides.
+- Moving through the list with the keyboard left the last circle filled for a moment, and the
+  switch of the properties faded as if it had been pressed.
 - The lists no longer flicker and scroll back to the same place by themselves.
 - The details of an expanded package no longer disappear when filtering its links or
   deleting the first one.

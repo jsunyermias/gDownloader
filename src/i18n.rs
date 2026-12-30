@@ -23,8 +23,9 @@ pub fn catalogs() -> impl Iterator<Item = (String, Vec<u8>)> {
 pub const KEY: &str = "language";
 
 /// Those there are, with their own names.
-pub const LANGUAGES: [(&str, &str); 23] = [
+pub const LANGUAGES: [(&str, &str); 24] = [
     ("id", "Bahasa Indonesia"),
+    ("ca", "Català"),
     ("cs", "Čeština"),
     ("da", "Dansk"),
     ("de", "Deutsch"),

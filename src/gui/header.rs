@@ -7,7 +7,7 @@ use gtk4::gio;
 use gtk4::glib;
 
 use crate::gui::{appearance, language};
-use crate::gui::context_menu::{close_on_outside_clicks, restore_marks, set_icon, show_icons};
+use crate::gui::context_menu::{close_on_outside_clicks, go_back_from_submenus, restore_marks, set_icon, show_icons};
 use crate::gui::dialogs::{simultaneous_dialog, speed_dialog};
 use crate::gui::download_limits::DownloadLimitsCache;
 use crate::gui::downloads_panel::{format_size_jd, DownloadsPanel};
@@ -225,7 +225,10 @@ fn keep_above_list_buttons(header: &adw::HeaderBar, menu_btn: &gtk4::MenuButton)
 fn options_button(menu: &gio::Menu) -> gtk4::MenuButton {
     let popover = gtk4::PopoverMenu::from_model_full(menu, gtk4::PopoverMenuFlags::NESTED);
     close_on_outside_clicks(&popover);
-    popover.connect_map(show_icons);
+    popover.connect_map(|popover| {
+        show_icons(popover);
+        go_back_from_submenus(popover);
+    });
     popover.connect_closed(restore_marks);
     // Not to go past the edge of the window.
     popover.set_halign(gtk4::Align::Start);

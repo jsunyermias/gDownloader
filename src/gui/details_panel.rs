@@ -10,6 +10,7 @@ use adw::prelude::*;
 use gtk4::gio;
 use gtk4::glib;
 
+use crate::gui::editable_title::EditableTitle;
 use crate::gui::capabilities;
 use crate::gui::cells::variant_button;
 use crate::gui::dialogs::links_dialog::show_links;
@@ -26,6 +27,9 @@ use crate::gui::{file_hash, icon_key, jd_icon, media_format, save_to};
 const SAVED_FOR: Duration = Duration::from_secs(5);
 /// How often what takes longer to find out is loaded again while in sight.
 const EXTRAS_INTERVAL: Duration = Duration::from_secs(5);
+
+/// The style of the switch that takes the state of something else at once.
+const STILL: &str = "still";
 
 /// Which package, or which link.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -115,6 +119,18 @@ impl Details {
     /// when the user asks for the one that already was.
     pub fn connect_shown(&self, callback: impl Fn() + 'static) {
         self.on_shown.borrow_mut().push(Rc::new(callback));
+    }
+
+    /// Those of the buttons, named `details`. They have them wherever they are.
+    pub fn set_actions(&self, actions: &gio::SimpleActionGroup) {
+        for (_, pane) in [&self.package, &self.link] {
+            pane.head.buttons.insert_action_group("details", Some(actions));
+        }
+    }
+
+    /// What goes in the bar of the panel while it's below the list.
+    pub fn bar_parts(&self) -> Option<BarParts> {
+        self.shown.get().and_then(|item| self.pane(item).1.bar_parts())
     }
 
     /// Shows the package or link of `row`.
@@ -367,6 +383,31 @@ fn text_button(icon: &str, text: &str) -> gtk4::Button {
     button
 }
 
+/// Shows the text of a [`text_button`], or tells it when it's pointed at.
+fn show_text(button: &gtk4::Button, is_shown: bool) {
+    if let Some(label) = button.child().and_then(|content| content.last_child()).and_downcast::<gtk4::Label>() {
+        label.set_visible(is_shown);
+        button.set_tooltip_text((!is_shown).then(|| label.text()).as_deref());
+        button.update_property(&[gtk4::accessible::Property::Label(&label.text())]);
+    }
+}
+
+/// Takes `widget` out of the box or the bin where it is.
+fn leave_parent(widget: &gtk4::Widget) {
+    match widget.parent() {
+        Some(parent) if parent.is::<gtk4::Box>() => parent.downcast_ref::<gtk4::Box>().unwrap().remove(widget),
+        Some(parent) if parent.is::<adw::Bin>() => {
+            parent.downcast_ref::<adw::Bin>().unwrap().set_child(None::<&gtk4::Widget>);
+        }
+        _ => {}
+    }
+}
+
+/// The icon of the priority with this name.
+fn symbol_of_priority(name: &str) -> Option<&'static str> {
+    PRIORITIES.iter().find(|key| priority_name(key) == name).map(|key| priority_symbol(key))
+}
+
 fn toast(widget: &impl IsA<gtk4::Widget>, message: &str) {
     let overlay = widget.as_ref().ancestor(adw::ToastOverlay::static_type()).and_downcast::<adw::ToastOverlay>();
     if let Some(overlay) = overlay {
@@ -405,6 +446,27 @@ pub enum Columns {
     Three,
 }
 
+/// What a panel below the list has in its bar, to have its height for the rest.
+pub struct BarParts {
+    pub start: gtk4::Widget,
+    pub title: gtk4::Widget,
+    pub end: gtk4::Widget,
+    /// Below the bar.
+    pub progress: gtk4::Widget,
+}
+
+/// What's before the rows, which goes to the bar while the panel is below the list.
+struct Head {
+    widget: gtk4::Box,
+    buttons: gtk4::Box,
+    /// The button that has a text, for which there's no space in the bar.
+    main_button: gtk4::Button,
+    bar_title: Rc<EditableTitle>,
+    /// The buttons after the priority.
+    bar_end: gtk4::Box,
+    bar_priority: gtk4::DropDown,
+}
+
 /// The details of a package, or those of a link.
 struct Pane {
     widget: gtk4::ScrolledWindow,
@@ -416,6 +478,10 @@ struct Pane {
     uuid: Rc<Cell<i64>>,
     /// See [`PackageInfo::path`].
     path: RefCell<PathBuf>,
+    head: Head,
+    /// The groups of rows, in the order of [`Pane::arrange`].
+    groups: [adw::PreferencesGroup; 6],
+    is_below: Cell<bool>,
     title: gtk4::Label,
     summary: gtk4::Label,
     progress: gtk4::ProgressBar,
@@ -513,9 +579,11 @@ impl Pane {
             priorities.append(&priority_name(key));
         }
         let priority = adw::ComboRow::builder().title(tr!("Priority").to_string()).model(&priorities).build();
-        crate::gui::components::rows::show_whole_options(&priority, |name| {
-            PRIORITIES.iter().find(|key| priority_name(key) == name).map(|key| priority_symbol(key))
-        });
+        crate::gui::components::rows::show_whole_options(&priority, symbol_of_priority);
+        let bar_priority = gtk4::DropDown::builder().model(&priorities).valign(gtk4::Align::Center).build();
+        bar_priority.set_tooltip_text(Some(tr!("Priority").as_ref()));
+        bar_priority.update_property(&[gtk4::accessible::Property::Label(tr!("Priority").as_ref())]);
+        priority.bind_property("selected", &bar_priority, "selected").bidirectional().sync_create().build();
         let enabled = gtk4::Switch::builder().valign(gtk4::Align::Center).margin_end(6).build();
         let (enable, disable) = if is_link {
             (tr!("Enable Link").to_string(), tr!("Disable Link").to_string())
@@ -530,6 +598,12 @@ impl Pane {
         };
         tell(&enabled);
         enabled.connect_active_notify(tell);
+        // Such as when it's pressed, after having shown something else.
+        enabled.connect_state_flags_changed(|switch, _| {
+            if switch.state_flags().contains(gtk4::StateFlags::ACTIVE) {
+                switch.remove_css_class(STILL);
+            }
+        });
 
         let media_link: Rc<RefCell<Option<variant_button::Current>>> = Rc::default();
         let format = property(tr!("Format").as_ref());
@@ -681,7 +755,7 @@ impl Pane {
         summary.set_wrap(true);
         summary.set_justify(gtk4::Justification::Center);
         let progress = gtk4::ProgressBar::new();
-        let (buttons, open_folder, links) = head_buttons(&actions, &uuid, is_link, is_download);
+        let (buttons, main_button, links) = head_buttons(&actions, &uuid, is_link, is_download);
         if actions.set_enabled.is_some() {
             buttons.prepend(&enabled);
         }
@@ -692,18 +766,24 @@ impl Pane {
 
         let parts = gtk4::Grid::builder().row_spacing(18).column_spacing(18).column_homogeneous(true).build();
         parts.add_css_class("details-content");
-        let groups: [&[&gtk4::Widget]; 3] = [
-            &[head.upcast_ref(), basics.upcast_ref()],
-            &[origin.upcast_ref(), media.upcast_ref()],
-            &[archive.upcast_ref(), notes.upcast_ref(), dates.upcast_ref()],
-        ];
-        for (row, groups) in groups.into_iter().enumerate() {
+        for row in 0..3 {
             let part = gtk4::Box::new(gtk4::Orientation::Vertical, 18);
             part.set_valign(gtk4::Align::Start);
             part.set_hexpand(true);
-            groups.iter().for_each(|group| part.append(*group));
-            parts.attach(&part, 0, row as i32, 1, 1);
+            parts.attach(&part, 0, row, 1, 1);
         }
+        let bar_title = EditableTitle::new(tr!("Rename").as_ref(), {
+            let name = Rc::downgrade(&name);
+            move |text| {
+                if let Some(name) = name.upgrade() {
+                    name.row.set_text(text);
+                    name.row.emit_by_name::<()>("apply", &[]);
+                }
+            }
+        });
+        let bar_end = gtk4::Box::new(gtk4::Orientation::Horizontal, 12);
+        bar_end.append(&bar_priority);
+        let head = Head { widget: head, buttons, main_button, bar_title, bar_end, bar_priority };
         let clamp = adw::Clamp::builder().maximum_size(600).child(&parts).build();
         let widget = gtk4::ScrolledWindow::builder()
             .hscrollbar_policy(gtk4::PolicyType::Never)
@@ -719,6 +799,9 @@ impl Pane {
             is_link,
             uuid,
             path: RefCell::default(),
+            head,
+            groups: [basics, origin, media, archive.clone(), notes, dates],
+            is_below: Cell::new(false),
             title,
             summary,
             progress,
@@ -756,14 +839,26 @@ impl Pane {
             loading: Cell::new(false),
         });
         pane.connect_rows();
-        open_folder.connect_clicked({
+        pane.set_columns(Columns::One);
+        // What was saved with the title above.
+        pane.name.row.connect_apply({
             let pane = Rc::downgrade(&pane);
-            move |button| {
+            move |_| {
                 if let Some(pane) = pane.upgrade() {
-                    show_in_files(button, pane.path.borrow().clone());
+                    pane.show_title();
                 }
             }
         });
+        if is_download {
+            pane.head.main_button.connect_clicked({
+                let pane = Rc::downgrade(&pane);
+                move |button| {
+                    if let Some(pane) = pane.upgrade() {
+                        show_in_files(button, pane.path.borrow().clone());
+                    }
+                }
+            });
+        }
         links.connect_clicked({
             let pane = Rc::downgrade(&pane);
             move |button| {
@@ -894,10 +989,11 @@ impl Pane {
         // The column, the row and how many rows each one takes.
         let (places, width) = match columns {
             Columns::One => ([(0, 0, 1), (0, 1, 1), (0, 2, 1)], 600),
-            Columns::Two => ([(0, 0, 2), (1, 0, 1), (1, 1, 1)], 1000),
+            Columns::Two => ([(0, 0, 1), (1, 0, 1), (0, 1, 1)], 1000),
             Columns::Three => ([(0, 0, 1), (1, 0, 1), (2, 0, 1)], 1500),
         };
         self.clamp.set_maximum_size(width);
+        self.arrange(columns);
         let Some(layout) = self.parts.layout_manager() else {
             return;
         };
@@ -911,19 +1007,90 @@ impl Pane {
         }
     }
 
+    /// Puts each thing where it goes. There's more than one column only below the list.
+    fn arrange(&self, columns: Columns) {
+        let is_below = columns != Columns::One;
+        let head = &self.head;
+        let title_parts = [self.summary.upcast_ref::<gtk4::Widget>(), self.progress.upcast_ref(), head.buttons.upcast_ref()];
+        if is_below != self.is_below.replace(is_below) {
+            for part in title_parts {
+                leave_parent(part);
+            }
+            if is_below {
+                head.bar_end.append(&head.buttons);
+            } else {
+                title_parts.iter().for_each(|part| head.widget.append(*part));
+            }
+            head.widget.set_visible(!is_below);
+            // They are in the bar.
+            self.name.row.set_visible(!is_below);
+            self.priority.set_visible(!is_below);
+            self.summary.set_wrap(!is_below);
+            let ellipsize = if is_below { gtk4::pango::EllipsizeMode::End } else { gtk4::pango::EllipsizeMode::None };
+            self.summary.set_ellipsize(ellipsize);
+            if is_below {
+                self.progress.add_css_class("osd");
+            } else {
+                self.progress.remove_css_class("osd");
+            }
+            show_text(&head.main_button, !is_below);
+        }
+        crate::gui::components::rows::show_options(&head.bar_priority, symbol_of_priority, columns != Columns::Three);
+
+        let [basics, origin, media, archive, notes, dates] = &self.groups;
+        let places: [&[&adw::PreferencesGroup]; 3] = match columns {
+            Columns::One => [&[basics], &[origin, media], &[archive, notes, dates]],
+            Columns::Two => [&[basics, notes, dates], &[origin, media, archive], &[]],
+            Columns::Three => [&[basics, media, archive], &[origin], &[notes, dates]],
+        };
+        self.groups.iter().for_each(|group| leave_parent(group.upcast_ref()));
+        leave_parent(head.widget.upcast_ref());
+        let parts = std::iter::successors(self.parts.first_child(), |part| part.next_sibling());
+        for (i, (part, groups)) in parts.zip(places).enumerate() {
+            let Ok(part) = part.downcast::<gtk4::Box>() else {
+                continue;
+            };
+            if i == 0 {
+                part.append(&head.widget);
+            }
+            groups.iter().for_each(|group| part.append(*group));
+            part.set_visible(!groups.is_empty());
+        }
+    }
+
+    fn bar_parts(&self) -> Option<BarParts> {
+        self.is_below.get().then(|| BarParts {
+            start: self.summary.clone().upcast(),
+            title: self.head.bar_title.widget.clone().upcast(),
+            end: self.head.bar_end.clone().upcast(),
+            progress: self.progress.clone().upcast(),
+        })
+    }
+
     /// To show the package or link `uuid` from now on.
     fn clear(&self, uuid: i64) {
         self.uuid.set(uuid);
+        self.head.bar_title.stop_editing();
         for field in self.fields() {
             field.clear();
         }
         self.saved_priority.forget();
         self.saved_enabled.forget();
+        // What it was before isn't what is changing.
+        self.enabled.add_css_class(STILL);
         self.saved_auto_extract.forget();
         self.saved_max_chunks.forget();
         self.set_extras(&PackageExtras::default());
         self.set_saved(&SavedDetails::default());
         self.widget.vadjustment().set_value(0.0);
+    }
+
+    /// The name, which may have just been changed.
+    fn show_title(&self) {
+        let name = self.name.text.borrow().clone();
+        self.title.set_text(&name);
+        self.title.set_tooltip_text(Some(&name));
+        self.head.bar_title.set_text(&name);
     }
 
     fn set_info(&self, info: &PackageInfo) {
@@ -934,10 +1101,7 @@ impl Pane {
         self.path.replace(info.path.clone());
 
         self.name.show(&info.name);
-        // It may have just been changed.
-        let name = self.name.text.borrow().clone();
-        self.title.set_text(&name);
-        self.title.set_tooltip_text(Some(&name));
+        self.show_title();
         self.save_to.show(&info.save_to);
         self.comment.show(&info.comment);
         self.tags.show(&info.tags);
@@ -1151,8 +1315,8 @@ fn check_button(actions: &Rc<PackageActions>, uuid: &Rc<Cell<i64>>) -> gtk4::But
     button
 }
 
-/// What can be done with a package or link. Also returns the button to show it in the file
-/// manager, and the one for the list of links.
+/// What can be done with a package or link. Also returns the one with a text, which shows it in the
+/// file manager or starts it, and the one for the list of links.
 fn head_buttons(
     actions: &Rc<PackageActions>,
     uuid: &Rc<Cell<i64>>,
@@ -1164,8 +1328,9 @@ fn head_buttons(
     buttons.set_halign(gtk4::Align::Center);
     let open_folder = text_button(icon_key::ICON_FOLDER_OPEN, tr!("Browse in Files").as_ref());
     let links = icon_button(icon_key::ICON_LIST, tr!("View Link List").as_ref());
-    if is_download {
+    let main_button = if is_download {
         buttons.append(&open_folder);
+        open_folder
     } else {
         let text = if is_link { tr!("Download Link") } else { tr!("Download Package") };
         let start = text_button(icon_key::ICON_DOWNLOAD, text.as_ref());
@@ -1183,7 +1348,8 @@ fn head_buttons(
             });
             buttons.append(button);
         }
-    }
+        start
+    };
     if actions.links.is_some() {
         buttons.append(&links);
     }
@@ -1191,6 +1357,8 @@ fn head_buttons(
     create_dlc.set_tooltip_text(Some(tr!("Create DLC…").as_ref()));
     create_dlc.set_valign(gtk4::Align::Center);
     create_dlc.set_action_name(Some("details.create-dlc"));
+    // Like the others, also in the bar.
+    create_dlc.add_css_class("raised");
     buttons.append(&create_dlc);
     if actions.remove.is_some() {
         let remove = icon_button(icon_key::ICON_REMOVE, tr!("Delete").as_ref());
@@ -1203,5 +1371,5 @@ fn head_buttons(
         });
         buttons.append(&remove);
     }
-    (buttons, open_folder, links)
+    (buttons, main_button, links)
 }

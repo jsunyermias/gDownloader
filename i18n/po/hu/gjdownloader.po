@@ -1614,6 +1614,102 @@ msgstr "Néhány hivatkozásnak nincs címe, ezért kimaradt"
 msgid "From File"
 msgstr "Fájlból"
 
+msgid "Width"
+msgstr "Szélesség"
+
+msgid "Welcome to gJDownloader"
+msgstr "Üdvözli a gJDownloader"
+
+msgid "JDownloader does the downloads, and gJDownloader is the window to handle it from your desktop."
+msgstr "A JDownloader végzi a letöltéseket, a gJDownloader pedig az ablak, amellyel az asztaláról kezelheti."
+
+msgid "Where to Save"
+msgstr "Mentés helye"
+
+msgid "You can choose another folder for each package later."
+msgstr "Később minden csomaghoz választhat másik mappát."
+
+msgid "Your Desktop"
+msgstr "Az Ön asztali környezete"
+
+msgid "gJDownloader in {}"
+msgstr "gJDownloader itt: {}"
+
+msgid "What works in this desktop."
+msgstr "Ami ebben az asztali környezetben működik."
+
+msgid "It's another program, made by AppWork. It's downloaded from its official website, and then it updates itself."
+msgstr "Ez egy másik program, az AppWork készítette. A hivatalos webhelyéről töltődik le, utána magától frissül."
+
+msgid "Back"
+msgstr "Vissza"
+
+msgid "Next"
+msgstr "Tovább"
+
+msgid "Download and Start"
+msgstr "Letöltés és indítás"
+
+msgid "Add links"
+msgstr "Adjon hozzá hivatkozásokat"
+
+msgid "Copy them, or add them with the + button. They wait in Links, where JDownloader checks them."
+msgstr "Másolja ki őket, vagy adja hozzá a + gombbal. A Hivatkozások között várnak, ahol a JDownloader ellenőrzi őket."
+
+msgid "Download them"
+msgstr "Töltse le őket"
+
+msgid "JDownloader does it with your premium accounts, if you have any, and extracts the archives."
+msgstr "A JDownloader ezt a prémium fiókjaival végzi, ha vannak, és kicsomagolja az archívumokat."
+
+msgid "Follow them"
+msgstr "Kövesse őket"
+
+msgid "See how they go, pause them or limit their speed. They can go on with the window closed."
+msgstr "Nézze meg, hogy állnak, szüneteltesse őket, vagy korlátozza a sebességet. Bezárt ablakkal is folytatódhatnak."
+
+msgid "Add Folder…"
+msgstr "Mappa hozzáadása…"
+
+msgid "Other Folders"
+msgstr "További mappák"
+
+msgid "gJDownloader can only save in the folders that you choose, here or whenever you want."
+msgstr "A gJDownloader csak a kiválasztott mappákba tud menteni, itt vagy bármikor később."
+
+msgid "With the extension for GNOME Shell, for GNOME {}"
+msgstr "A GNOME Shell kiterjesztéssel, GNOME {} verzióhoz"
+
+msgid "Without buttons"
+msgstr "Gombok nélkül"
+
+msgid "Light or dark as the system is"
+msgstr "Világos vagy sötét a rendszer szerint"
+
+msgid "It can be chosen in the main menu"
+msgstr "A főmenüben választható"
+
+msgid "Not suspending while downloading"
+msgstr "Nincs felfüggesztés letöltés közben"
+
+msgid "Going on with the window closed"
+msgstr "Folytatás bezárt ablakkal"
+
+msgid "Open gJDownloader again to get its window back."
+msgstr "Az ablak visszahozásához nyissa meg újra a gJDownloadert."
+
+msgid "Capturing copied links"
+msgstr "Kimásolt hivatkozások elfogása"
+
+msgid "Only while its window is in use, as Wayland doesn't allow more"
+msgstr "Csak amíg az ablaka használatban van, a Wayland többet nem enged"
+
+msgid "Controls in the top bar"
+msgstr "Vezérlők a felső sávon"
+
+msgid "It has to be installed apart, as gJDownloader can't do it from Flatpak"
+msgstr "Külön kell telepíteni, mert a gJDownloader Flatpakból nem tudja megtenni"
+
 msgid "It's added as a new link in the same package. The current one doesn't change."
 msgstr "Új linkként kerül ugyanabba a csomagba. A jelenlegi nem változik."
 

@@ -24,6 +24,8 @@ static INSTALLED_NOW: AtomicBool = AtomicBool::new(false);
 pub enum State {
     /// Another desktop, or a version of GNOME that it isn't for.
     Unsupported,
+    /// From Flatpak it can't be installed, nor known more about it.
+    Apart,
     Missing,
     Outdated,
     Disabled,
@@ -34,6 +36,9 @@ pub enum State {
 
 /// Blocking.
 pub fn state() -> State {
+    if crate::sandbox::is_flatpak() {
+        return if autostart::has_extension() { State::Running } else { State::Apart };
+    }
     let Some(directory) = directory().filter(|_| is_supported()) else {
         return State::Unsupported;
     };

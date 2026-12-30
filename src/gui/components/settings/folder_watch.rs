@@ -85,7 +85,7 @@ impl Folders {
             let Ok(folder) = dialog.select_folder_future(window.as_ref()).await else {
                 return;
             };
-            let Some(path) = folder.path().map(|path| path.to_string_lossy().to_string()) else {
+            let Some(path) = folder.path().map(|path| crate::sandbox::chosen(path).to_string_lossy().to_string()) else {
                 return;
             };
             let mut folders = list.folders.borrow().clone();

@@ -1611,6 +1611,102 @@ msgstr "Alcuni link non hanno un indirizzo e non sono stati inclusi"
 msgid "From File"
 msgstr "Da file"
 
+msgid "Width"
+msgstr "Larghezza"
+
+msgid "Welcome to gJDownloader"
+msgstr "Benvenuto in gJDownloader"
+
+msgid "JDownloader does the downloads, and gJDownloader is the window to handle it from your desktop."
+msgstr "JDownloader esegue i download e gJDownloader è la finestra per gestirlo dal tuo desktop."
+
+msgid "Where to Save"
+msgstr "Dove salvare"
+
+msgid "You can choose another folder for each package later."
+msgstr "Più avanti puoi scegliere un'altra cartella per ogni pacchetto."
+
+msgid "Your Desktop"
+msgstr "Il tuo desktop"
+
+msgid "gJDownloader in {}"
+msgstr "gJDownloader in {}"
+
+msgid "What works in this desktop."
+msgstr "Cosa funziona in questo desktop."
+
+msgid "It's another program, made by AppWork. It's downloaded from its official website, and then it updates itself."
+msgstr "È un altro programma, creato da AppWork. Viene scaricato dal suo sito ufficiale e poi si aggiorna da solo."
+
+msgid "Back"
+msgstr "Indietro"
+
+msgid "Next"
+msgstr "Avanti"
+
+msgid "Download and Start"
+msgstr "Scarica e avvia"
+
+msgid "Add links"
+msgstr "Aggiungi collegamenti"
+
+msgid "Copy them, or add them with the + button. They wait in Links, where JDownloader checks them."
+msgstr "Copiali o aggiungili con il pulsante +. Attendono in Collegamenti, dove JDownloader li controlla."
+
+msgid "Download them"
+msgstr "Scaricali"
+
+msgid "JDownloader does it with your premium accounts, if you have any, and extracts the archives."
+msgstr "JDownloader lo fa con i tuoi account premium, se ne hai, ed estrae gli archivi."
+
+msgid "Follow them"
+msgstr "Seguili"
+
+msgid "See how they go, pause them or limit their speed. They can go on with the window closed."
+msgstr "Guarda come procedono, mettili in pausa o limitane la velocità. Possono continuare a finestra chiusa."
+
+msgid "Add Folder…"
+msgstr "Aggiungi cartella…"
+
+msgid "Other Folders"
+msgstr "Altre cartelle"
+
+msgid "gJDownloader can only save in the folders that you choose, here or whenever you want."
+msgstr "gJDownloader può salvare solo nelle cartelle che scegli, qui o quando vuoi."
+
+msgid "With the extension for GNOME Shell, for GNOME {}"
+msgstr "Con l'estensione per GNOME Shell, per GNOME {}"
+
+msgid "Without buttons"
+msgstr "Senza pulsanti"
+
+msgid "Light or dark as the system is"
+msgstr "Chiaro o scuro come il sistema"
+
+msgid "It can be chosen in the main menu"
+msgstr "Si può scegliere nel menu principale"
+
+msgid "Not suspending while downloading"
+msgstr "Nessuna sospensione durante i download"
+
+msgid "Going on with the window closed"
+msgstr "Continuare a finestra chiusa"
+
+msgid "Open gJDownloader again to get its window back."
+msgstr "Apri di nuovo gJDownloader per riavere la sua finestra."
+
+msgid "Capturing copied links"
+msgstr "Cattura dei collegamenti copiati"
+
+msgid "Only while its window is in use, as Wayland doesn't allow more"
+msgstr "Solo mentre si usa la sua finestra, perché Wayland non consente di più"
+
+msgid "Controls in the top bar"
+msgstr "Controlli nella barra superiore"
+
+msgid "It has to be installed apart, as gJDownloader can't do it from Flatpak"
+msgstr "Va installata a parte, perché gJDownloader non può farlo da Flatpak"
+
 msgid "It's added as a new link in the same package. The current one doesn't change."
 msgstr "Viene aggiunto come nuovo collegamento nello stesso pacchetto. Quello attuale non cambia."
 

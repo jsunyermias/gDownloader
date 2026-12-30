@@ -173,7 +173,7 @@ pub fn folder_row(title: &str, on_chosen: impl Fn(&adw::EntryRow) + 'static) -> 
                 match dialog.select_folder_future(window.as_ref()).await {
                     Ok(folder) => {
                         if let Some(path) = folder.path() {
-                            row.set_text(&path.to_string_lossy());
+                            row.set_text(&crate::sandbox::chosen(path).to_string_lossy());
                             on_chosen(&row);
                         }
                     }

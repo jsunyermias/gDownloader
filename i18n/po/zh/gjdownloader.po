@@ -1577,6 +1577,102 @@ msgstr "部分链接没有地址，未包含在内"
 msgid "From File"
 msgstr "从文件"
 
+msgid "Width"
+msgstr "宽度"
+
+msgid "Welcome to gJDownloader"
+msgstr "欢迎使用 gJDownloader"
+
+msgid "JDownloader does the downloads, and gJDownloader is the window to handle it from your desktop."
+msgstr "下载由 JDownloader 完成，gJDownloader 是在桌面上操作它的窗口。"
+
+msgid "Where to Save"
+msgstr "保存位置"
+
+msgid "You can choose another folder for each package later."
+msgstr "之后可以为每个包选择其他文件夹。"
+
+msgid "Your Desktop"
+msgstr "您的桌面"
+
+msgid "gJDownloader in {}"
+msgstr "{} 中的 gJDownloader"
+
+msgid "What works in this desktop."
+msgstr "此桌面上可用的功能。"
+
+msgid "It's another program, made by AppWork. It's downloaded from its official website, and then it updates itself."
+msgstr "这是由 AppWork 制作的另一个程序。它从官方网站下载，之后会自行更新。"
+
+msgid "Back"
+msgstr "上一步"
+
+msgid "Next"
+msgstr "下一步"
+
+msgid "Download and Start"
+msgstr "下载并开始"
+
+msgid "Add links"
+msgstr "添加链接"
+
+msgid "Copy them, or add them with the + button. They wait in Links, where JDownloader checks them."
+msgstr "复制链接，或用 + 按钮添加。它们会在“链接”中等待 JDownloader 检查。"
+
+msgid "Download them"
+msgstr "下载"
+
+msgid "JDownloader does it with your premium accounts, if you have any, and extracts the archives."
+msgstr "JDownloader 会使用您的高级账户（如果有）下载，并解压归档文件。"
+
+msgid "Follow them"
+msgstr "跟踪进度"
+
+msgid "See how they go, pause them or limit their speed. They can go on with the window closed."
+msgstr "查看进度、暂停或限制速度。关闭窗口后也可以继续。"
+
+msgid "Add Folder…"
+msgstr "添加文件夹…"
+
+msgid "Other Folders"
+msgstr "其他文件夹"
+
+msgid "gJDownloader can only save in the folders that you choose, here or whenever you want."
+msgstr "gJDownloader 只能保存到您在此处或以后选择的文件夹。"
+
+msgid "With the extension for GNOME Shell, for GNOME {}"
+msgstr "使用 GNOME Shell 扩展，适用于 GNOME {}"
+
+msgid "Without buttons"
+msgstr "没有按钮"
+
+msgid "Light or dark as the system is"
+msgstr "随系统切换浅色或深色"
+
+msgid "It can be chosen in the main menu"
+msgstr "可在主菜单中选择"
+
+msgid "Not suspending while downloading"
+msgstr "下载时不挂起"
+
+msgid "Going on with the window closed"
+msgstr "关闭窗口后继续运行"
+
+msgid "Open gJDownloader again to get its window back."
+msgstr "再次打开 gJDownloader 即可恢复窗口。"
+
+msgid "Capturing copied links"
+msgstr "捕获复制的链接"
+
+msgid "Only while its window is in use, as Wayland doesn't allow more"
+msgstr "仅在使用其窗口时，因为 Wayland 不允许更多"
+
+msgid "Controls in the top bar"
+msgstr "顶栏中的控件"
+
+msgid "It has to be installed apart, as gJDownloader can't do it from Flatpak"
+msgstr "需要单独安装，因为 gJDownloader 无法在 Flatpak 中完成安装"
+
 msgid "It's added as a new link in the same package. The current one doesn't change."
 msgstr "将作为新链接添加到同一个包中。当前链接不会改变。"
 

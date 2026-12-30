@@ -6,6 +6,7 @@ mod config;
 mod gui;
 mod i18n;
 mod jd;
+mod sandbox;
 
 use adw::prelude::*;
 use gtk4::{gio, glib};
@@ -19,6 +20,7 @@ fn main() -> glib::ExitCode {
     // Before it may be replaced by another version.
     let program = std::env::current_exe();
     i18n::init();
+    sandbox::set_up();
 
     let app = adw::Application::builder()
         .application_id(APP_ID)

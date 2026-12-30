@@ -72,6 +72,11 @@ pub fn tidy(text: &str) -> Option<String> {
     path.is_absolute().then(|| path.to_string_lossy().into_owned())
 }
 
+/// The same, if it's one where the program can save.
+pub fn usable(text: &str) -> Option<String> {
+    tidy(text).filter(|path| crate::sandbox::is_reachable(Path::new(path)))
+}
+
 /// Lets the user choose a folder, from `current` on.
 pub fn choose(parent: &impl IsA<gtk4::Widget>, current: &str, on_chosen: impl FnOnce(String) + 'static) {
     let dialog = gtk4::FileDialog::new();
@@ -83,7 +88,7 @@ pub fn choose(parent: &impl IsA<gtk4::Widget>, current: &str, on_chosen: impl Fn
     let window = parent.as_ref().root().and_downcast::<gtk4::Window>();
     dialog.select_folder(window.as_ref(), None::<&gio::Cancellable>, move |folder| {
         if let Some(path) = folder.ok().and_then(|folder| folder.path()) {
-            on_chosen(path.to_string_lossy().into_owned());
+            on_chosen(crate::sandbox::chosen(path).to_string_lossy().into_owned());
         }
     });
 }

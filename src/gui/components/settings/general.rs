@@ -469,7 +469,12 @@ impl GeneralSettingsPage {
 }
 
 fn save_folder(general: &GeneralSettings, row: &adw::EntryRow) {
-    let (general, folder) = (general.clone(), row.text().to_string());
+    let Some(folder) = crate::gui::save_to::usable(&row.text()) else {
+        row.add_css_class("error");
+        return;
+    };
+    row.remove_css_class("error");
+    let general = general.clone();
     api_fire(move || {
         let _ = general.set_default_download_folder(&folder);
     });

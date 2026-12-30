@@ -1102,7 +1102,7 @@ fn folder_field(actions: &Rc<PackageActions>, uuid: &Rc<Cell<i64>>) -> Rc<TextFi
     let field = TextField::new(adw::EntryRow::new(), tr!("Save To").as_ref(), {
         let this = this.clone();
         move |text| {
-            let folder = save_to::tidy(text)?;
+            let folder = save_to::usable(text)?;
             let field = this.get()?.upgrade()?;
             let (before, id) = (field.text.borrow().clone(), uuid.get());
             let row = field.row.clone().upcast::<gtk4::Widget>();

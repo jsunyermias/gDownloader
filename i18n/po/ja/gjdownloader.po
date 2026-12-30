@@ -1603,6 +1603,102 @@ msgstr "アドレスのない一部のリンクは含まれていません"
 msgid "From File"
 msgstr "ファイルから"
 
+msgid "Width"
+msgstr "幅"
+
+msgid "Welcome to gJDownloader"
+msgstr "gJDownloader へようこそ"
+
+msgid "JDownloader does the downloads, and gJDownloader is the window to handle it from your desktop."
+msgstr "ダウンロードは JDownloader が行い、gJDownloader はそれをデスクトップから操作するウィンドウです。"
+
+msgid "Where to Save"
+msgstr "保存場所"
+
+msgid "You can choose another folder for each package later."
+msgstr "あとでパッケージごとに別のフォルダーを選べます。"
+
+msgid "Your Desktop"
+msgstr "お使いのデスクトップ"
+
+msgid "gJDownloader in {}"
+msgstr "{} での gJDownloader"
+
+msgid "What works in this desktop."
+msgstr "このデスクトップで使える機能です。"
+
+msgid "It's another program, made by AppWork. It's downloaded from its official website, and then it updates itself."
+msgstr "AppWork が作った別のプログラムです。公式サイトからダウンロードされ、その後は自動的に更新されます。"
+
+msgid "Back"
+msgstr "戻る"
+
+msgid "Next"
+msgstr "次へ"
+
+msgid "Download and Start"
+msgstr "ダウンロードして開始"
+
+msgid "Add links"
+msgstr "リンクを追加"
+
+msgid "Copy them, or add them with the + button. They wait in Links, where JDownloader checks them."
+msgstr "コピーするか、+ ボタンで追加します。「リンク」に入り、JDownloader が確認します。"
+
+msgid "Download them"
+msgstr "ダウンロード"
+
+msgid "JDownloader does it with your premium accounts, if you have any, and extracts the archives."
+msgstr "JDownloader が、お持ちであればプレミアムアカウントで行い、アーカイブも展開します。"
+
+msgid "Follow them"
+msgstr "見守る"
+
+msgid "See how they go, pause them or limit their speed. They can go on with the window closed."
+msgstr "進み具合の確認、一時停止、速度制限ができます。ウィンドウを閉じても続けられます。"
+
+msgid "Add Folder…"
+msgstr "フォルダーを追加…"
+
+msgid "Other Folders"
+msgstr "その他のフォルダー"
+
+msgid "gJDownloader can only save in the folders that you choose, here or whenever you want."
+msgstr "gJDownloader が保存できるのは、ここや後から選んだフォルダーだけです。"
+
+msgid "With the extension for GNOME Shell, for GNOME {}"
+msgstr "GNOME Shell 拡張機能を使用 (GNOME {} 用)"
+
+msgid "Without buttons"
+msgstr "ボタンなし"
+
+msgid "Light or dark as the system is"
+msgstr "システムに合わせたライト/ダーク"
+
+msgid "It can be chosen in the main menu"
+msgstr "メインメニューで選べます"
+
+msgid "Not suspending while downloading"
+msgstr "ダウンロード中はサスペンドしない"
+
+msgid "Going on with the window closed"
+msgstr "ウィンドウを閉じても続行"
+
+msgid "Open gJDownloader again to get its window back."
+msgstr "gJDownloader をもう一度開くとウィンドウが戻ります。"
+
+msgid "Capturing copied links"
+msgstr "コピーしたリンクの取り込み"
+
+msgid "Only while its window is in use, as Wayland doesn't allow more"
+msgstr "Wayland の制限により、ウィンドウの使用中のみ"
+
+msgid "Controls in the top bar"
+msgstr "トップバーでの操作"
+
+msgid "It has to be installed apart, as gJDownloader can't do it from Flatpak"
+msgstr "Flatpak からは gJDownloader がインストールできないため、別途インストールする必要があります"
+
 msgid "It's added as a new link in the same package. The current one doesn't change."
 msgstr "同じパッケージに新しいリンクとして追加されます。現在のリンクは変わりません。"
 

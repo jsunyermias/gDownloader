@@ -60,7 +60,7 @@ changed a lot since then, in how it looks and in what it does.
 ## Requirements
 
 - Linux with GTK 4.18, libadwaita 1.7 and GtkSourceView 5.16, or later (e.g. Debian 13).
-- A Java runtime (JRE), used to run the bundled JDownloader engine.
+- A Java runtime (JRE), used to run JDownloader, which is downloaded from its website the first time.
 
 ## Installation
 
@@ -81,6 +81,20 @@ The resulting binary is at `target/release/gjdownloader`. To package it as a `.d
 cargo install cargo-deb
 cargo deb
 ```
+
+### Flatpak
+
+It has all that it needs, also Java, so it works in older systems too. With `flatpak-builder`, and
+Flathub among the remotes:
+
+```shell
+flatpak-builder --user --install --install-deps-from=flathub --force-clean target/flatpak flatpak/io.github.jsunyermias.gjdownloader.yml
+flatpak run io.github.jsunyermias.gjdownloader
+```
+
+JDownloader isn't in it: the program downloads it from its website the first time. It can only save in
+Downloads and in the folders that you choose. The extension for GNOME Shell has to be installed apart.
+After changing `Cargo.lock`, run `python3 flatpak/cargo-sources.py`.
 
 ### Extension for GNOME Shell
 

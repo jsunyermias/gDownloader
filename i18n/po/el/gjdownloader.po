@@ -1617,6 +1617,102 @@ msgstr "Ορισμένοι σύνδεσμοι δεν έχουν διεύθυνσ
 msgid "From File"
 msgstr "Από αρχείο"
 
+msgid "Width"
+msgstr "Πλάτος"
+
+msgid "Welcome to gJDownloader"
+msgstr "Καλώς ήρθατε στο gJDownloader"
+
+msgid "JDownloader does the downloads, and gJDownloader is the window to handle it from your desktop."
+msgstr "Το JDownloader κάνει τις λήψεις και το gJDownloader είναι το παράθυρο για να το χειρίζεστε από την επιφάνεια εργασίας σας."
+
+msgid "Where to Save"
+msgstr "Πού να αποθηκεύονται"
+
+msgid "You can choose another folder for each package later."
+msgstr "Μπορείτε αργότερα να επιλέξετε άλλον φάκελο για κάθε πακέτο."
+
+msgid "Your Desktop"
+msgstr "Η επιφάνεια εργασίας σας"
+
+msgid "gJDownloader in {}"
+msgstr "Το gJDownloader στο {}"
+
+msgid "What works in this desktop."
+msgstr "Τι λειτουργεί σε αυτή την επιφάνεια εργασίας."
+
+msgid "It's another program, made by AppWork. It's downloaded from its official website, and then it updates itself."
+msgstr "Είναι άλλο πρόγραμμα, της AppWork. Λαμβάνεται από την επίσημη ιστοσελίδα του και μετά ενημερώνεται μόνο του."
+
+msgid "Back"
+msgstr "Πίσω"
+
+msgid "Next"
+msgstr "Επόμενο"
+
+msgid "Download and Start"
+msgstr "Λήψη και έναρξη"
+
+msgid "Add links"
+msgstr "Προσθέστε συνδέσμους"
+
+msgid "Copy them, or add them with the + button. They wait in Links, where JDownloader checks them."
+msgstr "Αντιγράψτε τους ή προσθέστε τους με το κουμπί +. Περιμένουν στους Συνδέσμους, όπου τους ελέγχει το JDownloader."
+
+msgid "Download them"
+msgstr "Κατεβάστε τους"
+
+msgid "JDownloader does it with your premium accounts, if you have any, and extracts the archives."
+msgstr "Το JDownloader το κάνει με τους premium λογαριασμούς σας, αν έχετε, και αποσυμπιέζει τα αρχεία."
+
+msgid "Follow them"
+msgstr "Παρακολουθήστε τους"
+
+msgid "See how they go, pause them or limit their speed. They can go on with the window closed."
+msgstr "Δείτε την πρόοδο, κάντε παύση ή περιορίστε την ταχύτητα. Μπορούν να συνεχίσουν με κλειστό παράθυρο."
+
+msgid "Add Folder…"
+msgstr "Προσθήκη φακέλου…"
+
+msgid "Other Folders"
+msgstr "Άλλοι φάκελοι"
+
+msgid "gJDownloader can only save in the folders that you choose, here or whenever you want."
+msgstr "Το gJDownloader αποθηκεύει μόνο στους φακέλους που επιλέγετε, εδώ ή όποτε θέλετε."
+
+msgid "With the extension for GNOME Shell, for GNOME {}"
+msgstr "Με την επέκταση για το GNOME Shell, για GNOME {}"
+
+msgid "Without buttons"
+msgstr "Χωρίς κουμπιά"
+
+msgid "Light or dark as the system is"
+msgstr "Φωτεινό ή σκούρο όπως το σύστημα"
+
+msgid "It can be chosen in the main menu"
+msgstr "Επιλέγεται από το κύριο μενού"
+
+msgid "Not suspending while downloading"
+msgstr "Χωρίς αναστολή κατά τη λήψη"
+
+msgid "Going on with the window closed"
+msgstr "Συνέχιση με κλειστό παράθυρο"
+
+msgid "Open gJDownloader again to get its window back."
+msgstr "Ανοίξτε ξανά το gJDownloader για να επανέλθει το παράθυρό του."
+
+msgid "Capturing copied links"
+msgstr "Καταγραφή αντιγραμμένων συνδέσμων"
+
+msgid "Only while its window is in use, as Wayland doesn't allow more"
+msgstr "Μόνο όσο χρησιμοποιείται το παράθυρό του, καθώς το Wayland δεν επιτρέπει περισσότερα"
+
+msgid "Controls in the top bar"
+msgstr "Χειριστήρια στην επάνω γραμμή"
+
+msgid "It has to be installed apart, as gJDownloader can't do it from Flatpak"
+msgstr "Πρέπει να εγκατασταθεί ξεχωριστά, καθώς το gJDownloader δεν μπορεί να το κάνει από το Flatpak"
+
 msgid "It's added as a new link in the same package. The current one doesn't change."
 msgstr "Προστίθεται ως νέος σύνδεσμος στο ίδιο πακέτο. Ο τρέχων δεν αλλάζει."
 

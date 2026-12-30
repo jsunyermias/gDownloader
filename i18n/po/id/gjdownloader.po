@@ -1602,6 +1602,102 @@ msgstr "Beberapa tautan tidak memiliki alamat dan tidak disertakan"
 msgid "From File"
 msgstr "Dari berkas"
 
+msgid "Width"
+msgstr "Lebar"
+
+msgid "Welcome to gJDownloader"
+msgstr "Selamat datang di gJDownloader"
+
+msgid "JDownloader does the downloads, and gJDownloader is the window to handle it from your desktop."
+msgstr "JDownloader yang mengunduh, dan gJDownloader adalah jendela untuk mengendalikannya dari desktop Anda."
+
+msgid "Where to Save"
+msgstr "Tempat Menyimpan"
+
+msgid "You can choose another folder for each package later."
+msgstr "Nanti Anda dapat memilih folder lain untuk setiap paket."
+
+msgid "Your Desktop"
+msgstr "Desktop Anda"
+
+msgid "gJDownloader in {}"
+msgstr "gJDownloader di {}"
+
+msgid "What works in this desktop."
+msgstr "Yang berfungsi di desktop ini."
+
+msgid "It's another program, made by AppWork. It's downloaded from its official website, and then it updates itself."
+msgstr "Ini program lain, buatan AppWork. Program ini diunduh dari situs resminya, lalu memperbarui diri sendiri."
+
+msgid "Back"
+msgstr "Kembali"
+
+msgid "Next"
+msgstr "Berikutnya"
+
+msgid "Download and Start"
+msgstr "Unduh dan Mulai"
+
+msgid "Add links"
+msgstr "Tambahkan tautan"
+
+msgid "Copy them, or add them with the + button. They wait in Links, where JDownloader checks them."
+msgstr "Salin, atau tambahkan dengan tombol +. Tautan menunggu di Tautan, tempat JDownloader memeriksanya."
+
+msgid "Download them"
+msgstr "Unduh"
+
+msgid "JDownloader does it with your premium accounts, if you have any, and extracts the archives."
+msgstr "JDownloader melakukannya dengan akun premium Anda, jika ada, dan mengekstrak arsipnya."
+
+msgid "Follow them"
+msgstr "Pantau"
+
+msgid "See how they go, pause them or limit their speed. They can go on with the window closed."
+msgstr "Lihat kemajuannya, jeda, atau batasi kecepatannya. Unduhan dapat berlanjut dengan jendela tertutup."
+
+msgid "Add Folder…"
+msgstr "Tambah Folder…"
+
+msgid "Other Folders"
+msgstr "Folder Lain"
+
+msgid "gJDownloader can only save in the folders that you choose, here or whenever you want."
+msgstr "gJDownloader hanya dapat menyimpan di folder yang Anda pilih, di sini atau kapan saja."
+
+msgid "With the extension for GNOME Shell, for GNOME {}"
+msgstr "Dengan ekstensi untuk GNOME Shell, untuk GNOME {}"
+
+msgid "Without buttons"
+msgstr "Tanpa tombol"
+
+msgid "Light or dark as the system is"
+msgstr "Terang atau gelap mengikuti sistem"
+
+msgid "It can be chosen in the main menu"
+msgstr "Dapat dipilih di menu utama"
+
+msgid "Not suspending while downloading"
+msgstr "Tidak menangguhkan saat mengunduh"
+
+msgid "Going on with the window closed"
+msgstr "Berlanjut dengan jendela tertutup"
+
+msgid "Open gJDownloader again to get its window back."
+msgstr "Buka gJDownloader lagi untuk menampilkan jendelanya."
+
+msgid "Capturing copied links"
+msgstr "Menangkap tautan yang disalin"
+
+msgid "Only while its window is in use, as Wayland doesn't allow more"
+msgstr "Hanya saat jendelanya digunakan, karena Wayland tidak mengizinkan lebih"
+
+msgid "Controls in the top bar"
+msgstr "Kontrol di bilah atas"
+
+msgid "It has to be installed apart, as gJDownloader can't do it from Flatpak"
+msgstr "Harus dipasang terpisah, karena gJDownloader tidak dapat melakukannya dari Flatpak"
+
 msgid "It's added as a new link in the same package. The current one doesn't change."
 msgstr "Ditambahkan sebagai tautan baru di paket yang sama. Tautan saat ini tidak berubah."
 

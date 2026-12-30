@@ -44,7 +44,7 @@ pub fn exit(window: &adw::ApplicationWindow) {
 /// For the window that is being closed: tells whether it has to stay open, as it has been hidden
 /// for the program to go on or it's being asked.
 pub fn keep(window: &adw::ApplicationWindow) -> bool {
-    if IS_EXITING.get() || choice() == Some(false) {
+    if IS_EXITING.get() || super::welcome::is_shown() || choice() == Some(false) {
         return false;
     }
     if choice().is_some() {

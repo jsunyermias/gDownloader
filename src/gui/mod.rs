@@ -46,7 +46,8 @@ pub mod settings_panel;
 mod shell_extension;
 mod unfold;
 pub mod remote_icon;
-pub mod window;
+pub mod welcome;
+mod window;
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -103,6 +104,8 @@ pub fn build_ui(app: &adw::Application) {
     let is_dev = !env!("CARGO_PKG_VERSION_PRE").is_empty() || cfg!(debug_assertions);
 
     let window = window::create_main_window(app, is_dev);
+
+    let is_first_time = welcome::is_needed();
 
     // ── JDownloader API + process ────────────────────────────────────────────
     let jar_path = find_jar();
@@ -597,7 +600,7 @@ pub fn build_ui(app: &adw::Application) {
         }
     });
     glib::MainContext::default().spawn_local({
-        let (app, window) = (app.clone(), window.clone());
+        let (app, window, content) = (app.clone(), window.clone(), content.clone());
         async move {
             while let Ok(msg) = rx.recv().await {
                 match msg {
@@ -650,8 +653,22 @@ pub fn build_ui(app: &adw::Application) {
     background::setup(app, &window);
     window::setup_close_handler(&window, Arc::clone(&api), Arc::clone(&process));
 
-    launch();
-    if autostart::starts_hidden() {
+    if is_first_time {
+        let page = welcome::build({
+            let content = content.downgrade();
+            move || {
+                if let Some(content) = content.upgrade() {
+                    content.set_visible_child_name("start");
+                }
+                launch();
+            }
+        });
+        content.add_named(&page, Some("welcome"));
+        content.set_visible_child_name("welcome");
+    } else {
+        launch();
+    }
+    if autostart::starts_hidden() && !is_first_time {
         // Or it couldn't be closed before it's shown.
         gtk4::prelude::WidgetExt::realize(&window);
     } else {

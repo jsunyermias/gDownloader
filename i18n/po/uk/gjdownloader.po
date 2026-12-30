@@ -1620,6 +1620,102 @@ msgstr "Деякі посилання не мають адреси й не вк�
 msgid "From File"
 msgstr "З файлу"
 
+msgid "Width"
+msgstr "Ширина"
+
+msgid "Welcome to gJDownloader"
+msgstr "Вітаємо в gJDownloader"
+
+msgid "JDownloader does the downloads, and gJDownloader is the window to handle it from your desktop."
+msgstr "Завантаженнями займається JDownloader, а gJDownloader — це вікно для керування ним із вашого робочого столу."
+
+msgid "Where to Save"
+msgstr "Куди зберігати"
+
+msgid "You can choose another folder for each package later."
+msgstr "Пізніше для кожного пакета можна вибрати іншу теку."
+
+msgid "Your Desktop"
+msgstr "Ваш робочий стіл"
+
+msgid "gJDownloader in {}"
+msgstr "gJDownloader у {}"
+
+msgid "What works in this desktop."
+msgstr "Що працює на цьому робочому столі."
+
+msgid "It's another program, made by AppWork. It's downloaded from its official website, and then it updates itself."
+msgstr "Це інша програма, створена AppWork. Вона завантажується з офіційного сайту, а потім оновлюється сама."
+
+msgid "Back"
+msgstr "Назад"
+
+msgid "Next"
+msgstr "Далі"
+
+msgid "Download and Start"
+msgstr "Завантажити й почати"
+
+msgid "Add links"
+msgstr "Додайте посилання"
+
+msgid "Copy them, or add them with the + button. They wait in Links, where JDownloader checks them."
+msgstr "Скопіюйте їх або додайте кнопкою +. Вони чекають у «Посиланнях», де їх перевіряє JDownloader."
+
+msgid "Download them"
+msgstr "Завантажте їх"
+
+msgid "JDownloader does it with your premium accounts, if you have any, and extracts the archives."
+msgstr "JDownloader робить це з вашими преміум-акаунтами, якщо вони є, і розпаковує архіви."
+
+msgid "Follow them"
+msgstr "Стежте за ними"
+
+msgid "See how they go, pause them or limit their speed. They can go on with the window closed."
+msgstr "Дивіться перебіг, призупиняйте або обмежуйте швидкість. Вони можуть тривати із закритим вікном."
+
+msgid "Add Folder…"
+msgstr "Додати теку…"
+
+msgid "Other Folders"
+msgstr "Інші теки"
+
+msgid "gJDownloader can only save in the folders that you choose, here or whenever you want."
+msgstr "gJDownloader може зберігати лише в теки, які ви виберете, тут або будь-коли."
+
+msgid "With the extension for GNOME Shell, for GNOME {}"
+msgstr "З розширенням для GNOME Shell, для GNOME {}"
+
+msgid "Without buttons"
+msgstr "Без кнопок"
+
+msgid "Light or dark as the system is"
+msgstr "Світлий або темний вигляд, як у системі"
+
+msgid "It can be chosen in the main menu"
+msgstr "Можна вибрати в головному меню"
+
+msgid "Not suspending while downloading"
+msgstr "Без присипляння під час завантаження"
+
+msgid "Going on with the window closed"
+msgstr "Робота із закритим вікном"
+
+msgid "Open gJDownloader again to get its window back."
+msgstr "Відкрийте gJDownloader знову, щоб повернути його вікно."
+
+msgid "Capturing copied links"
+msgstr "Перехоплення скопійованих посилань"
+
+msgid "Only while its window is in use, as Wayland doesn't allow more"
+msgstr "Лише коли його вікно використовується, більшого Wayland не дозволяє"
+
+msgid "Controls in the top bar"
+msgstr "Керування на верхній панелі"
+
+msgid "It has to be installed apart, as gJDownloader can't do it from Flatpak"
+msgstr "Його треба встановити окремо, бо gJDownloader не може зробити це з Flatpak"
+
 msgid "It's added as a new link in the same package. The current one doesn't change."
 msgstr "Додається як нове посилання в тому самому пакунку. Поточне не змінюється."
 

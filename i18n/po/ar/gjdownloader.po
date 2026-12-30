@@ -1618,6 +1618,102 @@ msgstr "بعض الروابط ليس لها عنوان ولم تُضمَّن"
 msgid "From File"
 msgstr "من ملف"
 
+msgid "Width"
+msgstr "العرض"
+
+msgid "Welcome to gJDownloader"
+msgstr "مرحبًا بك في gJDownloader"
+
+msgid "JDownloader does the downloads, and gJDownloader is the window to handle it from your desktop."
+msgstr "يتولى JDownloader التنزيلات، و gJDownloader هو النافذة للتحكم به من سطح مكتبك."
+
+msgid "Where to Save"
+msgstr "مكان الحفظ"
+
+msgid "You can choose another folder for each package later."
+msgstr "يمكنك لاحقًا اختيار مجلد آخر لكل حزمة."
+
+msgid "Your Desktop"
+msgstr "سطح مكتبك"
+
+msgid "gJDownloader in {}"
+msgstr "gJDownloader في {}"
+
+msgid "What works in this desktop."
+msgstr "ما يعمل في سطح المكتب هذا."
+
+msgid "It's another program, made by AppWork. It's downloaded from its official website, and then it updates itself."
+msgstr "إنه برنامج آخر من إعداد AppWork. يُنزَّل من موقعه الرسمي، ثم يحدّث نفسه."
+
+msgid "Back"
+msgstr "رجوع"
+
+msgid "Next"
+msgstr "التالي"
+
+msgid "Download and Start"
+msgstr "تنزيل وبدء"
+
+msgid "Add links"
+msgstr "أضف روابط"
+
+msgid "Copy them, or add them with the + button. They wait in Links, where JDownloader checks them."
+msgstr "انسخها أو أضفها بزر +. تنتظر في «الروابط» حيث يفحصها JDownloader."
+
+msgid "Download them"
+msgstr "نزّلها"
+
+msgid "JDownloader does it with your premium accounts, if you have any, and extracts the archives."
+msgstr "يقوم JDownloader بذلك بحساباتك المميزة إن وُجدت، ويستخرج الأرشيفات."
+
+msgid "Follow them"
+msgstr "تابعها"
+
+msgid "See how they go, pause them or limit their speed. They can go on with the window closed."
+msgstr "شاهد تقدمها أو أوقفها مؤقتًا أو حدّد سرعتها. يمكنها المتابعة والنافذة مغلقة."
+
+msgid "Add Folder…"
+msgstr "إضافة مجلد…"
+
+msgid "Other Folders"
+msgstr "مجلدات أخرى"
+
+msgid "gJDownloader can only save in the folders that you choose, here or whenever you want."
+msgstr "لا يستطيع gJDownloader الحفظ إلا في المجلدات التي تختارها، هنا أو متى شئت."
+
+msgid "With the extension for GNOME Shell, for GNOME {}"
+msgstr "مع إضافة GNOME Shell، لـ GNOME {}"
+
+msgid "Without buttons"
+msgstr "بدون أزرار"
+
+msgid "Light or dark as the system is"
+msgstr "فاتح أو داكن حسب النظام"
+
+msgid "It can be chosen in the main menu"
+msgstr "يمكن اختياره من القائمة الرئيسية"
+
+msgid "Not suspending while downloading"
+msgstr "عدم تعليق الجهاز أثناء التنزيل"
+
+msgid "Going on with the window closed"
+msgstr "المتابعة والنافذة مغلقة"
+
+msgid "Open gJDownloader again to get its window back."
+msgstr "افتح gJDownloader مجددًا لاستعادة نافذته."
+
+msgid "Capturing copied links"
+msgstr "التقاط الروابط المنسوخة"
+
+msgid "Only while its window is in use, as Wayland doesn't allow more"
+msgstr "فقط أثناء استخدام نافذته، لأن Wayland لا يسمح بأكثر من ذلك"
+
+msgid "Controls in the top bar"
+msgstr "عناصر تحكم في الشريط العلوي"
+
+msgid "It has to be installed apart, as gJDownloader can't do it from Flatpak"
+msgstr "يجب تثبيته على حدة، إذ لا يستطيع gJDownloader فعل ذلك من Flatpak"
+
 msgid "It's added as a new link in the same package. The current one doesn't change."
 msgstr "يُضاف كرابط جديد في الحزمة نفسها. ولا يتغير الرابط الحالي."
 

@@ -8,6 +8,8 @@ use anyhow::{Context, Result};
 use gtk4::gio;
 use gtk4::prelude::*;
 
+use crate::{config, sandbox};
+
 /// What it's opened with then.
 pub const HIDDEN_OPTION: &str = "hidden";
 
@@ -37,11 +39,39 @@ pub fn has_extension() -> bool {
     answer.is_ok_and(|answer| answer.get::<(bool,)>() == Some((true,)))
 }
 
+/// In Flatpak it's asked to the desktop, which doesn't tell it afterwards.
+const SECTION: &str = "autostart";
+const KEY: &str = "enabled";
+
+/// Asks the desktop to do it, which may ask the user. It doesn't wait for the answer.
+fn request(enabled: bool) -> Result<()> {
+    let bus = gio::bus_get_sync(gio::BusType::Session, gio::Cancellable::NONE)?;
+    let options = gtk4::glib::VariantDict::new(None);
+    options.insert("autostart", enabled);
+    options.insert("commandline", vec!["gjdownloader".to_string(), format!("--{HIDDEN_OPTION}")]);
+    bus.call_sync(
+        Some("org.freedesktop.portal.Desktop"),
+        "/org/freedesktop/portal/desktop",
+        "org.freedesktop.portal.Background",
+        "RequestBackground",
+        Some(&gtk4::glib::Variant::tuple_from_iter(["".to_variant(), options.end()])),
+        None,
+        gio::DBusCallFlags::NONE,
+        5000,
+        gio::Cancellable::NONE,
+    )?;
+    config::set_bool_entry(SECTION, KEY, enabled);
+    Ok(())
+}
+
 fn entry_path() -> Option<PathBuf> {
     Some(dirs::config_dir()?.join("autostart/io.github.jsunyermias.gjdownloader.desktop"))
 }
 
 pub fn is_enabled() -> bool {
+    if sandbox::is_flatpak() {
+        return config::get_bool_map(SECTION).get(KEY).copied().unwrap_or_default();
+    }
     entry_path().and_then(|path| std::fs::read_to_string(path).ok()).is_some_and(|entry| is_active(&entry))
 }
 
@@ -53,6 +83,9 @@ fn is_active(entry: &str) -> bool {
 }
 
 pub fn set_enabled(enabled: bool) -> Result<()> {
+    if sandbox::is_flatpak() {
+        return request(enabled);
+    }
     let path = entry_path().context("there's no directory for the configuration")?;
     if !enabled {
         return match std::fs::remove_file(&path) {

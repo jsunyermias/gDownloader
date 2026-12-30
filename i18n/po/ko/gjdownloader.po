@@ -1594,6 +1594,102 @@ msgstr "일부 링크는 주소가 없어 포함되지 않았습니다"
 msgid "From File"
 msgstr "파일에서"
 
+msgid "Width"
+msgstr "너비"
+
+msgid "Welcome to gJDownloader"
+msgstr "gJDownloader에 오신 것을 환영합니다"
+
+msgid "JDownloader does the downloads, and gJDownloader is the window to handle it from your desktop."
+msgstr "다운로드는 JDownloader가 하고, gJDownloader는 데스크톱에서 이를 다루는 창입니다."
+
+msgid "Where to Save"
+msgstr "저장 위치"
+
+msgid "You can choose another folder for each package later."
+msgstr "나중에 패키지마다 다른 폴더를 선택할 수 있습니다."
+
+msgid "Your Desktop"
+msgstr "사용 중인 데스크톱"
+
+msgid "gJDownloader in {}"
+msgstr "{}에서의 gJDownloader"
+
+msgid "What works in this desktop."
+msgstr "이 데스크톱에서 작동하는 기능입니다."
+
+msgid "It's another program, made by AppWork. It's downloaded from its official website, and then it updates itself."
+msgstr "AppWork가 만든 다른 프로그램입니다. 공식 웹사이트에서 다운로드되며 이후 스스로 업데이트합니다."
+
+msgid "Back"
+msgstr "뒤로"
+
+msgid "Next"
+msgstr "다음"
+
+msgid "Download and Start"
+msgstr "다운로드하고 시작"
+
+msgid "Add links"
+msgstr "링크 추가"
+
+msgid "Copy them, or add them with the + button. They wait in Links, where JDownloader checks them."
+msgstr "복사하거나 + 버튼으로 추가하세요. 링크 목록에서 기다리는 동안 JDownloader가 확인합니다."
+
+msgid "Download them"
+msgstr "다운로드"
+
+msgid "JDownloader does it with your premium accounts, if you have any, and extracts the archives."
+msgstr "프리미엄 계정이 있으면 JDownloader가 그 계정으로 다운로드하고 압축도 풉니다."
+
+msgid "Follow them"
+msgstr "지켜보기"
+
+msgid "See how they go, pause them or limit their speed. They can go on with the window closed."
+msgstr "진행 상황을 보고, 일시 정지하거나 속도를 제한하세요. 창을 닫아도 계속할 수 있습니다."
+
+msgid "Add Folder…"
+msgstr "폴더 추가…"
+
+msgid "Other Folders"
+msgstr "다른 폴더"
+
+msgid "gJDownloader can only save in the folders that you choose, here or whenever you want."
+msgstr "gJDownloader는 여기서 또는 나중에 선택한 폴더에만 저장할 수 있습니다."
+
+msgid "With the extension for GNOME Shell, for GNOME {}"
+msgstr "GNOME Shell 확장 사용, GNOME {}용"
+
+msgid "Without buttons"
+msgstr "버튼 없음"
+
+msgid "Light or dark as the system is"
+msgstr "시스템에 맞춘 밝은/어두운 모양"
+
+msgid "It can be chosen in the main menu"
+msgstr "주 메뉴에서 선택할 수 있습니다"
+
+msgid "Not suspending while downloading"
+msgstr "다운로드 중 절전 방지"
+
+msgid "Going on with the window closed"
+msgstr "창을 닫아도 계속 실행"
+
+msgid "Open gJDownloader again to get its window back."
+msgstr "gJDownloader를 다시 열면 창이 돌아옵니다."
+
+msgid "Capturing copied links"
+msgstr "복사한 링크 가져오기"
+
+msgid "Only while its window is in use, as Wayland doesn't allow more"
+msgstr "Wayland가 더 허용하지 않아 창을 사용하는 동안에만"
+
+msgid "Controls in the top bar"
+msgstr "상단 표시줄의 제어"
+
+msgid "It has to be installed apart, as gJDownloader can't do it from Flatpak"
+msgstr "Flatpak에서는 gJDownloader가 설치할 수 없으므로 따로 설치해야 합니다"
+
 msgid "It's added as a new link in the same package. The current one doesn't change."
 msgstr "같은 패키지에 새 링크로 추가됩니다. 현재 링크는 바뀌지 않습니다."
 

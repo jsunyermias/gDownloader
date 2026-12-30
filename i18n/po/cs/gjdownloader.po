@@ -1610,6 +1610,102 @@ msgstr "Některé odkazy nemají adresu a nebyly zahrnuty"
 msgid "From File"
 msgstr "Ze souboru"
 
+msgid "Width"
+msgstr "Šířka"
+
+msgid "Welcome to gJDownloader"
+msgstr "Vítejte v gJDownloaderu"
+
+msgid "JDownloader does the downloads, and gJDownloader is the window to handle it from your desktop."
+msgstr "JDownloader stahuje a gJDownloader je okno, kterým ho ovládáte ze svého prostředí."
+
+msgid "Where to Save"
+msgstr "Kam ukládat"
+
+msgid "You can choose another folder for each package later."
+msgstr "Později můžete pro každý balíček zvolit jinou složku."
+
+msgid "Your Desktop"
+msgstr "Vaše prostředí"
+
+msgid "gJDownloader in {}"
+msgstr "gJDownloader v {}"
+
+msgid "What works in this desktop."
+msgstr "Co v tomto prostředí funguje."
+
+msgid "It's another program, made by AppWork. It's downloaded from its official website, and then it updates itself."
+msgstr "Je to jiný program od společnosti AppWork. Stáhne se z oficiálního webu a pak se aktualizuje sám."
+
+msgid "Back"
+msgstr "Zpět"
+
+msgid "Next"
+msgstr "Další"
+
+msgid "Download and Start"
+msgstr "Stáhnout a spustit"
+
+msgid "Add links"
+msgstr "Přidejte odkazy"
+
+msgid "Copy them, or add them with the + button. They wait in Links, where JDownloader checks them."
+msgstr "Zkopírujte je nebo je přidejte tlačítkem +. Čekají v Odkazech, kde je JDownloader zkontroluje."
+
+msgid "Download them"
+msgstr "Stáhněte je"
+
+msgid "JDownloader does it with your premium accounts, if you have any, and extracts the archives."
+msgstr "JDownloader to udělá s vašimi prémiovými účty, pokud nějaké máte, a rozbalí archivy."
+
+msgid "Follow them"
+msgstr "Sledujte je"
+
+msgid "See how they go, pause them or limit their speed. They can go on with the window closed."
+msgstr "Podívejte se na průběh, pozastavte je nebo omezte rychlost. Mohou pokračovat i se zavřeným oknem."
+
+msgid "Add Folder…"
+msgstr "Přidat složku…"
+
+msgid "Other Folders"
+msgstr "Další složky"
+
+msgid "gJDownloader can only save in the folders that you choose, here or whenever you want."
+msgstr "gJDownloader může ukládat jen do složek, které vyberete, tady nebo kdykoli později."
+
+msgid "With the extension for GNOME Shell, for GNOME {}"
+msgstr "S rozšířením pro GNOME Shell, pro GNOME {}"
+
+msgid "Without buttons"
+msgstr "Bez tlačítek"
+
+msgid "Light or dark as the system is"
+msgstr "Světlý nebo tmavý vzhled podle systému"
+
+msgid "It can be chosen in the main menu"
+msgstr "Lze zvolit v hlavní nabídce"
+
+msgid "Not suspending while downloading"
+msgstr "Neuspávat při stahování"
+
+msgid "Going on with the window closed"
+msgstr "Pokračování se zavřeným oknem"
+
+msgid "Open gJDownloader again to get its window back."
+msgstr "Okno se vrátí, když gJDownloader znovu otevřete."
+
+msgid "Capturing copied links"
+msgstr "Zachytávání zkopírovaných odkazů"
+
+msgid "Only while its window is in use, as Wayland doesn't allow more"
+msgstr "Jen když se používá jeho okno, víc Wayland nedovoluje"
+
+msgid "Controls in the top bar"
+msgstr "Ovládání v horní liště"
+
+msgid "It has to be installed apart, as gJDownloader can't do it from Flatpak"
+msgstr "Je třeba ho nainstalovat zvlášť, z Flatpaku to gJDownloader neumí"
+
 msgid "It's added as a new link in the same package. The current one doesn't change."
 msgstr "Přidá se jako nový odkaz do stejného balíčku. Stávající odkaz se nezmění."
 

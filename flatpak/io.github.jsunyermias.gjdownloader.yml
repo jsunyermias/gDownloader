@@ -1,0 +1,49 @@
+id: io.github.jsunyermias.gjdownloader
+runtime: org.gnome.Platform
+runtime-version: '50'
+sdk: org.gnome.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+  - org.freedesktop.Sdk.Extension.openjdk21
+command: gjdownloader
+finish-args:
+  - --share=network
+  - --share=ipc
+  - --socket=wayland
+  # Not only as a fallback: JDownloader's own window needs it.
+  - --socket=x11
+  - --socket=pulseaudio
+  - --device=dri
+  # The others are asked for when they're chosen: src/sandbox.rs.
+  - --filesystem=xdg-download
+  - --env=PATH=/app/bin:/app/jre/bin:/usr/bin
+  - --env=JAVA_HOME=/app/jre
+modules:
+  - name: openjdk
+    buildsystem: simple
+    build-commands:
+      - /usr/lib/sdk/openjdk21/install.sh
+
+  - name: gjdownloader
+    buildsystem: simple
+    build-options:
+      append-path: /usr/lib/sdk/rust-stable/bin
+      env:
+        CARGO_HOME: /run/build/gjdownloader/cargo
+    build-commands:
+      - cargo --offline build --release --locked -j $FLATPAK_BUILDER_N_JOBS
+      - install -Dm755 target/release/gjdownloader -t /app/bin
+      - install -Dm644 data/$FLATPAK_ID.desktop -t /app/share/applications
+      - install -Dm644 data/$FLATPAK_ID.metainfo.xml -t /app/share/metainfo
+      - install -Dm644 data/$FLATPAK_ID.mime.xml /app/share/mime/packages/$FLATPAK_ID.xml
+      - install -Dm644 data/resources/icons/hicolor/scalable/apps/$FLATPAK_ID.svg -t /app/share/icons/hicolor/scalable/apps
+      - mkdir -p /app/share/gjdownloader/data
+      - cp -r data/resources /app/share/gjdownloader/data
+    sources:
+      - type: dir
+        path: ..
+        skip:
+          - target
+          - .git
+          - flatpak
+      - cargo-sources.json

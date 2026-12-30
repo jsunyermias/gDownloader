@@ -1608,6 +1608,102 @@ msgstr "Joillakin linkeillä ei ole osoitetta, eikä niitä sisällytetty"
 msgid "From File"
 msgstr "Tiedostosta"
 
+msgid "Width"
+msgstr "Leveys"
+
+msgid "Welcome to gJDownloader"
+msgstr "Tervetuloa gJDownloaderiin"
+
+msgid "JDownloader does the downloads, and gJDownloader is the window to handle it from your desktop."
+msgstr "JDownloader hoitaa lataukset, ja gJDownloader on ikkuna, jolla sitä ohjataan työpöydältäsi."
+
+msgid "Where to Save"
+msgstr "Tallennuspaikka"
+
+msgid "You can choose another folder for each package later."
+msgstr "Voit myöhemmin valita jokaiselle paketille toisen kansion."
+
+msgid "Your Desktop"
+msgstr "Työpöytäsi"
+
+msgid "gJDownloader in {}"
+msgstr "gJDownloader ja {}"
+
+msgid "What works in this desktop."
+msgstr "Mikä toimii tällä työpöydällä."
+
+msgid "It's another program, made by AppWork. It's downloaded from its official website, and then it updates itself."
+msgstr "Se on toinen ohjelma, jonka on tehnyt AppWork. Se ladataan viralliselta sivustoltaan, ja sen jälkeen se päivittää itsensä."
+
+msgid "Back"
+msgstr "Takaisin"
+
+msgid "Next"
+msgstr "Seuraava"
+
+msgid "Download and Start"
+msgstr "Lataa ja aloita"
+
+msgid "Add links"
+msgstr "Lisää linkkejä"
+
+msgid "Copy them, or add them with the + button. They wait in Links, where JDownloader checks them."
+msgstr "Kopioi ne tai lisää ne +-painikkeella. Ne odottavat Linkeissä, joissa JDownloader tarkistaa ne."
+
+msgid "Download them"
+msgstr "Lataa ne"
+
+msgid "JDownloader does it with your premium accounts, if you have any, and extracts the archives."
+msgstr "JDownloader tekee sen premium-tileilläsi, jos sinulla on sellaisia, ja purkaa arkistot."
+
+msgid "Follow them"
+msgstr "Seuraa niitä"
+
+msgid "See how they go, pause them or limit their speed. They can go on with the window closed."
+msgstr "Katso edistymistä, keskeytä tai rajoita nopeutta. Lataukset voivat jatkua ikkunan ollessa suljettuna."
+
+msgid "Add Folder…"
+msgstr "Lisää kansio…"
+
+msgid "Other Folders"
+msgstr "Muut kansiot"
+
+msgid "gJDownloader can only save in the folders that you choose, here or whenever you want."
+msgstr "gJDownloader voi tallentaa vain valitsemiisi kansioihin, tässä tai milloin haluat."
+
+msgid "With the extension for GNOME Shell, for GNOME {}"
+msgstr "GNOME Shell -laajennuksella, GNOME {}"
+
+msgid "Without buttons"
+msgstr "Ilman painikkeita"
+
+msgid "Light or dark as the system is"
+msgstr "Vaalea tai tumma järjestelmän mukaan"
+
+msgid "It can be chosen in the main menu"
+msgstr "Sen voi valita päävalikosta"
+
+msgid "Not suspending while downloading"
+msgstr "Ei valmiustilaa latauksen aikana"
+
+msgid "Going on with the window closed"
+msgstr "Jatkaminen ikkunan ollessa suljettuna"
+
+msgid "Open gJDownloader again to get its window back."
+msgstr "Saat ikkunan takaisin avaamalla gJDownloaderin uudelleen."
+
+msgid "Capturing copied links"
+msgstr "Kopioitujen linkkien kaappaus"
+
+msgid "Only while its window is in use, as Wayland doesn't allow more"
+msgstr "Vain kun sen ikkuna on käytössä, sillä Wayland ei salli enempää"
+
+msgid "Controls in the top bar"
+msgstr "Säätimet yläpalkissa"
+
+msgid "It has to be installed apart, as gJDownloader can't do it from Flatpak"
+msgstr "Se on asennettava erikseen, koska gJDownloader ei voi tehdä sitä Flatpakista"
+
 msgid "It's added as a new link in the same package. The current one doesn't change."
 msgstr "Se lisätään uutena linkkinä samaan pakettiin. Nykyinen ei muutu."
 

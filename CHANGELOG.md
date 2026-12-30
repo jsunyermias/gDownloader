@@ -4,7 +4,14 @@ All notable changes to gJDownloader are documented in this file.
 
 ## [Unreleased]
 
+### Added
+- The first time, it tells how it works, where to save and what works in the desktop, before
+  downloading JDownloader.
+- It can be built as a Flatpak, which only sees Downloads and the folders that are chosen.
+- The extension can have panels up to twice as wide, with a preview in its settings.
+
 ### Changed
+- JDownloader no longer comes with the program: it's downloaded from its website the first time.
 - The links of a package unfold from under it, moving down what's below, and fold back.
 - The total speed is next to the dot of the bottom corner while something is being downloaded.
 - The properties panel can go below the list, in columns, instead of beside it: it's in the General

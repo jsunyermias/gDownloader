@@ -197,7 +197,7 @@ impl ArchiveMenu {
                     let Some(path) = folder.ok().and_then(|folder| folder.path()) else {
                         return;
                     };
-                    let path = path.to_string_lossy().to_string();
+                    let path = crate::sandbox::chosen(path).to_string_lossy().to_string();
                     set_all(&api, archive_ids, serde_json::json!({ "extractPath": path }));
                 });
             })

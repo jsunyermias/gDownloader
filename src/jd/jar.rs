@@ -1,5 +1,5 @@
 use std::io::{Read, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use log::warn;
 
 /// Official JDownloader installer location of the standalone jar.
@@ -8,6 +8,24 @@ const JAR_DOWNLOAD_URL: &str = "https://installer.jdownloader.org/JDownloader.ja
 /// Local data directory where JDownloader is copied and run from.
 fn local_jar_dir() -> Option<PathBuf> {
     dirs::data_local_dir().map(|d| d.join("gdownloader").join("jdownloader"))
+}
+
+/// Whether it has ever been here, which [`find_jar`] may change.
+pub fn is_installed() -> bool {
+    std::env::var_os("JDOWNLOADER_JAR").is_some()
+        || local_jar_dir().is_some_and(|folder| folder.join("JDownloader.jar").exists())
+}
+
+/// Where a JDownloader that has never been started will save the downloads.
+pub fn set_first_folder(folder: &Path) -> anyhow::Result<()> {
+    let settings = local_jar_dir().ok_or_else(|| anyhow::anyhow!("No local data directory"))?.join("cfg");
+    let settings = settings.join("org.jdownloader.settings.GeneralSettings.json");
+    if settings.exists() {
+        return Ok(());
+    }
+    std::fs::create_dir_all(settings.parent().unwrap_or(folder))?;
+    std::fs::write(&settings, serde_json::json!({ "defaultdownloadfolder": folder }).to_string())?;
+    Ok(())
 }
 
 /// Returns the path to a source JDownloader jar we can bundle/copy.

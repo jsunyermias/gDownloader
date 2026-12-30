@@ -28,7 +28,7 @@ const APP_PATH = `/${APP.replaceAll(".", "/")}`;
 // The application looks for it, to know that it's told what is copied, even without the icon
 const BUS_NAME = `${APP}.Extension`;
 const INTERVAL = 2;
-/** Of the menu, from border to border. The names take what the rest leaves. */
+/** Of the menu, from border to border, unless it's changed: also in prefs.js. The names take what the rest leaves. */
 const WIDTH = 290;
 // Packages that fit without scrolling, those there are at first and how many more each time
 const VISIBLE = 8;
@@ -1160,8 +1160,9 @@ class GjdownloaderContentsDialog extends ModalDialog.ModalDialog {
 /** Where the panels open from, in the top bar: an icon. */
 const BarButton = GObject.registerClass(
 class GjdownloaderBarButton extends PanelMenu.Button {
-    _init(gicon) {
+    _init(gicon, settings) {
         super._init(0.5, NAME);
+        this._settings = settings;
         this.add_style_class_name("gjdownloader-indicator");
         this._speed = new St.Label({
             style_class: "gjdownloader-speed", y_align: Clutter.ActorAlign.CENTER, visible: false,
@@ -1189,10 +1190,11 @@ class GjdownloaderBarButton extends PanelMenu.Button {
     /** Its panel hasn't got its size from anything else. */
     fit() {
         // Up to two thirds of the screen: the list scrolls. The panel has just set its own limit
-        const {height} = Main.layoutManager.findMonitorForActor(this) ?? Main.layoutManager.primaryMonitor;
+        const {width, height} = Main.layoutManager.findMonitorForActor(this) ?? Main.layoutManager.primaryMonitor;
         const {scaleFactor} = St.ThemeContext.get_for_stage(global.stage);
         this.menu.actor.style = `max-height: ${Math.floor(height * 2 / 3 / scaleFactor)}px;`;
-        this.menu.box.width = WIDTH * scaleFactor;
+        const wanted = WIDTH * scaleFactor * this._settings.get_int("panel-width") / 100;
+        this.menu.box.width = Math.round(Math.min(wanted, width - 24 * scaleFactor));
     }
 
     open() {
@@ -1378,6 +1380,11 @@ class Panels {
                 return GLib.SOURCE_CONTINUE;
             });
         });
+    }
+
+    /** To the size that is wanted now. */
+    fit() {
+        this._button.fit();
     }
 
     destroy() {
@@ -1711,6 +1718,7 @@ export default class GjdownloaderExtension extends Extension {
         tooltip = new Tooltip();
         this._settings = settings;
         this._placed = ["place", "show-speed"].map(key => settings.connect(`changed::${key}`, () => this._place()));
+        this._placed.push(settings.connect("changed::panel-width", () => this._panels.fit()));
         this._place();
     }
 
@@ -1719,7 +1727,7 @@ export default class GjdownloaderExtension extends Extension {
         this._panels?.destroy();
         const place = this._settings.get_string("place");
         const icon = Gio.icon_new_for_string(`${this.path}/icons/gjdownloader-symbolic.svg`);
-        const button = place === "quick-settings" ? new QuickButton(icon) : new BarButton(icon);
+        const button = place === "quick-settings" ? new QuickButton(icon) : new BarButton(icon, this._settings);
         const showsSpeed = place === "top-bar" && this._settings.get_boolean("show-speed");
         this._panels = new Panels(this.path, button, place !== "hidden", showsSpeed);
         button.place(this.uuid);

@@ -7,6 +7,7 @@ use gtk4::gio;
 use gtk4::glib;
 
 use crate::gui::{appearance, language};
+use crate::gui::components::rows::label_icon;
 use crate::gui::context_menu::{close_on_outside_clicks, go_back_from_submenus, restore_marks, set_icon, show_icons};
 use crate::gui::dialogs::{simultaneous_dialog, speed_dialog};
 use crate::gui::download_limits::DownloadLimitsCache;
@@ -82,7 +83,7 @@ pub fn is_on(action: &gio::SimpleAction) -> bool {
 fn icon_button(icon: &str, tooltip: &str) -> gtk4::Button {
     let btn = gtk4::Button::new();
     btn.set_child(Some(&gtk4::Image::from_gicon(&jd_icon::resolve(icon))));
-    btn.set_tooltip_text(Some(tooltip));
+    label_icon(&btn, tooltip);
     btn.add_css_class("flat");
     btn
 }
@@ -234,7 +235,7 @@ fn options_button(menu: &gio::Menu) -> gtk4::MenuButton {
     popover.set_halign(gtk4::Align::Start);
     let button = gtk4::MenuButton::new();
     button.set_icon_name("view-more-symbolic");
-    button.set_tooltip_text(Some(tr!("Options").as_ref()));
+    label_icon(&button, tr!("Options").as_ref());
     button.set_popover(Some(&popover));
     button
 }
@@ -353,7 +354,7 @@ impl HeaderBar {
         pause_btn.set_child(Some(&gtk4::Image::from_gicon(&jd_icon::resolve(
             icon_key::ICON_MEDIA_PLAYBACK_PAUSE,
         ))));
-        pause_btn.set_tooltip_text(Some(tr!("Slow Mode").as_ref()));
+        label_icon(&pause_btn, tr!("Slow Mode").as_ref());
         // With the limit that it sets.
         limits.subscribe({
             let pause_btn = pause_btn.downgrade();
@@ -375,7 +376,7 @@ impl HeaderBar {
             [downloads_search, &collector.search.bar].map(|bar| {
                 let button = gtk4::ToggleButton::new();
                 button.set_icon_name("system-search-symbolic");
-                button.set_tooltip_text(Some(tr!("Search").as_ref()));
+                label_icon(&button, tr!("Search").as_ref());
                 bar.bind_property("search-mode-enabled", &button, "active").bidirectional().sync_create().build();
                 button
             });
@@ -410,7 +411,7 @@ impl HeaderBar {
 
         let menu_btn = gtk4::MenuButton::new();
         menu_btn.set_icon_name("open-menu-symbolic");
-        menu_btn.set_tooltip_text(Some(tr!("Main Menu").as_ref()));
+        label_icon(&menu_btn, tr!("Main Menu").as_ref());
         menu_btn.set_primary(true);
         menu_btn.set_menu_model(Some(&main_menu()));
         if let Some(popover) = menu_btn.popover() {
@@ -423,7 +424,7 @@ impl HeaderBar {
         keep_above_list_buttons(&widget, &menu_btn);
         let details_btn = gtk4::ToggleButton::new();
         details_btn.set_icon_name("sidebar-show-right-symbolic");
-        details_btn.set_tooltip_text(Some(tr!("Properties").as_ref()));
+        label_icon(&details_btn, tr!("Properties").as_ref());
         widget.pack_end(&details_btn);
         widget.pack_end(&downloads_search_btn);
         widget.pack_end(&collector_search_btn);

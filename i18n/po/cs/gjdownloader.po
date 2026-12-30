@@ -1876,8 +1876,38 @@ msgstr "Rychlost stahování"
 msgid "Beside the icon of the top bar, while downloading"
 msgstr "Vedle ikony v horní liště, během stahování"
 
-msgid "Some options may have no effect: gJDownloader uses JDownloader without its window, and they depend on it."
-msgstr "Některé volby nemusí mít účinek: gJDownloader používá JDownloader bez jeho okna a ony na něm závisejí."
+msgid "gJDownloader aims to be a pleasant interface for everyday use. For advanced settings, we encourage you to use JDownloader: here, some options may be wrong or have no effect."
+msgstr "Cílem gJDownloaderu je nabídnout příjemné rozhraní pro každodenní použití. Pro pokročilá nastavení doporučujeme používat JDownloader: některé volby zde mohou být nesprávné nebo nemusí mít žádný účinek."
+
+msgid "New to download managers?"
+msgstr "Jsou pro vás správci stahování novinkou?"
+
+msgid "What is a download manager?"
+msgstr "Co je správce stahování?"
+
+msgid "It's a program that downloads files instead of your browser. You give it the links and it does the rest: it downloads several at once, tries again if something fails and extracts the compressed files. They are very common, and most people only paste links and wait."
+msgstr "Je to program, který stahuje soubory místo prohlížeče. Zadáte mu odkazy a o zbytek se postará: stahuje několik souborů najednou, při chybě to zkusí znovu a rozbalí komprimované soubory. Jsou velmi běžné a většina lidí jen vloží odkazy a čeká."
+
+msgid "What is JDownloader?"
+msgstr "Co je JDownloader?"
+
+msgid "One of the best-known download managers, and the one that does the work here. It supports a great many websites, so it has hundreds of options. Its window shows a lot of them at once, which can be overwhelming at first."
+msgstr "Jeden z nejznámějších správců stahování a ten, který tu dělá skutečnou práci. Podporuje velké množství webů, a proto má stovky voleb. Jeho okno jich ukazuje mnoho najednou, což může být zpočátku zahlcující."
+
+msgid "And gJDownloader?"
+msgstr "A gJDownloader?"
+
+msgid "It's another window for JDownloader. It isn't a simpler program: it keeps what you use every day at hand and the rest out of the way. To start, you don't have to change any setting."
+msgstr "Je to jiné okno pro JDownloader. Není to jednodušší program: to, co používáte každý den, nechává po ruce a zbytek stranou. Na začátku nemusíte měnit žádné nastavení."
+
+msgid "Why change the advanced settings in JDownloader?"
+msgstr "Proč měnit pokročilá nastavení v JDownloaderu?"
+
+msgid "Each website works in its own way: one asks for a password, another for the cookies of your browser. JDownloader's window knows each case, and gJDownloader can't follow them all. Both windows are of the same program, so what you change in one also applies to the other."
+msgstr "Každý web funguje po svém: jeden chce heslo, jiný cookies z vašeho prohlížeče. Okno JDownloaderu zná každý případ a gJDownloader je nemůže sledovat všechny. Obě okna patří ke stejnému programu, takže co změníte v jednom, platí i v druhém."
+
+msgid "You can open it from {}."
+msgstr "Otevřete ho v {}."
 
 msgid "Hide"
 msgstr "Skrýt"

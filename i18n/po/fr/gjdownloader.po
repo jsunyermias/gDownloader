@@ -1881,8 +1881,38 @@ msgstr "Vitesse de téléchargement"
 msgid "Beside the icon of the top bar, while downloading"
 msgstr "À côté de l’icône de la barre supérieure, pendant les téléchargements"
 
-msgid "Some options may have no effect: gJDownloader uses JDownloader without its window, and they depend on it."
-msgstr "Certaines options peuvent être sans effet : gJDownloader utilise JDownloader sans sa fenêtre, dont elles dépendent."
+msgid "gJDownloader aims to be a pleasant interface for everyday use. For advanced settings, we encourage you to use JDownloader: here, some options may be wrong or have no effect."
+msgstr "gJDownloader vise à offrir une interface agréable au quotidien. Pour la configuration avancée, nous encourageons à utiliser JDownloader : ici, certaines options peuvent être incorrectes ou sans effet."
+
+msgid "New to download managers?"
+msgstr "Vous découvrez les gestionnaires de téléchargement ?"
+
+msgid "What is a download manager?"
+msgstr "Qu'est-ce qu'un gestionnaire de téléchargement ?"
+
+msgid "It's a program that downloads files instead of your browser. You give it the links and it does the rest: it downloads several at once, tries again if something fails and extracts the compressed files. They are very common, and most people only paste links and wait."
+msgstr "C'est un programme qui télécharge les fichiers à la place du navigateur. Vous lui donnez les liens et il fait le reste : il en télécharge plusieurs à la fois, réessaie en cas d'échec et extrait les fichiers compressés. Ils sont très courants, et la plupart des gens se contentent de coller des liens et d'attendre."
+
+msgid "What is JDownloader?"
+msgstr "Qu'est-ce que JDownloader ?"
+
+msgid "One of the best-known download managers, and the one that does the work here. It supports a great many websites, so it has hundreds of options. Its window shows a lot of them at once, which can be overwhelming at first."
+msgstr "L'un des gestionnaires de téléchargement les plus connus, et celui qui fait le travail ici. Il prend en charge un très grand nombre de sites, d'où ses centaines d'options. Sa fenêtre en montre beaucoup à la fois, ce qui peut dérouter au début."
+
+msgid "And gJDownloader?"
+msgstr "Et gJDownloader ?"
+
+msgid "It's another window for JDownloader. It isn't a simpler program: it keeps what you use every day at hand and the rest out of the way. To start, you don't have to change any setting."
+msgstr "C'est une autre fenêtre pour JDownloader. Ce n'est pas un programme plus simple : il garde sous la main ce qui sert tous les jours et met le reste à l'écart. Pour commencer, il n'y a aucun réglage à changer."
+
+msgid "Why change the advanced settings in JDownloader?"
+msgstr "Pourquoi changer les réglages avancés dans JDownloader ?"
+
+msgid "Each website works in its own way: one asks for a password, another for the cookies of your browser. JDownloader's window knows each case, and gJDownloader can't follow them all. Both windows are of the same program, so what you change in one also applies to the other."
+msgstr "Chaque site fonctionne à sa façon : l'un demande un mot de passe, l'autre les cookies du navigateur. La fenêtre de JDownloader connaît chaque cas, et gJDownloader ne peut pas tous les suivre. Les deux fenêtres appartiennent au même programme : ce que vous changez dans l'une vaut aussi pour l'autre."
+
+msgid "You can open it from {}."
+msgstr "Il s'ouvre depuis {}."
 
 msgid "Hide"
 msgstr "Masquer"

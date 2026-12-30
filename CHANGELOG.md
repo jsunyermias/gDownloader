@@ -5,6 +5,7 @@ All notable changes to gJDownloader are documented in this file.
 ## [Unreleased]
 
 ### Added
+- An explanation for those who have never used a download manager, from the welcome and from the note about advanced settings.
 - The panel of the extension with the files of a package has the menu to clean up: those finished, failed, disabled, offline or all. It asks before removing the whole package, and whether what was downloaded goes to the trash.
 - Appearance has palettes, light and dark: gJDownloader, with the green and the yellow of the icon, Sepia, Nord, Solarized and Catppuccin. Any of them can look like paper, with less blue light.
 - It can talk to JDownloader through the direct and encrypted connection of MyJDownloader, with a free
@@ -24,7 +25,7 @@ All notable changes to gJDownloader are documented in this file.
 - The bar of a package shows which of its files are missing or failed, in the list and in the properties. Their names are in the tooltip of the count and of the bar.
 - The properties in Downloads have the button to check the availability.
 - The priority is chosen from a column of icons, in both places of the properties. Below the list, the name goes at the start.
-- Reconnection and the account manager also tell that some options may depend on JDownloader's window.
+- The advanced settings, reconnection and the account manager encourage to use JDownloader for them, as some options may be wrong or have no effect here, and tell where to open it.
 - The first download of JDownloader has time and size limits, and is checked before using it.
 - JDownloader is only looked for in the folder of the program's data, or where `JDOWNLOADER_JAR` tells.
 - The log doesn't have links, paths of files or values of settings.

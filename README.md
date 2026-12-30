@@ -16,6 +16,21 @@ changed a lot since then, in how it looks and in what it does.
 The changes of this fork, also its extension for GNOME Shell and its translations, are made with AI: Claude
 Opus, GPT Sol and Astra. The original gDownloader is the work of Xavier Fuentes.
 
+### New to download managers?
+
+A download manager is a program that downloads files instead of your browser. You give it the links and it
+does the rest: it downloads several at once, tries again if something fails and extracts the compressed files.
+They are very common, and most people only paste links and wait.
+
+[JDownloader](https://jdownloader.org/) is one of the best-known ones, and the one that does the work here. It
+supports a great many websites, so it has hundreds of options, and its window shows a lot of them at once, which
+can be overwhelming at first. gJDownloader is another window for it. It isn't a simpler program: it keeps what
+you use every day at hand and the rest out of the way. To start, you don't have to change any setting.
+
+For the advanced ones, use JDownloader's own window: each website works in its own way (one asks for a password,
+another for the cookies of your browser), and gJDownloader can't follow them all. Both windows are of the same
+program, so what you change in one also applies to the other.
+
 #### Core Features
 
 - **Link Grabber:** collect and inspect links before downloading, with per-link variant selection
@@ -37,7 +52,9 @@ Opus, GPT Sol and Astra. The original gDownloader is the work of Xavier Fuentes.
 - **Reconnection and Link Filter:** another IP address with UPnP or a script for the router, and rules
   to leave out links.
 - **All the Settings:** those of each plugin (hosters and captcha services) and the advanced ones of
-  JDownloader, with a search.
+  JDownloader, with a search. Some may be wrong or have no effect here: gJDownloader aims to be a pleasant
+  interface for everyday use, and for advanced settings we encourage you to use JDownloader itself, which opens from
+  Settings > General > JDownloader or from the main menu.
 - **Clipboard Monitoring:** automatically detects and captures links copied to the clipboard, mirroring
   JDownloader's own detection behavior.
 - **Notifications and Background:** it can go on with its window closed, and has desktop

@@ -25,6 +25,7 @@ use adw::prelude::*;
 use gtk4::{gio, glib};
 
 use super::components::rows;
+use super::dialogs::{newcomers_dialog, newcomers_title};
 use super::spawn::api_call;
 use super::save_to;
 use super::shell_extension::{self, State};
@@ -68,7 +69,7 @@ pub fn build(on_done: impl Fn() + 'static) -> adw::ToolbarView {
             "io.github.jsunyermias.gjdownloader",
             &tr!("Welcome to gJDownloader"),
             &tr!("JDownloader does the downloads, and gJDownloader is the window to handle it from your desktop."),
-            &[how_it_works()],
+            &[how_it_works(), newcomers()],
         ),
         page("folder-download-symbolic", &tr!("Where to Save"), &tr!("You can choose another folder for each package later."), &folders(&folder)),
         page(
@@ -289,6 +290,13 @@ fn how_it_works() -> adw::PreferencesGroup {
         ),
     ];
     rows::group("", "", &rows.iter().map(|row| row.upcast_ref()).collect::<Vec<_>>())
+}
+
+/// For those who come here without knowing what JDownloader is.
+fn newcomers() -> adw::PreferencesGroup {
+    let open = adw::ButtonRow::builder().title(newcomers_title()).start_icon_name("help-about-symbolic").build();
+    open.connect_activated(newcomers_dialog);
+    rows::group("", "", &[open.upcast_ref()])
 }
 
 /// Where to save, and which others the program can use, if it can't use them all.

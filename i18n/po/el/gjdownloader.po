@@ -1883,8 +1883,38 @@ msgstr "Ταχύτητα λήψης"
 msgid "Beside the icon of the top bar, while downloading"
 msgstr "Δίπλα στο εικονίδιο της επάνω γραμμής, κατά τη λήψη"
 
-msgid "Some options may have no effect: gJDownloader uses JDownloader without its window, and they depend on it."
-msgstr "Ορισμένες επιλογές ίσως δεν έχουν αποτέλεσμα: το gJDownloader χρησιμοποιεί το JDownloader χωρίς το παράθυρό του, από το οποίο εξαρτώνται."
+msgid "gJDownloader aims to be a pleasant interface for everyday use. For advanced settings, we encourage you to use JDownloader: here, some options may be wrong or have no effect."
+msgstr "Στόχος του gJDownloader είναι ένα ευχάριστο περιβάλλον για καθημερινή χρήση. Για τις προχωρημένες ρυθμίσεις προτείνουμε τη χρήση του JDownloader: εδώ ορισμένες επιλογές μπορεί να είναι λανθασμένες ή να μην έχουν αποτέλεσμα."
+
+msgid "New to download managers?"
+msgstr "Δεν γνωρίζετε τους διαχειριστές λήψεων;"
+
+msgid "What is a download manager?"
+msgstr "Τι είναι ένας διαχειριστής λήψεων;"
+
+msgid "It's a program that downloads files instead of your browser. You give it the links and it does the rest: it downloads several at once, tries again if something fails and extracts the compressed files. They are very common, and most people only paste links and wait."
+msgstr "Είναι ένα πρόγραμμα που κατεβάζει αρχεία αντί για το πρόγραμμα περιήγησης. Του δίνετε τους συνδέσμους και κάνει τα υπόλοιπα: κατεβάζει πολλά μαζί, ξαναδοκιμάζει αν κάτι αποτύχει και αποσυμπιέζει τα αρχεία. Είναι πολύ συνηθισμένα, και οι περισσότεροι απλώς επικολλούν συνδέσμους και περιμένουν."
+
+msgid "What is JDownloader?"
+msgstr "Τι είναι το JDownloader;"
+
+msgid "One of the best-known download managers, and the one that does the work here. It supports a great many websites, so it has hundreds of options. Its window shows a lot of them at once, which can be overwhelming at first."
+msgstr "Ένας από τους πιο γνωστούς διαχειριστές λήψεων, και αυτός που κάνει τη δουλειά εδώ. Υποστηρίζει πάρα πολλούς ιστότοπους, γι' αυτό έχει εκατοντάδες επιλογές. Το παράθυρό του δείχνει πολλές μαζί, κάτι που στην αρχή μπορεί να μπερδεύει."
+
+msgid "And gJDownloader?"
+msgstr "Και το gJDownloader;"
+
+msgid "It's another window for JDownloader. It isn't a simpler program: it keeps what you use every day at hand and the rest out of the way. To start, you don't have to change any setting."
+msgstr "Είναι ένα άλλο παράθυρο για το JDownloader. Δεν είναι απλούστερο πρόγραμμα: κρατά πρόχειρα όσα χρησιμοποιείτε κάθε μέρα και τα υπόλοιπα στην άκρη. Για να ξεκινήσετε δεν χρειάζεται να αλλάξετε καμία ρύθμιση."
+
+msgid "Why change the advanced settings in JDownloader?"
+msgstr "Γιατί να αλλάζουν οι προχωρημένες ρυθμίσεις στο JDownloader;"
+
+msgid "Each website works in its own way: one asks for a password, another for the cookies of your browser. JDownloader's window knows each case, and gJDownloader can't follow them all. Both windows are of the same program, so what you change in one also applies to the other."
+msgstr "Κάθε ιστότοπος λειτουργεί με τον δικό του τρόπο: ένας ζητά κωδικό, άλλος τα cookies του προγράμματος περιήγησης. Το παράθυρο του JDownloader γνωρίζει κάθε περίπτωση, και το gJDownloader δεν μπορεί να τις ακολουθήσει όλες. Και τα δύο παράθυρα είναι του ίδιου προγράμματος, οπότε ό,τι αλλάζετε στο ένα ισχύει και στο άλλο."
+
+msgid "You can open it from {}."
+msgstr "Μπορείτε να το ανοίξετε από: {}."
 
 msgid "Hide"
 msgstr "Απόκρυψη"

@@ -1879,8 +1879,38 @@ msgstr "İndirme hızı"
 msgid "Beside the icon of the top bar, while downloading"
 msgstr "İndirme sırasında, üst çubuktaki simgenin yanında"
 
-msgid "Some options may have no effect: gJDownloader uses JDownloader without its window, and they depend on it."
-msgstr "Bazı seçenekler etkisiz olabilir: gJDownloader, JDownloader'ı penceresi olmadan kullanır ve bunlar o pencereye bağlıdır."
+msgid "gJDownloader aims to be a pleasant interface for everyday use. For advanced settings, we encourage you to use JDownloader: here, some options may be wrong or have no effect."
+msgstr "gJDownloader, günlük kullanım için hoş bir arayüz sunmayı amaçlar. Gelişmiş ayarlar için JDownloader'ı kullanmanızı öneririz: burada bazı seçenekler hatalı veya etkisiz olabilir."
+
+msgid "New to download managers?"
+msgstr "İndirme yöneticileri sizin için yeni mi?"
+
+msgid "What is a download manager?"
+msgstr "İndirme yöneticisi nedir?"
+
+msgid "It's a program that downloads files instead of your browser. You give it the links and it does the rest: it downloads several at once, tries again if something fails and extracts the compressed files. They are very common, and most people only paste links and wait."
+msgstr "Dosyaları tarayıcı yerine indiren bir programdır. Bağlantıları verirsiniz, gerisini o yapar: aynı anda birkaç dosya indirir, bir şey başarısız olursa yeniden dener ve sıkıştırılmış dosyaları açar. Çok yaygındırlar ve çoğu kişi yalnızca bağlantıları yapıştırıp bekler."
+
+msgid "What is JDownloader?"
+msgstr "JDownloader nedir?"
+
+msgid "One of the best-known download managers, and the one that does the work here. It supports a great many websites, so it has hundreds of options. Its window shows a lot of them at once, which can be overwhelming at first."
+msgstr "En bilinen indirme yöneticilerinden biridir ve burada işi yapan odur. Çok sayıda web sitesini destekler, bu yüzden yüzlerce seçeneği vardır. Penceresi bunların birçoğunu aynı anda gösterir; bu, başta bunaltıcı olabilir."
+
+msgid "And gJDownloader?"
+msgstr "Peki gJDownloader?"
+
+msgid "It's another window for JDownloader. It isn't a simpler program: it keeps what you use every day at hand and the rest out of the way. To start, you don't have to change any setting."
+msgstr "JDownloader için başka bir penceredir. Daha basit bir program değildir: her gün kullandıklarınızı el altında, gerisini ise ortalıktan uzak tutar. Başlamak için hiçbir ayarı değiştirmeniz gerekmez."
+
+msgid "Why change the advanced settings in JDownloader?"
+msgstr "Gelişmiş ayarlar neden JDownloader'da değiştirilmeli?"
+
+msgid "Each website works in its own way: one asks for a password, another for the cookies of your browser. JDownloader's window knows each case, and gJDownloader can't follow them all. Both windows are of the same program, so what you change in one also applies to the other."
+msgstr "Her web sitesi kendine göre çalışır: biri parola ister, bir diğeri tarayıcınızın çerezlerini. JDownloader'ın penceresi her durumu bilir, gJDownloader ise hepsini takip edemez. İki pencere de aynı programa aittir; birinde değiştirdiğiniz diğerinde de geçerli olur."
+
+msgid "You can open it from {}."
+msgstr "Şuradan açabilirsiniz: {}."
 
 msgid "Hide"
 msgstr "Gizle"

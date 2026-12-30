@@ -1,18 +1,29 @@
 use adw::prelude::*;
+use gtk4::glib;
 
-/// Tells that not everything that a section offers may have an effect. It can be hidden, but only
+use crate::gui::dialogs::{jdownloader_place, newcomers_dialog, newcomers_title};
+
+/// Tells that what a section offers is better set in JDownloader itself, as each plugin has its
+/// own ways and not everything works from here. It can be hidden, but only
 /// until `section` is left.
 pub fn scope_banner(section: &impl IsA<gtk4::Widget>) -> gtk4::Revealer {
     let icon = gtk4::Image::from_icon_name("dialog-information-symbolic");
+    let why = tr!(
+        "gJDownloader aims to be a pleasant interface for everyday use. For advanced settings, we encourage you to use JDownloader: here, some options may be wrong or have no effect."
+    );
+    let [why, place, title] = [why.to_string(), jdownloader_place(), newcomers_title()].map(|text| glib::markup_escape_text(&text));
     let text = gtk4::Label::builder()
-        .label(tr!(
-            "Some options may have no effect: gJDownloader uses JDownloader without its window, and they depend on it."
-        ))
+        .label(format!("{why}\n{place}\n<a href=\"newcomers\">{title}</a>"))
+        .use_markup(true)
         .wrap(true)
         .xalign(0.0)
         .hexpand(true)
         .css_classes(["caption"])
         .build();
+    text.connect_activate_link(|text, _| {
+        newcomers_dialog(text);
+        glib::Propagation::Stop
+    });
     let hide = gtk4::Button::builder()
         .icon_name("window-close-symbolic")
         .tooltip_text(tr!("Hide"))

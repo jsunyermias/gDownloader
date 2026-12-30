@@ -1884,8 +1884,38 @@ msgstr "سرعة التنزيل"
 msgid "Beside the icon of the top bar, while downloading"
 msgstr "بجانب أيقونة الشريط العلوي، أثناء التنزيل"
 
-msgid "Some options may have no effect: gJDownloader uses JDownloader without its window, and they depend on it."
-msgstr "قد لا يكون لبعض الخيارات تأثير: يستخدم gJDownloader برنامج JDownloader بدون نافذته، وهي تعتمد عليها."
+msgid "gJDownloader aims to be a pleasant interface for everyday use. For advanced settings, we encourage you to use JDownloader: here, some options may be wrong or have no effect."
+msgstr "يهدف gJDownloader إلى تقديم واجهة مريحة للاستخدام اليومي. أما للإعدادات المتقدمة، فنشجّعك على استخدام JDownloader: فقد تكون بعض الخيارات هنا خاطئة أو بلا تأثير."
+
+msgid "New to download managers?"
+msgstr "هل مديرو التنزيل جديدون عليك؟"
+
+msgid "What is a download manager?"
+msgstr "ما هو مدير التنزيل؟"
+
+msgid "It's a program that downloads files instead of your browser. You give it the links and it does the rest: it downloads several at once, tries again if something fails and extracts the compressed files. They are very common, and most people only paste links and wait."
+msgstr "هو برنامج ينزّل الملفات بدلًا من المتصفح. تعطيه الروابط وهو يتولى الباقي: ينزّل عدة ملفات في وقت واحد، ويعيد المحاولة إذا فشل شيء، ويستخرج الملفات المضغوطة. وهي برامج شائعة جدًا، ومعظم الناس يكتفون بلصق الروابط والانتظار."
+
+msgid "What is JDownloader?"
+msgstr "ما هو JDownloader؟"
+
+msgid "One of the best-known download managers, and the one that does the work here. It supports a great many websites, so it has hundreds of options. Its window shows a lot of them at once, which can be overwhelming at first."
+msgstr "أحد أشهر مديري التنزيل، وهو الذي يقوم بالعمل هنا. يدعم عددًا كبيرًا جدًا من المواقع، ولذلك لديه مئات الخيارات. وتعرض نافذته الكثير منها دفعة واحدة، وقد يكون ذلك مربكًا في البداية."
+
+msgid "And gJDownloader?"
+msgstr "وماذا عن gJDownloader؟"
+
+msgid "It's another window for JDownloader. It isn't a simpler program: it keeps what you use every day at hand and the rest out of the way. To start, you don't have to change any setting."
+msgstr "هو نافذة أخرى لـ JDownloader. ليس برنامجًا أبسط: بل يُبقي ما تستخدمه كل يوم في متناول يدك ويُبعد الباقي عن طريقك. ولا تحتاج إلى تغيير أي إعداد للبدء."
+
+msgid "Why change the advanced settings in JDownloader?"
+msgstr "لماذا تُغيَّر الإعدادات المتقدمة في JDownloader؟"
+
+msgid "Each website works in its own way: one asks for a password, another for the cookies of your browser. JDownloader's window knows each case, and gJDownloader can't follow them all. Both windows are of the same program, so what you change in one also applies to the other."
+msgstr "لكل موقع طريقته: أحدها يطلب كلمة مرور، وآخر يطلب ملفات تعريف الارتباط من متصفحك. نافذة JDownloader تعرف كل حالة، ولا يستطيع gJDownloader متابعتها كلها. النافذتان للبرنامج نفسه، فما تغيّره في إحداهما يسري على الأخرى."
+
+msgid "You can open it from {}."
+msgstr "يمكنك فتحه من {}."
 
 msgid "Hide"
 msgstr "إخفاء"

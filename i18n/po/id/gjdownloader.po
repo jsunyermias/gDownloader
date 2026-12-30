@@ -1868,8 +1868,38 @@ msgstr "Kecepatan unduh"
 msgid "Beside the icon of the top bar, while downloading"
 msgstr "Di samping ikon bilah atas, saat mengunduh"
 
-msgid "Some options may have no effect: gJDownloader uses JDownloader without its window, and they depend on it."
-msgstr "Beberapa opsi mungkin tidak berpengaruh: gJDownloader memakai JDownloader tanpa jendelanya, padahal opsi itu bergantung padanya."
+msgid "gJDownloader aims to be a pleasant interface for everyday use. For advanced settings, we encourage you to use JDownloader: here, some options may be wrong or have no effect."
+msgstr "gJDownloader bertujuan menyediakan antarmuka yang nyaman untuk penggunaan sehari-hari. Untuk pengaturan lanjutan, kami menganjurkan penggunaan JDownloader: di sini, beberapa opsi mungkin keliru atau tidak berpengaruh."
+
+msgid "New to download managers?"
+msgstr "Baru mengenal pengelola unduhan?"
+
+msgid "What is a download manager?"
+msgstr "Apa itu pengelola unduhan?"
+
+msgid "It's a program that downloads files instead of your browser. You give it the links and it does the rest: it downloads several at once, tries again if something fails and extracts the compressed files. They are very common, and most people only paste links and wait."
+msgstr "Program yang mengunduh berkas sebagai pengganti peramban. Anda memberikan tautannya dan program mengerjakan sisanya: mengunduh beberapa sekaligus, mencoba lagi jika ada yang gagal, dan mengekstrak berkas terkompresi. Program seperti ini sangat umum, dan kebanyakan orang hanya menempelkan tautan lalu menunggu."
+
+msgid "What is JDownloader?"
+msgstr "Apa itu JDownloader?"
+
+msgid "One of the best-known download managers, and the one that does the work here. It supports a great many websites, so it has hundreds of options. Its window shows a lot of them at once, which can be overwhelming at first."
+msgstr "Salah satu pengelola unduhan paling terkenal, dan yang mengerjakan semuanya di sini. JDownloader mendukung sangat banyak situs web sehingga memiliki ratusan opsi. Jendelanya menampilkan banyak opsi sekaligus, yang bisa terasa membingungkan pada awalnya."
+
+msgid "And gJDownloader?"
+msgstr "Lalu gJDownloader?"
+
+msgid "It's another window for JDownloader. It isn't a simpler program: it keeps what you use every day at hand and the rest out of the way. To start, you don't have to change any setting."
+msgstr "Ini adalah jendela lain untuk JDownloader. Ini bukan program yang lebih sederhana: yang Anda pakai setiap hari mudah dijangkau, dan sisanya tidak mengganggu. Untuk memulai, Anda tidak perlu mengubah pengaturan apa pun."
+
+msgid "Why change the advanced settings in JDownloader?"
+msgstr "Mengapa mengubah pengaturan lanjutan di JDownloader?"
+
+msgid "Each website works in its own way: one asks for a password, another for the cookies of your browser. JDownloader's window knows each case, and gJDownloader can't follow them all. Both windows are of the same program, so what you change in one also applies to the other."
+msgstr "Setiap situs web punya caranya sendiri: satu meminta kata sandi, yang lain meminta cookie peramban Anda. Jendela JDownloader mengenal setiap kasus, dan gJDownloader tidak bisa mengikuti semuanya. Kedua jendela milik program yang sama, jadi yang Anda ubah di satu jendela juga berlaku di jendela lainnya."
+
+msgid "You can open it from {}."
+msgstr "Anda dapat membukanya dari {}."
 
 msgid "Hide"
 msgstr "Sembunyikan"

@@ -1843,8 +1843,38 @@ msgstr "下载速度"
 msgid "Beside the icon of the top bar, while downloading"
 msgstr "下载时显示在顶栏图标旁边"
 
-msgid "Some options may have no effect: gJDownloader uses JDownloader without its window, and they depend on it."
-msgstr "某些选项可能不起作用:gJDownloader 使用没有窗口的 JDownloader,而这些选项依赖于该窗口。"
+msgid "gJDownloader aims to be a pleasant interface for everyday use. For advanced settings, we encourage you to use JDownloader: here, some options may be wrong or have no effect."
+msgstr "gJDownloader 旨在为日常使用提供舒适的界面。对于高级设置，我们建议使用 JDownloader：此处的某些选项可能不正确或无效。"
+
+msgid "New to download managers?"
+msgstr "不了解下载管理器？"
+
+msgid "What is a download manager?"
+msgstr "什么是下载管理器？"
+
+msgid "It's a program that downloads files instead of your browser. You give it the links and it does the rest: it downloads several at once, tries again if something fails and extracts the compressed files. They are very common, and most people only paste links and wait."
+msgstr "它是代替浏览器下载文件的程序。您只需提供链接，其余的由它完成：同时下载多个文件、失败时重试并解压压缩文件。这类程序非常常见，大多数人只是粘贴链接然后等待。"
+
+msgid "What is JDownloader?"
+msgstr "什么是 JDownloader？"
+
+msgid "One of the best-known download managers, and the one that does the work here. It supports a great many websites, so it has hundreds of options. Its window shows a lot of them at once, which can be overwhelming at first."
+msgstr "它是最知名的下载管理器之一，这里的实际工作由它完成。它支持非常多的网站，因此有数百个选项。它的窗口会同时显示其中许多选项，刚开始可能让人不知所措。"
+
+msgid "And gJDownloader?"
+msgstr "那 gJDownloader 呢？"
+
+msgid "It's another window for JDownloader. It isn't a simpler program: it keeps what you use every day at hand and the rest out of the way. To start, you don't have to change any setting."
+msgstr "它是 JDownloader 的另一个窗口。它并不是更简单的程序：它把您每天使用的功能放在手边，其余的则不会碍事。开始使用时无需更改任何设置。"
+
+msgid "Why change the advanced settings in JDownloader?"
+msgstr "为什么要在 JDownloader 中更改高级设置？"
+
+msgid "Each website works in its own way: one asks for a password, another for the cookies of your browser. JDownloader's window knows each case, and gJDownloader can't follow them all. Both windows are of the same program, so what you change in one also applies to the other."
+msgstr "每个网站都有自己的方式：有的需要密码，有的需要浏览器的 Cookie。JDownloader 的窗口了解每种情况，而 gJDownloader 无法全部跟进。两个窗口属于同一个程序，因此在其中一个窗口中所做的更改也适用于另一个。"
+
+msgid "You can open it from {}."
+msgstr "可从 {} 打开。"
 
 msgid "Hide"
 msgstr "隐藏"

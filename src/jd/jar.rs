@@ -1,4 +1,4 @@
-use std::io::{Read, Write};
+mod installer;
 use std::path::{Path, PathBuf};
 
 /// Official JDownloader installer location of the standalone jar.
@@ -42,32 +42,21 @@ pub fn download_jar(mut on_progress: impl FnMut(f64)) -> anyhow::Result<PathBuf>
     let local_dir = local_jar_dir().ok_or_else(|| anyhow::anyhow!("No local data directory"))?;
     std::fs::create_dir_all(&local_dir)?;
     let local_jar = local_dir.join("JDownloader.jar");
-    let partial = local_dir.join("JDownloader.jar.part");
-
-    let client = reqwest::blocking::Client::builder().timeout(None).build()?;
-    let mut response = client.get(JAR_DOWNLOAD_URL).send()?.error_for_status()?;
-    let total = response.content_length().filter(|n| *n > 0);
-
-    let mut file = std::fs::File::create(&partial)?;
-    let mut buf = [0u8; 64 * 1024];
-    let mut done: u64 = 0;
-    loop {
-        let n = response.read(&mut buf)?;
-        if n == 0 {
-            break;
-        }
-        file.write_all(&buf[..n])?;
-        done += n as u64;
-        on_progress(total.map_or(-1.0, |t| (done as f64 / t as f64).min(1.0)));
-    }
-    file.flush()?;
+    let client = reqwest::blocking::Client::builder()
+        .https_only(true)
+        .connect_timeout(std::time::Duration::from_secs(20))
+        .timeout(std::time::Duration::from_secs(600))
+        .build()?;
+    let response = client.get(JAR_DOWNLOAD_URL).send()?.error_for_status()?;
+    let total = response.content_length();
+    let partial = local_dir.join(format!("JDownloader.jar.{}.part", gtk4::glib::uuid_string_random()));
+    let mut file = std::fs::OpenOptions::new().read(true).write(true).create_new(true).open(&partial)?;
+    let result = installer::receive(response, total, &mut file, &mut on_progress, 128 * 1024 * 1024);
     drop(file);
-
-    if total.is_some_and(|t| t != done) {
+    if let Err(error) = result.and_then(|()| Ok(std::fs::rename(&partial, &local_jar)?)) {
         let _ = std::fs::remove_file(&partial);
-        anyhow::bail!("Incomplete download of JDownloader.jar");
+        return Err(error);
     }
-    std::fs::rename(&partial, &local_jar)?;
     Ok(local_jar)
 }
 

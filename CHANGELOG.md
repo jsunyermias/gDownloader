@@ -2,6 +2,12 @@
 
 All notable changes to gJDownloader are documented in this file.
 
+## [Unreleased]
+
+### Changed
+- The developer that the software applications show is that of this fork: its contributors.
+- About gJDownloader tells that the changes of this fork are made with AI, and with which.
+
 ## [0.6.0] - 2026-12-30
 
 ### Added

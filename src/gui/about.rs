@@ -9,6 +9,8 @@ use super::spawn::api_call;
 
 /// The program that this one is a fork of.
 const ORIGIN: &str = "https://github.com/xfuentes/gDownloader";
+/// What the changes of this one are made with.
+const MODELS: &str = "Claude Opus, GPT Sol, Astra";
 
 pub fn show(parent: &adw::ApplicationWindow) {
     let comments = [
@@ -53,6 +55,7 @@ fn add_rows(about: &adw::AboutDialog) -> bool {
             }
         });
     });
+    let models = adw::ActionRow::builder().title(tr!("Changes made with AI").to_string()).subtitle(MODELS).build();
     let extension = row(tr!("Extension for GNOME Shell").as_ref(), "go-next-symbolic");
     extension.connect_activated({
         let navigation = navigation.downgrade();
@@ -64,6 +67,7 @@ fn add_rows(about: &adw::AboutDialog) -> bool {
     });
     let group = adw::PreferencesGroup::new();
     group.add(&origin);
+    group.add(&models);
     group.add(&extension);
     groups.insert_child_after(&group, Some(&first));
     true

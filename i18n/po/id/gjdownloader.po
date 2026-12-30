@@ -1601,6 +1601,9 @@ msgstr "Beberapa tautan tidak memiliki alamat dan tidak disertakan"
 msgid "From File"
 msgstr "Dari berkas"
 
+msgid "Changes made with AI"
+msgstr "Perubahan dibuat dengan AI"
+
 msgid "Switch to Links"
 msgstr "Beralih ke Tautan"
 

@@ -1607,6 +1607,9 @@ msgstr "Joillakin linkeillä ei ole osoitetta, eikä niitä sisällytetty"
 msgid "From File"
 msgstr "Tiedostosta"
 
+msgid "Changes made with AI"
+msgstr "Tekoälyllä tehdyt muutokset"
+
 msgid "Switch to Links"
 msgstr "Vaihda linkkeihin"
 

@@ -1609,6 +1609,9 @@ msgstr "Některé odkazy nemají adresu a nebyly zahrnuty"
 msgid "From File"
 msgstr "Ze souboru"
 
+msgid "Changes made with AI"
+msgstr "Změny vytvořené s pomocí AI"
+
 msgid "Switch to Links"
 msgstr "Přepnout na odkazy"
 

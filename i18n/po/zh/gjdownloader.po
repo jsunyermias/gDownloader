@@ -1576,6 +1576,9 @@ msgstr "部分链接没有地址，未包含在内"
 msgid "From File"
 msgstr "从文件"
 
+msgid "Changes made with AI"
+msgstr "使用 AI 完成的更改"
+
 msgid "Switch to Links"
 msgstr "切换到链接"
 

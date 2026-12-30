@@ -6,12 +6,15 @@
 <p align="center"><em>The power of JDownloader, the elegance of GNOME.</em></p>
 
 gJDownloader is a native GTK4/[libadwaita](https://gnome.pages.gitlab.gnome.org/libadwaita/) front-end
-for [JDownloader](https://jdownloader.org/), built in Rust. It drives a bundled JDownloader engine in
+for [JDownloader](https://jdownloader.org/), built in Rust. It drives a JDownloader engine in
 the background and exposes it through a clean, modern GNOME interface, instead of JDownloader's own
 Swing-based UI.
 
 It began as a fork of [gDownloader](https://github.com/xfuentes/gDownloader), by Xavier Fuentes, and has
 changed a lot since then, in how it looks and in what it does.
+
+The changes of this fork, also its extension for GNOME Shell and its translations, are made with AI: Claude
+Opus, GPT Sol and Astra. The original gDownloader is the work of Xavier Fuentes.
 
 #### Core Features
 

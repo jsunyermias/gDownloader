@@ -1602,6 +1602,9 @@ msgstr "アドレスのない一部のリンクは含まれていません"
 msgid "From File"
 msgstr "ファイルから"
 
+msgid "Changes made with AI"
+msgstr "AI を使って行われた変更"
+
 msgid "Switch to Links"
 msgstr "リンクに切り替え"
 

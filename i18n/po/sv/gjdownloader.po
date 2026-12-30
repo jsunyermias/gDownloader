@@ -1605,6 +1605,9 @@ msgstr "Vissa länkar saknar adress och togs inte med"
 msgid "From File"
 msgstr "Från fil"
 
+msgid "Changes made with AI"
+msgstr "Ändringar gjorda med AI"
+
 msgid "Switch to Links"
 msgstr "Byt till Länkar"
 

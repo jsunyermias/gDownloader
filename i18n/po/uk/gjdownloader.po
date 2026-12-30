@@ -1619,6 +1619,9 @@ msgstr "Деякі посилання не мають адреси й не вк�
 msgid "From File"
 msgstr "З файлу"
 
+msgid "Changes made with AI"
+msgstr "Зміни зроблено за допомогою ШІ"
+
 msgid "Switch to Links"
 msgstr "Перейти до посилань"
 

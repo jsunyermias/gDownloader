@@ -1617,6 +1617,9 @@ msgstr "بعض الروابط ليس لها عنوان ولم تُضمَّن"
 msgid "From File"
 msgstr "من ملف"
 
+msgid "Changes made with AI"
+msgstr "تغييرات أُجريت بالذكاء الاصطناعي"
+
 msgid "Switch to Links"
 msgstr "التبديل إلى الروابط"
 

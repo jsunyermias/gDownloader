@@ -1613,6 +1613,9 @@ msgstr "Niektóre linki nie mają adresu i nie zostały dołączone"
 msgid "From File"
 msgstr "Z pliku"
 
+msgid "Changes made with AI"
+msgstr "Zmiany wykonane z pomocą AI"
+
 msgid "Switch to Links"
 msgstr "Przełącz na linki"
 

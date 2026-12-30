@@ -1606,6 +1606,9 @@ msgstr "Algunos enlaces no tienen dirección y no se han incluido"
 msgid "From File"
 msgstr "Desde archivo"
 
+msgid "Changes made with AI"
+msgstr "Cambios hechos con IA"
+
 msgid "Switch to Links"
 msgstr "Cambiar a Enlaces"
 

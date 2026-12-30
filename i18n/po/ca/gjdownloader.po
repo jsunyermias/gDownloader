@@ -1587,6 +1587,9 @@ msgstr "Alguns enllaços no tenen adreça i no s'hi han inclòs"
 msgid "From File"
 msgstr "Des d'un fitxer"
 
+msgid "Changes made with AI"
+msgstr "Canvis fets amb IA"
+
 msgid "Switch to Links"
 msgstr "Canvia a Enllaços"
 

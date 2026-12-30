@@ -1606,6 +1606,9 @@ msgstr "Noen lenker har ingen adresse og ble ikke tatt med"
 msgid "From File"
 msgstr "Fra fil"
 
+msgid "Changes made with AI"
+msgstr "Endringer laget med KI"
+
 msgid "Switch to Links"
 msgstr "Bytt til Lenker"
 

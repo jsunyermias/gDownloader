@@ -1618,6 +1618,9 @@ msgstr "Einige Links haben keine Adresse und sind nicht enthalten"
 msgid "From File"
 msgstr "Aus Datei"
 
+msgid "Changes made with AI"
+msgstr "Änderungen mit KI erstellt"
+
 msgid "Switch to Links"
 msgstr "Zu Links wechseln"
 

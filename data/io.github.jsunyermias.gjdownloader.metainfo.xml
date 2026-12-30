@@ -54,8 +54,8 @@
     <p xml:lang="uk">gJDownloader — це інтерфейс GNOME для JDownloader: він збирає посилання, завантажує їх через ваші преміум-акаунти та розпаковує архіви.</p>
     <p xml:lang="zh">gJDownloader 是 JDownloader 的 GNOME 界面:收集链接,使用您的高级帐户下载,并解压压缩包。</p>
   </description>
-  <developer id="io.github.xfuentes">
-    <name>Xavier Fuentes</name>
+  <developer id="io.github.jsunyermias">
+    <name>The gJDownloader contributors</name>
   </developer>
   <launchable type="desktop-id">io.github.jsunyermias.gjdownloader.desktop</launchable>
   <url type="homepage">https://github.com/jsunyermias/gJDownloader</url>

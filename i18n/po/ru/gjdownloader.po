@@ -1615,6 +1615,9 @@ msgstr "У некоторых ссылок нет адреса, они не вк
 msgid "From File"
 msgstr "Из файла"
 
+msgid "Changes made with AI"
+msgstr "Изменения сделаны с помощью ИИ"
+
 msgid "Switch to Links"
 msgstr "Перейти к ссылкам"
 

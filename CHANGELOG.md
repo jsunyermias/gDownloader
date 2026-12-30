@@ -27,6 +27,7 @@ All notable changes to gJDownloader are documented in this file.
 - The account of MyJDownloader isn't kept if the login is cancelled, and nothing of it is left when logging out.
 - Leaving the program with a dialog open closes it, and not only the dialog.
 - The settings aren't lost if the program is interrupted while saving them, and only the user can read them.
+- The settings that can't be read aren't written over, and a copy is left of those that are spoiled.
 - In the Flatpak, a file or a broken link isn't taken as a folder to save in.
 
 ## [0.6.1.1] - 2026-12-30

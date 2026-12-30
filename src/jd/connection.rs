@@ -2,6 +2,7 @@
 
 use std::sync::Mutex;
 
+use super::api::direct::FORGET_ACCOUNT;
 use crate::config;
 
 const KEY: &str = "connection";
@@ -56,7 +57,14 @@ pub fn choose(connection: Connection) {
 pub fn choose_for_next_start(connection: Option<Connection>) -> anyhow::Result<()> {
     // The one of now, before it changes.
     chosen();
-    config::try_set_string(KEY, connection.map_or("", Connection::name))
+    config::try_set_strings(&[(KEY, connection.map_or("", Connection::name))])
+}
+
+/// The same with `None`, and the account of MyJDownloader is forgotten once JDownloader ends. Neither
+/// is done if they can't be saved.
+pub fn log_out_for_next_start() -> anyhow::Result<()> {
+    chosen();
+    config::try_set_strings(&[FORGET_ACCOUNT, (KEY, "")])
 }
 
 #[cfg(test)]

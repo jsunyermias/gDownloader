@@ -11,7 +11,6 @@ use crate::gui::components::editable_list::ListActions;
 use crate::gui::components::{rows, AccountList, EditableList};
 use crate::gui::spawn::{api_call, api_fire};
 use crate::gui::dialogs::web_login_dialog;
-use crate::jd::api::direct;
 use crate::jd::connection::{self, Connection};
 use crate::jd::{GeneralSettings, JdAccounts, JdApi, MyJDownloader, MyJdError, WebLogin};
 
@@ -183,9 +182,12 @@ fn my_jdownloader_group(api: &Arc<JdApi>) -> adw::PreferencesGroup {
             dialog.connect_response(Some("change"), {
                 let button = button.clone();
                 move |_, _| {
-                    let forgotten = if is_used { direct::forget_later() } else { Ok(()) };
-                    let next = (!is_used).then_some(Connection::MyJDownloader);
-                    match forgotten.and_then(|()| connection::choose_for_next_start(next)) {
+                    let saved = if is_used {
+                        connection::log_out_for_next_start()
+                    } else {
+                        connection::choose_for_next_start(Some(Connection::MyJDownloader))
+                    };
+                    match saved {
                         Ok(()) => restart(&button),
                         Err(e) => {
                             let dialog = adw::AlertDialog::new(

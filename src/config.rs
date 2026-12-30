@@ -26,34 +26,46 @@
 //! long as the same JDownloader download list is loaded.
 
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
-use serde_json::Value;
+use anyhow::Context;
+use serde_json::{Map, Value};
 
 /// Still named after the program this is a fork of, for what's there to be found.
 fn config_path() -> Option<PathBuf> {
     dirs::config_dir().map(|d| d.join("gdownloader").join("config.json"))
 }
 
+/// To read them: if they can't be, they count as empty.
 fn load() -> Value {
-    let Some(path) = config_path() else {
-        return Value::Object(Default::default());
+    let saved = config_path().and_then(|path| std::fs::read(path).ok());
+    let saved = saved.and_then(|bytes| serde_json::from_slice(&bytes).ok());
+    // So callers can rely on the root being one.
+    saved.filter(Value::is_object).unwrap_or_else(|| Value::Object(Default::default()))
+}
+
+/// What's in a file that is going to be replaced, `None` if there's nothing to keep. It's an error if it
+/// can't be read, for it not to be lost. If it's spoiled a copy of it is left, as otherwise nothing could
+/// be saved anymore.
+fn existing(path: &Path) -> anyhow::Result<Option<Value>> {
+    let bytes = match std::fs::read(path) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        bytes => bytes?,
     };
-    let Ok(text) = std::fs::read_to_string(&path) else {
-        return Value::Object(Default::default());
-    };
-    // Anything but an object (corrupt or hand-edited file) counts as empty,
-    // so callers can rely on the root being one.
-    serde_json::from_str(&text)
-        .ok()
-        .filter(Value::is_object)
-        .unwrap_or_else(|| Value::Object(Default::default()))
+    let value = serde_json::from_slice(&bytes).ok();
+    if value.is_none() && !bytes.is_empty() {
+        let mut copy = path.as_os_str().to_owned();
+        copy.push(".broken");
+        replace(Path::new(&copy), &bytes)?;
+        log::warn!("a file of settings was spoiled: a copy of it has been left");
+    }
+    Ok(value)
 }
 
 // A background extension update and the UI can change unrelated keys at once.
 static SETTINGS: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
-fn replace(path: &std::path::Path, bytes: &[u8]) -> anyhow::Result<()> {
+fn replace(path: &Path, bytes: &[u8]) -> anyhow::Result<()> {
     use gtk4::glib::{file_set_contents_full, FileSetContentsFlags};
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
@@ -62,13 +74,23 @@ fn replace(path: &std::path::Path, bytes: &[u8]) -> anyhow::Result<()> {
     Ok(())
 }
 
-fn try_save(value: &Value) -> anyhow::Result<()> {
-    let path = config_path().ok_or_else(|| anyhow::anyhow!("no directory for the settings"))?;
-    replace(&path, format!("{value:#}").as_bytes())
+/// Changes them all at once, or none.
+fn change_at(path: &Path, change: impl FnOnce(&mut Map<String, Value>)) -> anyhow::Result<()> {
+    let _guard = SETTINGS.lock().unwrap_or_else(|e| e.into_inner());
+    let mut root = match existing(path)? {
+        Some(Value::Object(root)) => root,
+        _ => Map::new(),
+    };
+    change(&mut root);
+    replace(path, format!("{:#}", Value::Object(root)).as_bytes())
 }
 
-fn save(value: &Value) {
-    if let Err(e) = try_save(value) {
+fn try_change(change: impl FnOnce(&mut Map<String, Value>)) -> anyhow::Result<()> {
+    change_at(&config_path().context("no directory for the settings")?, change)
+}
+
+fn change(change: impl FnOnce(&mut Map<String, Value>)) {
+    if let Err(e) = try_change(change) {
         log::warn!("Could not save settings: {e}");
     }
 }
@@ -84,7 +106,10 @@ pub fn write_file(name: &str, content: &impl serde::Serialize) {
     let Some(path) = config_path().map(|path| path.with_file_name(name)) else {
         return;
     };
-    let write = || -> anyhow::Result<()> { replace(&path, &serde_json::to_vec(content)?) };
+    let write = || -> anyhow::Result<()> {
+        existing(&path)?;
+        replace(&path, &serde_json::to_vec(content)?)
+    };
     if let Err(e) = write() {
         log::warn!("{name} couldn't be saved: {e}");
     }
@@ -97,17 +122,14 @@ pub fn get_string(key: &str) -> Option<String> {
 
 /// Persists a text under `key`.
 pub fn set_string(key: &str, value: &str) {
-    if let Err(e) = try_set_string(key, value) {
-        log::warn!("Could not save settings: {e}");
-    }
+    change(|root| {
+        root.insert(key.to_string(), value.into());
+    });
 }
 
-/// The same, for what can't go on without it.
-pub fn try_set_string(key: &str, value: &str) -> anyhow::Result<()> {
-    let _guard = SETTINGS.lock().unwrap_or_else(|e| e.into_inner());
-    let mut root = load();
-    root[key] = Value::from(value);
-    try_save(&root)
+/// The same with several, for what can't go on without them: either all are saved or none is.
+pub fn try_set_strings(entries: &[(&str, &str)]) -> anyhow::Result<()> {
+    try_change(|root| root.extend(entries.iter().map(|(key, value)| (key.to_string(), Value::from(*value)))))
 }
 
 /// Reads a `{key: value}` boolean map stored under `section` (e.g.
@@ -126,28 +148,21 @@ pub fn get_bool_map(section: &str) -> HashMap<String, bool> {
 
 /// Persists a single boolean value under `section`/`key`.
 pub fn set_bool_entry(section: &str, key: &str, value: bool) {
-    let _guard = SETTINGS.lock().unwrap_or_else(|e| e.into_inner());
-    let mut root = load();
-    let obj = root
-        .as_object_mut()
-        .expect("config root is always a JSON object");
-    let section_obj = obj
-        .entry(section.to_string())
-        .or_insert_with(|| Value::Object(Default::default()));
-    if let Some(section_obj) = section_obj.as_object_mut() {
-        section_obj.insert(key.to_string(), Value::Bool(value));
-    }
-    save(&root);
+    change(|root| {
+        let section = root.entry(section).or_insert_with(|| Value::Object(Default::default()));
+        if let Some(section) = section.as_object_mut() {
+            section.insert(key.to_string(), Value::Bool(value));
+        }
+    });
 }
 
 /// Forgets one of those that [`set_bool_entry`] saves.
 pub fn remove_entry(section: &str, key: &str) {
-    let _guard = SETTINGS.lock().unwrap_or_else(|e| e.into_inner());
-    let mut root = load();
-    if let Some(section) = root.get_mut(section).and_then(Value::as_object_mut) {
-        section.remove(key);
-    }
-    save(&root);
+    change(|root| {
+        if let Some(section) = root.get_mut(section).and_then(Value::as_object_mut) {
+            section.remove(key);
+        }
+    });
 }
 
 /// Reads a `{uuid: expanded}` map stored under `section` (e.g. `"downloads"`
@@ -180,6 +195,31 @@ mod tests {
         assert_eq!(std::fs::read(old).unwrap(), b"{}");
         assert_eq!(std::fs::read(&file).unwrap(), br#"{"enabled":true}"#);
         assert_eq!(std::fs::metadata(file).unwrap().permissions().mode() & 0o077, 0);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+    #[test]
+    fn what_was_saved_is_not_lost() {
+        let dir = std::env::temp_dir().join(gtk4::glib::uuid_string_random().as_str());
+        let file = dir.join("config.json");
+        let set = |key: &'static str| super::change_at(&file, |root| drop(root.insert(key.into(), true.into())));
+        let read = || std::fs::read_to_string(&file).unwrap();
+        // The first time.
+        set("a").unwrap();
+        set("b").unwrap();
+        assert_eq!(serde_json::from_str::<serde_json::Value>(&read()).unwrap(), serde_json::json!({"a": true, "b": true}));
+        // It can be written, but not read.
+        let before = read();
+        std::fs::set_permissions(&file, PermissionsExt::from_mode(0o200)).unwrap();
+        if std::fs::read(&file).is_err() {
+            assert!(set("c").is_err());
+        }
+        std::fs::set_permissions(&file, PermissionsExt::from_mode(0o600)).unwrap();
+        assert_eq!(read(), before);
+        // It's spoiled.
+        std::fs::write(&file, "{\"a\": tr").unwrap();
+        set("c").unwrap();
+        assert_eq!(std::fs::read_to_string(dir.join("config.json.broken")).unwrap(), "{\"a\": tr");
+        assert_eq!(serde_json::from_str::<serde_json::Value>(&read()).unwrap(), serde_json::json!({"c": true}));
         std::fs::remove_dir_all(dir).unwrap();
     }
 }

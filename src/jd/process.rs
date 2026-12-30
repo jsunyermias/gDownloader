@@ -55,7 +55,7 @@ fn set_up_api(cwd: &Path, connection: Connection) -> anyhow::Result<()> {
 
 /// Puts in the file of the options of Java, which JDownloader uses when it restarts itself, those to run
 /// it from here, or takes them out. The others are of the user: they're left there, and returned if they
-/// are to be given to Java.
+/// are to be given to Java. The last ones win: ours go after them.
 fn set_up_options(cwd: &Path, ours: bool) -> anyhow::Result<Vec<String>> {
     let path = cwd.join("JDownloader2.vmoptions");
     let old = match std::fs::read_to_string(&path) {
@@ -64,7 +64,7 @@ fn set_up_options(cwd: &Path, ours: bool) -> anyhow::Result<Vec<String>> {
     };
     let own = [JD_INTERNAL_FLAG, HEADLESS_FLAG];
     let others = old.lines().filter(|line| !own.contains(&line.trim()));
-    let lines: Vec<&str> = own.into_iter().filter(|_| ours).chain(others.clone()).collect();
+    let lines: Vec<&str> = others.clone().chain(own.into_iter().filter(|_| ours)).collect();
     let new = lines.iter().map(|line| format!("{line}\n")).collect::<String>();
     if new != old {
         gtk4::glib::file_set_contents(&path, new.as_bytes())?;
@@ -74,7 +74,12 @@ fn set_up_options(cwd: &Path, ours: bool) -> anyhow::Result<Vec<String>> {
         "-X", "-D", "--add-opens=", "--add-exports=", "--add-reads=", "--add-modules=", "--enable-native-access=",
         "--illegal-access=", "-javaagent:", "-agentlib:", "-agentpath:",
     ];
-    let is_for_java = |line: &&str| KNOWN.iter().any(|option| line.starts_with(option));
+    // With another value they would open a window from here, or not open it when it's what is asked.
+    let is_ours = |line: &str| {
+        let name = line.split('=').next();
+        own.iter().any(|flag| flag.split('=').next() == name)
+    };
+    let is_for_java = |line: &&str| KNOWN.iter().any(|option| line.starts_with(option)) && !is_ours(line);
     Ok(others.map(str::trim).filter(is_for_java).map(str::to_string).collect())
 }
 
@@ -383,15 +388,23 @@ mod tests {
         std::fs::create_dir_all(&folder).unwrap();
         let path = folder.join("JDownloader2.vmoptions");
         let read = || std::fs::read_to_string(&path).unwrap();
+        let own = format!("{JD_INTERNAL_FLAG}\n{HEADLESS_FLAG}\n");
         assert!(set_up_options(&folder, true).unwrap().is_empty());
-        assert_eq!(read(), format!("{JD_INTERNAL_FLAG}\n{HEADLESS_FLAG}\n"));
-        std::fs::write(&path, "# Memory\n-Xmx1g\n-include-options x\n--add-opens=java.base/java.lang=ALL-UNNAMED\n").unwrap();
+        assert_eq!(read(), own);
+        let users = "# Memory\n-Xmx1g\n-Djava.awt.headless=false\n-Djava.awt.headless\n-Dgdownloader.internal=0\n\
+                     -Dgdownloader.internal=0\n-include-options x\n--add-opens=java.base/java.lang=ALL-UNNAMED\n";
+        let given = ["-Xmx1g", "--add-opens=java.base/java.lang=ALL-UNNAMED"];
+        std::fs::write(&path, users).unwrap();
         for _ in 0..2 {
-            assert_eq!(set_up_options(&folder, true).unwrap(), ["-Xmx1g", "--add-opens=java.base/java.lang=ALL-UNNAMED"]);
-            assert_eq!(read(), format!("{JD_INTERNAL_FLAG}\n{HEADLESS_FLAG}\n# Memory\n-Xmx1g\n-include-options x\n--add-opens=java.base/java.lang=ALL-UNNAMED\n"));
+            assert_eq!(set_up_options(&folder, true).unwrap(), given);
+            assert_eq!(read(), format!("{users}{own}"));
         }
-        assert_eq!(set_up_options(&folder, false).unwrap(), ["-Xmx1g", "--add-opens=java.base/java.lang=ALL-UNNAMED"]);
-        assert_eq!(read(), "# Memory\n-Xmx1g\n-include-options x\n--add-opens=java.base/java.lang=ALL-UNNAMED\n");
+        // As they were left by other versions.
+        std::fs::write(&path, format!("{own}{users}")).unwrap();
+        assert_eq!(set_up_options(&folder, true).unwrap(), given);
+        assert_eq!(read(), format!("{users}{own}"));
+        assert_eq!(set_up_options(&folder, false).unwrap(), given);
+        assert_eq!(read(), users);
         std::fs::remove_dir_all(folder).unwrap();
     }
 

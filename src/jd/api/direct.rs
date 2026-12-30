@@ -138,7 +138,7 @@ impl Login {
         cfg["serverhost"] = json!("api.jdownloader.org");
         cfg["debugenabled"] = json!(false);
         // Otherwise the new one would be forgotten.
-        config::try_set_string(FORGET, "")?;
+        config::try_set_strings(&[(FORGET, "")])?;
         write_profile(folder, &cfg)?;
         *SESSION.write().unwrap() = Some(Arc::new(self.session));
         Ok(())
@@ -156,23 +156,20 @@ fn write_profile(folder: &Path, cfg: &Value) -> Result<()> {
     Ok(())
 }
 
-/// The setting that tells that the account has to be forgotten.
+/// The setting that tells that the account has to be forgotten. It's removed once JDownloader ends, as
+/// it's connected with it until then and would write it again, and it's tried until it's done:
+/// [`forget_if_asked`].
+pub(crate) const FORGET_ACCOUNT: (&str, &str) = (FORGET, "yes");
 const FORGET: &str = "forget_account";
-
-/// The account is removed once JDownloader ends, as it's connected with it until then and would write
-/// it again. It's tried until it's done: [`forget_if_asked`].
-pub(crate) fn forget_later() -> Result<()> {
-    config::try_set_string(FORGET, "yes")
-}
 
 /// To call while JDownloader isn't running.
 pub(crate) fn forget_if_asked(folder: &Path) -> Result<()> {
-    if config::get_string(FORGET).as_deref() != Some("yes") {
+    if config::get_string(FORGET).as_deref() != Some(FORGET_ACCOUNT.1) {
         return Ok(());
     }
     forget(folder)?;
     clear();
-    config::try_set_string(FORGET, "")
+    config::try_set_strings(&[(FORGET, "")])
 }
 
 fn forget(folder: &Path) -> Result<()> {

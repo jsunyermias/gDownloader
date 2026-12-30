@@ -2,6 +2,20 @@
 
 All notable changes to gJDownloader are documented in this file.
 
+## [Unreleased]
+
+### Added
+- The buttons that only have an icon tell their name to screen readers.
+
+### Changed
+- The first download of JDownloader has time and size limits, and is checked before using it.
+- JDownloader is only looked for in the folder of the program's data, or where `JDOWNLOADER_JAR` tells.
+- The log doesn't have links, names of files or values of settings.
+
+### Fixed
+- The settings aren't lost if the program is interrupted while saving them, and only the user can read them.
+- In the Flatpak, a file or a broken link isn't taken as a folder to save in.
+
 ## [0.6.1.1] - 2026-12-30
 
 ### Changed

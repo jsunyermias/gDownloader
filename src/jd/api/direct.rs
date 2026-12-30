@@ -14,6 +14,7 @@ use reqwest::blocking::Client;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
+use crate::config;
 use crate::jd::MyJdError;
 
 const SETTINGS: &str = "org.jdownloader.api.myjdownloader.MyJDownloaderSettings.json";
@@ -102,33 +103,88 @@ pub(crate) fn saved(folder: &Path) -> Result<()> {
         return Ok(());
     }
     let cfg = read_profile(folder)?;
-    login(
+    check(
         folder,
         cfg["email"].as_str().unwrap_or_default(),
         cfg["password"].as_str().unwrap_or_default(),
-    )
+    )?
+    .save()
 }
 
-pub(crate) fn login(folder: &Path, email: &str, password: &str) -> Result<()> {
+/// An account that is right, but isn't kept yet.
+pub(crate) struct Login {
+    session: Session,
+    email: String,
+    password: String,
+}
+
+/// Only checks it. See [`Login::save`].
+pub(crate) fn check(folder: &Path, email: &str, password: &str) -> Result<Login> {
     let email = email.trim().to_lowercase();
     let session = authenticate(folder, &email, password)?;
-    // Use the engine's own profile. Never put credentials on the Java command line.
-    let mut cfg = read_profile(folder)?;
-    cfg["email"] = json!(email);
-    cfg["password"] = json!(password);
-    cfg["autoconnectenabledv2"] = json!(true);
-    cfg["directconnectmode"] = json!("LAN");
-    cfg["serverhost"] = json!("api.jdownloader.org");
-    cfg["debugenabled"] = json!(false);
+    Ok(Login { session, email, password: password.to_owned() })
+}
+
+impl Login {
+    /// Leaves it to JDownloader, which can't be running.
+    pub(crate) fn save(self) -> Result<()> {
+        let folder = &self.session.folder;
+        // Use the engine's own profile. Never put credentials on the Java command line.
+        let mut cfg = read_profile(folder)?;
+        cfg["email"] = json!(self.email);
+        cfg["password"] = json!(self.password);
+        cfg["autoconnectenabledv2"] = json!(true);
+        cfg["directconnectmode"] = json!("LAN");
+        cfg["serverhost"] = json!("api.jdownloader.org");
+        cfg["debugenabled"] = json!(false);
+        write_profile(folder, &cfg)?;
+        config::set_string(FORGET, "");
+        *SESSION.write().unwrap() = Some(Arc::new(self.session));
+        Ok(())
+    }
+}
+
+fn write_profile(folder: &Path, cfg: &Value) -> Result<()> {
     std::fs::create_dir_all(folder.join("cfg"))?;
     gtk4::glib::file_set_contents_full(
         profile(folder),
-        &serde_json::to_vec(&cfg)?,
+        &serde_json::to_vec(cfg)?,
         gtk4::glib::FileSetContentsFlags::CONSISTENT,
         0o600,
     )?;
-    *SESSION.write().unwrap() = Some(Arc::new(session));
     Ok(())
+}
+
+/// The setting that tells that the account has to be forgotten.
+const FORGET: &str = "forget_account";
+
+/// The account is removed once JDownloader ends, as it's connected with it until then and would write
+/// it again. It's tried until it's done: [`forget_if_asked`].
+pub(crate) fn forget_later() {
+    config::set_string(FORGET, "yes");
+}
+
+/// To call while JDownloader isn't running.
+pub(crate) fn forget_if_asked(folder: &Path) -> Result<()> {
+    if config::get_string(FORGET).as_deref() != Some("yes") {
+        return Ok(());
+    }
+    forget(folder)?;
+    clear();
+    config::set_string(FORGET, "");
+    Ok(())
+}
+
+fn forget(folder: &Path) -> Result<()> {
+    if !profile(folder).try_exists()? {
+        return Ok(());
+    }
+    // If it can't be read, nothing in it is worth keeping.
+    let mut cfg = read_profile(folder).unwrap_or_else(|_| json!({}));
+    cfg["email"] = Value::Null;
+    cfg["password"] = Value::Null;
+    cfg["autoconnectenabledv2"] = json!(false);
+    write_profile(folder, &cfg)
 }
 
 fn authenticate(folder: &Path, email: &str, password: &str) -> Result<Session> {
@@ -320,6 +376,20 @@ mod tests {
         assert_eq!(envelope(&key, &body, 7).unwrap()["data"], true);
         assert!(envelope(&key, &body, 8).is_err());
         assert!(envelope(&key, "{}", 7).is_err());
+    }
+    #[test]
+    fn forgets_the_account_but_not_the_rest() {
+        let folder = std::env::temp_dir().join(gtk4::glib::uuid_string_random().as_str());
+        forget(&folder).unwrap();
+        assert!(!folder.exists());
+        write_profile(&folder, &json!({"email":"a@b.c","password":"x","autoconnectenabledv2":true,"devicename":"d"})).unwrap();
+        forget(&folder).unwrap();
+        let left = read_profile(&folder).unwrap();
+        assert_eq!(left, json!({"email":null,"password":null,"autoconnectenabledv2":false,"devicename":"d"}));
+        std::fs::write(profile(&folder), "{\"password\":\"x").unwrap();
+        forget(&folder).unwrap();
+        assert!(!std::fs::read_to_string(profile(&folder)).unwrap().contains('x'));
+        std::fs::remove_dir_all(folder).unwrap();
     }
     #[test]
     fn images_come_without_base64() {

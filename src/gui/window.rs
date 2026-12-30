@@ -23,6 +23,7 @@ use std::time::Duration;
 use adw::prelude::*;
 use gtk4::glib;
 
+use crate::jd::api::direct::forget_if_asked;
 use crate::jd::{has_update_to_install, JdApi, JdProcess};
 
 use super::background;
@@ -202,7 +203,11 @@ pub fn setup_close_handler(
                 // It may be closed before JDownloader is up.
                 let exiting = api_thread.system_exit().is_ok();
                 if let Ok(mut p) = process_thread.lock() {
+                    let folder = p.folder().map(ToOwned::to_owned);
                     let _ = p.close(exiting);
+                    if let Some(Err(e)) = folder.filter(|_| !p.is_alive()).map(|folder| forget_if_asked(&folder)) {
+                        log::warn!("the account couldn't be forgotten: {e:#}");
+                    }
                 }
                 let _ = tx.try_send(());
             });

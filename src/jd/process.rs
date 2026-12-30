@@ -53,20 +53,35 @@ fn set_up_api(cwd: &Path, connection: Connection) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// Puts in the file of the options of Java, which JDownloader uses when it restarts itself, those to run
+/// it from here, or takes them out. The others are of the user: they're left there, and returned if they
+/// are to be given to Java.
+fn set_up_options(cwd: &Path, ours: bool) -> anyhow::Result<Vec<String>> {
+    let path = cwd.join("JDownloader2.vmoptions");
+    let old = match std::fs::read_to_string(&path) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+        text => text?,
+    };
+    let own = [JD_INTERNAL_FLAG, HEADLESS_FLAG];
+    let others = old.lines().filter(|line| !own.contains(&line.trim()));
+    let lines: Vec<&str> = own.into_iter().filter(|_| ours).chain(others.clone()).collect();
+    let new = lines.iter().map(|line| format!("{line}\n")).collect::<String>();
+    if new != old {
+        gtk4::glib::file_set_contents(&path, new.as_bytes())?;
+    }
+    // The file may also have comments and what only its launcher understands.
+    let is_for_java = |line: &&str| line.starts_with("-X") || line.starts_with("-D");
+    Ok(others.map(str::trim).filter(is_for_java).map(str::to_string).collect())
+}
+
 /// Opens the same JDownloader with its own window. It must not be running.
 pub fn window_command() -> anyhow::Result<Command> {
     let jar = super::find_jar().ok_or_else(|| anyhow::anyhow!("there is no JDownloader.jar"))?;
     let cwd = jar.parent().ok_or_else(|| anyhow::anyhow!("JDownloader.jar has no parent directory"))?;
     set_up_api(cwd, connection::current())?;
-    // Those to run it from here, which it would also use when it restarts itself.
-    let options = cwd.join("JDownloader2.vmoptions");
-    if let Ok(text) = std::fs::read_to_string(&options) {
-        let own = [JD_INTERNAL_FLAG, HEADLESS_FLAG];
-        let others: Vec<_> = text.lines().filter(|line| !own.contains(&line.trim())).collect();
-        std::fs::write(&options, others.join("\n"))?;
-    }
+    let options = set_up_options(cwd, false)?;
     let mut command = Command::new("java");
-    command.current_dir(cwd).arg("-jar").arg(&jar).stdout(Stdio::null()).stderr(Stdio::null());
+    command.current_dir(cwd).args(options).arg("-jar").arg(&jar).stdout(Stdio::null()).stderr(Stdio::null());
     if std::env::var_os(JAVA_SCALE).is_none() {
         if let Some(scale) = x11_scale() {
             command.env(JAVA_SCALE, scale.to_string());
@@ -183,6 +198,7 @@ impl JdProcess {
         self.end_leftovers(cwd)?;
 
         set_up_api(cwd, connection)?;
+        direct::forget_if_asked(cwd)?;
 
         let signed_in = if connection == Connection::MyJDownloader { direct::saved(cwd) } else { Ok(()) };
         if let Err(e) = signed_in {
@@ -193,15 +209,14 @@ impl JdProcess {
             return Ok(false);
         }
 
-        let vmoptions_path = cwd.join("JDownloader2.vmoptions");
-        let vmoptions = format!("{JD_INTERNAL_FLAG}\n{HEADLESS_FLAG}\n");
-        std::fs::write(&vmoptions_path, vmoptions)?;
+        let options = set_up_options(cwd, true)?;
 
         let child = Command::new("java")
             .current_dir(cwd)
             .env("LANG", "C.UTF-8")
             .arg(JD_INTERNAL_FLAG)
             .arg(HEADLESS_FLAG)
+            .args(options)
             .arg("-Dfile.encoding=UTF-8")
             .arg("-Dsun.jnu.encoding=UTF-8")
             .arg("-jar")
@@ -357,6 +372,24 @@ impl JdProcess {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn keeps_the_options_of_the_user() {
+        let folder = std::env::temp_dir().join(gtk4::glib::uuid_string_random().as_str());
+        std::fs::create_dir_all(&folder).unwrap();
+        let path = folder.join("JDownloader2.vmoptions");
+        let read = || std::fs::read_to_string(&path).unwrap();
+        assert!(set_up_options(&folder, true).unwrap().is_empty());
+        assert_eq!(read(), format!("{JD_INTERNAL_FLAG}\n{HEADLESS_FLAG}\n"));
+        std::fs::write(&path, "# Memory\n-Xmx1g\n-include-options x\n").unwrap();
+        for _ in 0..2 {
+            assert_eq!(set_up_options(&folder, true).unwrap(), ["-Xmx1g"]);
+            assert_eq!(read(), format!("{JD_INTERNAL_FLAG}\n{HEADLESS_FLAG}\n# Memory\n-Xmx1g\n-include-options x\n"));
+        }
+        assert_eq!(set_up_options(&folder, false).unwrap(), ["-Xmx1g"]);
+        assert_eq!(read(), "# Memory\n-Xmx1g\n-include-options x\n");
+        std::fs::remove_dir_all(folder).unwrap();
+    }
 
     #[test]
     fn the_deprecated_api_is_only_on_if_chosen() {

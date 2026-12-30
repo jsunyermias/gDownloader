@@ -6,7 +6,7 @@ use std::sync::Arc;
 use std::thread;
 use std::time::Duration;
 
-use crate::gui::spawn::api_fire;
+use crate::gui::spawn::{api_call, api_fire};
 
 use crate::gui::components::rows;
 use crate::gui::components::speed_row::SpeedRow;
@@ -245,10 +245,16 @@ impl GeneralSettingsPage {
             if enabled == autostart::is_enabled() {
                 return;
             }
-            if let Err(e) = autostart::set_enabled(enabled) {
-                log::warn!("starting when logging in couldn't be changed: {e}");
-                row.set_active(!enabled);
-            }
+            // The desktop may ask the user.
+            row.set_sensitive(false);
+            let row = row.clone();
+            api_call(move || autostart::set_enabled(enabled), move |result| {
+                if let Err(e) = result {
+                    log::warn!("starting when logging in couldn't be changed: {e:#}");
+                }
+                row.set_active(autostart::is_enabled());
+                row.set_sensitive(true);
+            });
         });
         let in_background = rows::switch_row(tr!("Keep running when the window is closed").as_ref());
         let ask_again = gtk4::Button::builder()

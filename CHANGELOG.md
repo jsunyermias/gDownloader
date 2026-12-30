@@ -16,9 +16,13 @@ All notable changes to gJDownloader are documented in this file.
 - The extension asks the program instead of JDownloader. Update both, and log in to the desktop again.
 - The first download of JDownloader has time and size limits, and is checked before using it.
 - JDownloader is only looked for in the folder of the program's data, or where `JDOWNLOADER_JAR` tells.
-- The log doesn't have links, names of files or values of settings.
+- The log doesn't have links, paths of files or values of settings.
 
 ### Fixed
+- The options of Java that the user adds to `JDownloader2.vmoptions` are kept and used.
+- An update of the extension that is interrupted is finished the next time.
+- In the Flatpak, starting when logging in is only shown as on if the desktop allows it.
+- The account of MyJDownloader isn't kept if the login is cancelled, and nothing of it is left when logging out.
 - Leaving the program with a dialog open closes it, and not only the dialog.
 - The settings aren't lost if the program is interrupted while saving them, and only the user can read them.
 - In the Flatpak, a file or a broken link isn't taken as a folder to save in.

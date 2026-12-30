@@ -1,11 +1,14 @@
 //! Opens the program when the user logs in, with a desktop entry of its own in the
 //! directory that desktops look in for that.
 
+use std::cell::Cell;
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result};
-use gtk4::gio;
+use gtk4::{gio, glib};
 use gtk4::prelude::*;
 
 use crate::{config, sandbox};
@@ -39,29 +42,69 @@ pub fn has_extension() -> bool {
     answer.is_ok_and(|answer| answer.get::<(bool,)>() == Some((true,)))
 }
 
-/// In Flatpak it's asked to the desktop, which doesn't tell it afterwards.
+/// In Flatpak it's asked to the desktop, which only tells it then.
 const SECTION: &str = "autostart";
 const KEY: &str = "enabled";
 
-/// Asks the desktop to do it, which may ask the user. It doesn't wait for the answer.
+/// How long the user has to answer the desktop.
+const PATIENCE: Duration = Duration::from_secs(120);
+
+/// Asks the desktop to do it, which may ask the user, and waits for the answer.
 fn request(enabled: bool) -> Result<()> {
-    let bus = gio::bus_get_sync(gio::BusType::Session, gio::Cancellable::NONE)?;
-    let options = gtk4::glib::VariantDict::new(None);
-    options.insert("autostart", enabled);
-    options.insert("commandline", vec!["gjdownloader".to_string(), format!("--{HIDDEN_OPTION}")]);
-    bus.call_sync(
-        Some("org.freedesktop.portal.Desktop"),
-        "/org/freedesktop/portal/desktop",
-        "org.freedesktop.portal.Background",
-        "RequestBackground",
-        Some(&gtk4::glib::Variant::tuple_from_iter(["".to_variant(), options.end()])),
-        None,
-        gio::DBusCallFlags::NONE,
-        5000,
-        gio::Cancellable::NONE,
-    )?;
-    config::set_bool_entry(SECTION, KEY, enabled);
+    // For the answer to come to this thread.
+    let context = glib::MainContext::new();
+    let allowed = context.with_thread_default(|| -> Result<bool> {
+        const PORTAL: &str = "org.freedesktop.portal.Desktop";
+        let bus = gio::bus_get_sync(gio::BusType::Session, gio::Cancellable::NONE)?;
+        let name = bus.unique_name().context("no name in the bus")?;
+        let token = format!("gjdownloader{}", glib::uuid_string_random().replace('-', ""));
+        let sender = name.trim_start_matches(':').replace('.', "_");
+        let path = format!("/org/freedesktop/portal/desktop/request/{sender}/{token}");
+        let answer = Rc::new(Cell::new(None));
+        // Before asking, as it may be answered at once.
+        let _subscription = bus.subscribe_to_signal(
+            Some(PORTAL),
+            Some("org.freedesktop.portal.Request"),
+            Some("Response"),
+            Some(&path),
+            None,
+            gio::DBusSignalFlags::NONE,
+            {
+                let answer = answer.clone();
+                move |signal| answer.set(Some(is_allowed(signal.parameters)))
+            },
+        );
+        let options = glib::VariantDict::new(None);
+        options.insert("handle_token", token);
+        options.insert("autostart", enabled);
+        options.insert("commandline", vec!["gjdownloader".to_string(), format!("--{HIDDEN_OPTION}")]);
+        bus.call_sync(
+            Some(PORTAL),
+            "/org/freedesktop/portal/desktop",
+            "org.freedesktop.portal.Background",
+            "RequestBackground",
+            Some(&glib::Variant::tuple_from_iter(["".to_variant(), options.end()])),
+            None,
+            gio::DBusCallFlags::NONE,
+            5000,
+            gio::Cancellable::NONE,
+        )?;
+        let since = Instant::now();
+        while answer.get().is_none() && since.elapsed() < PATIENCE {
+            if !context.iteration(false) {
+                std::thread::sleep(Duration::from_millis(50));
+            }
+        }
+        answer.get().context("the desktop hasn't answered")?.context("it wasn't allowed")
+    })??;
+    config::set_bool_entry(SECTION, KEY, allowed);
     Ok(())
+}
+
+/// Whether it will be started, by the answer of the desktop. `None` if it was refused or cancelled.
+fn is_allowed(answer: &glib::Variant) -> Option<bool> {
+    let (code, results) = answer.get::<(u32, glib::VariantDict)>()?;
+    (code == 0).then(|| results.lookup::<bool>("autostart").ok().flatten().unwrap_or_default())
 }
 
 fn entry_path() -> Option<PathBuf> {
@@ -82,6 +125,7 @@ fn is_active(entry: &str) -> bool {
     })
 }
 
+/// Blocking, and in Flatpak until the user answers.
 pub fn set_enabled(enabled: bool) -> Result<()> {
     if sandbox::is_flatpak() {
         return request(enabled);

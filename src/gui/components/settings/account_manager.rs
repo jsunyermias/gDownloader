@@ -11,6 +11,7 @@ use crate::gui::components::editable_list::ListActions;
 use crate::gui::components::{rows, AccountList, EditableList};
 use crate::gui::spawn::{api_call, api_fire};
 use crate::gui::dialogs::web_login_dialog;
+use crate::jd::api::direct;
 use crate::jd::connection::{self, Connection};
 use crate::jd::{GeneralSettings, JdAccounts, JdApi, MyJDownloader, MyJdError, WebLogin};
 
@@ -162,7 +163,6 @@ fn my_jdownloader_group(api: &Arc<JdApi>) -> adw::PreferencesGroup {
         }
     });
     button.connect_clicked({
-        let refresh = refresh.clone();
         move |button| {
             let is_used = is_used();
             let (title, body, answer) = if is_used {
@@ -179,29 +179,18 @@ fn my_jdownloader_group(api: &Arc<JdApi>) -> adw::PreferencesGroup {
             dialog.set_response_appearance("change", look);
             dialog.set_default_response(Some("cancel"));
             dialog.set_close_response("cancel");
-            let (service, refresh, group) = (service.clone(), refresh.clone(), button.clone());
-            dialog.connect_response(Some("change"), move |_, _| {
-                if !is_used {
-                    connection::choose_for_next_start(Some(Connection::MyJDownloader));
-                    restart(&group);
-                    return;
+            let button = button.clone();
+            dialog.connect_response(Some("change"), {
+                let button = button.clone();
+                move |_, _| {
+                    if is_used {
+                        direct::forget_later();
+                    }
+                    connection::choose_for_next_start((!is_used).then_some(Connection::MyJDownloader));
+                    restart(&button);
                 }
-                let (service, refresh, group) = (service.clone(), refresh.clone(), group.clone());
-                api_call(
-                    move || service.log_out(),
-                    move |result| match result {
-                        Ok(()) => {
-                            connection::choose_for_next_start(None);
-                            restart(&group);
-                        }
-                        Err(e) => {
-                            log::warn!("couldn't log out of MyJDownloader: {e}");
-                            refresh();
-                        }
-                    },
-                );
             });
-            dialog.present(Some(button));
+            dialog.present(Some(&button));
         }
     });
     group.connect_map({

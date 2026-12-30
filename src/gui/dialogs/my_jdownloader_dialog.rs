@@ -49,6 +49,11 @@ pub fn log_in_dialog(parent: &impl IsA<gtk4::Widget>, jar: std::path::PathBuf, o
     email.set_activates_default(true);
     password.set_activates_default(true);
     let on_done = std::rc::Rc::new(on_done);
+    let is_closed = std::rc::Rc::new(std::cell::Cell::new(false));
+    dialog.connect_closed({
+        let is_closed = is_closed.clone();
+        move |_| is_closed.set(true)
+    });
     log_in.connect_clicked({
         let dialog = dialog.downgrade();
         move |button| {
@@ -57,15 +62,16 @@ pub fn log_in_dialog(parent: &impl IsA<gtk4::Widget>, jar: std::path::PathBuf, o
             account.set_sensitive(false);
             label.set_visible_child_name("wait");
             let (jar, dialog, on_done) = (jar.clone(), dialog.clone(), on_done.clone());
-            let (error, button) = (error.clone(), button.clone());
+            let (error, button, is_closed) = (error.clone(), button.clone(), is_closed.clone());
             let (account, label, password) = (account.clone(), label.clone(), password.clone());
             let (user, secret) = (email.text().trim().to_string(), password.text().to_string());
             api_call(
-                move || crate::jd::api::direct::login(
+                move || crate::jd::api::direct::check(
                     jar.parent().expect("validated JAR directory"), &user, &secret),
                 move |result| {
-                    let Some(dialog) = dialog.upgrade() else { return };
-                    let Err(e) = result else {
+                    let Some(dialog) = dialog.upgrade().filter(|_| !is_closed.get()) else { return };
+                    // Not before, as it may have been cancelled while it was checked.
+                    let Err(e) = result.and_then(|login| login.save()) else {
                         password.set_text("");
                         dialog.close();
                         on_done();

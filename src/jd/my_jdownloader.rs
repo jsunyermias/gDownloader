@@ -1,7 +1,7 @@
 use std::sync::{Arc, Mutex};
 
 use anyhow::Result;
-use serde_json::{json, Value};
+use serde_json::Value;
 
 use crate::jd::JdApi;
 
@@ -54,15 +54,6 @@ impl MyJDownloader {
         }
         Ok(Some(MyJdStatus { email, error: error_of(&self.api.get_config(SETTINGS, "latesterror")?) }))
     }
-
-    pub fn log_out(&self) -> Result<()> {
-        self.api.set_secret_config(SETTINGS, "null", "email", &Value::Null)?;
-        self.api.set_secret_config(SETTINGS, "null", "password", &Value::Null)?;
-        self.api.set_config(SETTINGS, "autoconnectenabledv2", &json!(false))?;
-        *HAS_ACCOUNT.lock().unwrap() = Some(false);
-        Ok(())
-    }
-
 }
 
 /// Whether there's an account, if it's known.

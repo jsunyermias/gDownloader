@@ -6,6 +6,7 @@ mod config;
 mod gui;
 mod i18n;
 mod jd;
+mod logging;
 mod sandbox;
 
 use adw::prelude::*;
@@ -16,7 +17,7 @@ use std::process::Command;
 const APP_ID: &str = "io.github.jsunyermias.gjdownloader";
 
 fn main() -> glib::ExitCode {
-    env_logger::init();
+    logging::init();
     // Before it may be replaced by another version.
     let program = std::env::current_exe();
     i18n::init();

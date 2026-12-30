@@ -22,6 +22,8 @@ const PENDING: &str = "enable_extension";
 #[folder = "extension"]
 struct Files;
 
+const COMPILED: &str = "schemas/gschemas.compiled";
+
 /// GNOME loads what is installed when the session starts.
 static INSTALLED_NOW: AtomicBool = AtomicBool::new(false);
 
@@ -129,19 +131,23 @@ fn files() -> impl Iterator<Item = (String, Vec<u8>)> {
 }
 
 fn is_current(directory: &Path) -> bool {
-    directory.join("schemas/gschemas.compiled").exists()
+    directory.join(COMPILED).exists()
         && files().all(|(path, content)| std::fs::read(directory.join(path)).is_ok_and(|installed| installed == content))
 }
 
 fn write(directory: &Path) -> Result<()> {
+    // It's what tells that all is in place: if this is interrupted, it's done again the next time.
+    match std::fs::remove_file(directory.join(COMPILED)) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e.into()),
+        _ => {}
+    }
     for (path, content) in files() {
-        let path = directory.join(path);
-        std::fs::create_dir_all(path.parent().context("no parent")?)?;
-        // GNOME Shell has them open: written over, their texts would be mixed up until the next session.
-        if path.exists() {
-            std::fs::remove_file(&path)?;
-        }
-        std::fs::write(&path, content).with_context(|| path.display().to_string())?;
+        let place = directory.join(&path);
+        std::fs::create_dir_all(place.parent().context("no parent")?)?;
+        // Each in place of the old one, which GNOME Shell has open: written over, their texts would be
+        // mixed up until the next session.
+        let flags = gtk4::glib::FileSetContentsFlags::CONSISTENT;
+        gtk4::glib::file_set_contents_full(&place, &content, flags, 0o644).with_context(|| path)?;
     }
     let compiled = Command::new("glib-compile-schemas").arg(directory.join("schemas")).status();
     ensure!(compiled.context("glib-compile-schemas")?.success(), "glib-compile-schemas failed");
@@ -230,6 +236,24 @@ mod tests {
         assert!(version("0.6.1") < version("0.6.1.1") && version("0.6.1.1") < version("0.6.2"));
         assert_eq!(version_of(None), None);
         assert_eq!(version_of(Some(b"no".to_vec())), None);
+    }
+
+    #[test]
+    fn finishes_an_interrupted_update() {
+        let directory = std::env::temp_dir().join(gtk4::glib::uuid_string_random().as_str());
+        write(&directory).unwrap();
+        assert!(is_current(&directory));
+        // Where it stops, as nothing can be written there.
+        let blocked = directory.join("prefs.js");
+        std::fs::remove_file(&blocked).unwrap();
+        std::fs::create_dir_all(blocked.join("x")).unwrap();
+        assert!(write(&directory).is_err());
+        assert!(!directory.join(COMPILED).exists());
+        std::fs::remove_dir_all(&blocked).unwrap();
+        assert!(!is_current(&directory));
+        write(&directory).unwrap();
+        assert!(is_current(&directory));
+        std::fs::remove_dir_all(directory).unwrap();
     }
 
     #[test]

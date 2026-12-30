@@ -50,15 +50,22 @@ fn load() -> Value {
         .unwrap_or_else(|| Value::Object(Default::default()))
 }
 
-fn save(value: &Value) {
-    let Some(path) = config_path() else {
-        return;
-    };
+// A background extension update and the UI can change unrelated keys at once.
+static SETTINGS: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+fn replace(path: &std::path::Path, bytes: &[u8]) -> anyhow::Result<()> {
+    use gtk4::glib::{file_set_contents_full, FileSetContentsFlags};
     if let Some(parent) = path.parent() {
-        let _ = std::fs::create_dir_all(parent);
+        std::fs::create_dir_all(parent)?;
     }
-    if let Ok(text) = serde_json::to_string_pretty(value) {
-        let _ = std::fs::write(&path, text);
+    file_set_contents_full(path, bytes, FileSetContentsFlags::CONSISTENT, 0o600)?;
+    Ok(())
+}
+
+fn save(value: &Value) {
+    let Some(path) = config_path() else { return };
+    if let Err(e) = replace(&path, format!("{value:#}").as_bytes()) {
+        log::warn!("Could not save settings: {e}");
     }
 }
 
@@ -73,15 +80,7 @@ pub fn write_file(name: &str, content: &impl serde::Serialize) {
     let Some(path) = config_path().map(|path| path.with_file_name(name)) else {
         return;
     };
-    let write = || -> std::io::Result<()> {
-        if let Some(dir) = path.parent() {
-            std::fs::create_dir_all(dir)?;
-        }
-        // Not to lose what it had if it can't be written whole.
-        let new = path.with_extension("json.new");
-        std::fs::write(&new, serde_json::to_string(content)?)?;
-        std::fs::rename(new, &path)
-    };
+    let write = || -> anyhow::Result<()> { replace(&path, &serde_json::to_vec(content)?) };
     if let Err(e) = write() {
         log::warn!("{name} couldn't be saved: {e}");
     }
@@ -94,6 +93,7 @@ pub fn get_string(key: &str) -> Option<String> {
 
 /// Persists a text under `key`.
 pub fn set_string(key: &str, value: &str) {
+    let _guard = SETTINGS.lock().unwrap_or_else(|e| e.into_inner());
     let mut root = load();
     root[key] = Value::from(value);
     save(&root);
@@ -115,6 +115,7 @@ pub fn get_bool_map(section: &str) -> HashMap<String, bool> {
 
 /// Persists a single boolean value under `section`/`key`.
 pub fn set_bool_entry(section: &str, key: &str, value: bool) {
+    let _guard = SETTINGS.lock().unwrap_or_else(|e| e.into_inner());
     let mut root = load();
     let obj = root
         .as_object_mut()
@@ -130,6 +131,7 @@ pub fn set_bool_entry(section: &str, key: &str, value: bool) {
 
 /// Forgets one of those that [`set_bool_entry`] saves.
 pub fn remove_entry(section: &str, key: &str) {
+    let _guard = SETTINGS.lock().unwrap_or_else(|e| e.into_inner());
     let mut root = load();
     if let Some(section) = root.get_mut(section).and_then(Value::as_object_mut) {
         section.remove(key);
@@ -149,4 +151,24 @@ pub fn get_expanded_map(section: &str) -> HashMap<i64, bool> {
 /// Persists a single package's expand/collapse state under `section`.
 pub fn set_expanded(section: &str, uuid: i64, expanded: bool) {
     set_bool_entry(section, &uuid.to_string(), expanded);
+}
+
+#[cfg(test)]
+mod tests {
+    use std::os::unix::fs::PermissionsExt;
+
+    #[test]
+    fn settings_are_replaced_privately() {
+        let dir = std::env::temp_dir().join(format!("gjd-settings-{}", std::process::id()));
+        std::fs::create_dir(&dir).unwrap();
+        let file = dir.join("config.json");
+        super::replace(&file, b"{}").unwrap();
+        let old = dir.join("old");
+        std::fs::hard_link(&file, &old).unwrap();
+        super::replace(&file, br#"{"enabled":true}"#).unwrap();
+        assert_eq!(std::fs::read(old).unwrap(), b"{}");
+        assert_eq!(std::fs::read(&file).unwrap(), br#"{"enabled":true}"#);
+        assert_eq!(std::fs::metadata(file).unwrap().permissions().mode() & 0o077, 0);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 }

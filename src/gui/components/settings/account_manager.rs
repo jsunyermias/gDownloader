@@ -10,14 +10,14 @@ use super::config_rows::load_when_shown;
 use crate::gui::components::editable_list::ListActions;
 use crate::gui::components::{rows, AccountList, EditableList};
 use crate::gui::spawn::{api_call, api_fire};
-use crate::gui::dialogs::{log_in_dialog, web_login_dialog};
-use crate::jd::{GeneralSettings, JdAccounts, JdApi, MyJDownloader, MyJdError, WebLogin, INTERNAL_JD_PORT};
+use crate::gui::dialogs::web_login_dialog;
+use crate::jd::{GeneralSettings, JdAccounts, JdApi, MyJDownloader, MyJdError, WebLogin};
 
 pub struct AccountManagerPage;
 
 impl AccountManagerPage {
     pub fn build() -> adw::PreferencesPage {
-        let api = Arc::new(JdApi::new(format!("http://localhost:{}", INTERNAL_JD_PORT)));
+        let api = Arc::new(JdApi::new());
         let general = GeneralSettings::new(Arc::clone(&api));
         let accounts = JdAccounts::new(Arc::clone(&api));
 
@@ -137,7 +137,7 @@ fn my_jdownloader_group(api: &Arc<JdApi>) -> adw::PreferencesGroup {
                     let (Ok(status), Some(row), Some(button)) = (status, row.upgrade(), button.upgrade()) else {
                         return;
                     };
-                    button.set_sensitive(true);
+                    button.set_sensitive(status.is_some());
                     is_logged_in.set(status.is_some());
                     let Some(status) = status else {
                         row.set_title(tr!("Not Connected").as_ref());
@@ -157,12 +157,11 @@ fn my_jdownloader_group(api: &Arc<JdApi>) -> adw::PreferencesGroup {
         move |button| {
             let (service, refresh) = (service.clone(), refresh.clone());
             if !is_logged_in.get() {
-                log_in_dialog(button, &service, move || refresh());
                 return;
             }
             let dialog = adw::AlertDialog::new(
                 Some(tr!("Log out of MyJDownloader?").as_ref()),
-                Some(tr!("Captchas won't be asked any more: the downloads that need one will be skipped.").as_ref()),
+                Some(tr!("This will close gJDownloader. Log in again to continue.").as_ref()),
             );
             dialog.add_response("cancel", tr!("Cancel").as_ref());
             dialog.add_response("log-out", tr!("Log Out").as_ref());
@@ -176,8 +175,11 @@ fn my_jdownloader_group(api: &Arc<JdApi>) -> adw::PreferencesGroup {
                     move |result| {
                         if let Err(e) = result {
                             log::warn!("couldn't log out of MyJDownloader: {e}");
+                            refresh();
+                        } else if let Some(app) = gtk4::gio::Application::default() {
+                            crate::jd::api::direct::clear();
+                            app.quit();
                         }
-                        refresh();
                     },
                 );
             });

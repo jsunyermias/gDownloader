@@ -9,7 +9,7 @@ use crate::gui::components::{code_view, rows};
 use crate::gui::dialogs::form_dialog;
 use crate::gui::spawn::{api_call, api_fire};
 use crate::jd::settings::reconnect_settings::DUMMY_ROUTER_PLUGIN_ID;
-use crate::jd::{upnp, JdApi, INTERNAL_JD_PORT};
+use crate::jd::{upnp, JdApi};
 
 const STORE: Store = Store("jd.controlling.reconnect.ReconnectConfig", "null");
 const UPNP: Store = Store("jd.controlling.reconnect.pluginsinc.upnp.UPUPReconnectSettings", "null");
@@ -19,7 +19,7 @@ const METHODS: [&str; 3] = [DUMMY_ROUTER_PLUGIN_ID, "SIMPLEUPNP", "httpliveheade
 
 /// How JDownloader gets another IP address.
 pub fn reconnection_page() -> adw::PreferencesPage {
-    let api = Arc::new(JdApi::new(format!("http://localhost:{INTERNAL_JD_PORT}")));
+    let api = Arc::new(JdApi::new());
     let config = ConfigRows::new(&api);
 
     let method = config.choice(

@@ -28,7 +28,7 @@ Opus, GPT Sol and Astra. The original gDownloader is the work of Xavier Fuentes.
 - **Link Containers:** creates DLC files, and opens DLC, CCF, RSDF, SFDL, Metalink and NZB files, also from the file manager
   once installed.
 - **Account Manager:** manage premium hoster accounts, with automatically fetched hoster favicons.
-- **MyJDownloader & Captchas:** with a free MyJDownloader account, captchas with an image can be
+- **MyJDownloader & Captchas:** with the required MyJDownloader account, captchas with an image can be
   answered in a dialog.
 - **Package Manager (Packagizer):** rules that automatically set download settings (destination,
   auto-extract, auto-start...) based on a package or file's properties.
@@ -92,6 +92,26 @@ Opus, GPT Sol and Astra. The original gDownloader is the work of Xavier Fuentes.
   <img src="docs/extension-settings-dark.png" width="390" alt="Settings of the extension, dark"><br>
   <sub>Settings of the extension</sub>
 </p>
+
+## Account and connection requirements
+
+A confirmed [MyJDownloader account](https://my.jdownloader.org/) and Internet access
+for sign-in are required. On first launch the app downloads JDownloader, asks for
+your login and authenticates before starting the managed Java process. Existing
+profiles with saved credentials are authenticated automatically. Signing out closes
+the app. JDownloader stores the email and password in its local settings file in
+plain text. Protect the profile and its backups.
+
+The frontend sends device commands over encrypted MyJDownloader Direct Connection
+to the local Java process. It disables the deprecated API and never falls back to
+cloud forwarding. If the local connection fails, check sign-in and restart the app.
+JDownloader itself connects to MyJDownloader and remains accessible through the
+account. Direct mode uses the engine's LAN setting, so the listener may be reachable
+from the local network. No WAN port forwarding is required.
+
+Update the GNOME Shell extension together with the app and start a new desktop
+session. The extension asks the running app for a limited set of actions over
+D-Bus. It does not need your password or session token.
 
 ## Installation
 

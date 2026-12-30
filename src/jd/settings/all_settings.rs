@@ -67,7 +67,10 @@ impl Setting {
 
 /// Those that would leave this program without JDownloader, and the silent mode, which is up to
 /// the notifications of the system here.
-const HIDDEN: [&str; 2] = ["org.jdownloader.api.RemoteAPIConfig", "org.jdownloader.settings.SilentModeSettings"];
+const HIDDEN: [&str; 3] = [
+    "org.jdownloader.api.myjdownloader.MyJDownloaderSettings",
+    "org.jdownloader.api.RemoteAPIConfig", "org.jdownloader.settings.SilentModeSettings",
+];
 
 pub struct AllSettings {
     api: Arc<JdApi>,

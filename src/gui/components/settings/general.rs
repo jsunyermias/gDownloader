@@ -12,7 +12,7 @@ use crate::gui::components::rows;
 use crate::gui::components::speed_row::SpeedRow;
 use crate::gui::{autostart, background, details_place, keep_awake};
 use crate::gui::download_limits::{DownloadLimits, DownloadLimitsCache};
-use crate::jd::{GeneralSettings, JdApi, LinkgrabberSettings, INTERNAL_JD_PORT};
+use crate::jd::{GeneralSettings, JdApi, LinkgrabberSettings};
 
 /// Tells what was chosen to do when the window is closed, and lets it be asked again.
 fn show_background(row: &adw::SwitchRow, ask_again: Option<&gtk4::Button>, choice: Option<bool>) {
@@ -136,7 +136,7 @@ pub struct GeneralSettingsPage {
 
 impl GeneralSettingsPage {
     pub fn build(download_limits: DownloadLimitsCache, jdownloader: &adw::PreferencesGroup) -> Self {
-        let api = Arc::new(JdApi::new(format!("http://localhost:{}", INTERNAL_JD_PORT)));
+        let api = Arc::new(JdApi::new());
         let general = GeneralSettings::new(Arc::clone(&api));
         let linkgrabber = LinkgrabberSettings::new(Arc::clone(&api));
 

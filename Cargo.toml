@@ -23,3 +23,8 @@ i18n-embed = { version = "0.16.0", features = ["gettext-system", "desktop-reques
 rust-embed = "8.0.0"
 zip = { version = "8", default-features = false, features = ["deflate"] }
 sourceview5 = { version = "0.11", features = ["v5_16"] }
+cbc = "0.1.2"
+sha2 = "0.10"
+hmac = "0.12"
+base64 = "0.22"
+hex = "0.4"

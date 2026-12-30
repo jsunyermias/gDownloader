@@ -10,7 +10,7 @@ use super::form_dialog;
 use crate::gui::components::rows;
 use crate::gui::components::speed_row::SpeedRow;
 use crate::gui::spawn::api_call;
-use crate::jd::{AccountQuery, AccountStorable, JdAccounts, JdApi, Plan, PlanTime, INTERNAL_JD_PORT};
+use crate::jd::{AccountQuery, AccountStorable, JdAccounts, JdApi, Plan, PlanTime};
 
 /// What JDownloader calls them.
 pub const DAYS: [&str; 7] = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];
@@ -287,7 +287,7 @@ pub fn plan_dialog(parent: &gtk4::Widget, plan: Plan, on_save: Rc<dyn Fn(Plan)>)
     let (hoster, user) = (plan.parameter("hoster"), plan.parameter("user"));
     api_call(
         || {
-            let api = Arc::new(JdApi::new(format!("http://localhost:{}", INTERNAL_JD_PORT)));
+            let api = Arc::new(JdApi::new());
             JdAccounts::new(api).list_accounts(&AccountQuery { user_name: true, max_results: -1, ..Default::default() })
         },
         {

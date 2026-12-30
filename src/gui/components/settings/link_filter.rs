@@ -9,11 +9,11 @@ use crate::gui::components::editable_list::ListActions;
 use crate::gui::components::{rows, EditableList};
 use crate::gui::dialogs::link_filter_dialog;
 use crate::gui::spawn::api_fire;
-use crate::jd::{JdApi, LinkFilterRule, LinkFilterSettings, INTERNAL_JD_PORT};
+use crate::jd::{JdApi, LinkFilterRule, LinkFilterSettings};
 
 /// The links that JDownloader doesn't add.
 pub fn link_filter_page() -> adw::PreferencesPage {
-    let api = Arc::new(JdApi::new(format!("http://localhost:{INTERNAL_JD_PORT}")));
+    let api = Arc::new(JdApi::new());
     let settings = LinkFilterSettings::new(api);
 
     let enable = rows::switch_row(tr!("Link filter").as_ref());

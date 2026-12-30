@@ -47,6 +47,7 @@ pub mod settings_panel;
 mod shell_extension;
 mod unfold;
 pub mod remote_icon;
+mod shell_api;
 pub mod welcome;
 mod window;
 
@@ -62,7 +63,6 @@ use gtk4::glib;
 use crate::app::{JdMessage, start_jd};
 use crate::jd::{
     download_jar, find_jar, GeneralSettings, GraphicalUserInterfaceSettings, JdApi, JdProcess,
-    INTERNAL_JD_PORT,
 };
 use crate::gui::details_place::DetailsPlace;
 use crate::gui::downloads_panel::DownloadsPanel;
@@ -115,9 +115,12 @@ pub fn build_ui(app: &adw::Application) {
 
     // ── JDownloader API + process ────────────────────────────────────────────
     let jar_path = find_jar();
-    let api = Arc::new(JdApi::new(format!("http://localhost:{}", INTERNAL_JD_PORT)));
+    let api = Arc::new(JdApi::new());
     let process = Arc::new(Mutex::new(JdProcess::new()));
     end_with_session(app, &api, &process);
+    if let Err(e) = shell_api::register(app) {
+        log::warn!("Shell integration unavailable: {e}");
+    }
 
     // ── Panels ───────────────────────────────────────────────────────────────
     let gui_settings = GraphicalUserInterfaceSettings::new(Arc::clone(&api));
@@ -607,9 +610,19 @@ pub fn build_ui(app: &adw::Application) {
     });
     glib::MainContext::default().spawn_local({
         let (app, window, content) = (app.clone(), window.clone(), content.clone());
+        let retry = launch.clone();
         async move {
             while let Ok(msg) = rx.recv().await {
                 match msg {
+                    JdMessage::Login(path) => {
+                        if let Some(wait) = blocked.take() {
+                            wait.close();
+                        }
+                        content.set_visible_child_name("start");
+                        start_page.show_error(tr!("Log In…").as_ref());
+                        window.present();
+                        dialogs::log_in_dialog(&window, path, retry.clone());
+                    }
                     JdMessage::Started => {
                         if let Some(wait) = blocked.take() {
                             wait.close();

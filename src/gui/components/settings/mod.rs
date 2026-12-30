@@ -17,7 +17,7 @@ mod setting_row;
 mod shutdown;
 
 pub use all_settings::{advanced_page, plugins_page};
-pub use account_manager::{error_text, AccountManagerPage};
+pub use account_manager::AccountManagerPage;
 pub use extension_manager::ExtensionManagerPage;
 pub use extension_pages::extension_page;
 pub use general::GeneralSettingsPage;

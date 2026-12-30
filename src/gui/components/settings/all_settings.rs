@@ -14,7 +14,7 @@ use super::config_rows::load_when_shown;
 use super::setting_row::{readable, setting_row, Known, Save};
 use crate::gui::components::rows;
 use crate::gui::spawn::api_call;
-use crate::jd::{AllSettings, JdApi, Setting, INTERNAL_JD_PORT};
+use crate::jd::{AllSettings, JdApi, Setting};
 
 /// How many results are shown at first, and how many more each time.
 const RESULTS: usize = 40;
@@ -134,7 +134,7 @@ fn page(title: &str, content: &impl IsA<gtk4::Widget>) -> (adw::NavigationPage, 
 
 impl Browser {
     fn build(which: Which, title: &str) -> adw::NavigationPage {
-        let api = Arc::new(JdApi::new(format!("http://localhost:{INTERNAL_JD_PORT}")));
+        let api = Arc::new(JdApi::new());
         let toasts = adw::ToastOverlay::new();
         let search = gtk4::SearchEntry::builder().placeholder_text(tr!("Search").to_string()).hexpand(true).build();
         let (list, results) = (adw::Bin::new(), adw::Bin::new());

@@ -8,7 +8,7 @@ use crate::gui::components::editable_list::ListActions;
 use crate::gui::components::{rows, EditableList};
 use crate::gui::dialogs::PackagizerRuleDialog;
 use crate::gui::spawn::api_fire;
-use crate::jd::{JdApi, PackagizerRule, PackagizerSettings, INTERNAL_JD_PORT};
+use crate::jd::{JdApi, PackagizerRule, PackagizerSettings};
 
 fn wait_ready(packagizer: &PackagizerSettings) -> bool {
     let start = std::time::Instant::now();
@@ -25,7 +25,7 @@ pub struct PackageManagerPage;
 
 impl PackageManagerPage {
     pub fn build() -> adw::PreferencesPage {
-        let api = Arc::new(JdApi::new(format!("http://localhost:{}", INTERNAL_JD_PORT)));
+        let api = Arc::new(JdApi::new());
         let packagizer = PackagizerSettings::new(api);
 
         let enable = rows::switch_row(tr!("Enable Package Manager").as_ref());

@@ -2,18 +2,20 @@
 
 All notable changes to gJDownloader are documented in this file.
 
-## [Unreleased]
+## [0.6.0] - 2026-12-30
 
 ### Added
 - Catalan, also in the extension. The applications menu, the software centre and the types of the link
   containers are in all the languages.
 - The first time, it tells how it works, where to save and what works in the desktop, before
   downloading JDownloader.
-- It can be built as a Flatpak, which only sees Downloads and the folders that are chosen.
+- It's published as a Flatpak, updated from its own repository, which only sees Downloads and the
+  folders that are chosen. The extension is published apart, for Extstream or to install it by hand.
 - The extension can have panels up to twice as wide, with a preview in its settings, and show up to 13
   downloads without scrolling. The wider they are, the more buttons have their names.
 
 ### Changed
+- There are no `.deb` packages.
 - Below the list, the properties have the name, which can be changed there, the size, the priority and
   the buttons in their bar, and the window is taller.
 - JDownloader no longer comes with the program: it's downloaded from its website the first time.

@@ -64,6 +64,27 @@ changed a lot since then, in how it looks and in what it does.
 
 ## Installation
 
+### Flatpak
+
+```shell
+flatpak install --user https://jsunyermias.github.io/gJDownloader/gjdownloader.flatpakref
+```
+
+It's then updated like any other, with `flatpak update` or from the software application of the desktop.
+It has all that it needs, also Java, so it works in older systems too. What it runs with comes from
+[Flathub](https://flathub.org).
+
+JDownloader isn't in it: the program downloads it from its website the first time. It can only save in
+Downloads and in the folders that you choose. The extension for GNOME Shell has to be installed apart.
+
+To build it, with `flatpak-builder` and Flathub among the remotes:
+
+```shell
+flatpak-builder --user --install --install-deps-from=flathub --force-clean target/flatpak flatpak/io.github.jsunyermias.gjdownloader.yml
+```
+
+After changing `Cargo.lock`, run `python3 flatpak/cargo-sources.py`.
+
 ### Build from source
 
 ```shell
@@ -75,26 +96,7 @@ cargo build --release
 System dependencies (Debian/Ubuntu): `build-essential pkg-config libgtk-4-dev libadwaita-1-dev
 libgtksourceview-5-dev`.
 
-The resulting binary is at `target/release/gjdownloader`. To package it as a `.deb` yourself:
-
-```shell
-cargo install cargo-deb
-cargo deb
-```
-
-### Flatpak
-
-It has all that it needs, also Java, so it works in older systems too. With `flatpak-builder`, and
-Flathub among the remotes:
-
-```shell
-flatpak-builder --user --install --install-deps-from=flathub --force-clean target/flatpak flatpak/io.github.jsunyermias.gjdownloader.yml
-flatpak run io.github.jsunyermias.gjdownloader
-```
-
-JDownloader isn't in it: the program downloads it from its website the first time. It can only save in
-Downloads and in the folders that you choose. The extension for GNOME Shell has to be installed apart.
-After changing `Cargo.lock`, run `python3 flatpak/cargo-sources.py`.
+The resulting binary is at `target/release/gjdownloader`.
 
 ### Extension for GNOME Shell
 
@@ -105,7 +107,24 @@ using other windows, which Wayland doesn't let the program do by itself, and let
 hidden and keep running with its window closed. It can also show the download speed beside its icon.
 
 It's for GNOME 48. The program installs it from **About gJDownloader → Extension for GNOME Shell**, and
-GNOME loads it the next time that you log in. From the sources, it can also be installed with:
+GNOME loads it the next time that you log in. The Flatpak can't do it: download
+`gjdownloader.shell-extension.zip` from the
+[latest release](https://github.com/jsunyermias/gJDownloader/releases/latest), and then:
+
+```bash
+gnome-extensions install gjdownloader.shell-extension.zip
+# Log out and in again, and then:
+gnome-extensions enable gjdownloader@jsunyermias.github.io
+```
+
+[Extstream](https://github.com/Vyachean/extstream) can also install it from there and keep it up to date,
+although it's only tested with GNOME 51:
+
+```bash
+extstream install https://github.com/jsunyermias/gJDownloader
+```
+
+From the sources, it can also be installed with:
 
 ```bash
 extension/install.sh

@@ -61,4 +61,9 @@
   <url type="homepage">https://github.com/jsunyermias/gJDownloader</url>
   <url type="bugtracker">https://github.com/jsunyermias/gJDownloader/issues</url>
   <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.6.0" date="2026-12-30">
+      <url type="details">https://github.com/jsunyermias/gJDownloader/releases/tag/v0.6.0</url>
+    </release>
+  </releases>
 </component>

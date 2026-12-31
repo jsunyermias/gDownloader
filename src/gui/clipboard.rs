@@ -33,6 +33,15 @@ use super::header::is_on;
 use super::link_grabber_panel::is_online;
 use super::notifications::{Button, Kind, Notifier};
 
+/// Only the host belongs in the notification, even for addresses with no path.
+fn notification_host(links: &str) -> Option<String> {
+    let url = reqwest::Url::parse(links.lines().next()?).ok()?;
+    match url.scheme() {
+        "http" | "https" | "ftp" => url.host_str().map(str::to_owned),
+        _ => None,
+    }
+}
+
 /// Sets up clipboard monitoring: detects URLs copied by the user, adds them to
 /// JDownloader's link collector, and notifies.
 ///
@@ -80,13 +89,7 @@ pub fn setup(
             if links.is_empty() {
                 return;
             }
-            let host = links
-                .split("\r\n")
-                .next()
-                .and_then(|l| l.split('/').nth(2))
-                .map(str::to_string)
-                .unwrap_or_default();
-            log::info!("Clipboard captured links from {}", host);
+            let host = notification_host(&links).unwrap_or_default();
             let (api, toast_tx) = (api.clone(), toast_tx.clone());
             std::thread::spawn(move || {
                 let _capture = Capture::new();
@@ -128,7 +131,7 @@ pub fn setup(
                     log::info!("Clipboard links were all duplicates, not notifying");
                     return;
                 }
-                log::info!("Clipboard added {} link(s) from {}", added, host);
+                log::info!("Clipboard added {} link(s)", added);
                 if let Err(e) = toast_tx.try_send((added, usable, host)) {
                     log::warn!("toast send failed: {}", e);
                 }
@@ -239,11 +242,6 @@ pub fn setup(
                     tr!("New links from clipboard ({})", host)
                 };
                 let body = tr!("One link captured" | "{n} links captured" % count);
-                log::info!(
-                    "Showing notification: visible={}, title={}",
-                    window.is_visible(),
-                    title
-                );
                 let buttons = match usable.is_empty() {
                     true => Vec::new(),
                     false => vec![Button::Add(usable.clone()), Button::AddAndStart(usable)],
@@ -251,6 +249,22 @@ pub fn setup(
                 notifier.send(Kind::Clipboard, title.as_ref(), body.as_ref(), &buttons);
             }
         });
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn notification_only_shows_the_first_host() {
+    for link in [
+        "ftp://user:example@example.invalid:21/file",
+        "https://example.invalid?token=example",
+        "https://example.invalid#private",
+        "https://example.invalid/a\r\nhttps://second.invalid/b",
+    ] {
+        assert_eq!(notification_host(link).as_deref(), Some("example.invalid"));
+    }
+    for link in ["", "http://", "ftp://user@", "magnet:?xt=example"] {
+        assert_eq!(notification_host(link), None);
     }
 }
 

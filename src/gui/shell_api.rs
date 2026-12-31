@@ -51,6 +51,18 @@ fn is_clean_up(params: &[String]) -> bool {
         && selection == "\"SELECTED\""
 }
 
+// Shell runs on this computer. Never offer the remote device's paths to its file manager.
+fn shell_result(method: &str, mut data: serde_json::Value, remote: bool) -> serde_json::Value {
+    if remote && method == "downloadsV2/queryPackages" {
+        if let Some(packages) = data.as_array_mut() {
+            for package in packages.iter_mut().filter_map(serde_json::Value::as_object_mut) {
+                package.remove("saveTo");
+            }
+        }
+    }
+    data
+}
+
 pub fn register(app: &adw::Application) -> anyhow::Result<()> {
     let Some(bus) = app.dbus_connection() else {
         return Ok(());
@@ -79,6 +91,7 @@ pub fn register(app: &adw::Application) -> anyhow::Result<()> {
             move || {
                 let args: Vec<_> = params.iter().map(String::as_str).collect();
                 crate::jd::JdApi::new().call(&method, &args)
+                    .map(|data| shell_result(&method, data, crate::jd::connection::is_remote()))
             },
             move |result| match result {
                 Ok(data) => invocation.return_value(Some(&(data.to_string(),).to_variant())),
@@ -95,6 +108,15 @@ pub fn register(app: &adw::Application) -> anyhow::Result<()> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn only_local_packages_expose_a_folder_to_shell() {
+        use serde_json::json;
+        let method = "downloadsV2/queryPackages";
+        let data = json!([{"uuid": 1, "saveTo": "/home/user"}, {"uuid": 2, "saveTo": "D:/Downloads"}]);
+        assert_eq!(super::shell_result(method, data.clone(), false), data);
+        assert_eq!(super::shell_result(method, data, true), json!([{"uuid": 1}, {"uuid": 2}]));
+    }
+
     #[test]
     fn only_cleans_up_what_it_tells() {
         let can = |links: &str, mode: &str, selection: &str| {

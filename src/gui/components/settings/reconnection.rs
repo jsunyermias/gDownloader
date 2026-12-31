@@ -102,7 +102,10 @@ fn upnp_group(api: &Arc<JdApi>, config: &ConfigRows) -> adw::PreferencesGroup {
     let url = config.text(tr!("Control URL").as_ref(), UPNP, "ControlURL");
     let service = config.text(tr!("Service type").as_ref(), UPNP, "ServiceType");
 
-    search.connect_map(|button| button.set_sensitive(!crate::jd::connection::is_remote()));
+    router.connect_map({
+        let search = search.clone();
+        move |_| search.set_visible(!crate::jd::connection::is_remote())
+    });
     search.connect_clicked({
         let (api, router) = (api.clone(), router.clone());
         let (url, service) = (url.clone(), service.clone());

@@ -66,9 +66,11 @@ pub(crate) fn save(widget: &impl IsA<gtk4::Widget>, rows: &ShownRows, links: &[i
                         text = format!("{text}. {}", tr!("Some links have no address and weren't included"));
                     }
                     let toast = adw::Toast::new(&text);
-                    toast.set_button_label(Some(tr!("Browse in Files").as_ref()));
-                    let widget = widget.clone();
-                    toast.connect_button_clicked(move |_| show_in_files(&widget, path.clone()));
+                    if !crate::jd::connection::is_remote() {
+                        toast.set_button_label(Some(tr!("Browse in Files").as_ref()));
+                        let widget = widget.clone();
+                        toast.connect_button_clicked(move |_| show_in_files(&widget, path.clone()));
+                    }
                     toast
                 }
                 Err(e) => {

@@ -564,6 +564,10 @@ impl Pane {
         let browse = icon_button(icon_key::ICON_FOLDER_OPEN, tr!("Browse…").as_ref());
         browse.add_css_class("flat");
         save_to.row.add_suffix(&browse);
+        save_to.row.connect_map({
+            let browse = browse.clone();
+            move |_| browse.set_visible(!crate::jd::connection::is_remote())
+        });
 
         let priority = PriorityButton::new();
         let enabled = gtk4::Switch::builder().valign(gtk4::Align::Center).build();
@@ -671,7 +675,6 @@ impl Pane {
         max_chunks.set_tooltip_text(Some(tr!("It counts from the next time the download starts").as_ref()));
 
         // The rows that don't apply are left out.
-        hash.row.set_visible(is_link && !crate::jd::connection::is_remote());
         let basics = group(
             None,
             &[
@@ -709,6 +712,10 @@ impl Pane {
                 hash.row.upcast_ref(),
             ],
         );
+        notes.connect_map({
+            let row = hash.row.clone();
+            move |_| row.set_visible(is_link && !crate::jd::connection::is_remote())
+        });
         let dates = group(
             None,
             &[
@@ -1340,9 +1347,11 @@ fn head_buttons(
     let open_folder = icon_button(icon_key::ICON_FOLDER_OPEN, tr!("Browse in Files").as_ref());
     let links = icon_button(icon_key::ICON_LIST, tr!("View Link List").as_ref());
     let main_button = if is_download {
-        if !crate::jd::connection::is_remote() {
-            buttons.append(&open_folder);
-        }
+        buttons.append(&open_folder);
+        buttons.connect_map({
+            let open = open_folder.clone();
+            move |_| open.set_visible(!crate::jd::connection::is_remote())
+        });
         open_folder
     } else {
         let text = if is_link { tr!("Download Link") } else { tr!("Download Package") };

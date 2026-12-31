@@ -215,6 +215,15 @@ impl AddLinksDialog {
         let tags_entry = rows::entry_row(tr!("Tags").as_ref());
         let notes_group = rows::group("", "", &[comment_row.upcast_ref(), tags_entry.upcast_ref()]);
 
+        // The form is editable while the settings are being fetched. Even clearing a
+        // field or toggling a switch back to its initial value is a deliberate edit.
+        let touched_folder = Rc::new(Cell::new(false));
+        dest_entry.connect_changed({
+            let touched = touched_folder.clone();
+            move |_| touched.set(true)
+        });
+        let touched_extract = Rc::new(Cell::new(false));
+        let touched_fields = Rc::new(Cell::new(false));
         let touched_overwrite = Rc::new(Cell::new(false));
         let programmatic_overwrite = Rc::new(Cell::new(false));
         let default_auto_extract = Rc::new(Cell::new(true));
@@ -238,9 +247,11 @@ impl AddLinksDialog {
             let auto_extract_check = auto_extract_check.clone();
             let overwrite_check = overwrite_check.clone();
             let default_auto_extract = default_auto_extract.clone();
+            let touched_fields = touched_fields.clone();
             let touched_overwrite = touched_overwrite.clone();
             let programmatic_overwrite = programmatic_overwrite.clone();
             Rc::new(move || {
+                touched_fields.set(true);
                 if touched_overwrite.get() {
                     return;
                 }
@@ -277,7 +288,11 @@ impl AddLinksDialog {
         });
         auto_extract_check.connect_active_notify({
             let recheck = recheck_overwrite.clone();
-            move |_| recheck()
+            let touched = touched_extract.clone();
+            move |_| {
+                touched.set(true);
+                recheck();
+            }
         });
 
         let continue_btn = gtk4::Button::builder()
@@ -334,12 +349,22 @@ impl AddLinksDialog {
                 let programmatic_overwrite = programmatic_overwrite.clone();
                 let links_buffer = links_buffer.clone();
                 move |(folder, auto_extract, overwrite_default, auto_fill_clipboard)| {
-                    dest_entry.set_text(&folder);
+                    if !touched_folder.get() {
+                        dest_entry.set_text(&folder);
+                    }
+                    // Setting Auto Extract can itself trigger the rules check.
+                    let edited = touched_fields.get();
                     default_auto_extract.set(auto_extract);
-                    auto_extract_check.set_active(auto_extract);
-                    programmatic_overwrite.set(true);
-                    overwrite_check.set_active(overwrite_default);
-                    programmatic_overwrite.set(false);
+                    if !touched_extract.get() {
+                        auto_extract_check.set_active(auto_extract);
+                    }
+                    if edited {
+                        recheck_overwrite();
+                    } else if !touched_overwrite.get() {
+                        programmatic_overwrite.set(true);
+                        overwrite_check.set_active(overwrite_default);
+                        programmatic_overwrite.set(false);
+                    }
                     if auto_fill_clipboard {
                         if let Some(display) = gtk4::gdk::Display::default() {
                             let links_buffer = links_buffer.clone();

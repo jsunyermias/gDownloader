@@ -3488,3 +3488,6 @@ msgstr "gJDownloader가 다시 시작되어 “{}” 모드를 사용합니다."
 
 msgid "The downloads of this computer will wait until you choose another mode."
 msgstr "다른 모드를 선택할 때까지 이 컴퓨터의 다운로드는 대기합니다."
+
+msgid "Skipped: Captcha Not Supported"
+msgstr "건너뜀: 지원되지 않는 캡차"

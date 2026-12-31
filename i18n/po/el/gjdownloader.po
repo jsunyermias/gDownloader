@@ -3523,3 +3523,6 @@ msgstr "Το gJDownloader θα επανεκκινηθεί για να χρησι
 
 msgid "The downloads of this computer will wait until you choose another mode."
 msgstr "Οι λήψεις αυτού του υπολογιστή θα περιμένουν μέχρι να επιλέξετε άλλον τρόπο."
+
+msgid "Skipped: Captcha Not Supported"
+msgstr "Παραλείφθηκε: μη υποστηριζόμενο captcha"

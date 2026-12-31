@@ -3511,3 +3511,6 @@ msgstr "gJDownloader startar om för att använda ”{}”."
 
 msgid "The downloads of this computer will wait until you choose another mode."
 msgstr "Hämtningarna på den här datorn väntar tills du väljer ett annat läge."
+
+msgid "Skipped: Captcha Not Supported"
+msgstr "Överhoppad: captcha stöds inte"

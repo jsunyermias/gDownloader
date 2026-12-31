@@ -3471,3 +3471,6 @@ msgstr "gJDownloader 将重新启动以使用“{}”。"
 
 msgid "The downloads of this computer will wait until you choose another mode."
 msgstr "此电脑上的下载将等待，直到您选择其他模式。"
+
+msgid "Skipped: Captcha Not Supported"
+msgstr "已跳过：不支持的验证码"

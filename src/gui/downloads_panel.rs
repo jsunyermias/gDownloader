@@ -2854,6 +2854,7 @@ struct DownloadWatches {
     finished: NewsWatch,
     finished_packages: NewsWatch,
     failed: NewsWatch,
+    captcha_skipped: NewsWatch,
     extracted: NewsWatch,
     not_extracted: NewsWatch,
     lacks_space: bool,
@@ -2918,6 +2919,12 @@ impl DownloadWatches {
 
         let failed = rows_of(&self.failed.update(that_are(is_failed_link)));
         tell_of_failures(notifier, Kind::Failed, tr!("Download failed").as_ref(), &failed);
+        let mut skipped = rows_of(&self.captcha_skipped.update(that_are(is_skipped_by_captcha)));
+        skipped.retain(|link| {
+            let package: Vec<&DownloadRow> = links.iter().filter(|other| other.package_uuid == link.package_uuid).collect();
+            !link.uuid.parse().is_ok_and(|uuid| crate::gui::captchas::was_offered(uuid, &link.host, &ids_of(&package)))
+        });
+        tell_of_captchas(notifier, &skipped);
         let not_extracted = rows_of(&self.not_extracted.update(that_are(is_not_extracted)));
         tell_of_archives(notifier, Kind::ExtractionFailed, &not_extracted);
         let extracted = rows_of(&self.extracted.update(that_are(is_extracted)));
@@ -2951,6 +2958,18 @@ fn tell_of_failures(notifier: &Notifier, kind: Kind, title: &str, links: &[&Down
             notifier.send(kind, &kind.title(), &list_names(&names), &buttons);
         }
     }
+}
+
+/// JDownloader has no way to ask for some captchas, and says it only in the status of their downloads.
+fn tell_of_captchas(notifier: &Notifier, links: &[&DownloadRow]) {
+    if links.is_empty() {
+        return;
+    }
+    let names: Vec<String> = links.iter().map(|link| link.name.clone()).collect();
+    let hosts: Vec<String> = links.iter().map(|link| link.host.clone()).collect::<std::collections::BTreeSet<_>>().into_iter().collect();
+    log::warn!("JDownloader skipped {} downloads by captchas that it didn't offer, of {}", links.len(), hosts.join(", "));
+    let kind = Kind::CaptchaSkipped;
+    notifier.send(kind, &kind.title(), &format!("{}: {}", list_names(&hosts), list_names(&names)), &[Button::Retry(ids_of(links))]);
 }
 
 /// All the parts of an archive are told as one, by the package that they are in.
@@ -3035,6 +3054,10 @@ fn is_failed_link(link: &Value) -> bool {
         .and_then(Value::as_str)
         .map(|id| !id.starts_with("FINISHED"))
         .unwrap_or(false)
+}
+
+fn is_skipped_by_captcha(link: &Value) -> bool {
+    link.pointer("/advancedStatus/SkipReason/id").and_then(Value::as_str) == Some("CAPTCHA")
 }
 
 fn format_seconds(seconds: i64) -> String {

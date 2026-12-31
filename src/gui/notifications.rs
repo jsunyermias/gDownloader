@@ -67,6 +67,8 @@ pub enum Kind {
     NewLinks,
     Offline,
     Captcha,
+    /// One that JDownloader skipped without asking for it.
+    CaptchaSkipped,
     Question,
     Account,
     Unreachable,
@@ -87,7 +89,7 @@ impl Kind {
     ];
     pub const EXTRACTION: &[Self] = &[Self::Extracted, Self::ExtractionFailed];
     pub const LINKS: &[Self] = &[Self::Clipboard, Self::NewLinks, Self::Offline];
-    pub const JDOWNLOADER: &[Self] = &[Self::Captcha, Self::Question, Self::Account, Self::Unreachable];
+    pub const JDOWNLOADER: &[Self] = &[Self::Captcha, Self::CaptchaSkipped, Self::Question, Self::Account, Self::Unreachable];
     pub const PROGRAM: &[Self] = &[Self::Background];
 
     fn all() -> impl Iterator<Item = Self> {
@@ -111,6 +113,7 @@ impl Kind {
             Self::NewLinks => "new-links",
             Self::Offline => "offline-links",
             Self::Captcha => "captcha",
+            Self::CaptchaSkipped => "captcha-skipped",
             Self::Question => "question",
             Self::Account => "account",
             Self::Unreachable => "unreachable",
@@ -134,6 +137,7 @@ impl Kind {
             Self::NewLinks => tr!("New links"),
             Self::Offline => tr!("Links offline"),
             Self::Captcha => tr!("Captcha Needed"),
+            Self::CaptchaSkipped => tr!("Skipped: Captcha Not Supported"),
             Self::Question => tr!("JDownloader has a question"),
             Self::Account => tr!("Problem with an account"),
             Self::Unreachable => tr!("JDownloader doesn't answer"),

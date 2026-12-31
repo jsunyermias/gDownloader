@@ -3521,3 +3521,6 @@ msgstr "gJDownloader es reiniciarà per fer servir «{}»."
 
 msgid "The downloads of this computer will wait until you choose another mode."
 msgstr "Les baixades d'aquest ordinador s'esperaran fins que triïs un altre mode."
+
+msgid "Skipped: Captcha Not Supported"
+msgstr "Omesa: captcha no compatible"

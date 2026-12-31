@@ -4,7 +4,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use adw::prelude::*;
@@ -33,6 +33,48 @@ const RETRY_FIREFOX: [u64; 4] = [0, 5, 30, 120];
 
 /// The dedicated browser can only have one owner at a time.
 static CONFIGURING: AtomicBool = AtomicBool::new(false);
+
+static OFFERED: Mutex<Option<Offered>> = Mutex::new(None);
+
+/// What JDownloader has asked for, to tell the downloads that it skips without asking.
+#[derive(Default)]
+struct Offered {
+    links: HashSet<i64>,
+    /// Those whose captchas the user doesn't want.
+    hosters: HashSet<String>,
+    /// By one of their links.
+    packages: HashSet<i64>,
+    all: bool,
+}
+
+impl Offered {
+    fn note(&mut self, job: &CaptchaJob, answer: &CaptchaAnswer) {
+        match answer {
+            CaptchaAnswer::SkipHoster => {
+                self.hosters.extend(job.hoster.clone());
+            }
+            CaptchaAnswer::SkipPackage => {
+                self.packages.insert(job.link);
+            }
+            CaptchaAnswer::SkipAll => self.all = true,
+            _ => {}
+        }
+    }
+
+    /// `package` has all the links that are with it.
+    fn has(&self, link: i64, hoster: &str, package: &[i64]) -> bool {
+        self.all || self.links.contains(&link) || self.hosters.contains(hoster) || package.iter().any(|link| self.packages.contains(link))
+    }
+}
+
+fn with_offered<T>(act: impl FnOnce(&mut Offered) -> T) -> T {
+    act(OFFERED.lock().unwrap().get_or_insert_default())
+}
+
+/// Whether the captcha of a download could be answered, or the user had chosen to skip it.
+pub fn was_offered(link: i64, hoster: &str, package: &[i64]) -> bool {
+    with_offered(|offered| offered.has(link, hoster, package))
+}
 
 /// One to be answered, with what's needed to show it.
 struct Pending {
@@ -94,6 +136,7 @@ pub fn start(api: Arc<JdApi>, window: adw::ApplicationWindow, notifier: Notifier
         let (shown, done, closed) = (shown.clone(), done.clone(), closed.clone());
         let (announced, notifier) = (announced.clone(), notifier.clone());
         move || {
+            with_offered(|offered| *offered = Offered::default());
             announced.take();
             if let Some(old) = shown.take() {
                 old.answered.set(true);
@@ -126,6 +169,7 @@ pub fn start(api: Arc<JdApi>, window: adw::ApplicationWindow, notifier: Notifier
                 let Some((jobs, next)) = found.filter(|_| asked.is_current()) else {
                     return;
                 };
+                with_offered(|offered| offered.links.extend(jobs.iter().map(|job| job.link)));
                 done.borrow_mut().retain(|(id, _)| jobs.iter().any(|job| job.id == *id));
                 closed.borrow_mut().retain(|id| jobs.iter().any(|job| job.id == *id));
                 let current = shown.borrow().as_ref().map(|shown| shown.id);
@@ -156,6 +200,7 @@ pub fn start(api: Arc<JdApi>, window: adw::ApplicationWindow, notifier: Notifier
                 let opens_alone = has_window && !closed.borrow().contains(&id);
                 let on_answer = {
                     let (shown, done, closed, notifier) = (shown.clone(), done.clone(), closed.clone(), notifier.clone());
+                    let job = next.job.clone();
                     move |answer: Option<CaptchaAnswer>| {
                         let until = answer.is_none().then(|| Instant::now() + LATER);
                         done.borrow_mut().push((id, until));
@@ -165,6 +210,7 @@ pub fn start(api: Arc<JdApi>, window: adw::ApplicationWindow, notifier: Notifier
                             closed.borrow_mut().insert(id);
                             return;
                         };
+                        with_offered(|offered| offered.note(&job, &answer));
                         let captchas = for_answer.clone();
                         crate::gui::spawn::api_save("answering a captcha", move || captchas.answer(id, &answer));
                     }
@@ -206,7 +252,7 @@ fn next_pending(
         let image = if job.kind() == CaptchaKind::Web {
             None
         } else {
-            let bytes = glib::Bytes::from_owned(image(job.id).ok()?);
+            let bytes = glib::Bytes::from_owned(image(job.id).inspect_err(|err| log::warn!("captcha of type {:?} can't be shown: {err:#}", job.type_name)).ok()?);
             Some(gdk::Texture::from_bytes(&bytes).ok()?)
         };
         let web = if image.is_none() { web(job) } else { None };
@@ -662,6 +708,25 @@ fn image_view(image: &gdk::Texture, kind: CaptchaKind, set_answer: Rc<dyn Fn(Opt
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn those_that_were_offered_are_known() {
+        let job = |link, hoster: &str| CaptchaJob { link, hoster: Some(hoster.to_string()), ..Default::default() };
+        let mut offered = Offered::default();
+        assert!(!offered.has(1, "a.com", &[1, 2]));
+        offered.links.insert(1);
+        offered.note(&job(1, "a.com"), &CaptchaAnswer::Skip);
+        assert!(offered.has(1, "a.com", &[1, 2]));
+        assert!(!offered.has(2, "a.com", &[1, 2]));
+        offered.note(&job(1, "a.com"), &CaptchaAnswer::SkipPackage);
+        assert!(offered.has(2, "a.com", &[1, 2]));
+        assert!(!offered.has(3, "a.com", &[3]));
+        offered.note(&job(1, "a.com"), &CaptchaAnswer::SkipHoster);
+        assert!(offered.has(3, "a.com", &[3]));
+        assert!(!offered.has(4, "b.com", &[4]));
+        offered.note(&job(1, "a.com"), &CaptchaAnswer::SkipAll);
+        assert!(offered.has(4, "b.com", &[4]));
+    }
 
     #[test]
     fn retries_missing_and_invalid_images_with_the_original_controls() {

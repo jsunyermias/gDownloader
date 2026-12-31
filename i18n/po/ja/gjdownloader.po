@@ -3498,3 +3498,6 @@ msgstr "gJDownloader が再起動し、「{}」を使用します。"
 
 msgid "The downloads of this computer will wait until you choose another mode."
 msgstr "別のモードを選ぶまで、このコンピューターのダウンロードは待機します。"
+
+msgid "Skipped: Captcha Not Supported"
+msgstr "スキップ: 対応していない CAPTCHA"

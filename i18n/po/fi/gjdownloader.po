@@ -3513,3 +3513,6 @@ msgstr "gJDownloader käynnistyy uudelleen ja ottaa käyttöön tilan ”{}”."
 
 msgid "The downloads of this computer will wait until you choose another mode."
 msgstr "Tämän tietokoneen lataukset odottavat, kunnes valitset toisen tilan."
+
+msgid "Skipped: Captcha Not Supported"
+msgstr "Ohitettu: captchaa ei tueta"

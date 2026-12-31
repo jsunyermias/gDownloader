@@ -3536,3 +3536,6 @@ msgstr "gJDownloader перезапуститься, щоб використов
 
 msgid "The downloads of this computer will wait until you choose another mode."
 msgstr "Завантаження на цьому комп'ютері чекатимуть, доки ви не виберете інший режим."
+
+msgid "Skipped: Captcha Not Supported"
+msgstr "Пропущено: капча не підтримується"

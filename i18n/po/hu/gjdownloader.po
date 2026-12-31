@@ -3520,3 +3520,6 @@ msgstr "A gJDownloader újraindul, hogy ezt használja: „{}”."
 
 msgid "The downloads of this computer will wait until you choose another mode."
 msgstr "A számítógép letöltései várnak, amíg másik módot nem választasz."
+
+msgid "Skipped: Captcha Not Supported"
+msgstr "Kihagyva: nem támogatott captcha"

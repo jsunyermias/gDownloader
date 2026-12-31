@@ -3518,3 +3518,6 @@ msgstr "gJDownloader, “{}” kullanmak için yeniden başlatılacak."
 
 msgid "The downloads of this computer will wait until you choose another mode."
 msgstr "Siz başka bir mod seçene kadar bu bilgisayardaki indirmeler bekleyecek."
+
+msgid "Skipped: Captcha Not Supported"
+msgstr "Atlandı: desteklenmeyen captcha"

@@ -3509,3 +3509,6 @@ msgstr "gJDownloader genstarter for at bruge “{}”."
 
 msgid "The downloads of this computer will wait until you choose another mode."
 msgstr "Downloads på denne computer venter, indtil du vælger en anden tilstand."
+
+msgid "Skipped: Captcha Not Supported"
+msgstr "Sprunget over: captcha understøttes ikke"

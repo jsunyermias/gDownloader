@@ -1,4 +1,6 @@
-//! MyJDownloader authentication is remote. Device requests have exactly one route.
+//! MyJDownloader session and request codecs. Local and remote sessions stay separate.
+pub(crate) mod local;
+pub(crate) mod remote;
 use std::path::{Path, PathBuf};
 use std::sync::{
     atomic::{AtomicU64, Ordering},
@@ -28,8 +30,10 @@ static CLIENT: LazyLock<Client> = LazyLock::new(|| {
         .expect("HTTP client")
 });
 
+#[derive(Clone)]
 struct Session {
     token: String,
+    server_key: [u8; 32],
     key: [u8; 32],
     folder: PathBuf,
 }
@@ -61,7 +65,9 @@ fn encode(key: &[u8; 32], payload: &[u8]) -> Result<String> {
 
 /// JDownloader only sends in Base64 what is JSON, and not the images.
 fn decode(key: &[u8; 32], body: &[u8]) -> Result<Vec<u8>> {
-    let mut buffer = STANDARD.decode(body.trim_ascii()).unwrap_or_else(|_| body.to_vec());
+    let mut buffer = STANDARD
+        .decode(body.trim_ascii())
+        .unwrap_or_else(|_| body.to_vec());
     let cipher = cbc::Decryptor::<aes::Aes128>::new((&key[16..]).into(), (&key[..16]).into());
     Ok(cipher
         .decrypt_padded_mut::<Pkcs7>(&mut buffer)
@@ -178,13 +184,21 @@ fn authenticate(folder: &Path, email: &str, password: &str) -> Result<Session> {
     let token = answer["sessiontoken"]
         .as_str()
         .context("Missing MyJDownloader session")?;
-    ensure!(!token.is_empty(), "Empty session");
+    ensure!(
+        token.len() == 40 && token.bytes().all(|b| b.is_ascii_hexdigit()),
+        "Invalid session"
+    );
     let key = Sha256::new()
         .chain_update(secret("device"))
         .chain_update(hex::decode(token)?)
         .finalize()
         .into();
     Ok(Session {
+        server_key: Sha256::new()
+            .chain_update(server)
+            .chain_update(hex::decode(token)?)
+            .finalize()
+            .into(),
         token: token.to_owned(),
         key,
         folder: folder.to_owned(),
@@ -276,6 +290,22 @@ fn send(
     method: &str,
     params: &[&str],
 ) -> Result<(Vec<u8>, u64)> {
+    device_request(
+        session,
+        &format!("http://127.0.0.1:{port}"),
+        id,
+        method,
+        params,
+    )
+}
+
+fn device_request(
+    session: &Session,
+    origin: &str,
+    id: &str,
+    method: &str,
+    params: &[&str],
+) -> Result<(Vec<u8>, u64)> {
     let path = format!("/{}", method.trim_start_matches('/'));
     let rid = next_id();
     let params: Vec<_> = params
@@ -283,7 +313,7 @@ fn send(
         .map(|p| if *p == "null" { Value::Null } else { json!(p) })
         .collect();
     let payload = json!({"apiVer":1,"rid":rid,"url":path,"params":params});
-    let url = format!("http://127.0.0.1:{port}/t_{}_{id}{path}", session.token);
+    let url = format!("{origin}/t_{}_{id}{path}", session.token);
     let response = CLIENT
         .post(url)
         .timeout(super::timeout(method))
@@ -296,7 +326,7 @@ fn send(
     }
     ensure!(
         response.status().is_success(),
-        "Direct Connection {method} failed ({})",
+        "MyJDownloader {method} failed ({})",
         response.status()
     );
     Ok((
@@ -327,13 +357,22 @@ mod tests {
         let image = b"\x89PNG\r\n\x1a\nimage";
         let sent = encode(&key, image).unwrap();
         assert_eq!(decode(&key, sent.as_bytes()).unwrap(), image);
-        assert_eq!(decode(&key, &STANDARD.decode(sent).unwrap()).unwrap(), image);
+        assert_eq!(
+            decode(&key, &STANDARD.decode(sent).unwrap()).unwrap(),
+            image
+        );
         assert!(decode(&key, b"<html>").is_err());
     }
     #[test]
     fn tells_a_wrong_password_from_no_connection() {
-        assert_eq!(refusal(r#"{"src":"MYJD","type":"AUTH_FAILED"}"#), MyJdError::BadLogins);
-        assert_eq!(refusal(r#"{"src":"MYJD","type":"MAINTENANCE"}"#), MyJdError::Offline);
+        assert_eq!(
+            refusal(r#"{"src":"MYJD","type":"AUTH_FAILED"}"#),
+            MyJdError::BadLogins
+        );
+        assert_eq!(
+            refusal(r#"{"src":"MYJD","type":"MAINTENANCE"}"#),
+            MyJdError::Offline
+        );
         assert_eq!(refusal("<html>"), MyJdError::Offline);
     }
 
@@ -389,6 +428,7 @@ mod tests {
             .unwrap();
         });
         let session = Session {
+            server_key: [0; 32],
             token: "abcd".into(),
             key,
             folder: PathBuf::new(),

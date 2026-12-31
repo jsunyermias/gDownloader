@@ -1,4 +1,5 @@
 mod about;
+mod remote;
 mod accounts_watch;
 mod appearance;
 pub mod archive_menu;
@@ -481,15 +482,27 @@ pub fn build_ui(app: &adw::Application) {
 
     // Until JDownloader is ready, the window only tells how the start goes.
     let (tx, rx) = async_channel::bounded::<JdMessage>(32);
+    let content = gtk4::Stack::new();
     let launch = {
+        let stack = content.downgrade();
         let (process, tx) = (Arc::clone(&process), tx.clone());
-        move || launch_jd(Arc::clone(&process), tx.clone())
+        move || {
+            if jd::connection::current() == jd::connection::Connection::Remote {
+                if let Some(stack) = stack.upgrade() {
+                    if stack.child_by_name("remote").is_none() {
+                        stack.add_named(&remote::page(), Some("remote"));
+                    }
+                    stack.set_visible_child_name("remote");
+                }
+            } else {
+                launch_jd(Arc::clone(&process), tx.clone());
+            }
+        }
     };
     let start_page = Rc::new(window::StartPage::build({
         let launch = launch.clone();
         move || launch()
     }));
-    let content = gtk4::Stack::new();
     content.set_transition_type(gtk4::StackTransitionType::Crossfade);
     content.add_named(&start_page.widget, Some("start"));
     content.add_named(&toast_overlay, Some("main"));
@@ -722,7 +735,7 @@ pub fn build_ui(app: &adw::Application) {
             log::warn!("The extension for GNOME Shell couldn't be updated: {e:#}");
         }
     });
-    if autostart::starts_hidden() && !is_first_time && !is_to_connect {
+    if autostart::starts_hidden() && !is_first_time && !is_to_connect && jd::connection::current() != jd::connection::Connection::Remote {
         // Or it couldn't be closed before it's shown.
         gtk4::prelude::WidgetExt::realize(&window);
     } else {
@@ -1153,6 +1166,7 @@ fn end_with_session(app: &adw::Application, api: &Arc<JdApi>, process: &Arc<Mute
     quit_on_signals();
     let (api, process) = (Arc::clone(api), Arc::clone(process));
     app.connect_shutdown(move |_| {
+        if jd::connection::current() == jd::connection::Connection::Remote { return; }
         let Ok(mut process) = process.lock() else { return };
         if !process.is_closed() {
             let exiting = api.system_exit().is_ok();

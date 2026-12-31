@@ -10,6 +10,8 @@ const KEY: &str = "connection";
 pub enum Connection {
     /// Encrypted, with the account of the user. See [`super::api::direct`].
     MyJDownloader,
+    Local,
+    Remote,
     /// Without an account, as long as JDownloader has it. See [`super::api::deprecated`].
     DeprecatedApi,
 }
@@ -17,13 +19,15 @@ pub enum Connection {
 impl Connection {
     fn name(self) -> &'static str {
         match self {
+            Self::Local => "myjd_local",
+            Self::Remote => "myjd_remote",
             Self::MyJDownloader => "my_jdownloader",
             Self::DeprecatedApi => "deprecated_api",
         }
     }
 
     fn named(name: &str) -> Option<Self> {
-        [Self::MyJDownloader, Self::DeprecatedApi].into_iter().find(|each| each.name() == name)
+        [Self::MyJDownloader, Self::Local, Self::Remote, Self::DeprecatedApi].into_iter().find(|each| each.name() == name)
     }
 }
 
@@ -62,7 +66,7 @@ mod tests {
 
     #[test]
     fn names_are_read_back() {
-        for each in [Connection::MyJDownloader, Connection::DeprecatedApi] {
+        for each in [Connection::MyJDownloader, Connection::Local, Connection::Remote, Connection::DeprecatedApi] {
             assert_eq!(Connection::named(each.name()), Some(each));
         }
         assert_eq!(Connection::named(""), None);

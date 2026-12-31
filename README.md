@@ -95,9 +95,19 @@ Opus, GPT Sol and Astra. The original gDownloader is the work of Xavier Fuentes.
 
 ## Connection with JDownloader
 
-The first time, gJDownloader asks how to talk to JDownloader, which always runs in this computer:
+Choose a connection on first run. Use **Change connection…** in Settings → Account Manager,
+on the remote page or after a startup error to choose again. Each mode is explicit.
 
-- **MyJDownloader (recommended):** encrypted, over its Direct Connection. It needs a free and confirmed
+- **MyJDownloader Local (experimental)** runs a small session service inside gJDownloader.
+  It starts the local engine with a temporary identity and sends commands directly over loopback.
+  No official account is needed. Installing or updating the engine and downloading files still need
+  network access. Requires Linux, Java with keytool, OpenSSL and an executable temporary directory.
+- **MyJDownloader Remote (experimental)** signs in with an official account and lists its devices.
+  Choose a device and refresh to see its state and speed. Start, pause, resume and stop operate on
+  that device's download queue. This limited panel uses the official relay and does not launch a
+  local JVM. Credentials are not saved. Sign in again to refresh the list or renew an expired session.
+
+- **MyJDownloader Direct (recommended):** encrypted, over its Direct Connection. It needs a free and confirmed
   [MyJDownloader account](https://my.jdownloader.org/), and Internet access each time it starts.
   JDownloader stores the email and password in its local settings in plain text, so protect the profile
   and its backups. JDownloader can also be controlled from my.jdownloader.org with that account, and its
@@ -107,9 +117,8 @@ The first time, gJDownloader asks how to talk to JDownloader, which always runs 
   for no password, so any program in it can control JDownloader. AppWork may remove it at any time, and
   gJDownloader would stop working until MyJDownloader is chosen.
 
-It can be changed in Settings → Account Manager: *Use MyJDownloader…* leaves the deprecated API, and
-logging out of MyJDownloader asks again how to connect. The one that isn't chosen is never used as a
-fallback.
+See [connection testing and limitations](docs/connections.md) before trying either experimental mode.
+There is no automatic fallback between connection modes.
 
 Update the GNOME Shell extension together with the app and start a new desktop
 session. The extension asks the running app for a limited set of actions over

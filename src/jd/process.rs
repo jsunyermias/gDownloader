@@ -55,6 +55,7 @@ fn set_up_api(cwd: &Path, connection: Connection) -> anyhow::Result<()> {
 
 /// Opens the same JDownloader with its own window. It must not be running.
 pub fn window_command() -> anyhow::Result<Command> {
+    anyhow::ensure!(connection::current() != Connection::Remote, "Remote mode has no local engine");
     let jar = super::find_jar().ok_or_else(|| anyhow::anyhow!("there is no JDownloader.jar"))?;
     let cwd = jar.parent().ok_or_else(|| anyhow::anyhow!("JDownloader.jar has no parent directory"))?;
     set_up_api(cwd, connection::current())?;
@@ -146,6 +147,7 @@ fn signal(name: &str, processes: &[u32]) {
 /// Controls the headless JDownloader process.
 pub struct JdProcess {
     child: Option<Child>,
+    local: Option<direct::local::Service>,
     started: Option<Instant>,
     /// Where it runs, once it has been started.
     folder: Option<PathBuf>,
@@ -155,11 +157,12 @@ pub struct JdProcess {
 
 impl JdProcess {
     pub fn new() -> Self {
-        Self { child: None, started: None, folder: None, closed: false }
+        Self { child: None, local: None, started: None, folder: None, closed: false }
     }
 
     /// It isn't started, and it's `false`, if it needs the user to log in.
     pub fn start(&mut self, jar: &Path, connection: Connection) -> anyhow::Result<bool> {
+        anyhow::ensure!(connection != Connection::Remote, "Remote mode has no local engine");
         if self.closed {
             anyhow::bail!("the program is closing");
         }
@@ -182,6 +185,8 @@ impl JdProcess {
         self.folder = Some(cwd.to_path_buf());
         self.end_leftovers(cwd)?;
 
+        self.local.take();
+        direct::local::recover(cwd)?;
         set_up_api(cwd, connection)?;
 
         let signed_in = if connection == Connection::MyJDownloader { direct::saved(cwd) } else { Ok(()) };
@@ -197,7 +202,10 @@ impl JdProcess {
         let vmoptions = format!("{JD_INTERNAL_FLAG}\n{HEADLESS_FLAG}\n");
         std::fs::write(&vmoptions_path, vmoptions)?;
 
-        let child = Command::new("java")
+        let mut java = Command::new("java");
+        let local = (connection == Connection::Local)
+            .then(|| direct::local::Service::start(cwd, &mut java)).transpose()?;
+        let child = java
             .current_dir(cwd)
             .env("LANG", "C.UTF-8")
             .arg(JD_INTERNAL_FLAG)
@@ -217,6 +225,7 @@ impl JdProcess {
                 _ => e.into(),
             })?;
 
+        self.local = local;
         self.child = Some(child);
         self.started = Some(Instant::now());
         Ok(true)
@@ -350,6 +359,7 @@ impl JdProcess {
         if let Some(mut child) = self.child.take() {
             let _ = child.wait();
         }
+        self.local.take();
         Ok(())
     }
 }

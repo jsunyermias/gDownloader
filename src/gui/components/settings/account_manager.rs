@@ -134,12 +134,23 @@ fn my_jdownloader_group(api: &Arc<JdApi>) -> adw::PreferencesGroup {
         &[row.upcast_ref()],
     );
 
+    let change = gtk4::Button::with_label(&tr!("Change connection…"));
+    change.connect_clicked(|button| {
+        connection::choose_for_next_start(None);
+        restart(button);
+    });
+    group.add(&change);
     let refresh: Rc<dyn Fn()> = Rc::new({
         let service = service.clone();
         let (row, button) = (row.downgrade(), button.downgrade());
         move || {
             let service = service.clone();
             let (row, button) = (row.clone(), button.clone());
+            if connection::current() == Connection::Local {
+                if let Some(row) = row.upgrade() { row.set_title("MyJDownloader Local"); }
+                if let Some(button) = button.upgrade() { button.set_visible(false); }
+                return;
+            }
             if let Some(button) = button.upgrade() {
                 button.set_label(&if is_used() { tr!("Log Out") } else { tr!("Use MyJDownloader…") });
             }

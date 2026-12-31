@@ -116,6 +116,15 @@ impl StartPage {
         let actions = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
         actions.append(&progress);
         actions.append(&retry);
+        let change = gtk4::Button::with_label(&tr!("Change connection…"));
+        change.set_halign(gtk4::Align::Center);
+        change.set_margin_top(12);
+        change.connect_clicked(|button| {
+            crate::jd::connection::choose_for_next_start(None);
+            let _ = button.activate_action("win.restart", None);
+        });
+        retry.bind_property("visible", &change, "visible").sync_create().build();
+        actions.append(&change);
 
         let status = adw::StatusPage::new();
         status.set_child(Some(&actions));
@@ -186,6 +195,9 @@ pub fn setup_close_handler(
             }
             if background::keep(&window) {
                 return glib::Propagation::Stop;
+            }
+            if crate::jd::connection::current() == crate::jd::connection::Connection::Remote {
+                return glib::Propagation::Proceed;
             }
             closing.set(true);
 

@@ -128,13 +128,17 @@ pub fn build(on_done: impl Fn() + 'static) -> adw::ToolbarView {
         let carousel = carousel.downgrade();
         move |next| {
             let Some(carousel) = carousel.upgrade() else { return };
-            if !is_last(&carousel) {
+            let remote = connection.get() == Connection::Remote;
+            let connection_page = carousel.position().round() as u32 + 2 == carousel.n_pages();
+            if !(is_last(&carousel) || remote && connection_page) {
                 turn(&carousel, 1);
                 return;
             }
             next.set_sensitive(false);
-            if let Err(e) = jd::set_first_folder(&folder.borrow()) {
-                log::warn!("the folder for the downloads couldn't be saved: {e:#}");
+            if !remote {
+                if let Err(e) = jd::set_first_folder(&folder.borrow()) {
+                    log::warn!("the folder for the downloads couldn't be saved: {e:#}");
+                }
             }
             connection::choose(connection.get());
             config::set_bool_entry(SECTION, KEY, true);
@@ -191,7 +195,7 @@ fn connections(chosen: &Rc<Cell<Connection>>) -> adw::PreferencesGroup {
         (row, mark)
     };
     let (account, account_mark) = option(
-        "MyJDownloader",
+        "MyJDownloader Direct",
         &tr!("Encrypted, and lets you answer captchas. It needs a free account, and Internet to start."),
     );
     let recommended = gtk4::Label::builder()
@@ -200,6 +204,15 @@ fn connections(chosen: &Rc<Cell<Connection>>) -> adw::PreferencesGroup {
         .valign(gtk4::Align::Center)
         .build();
     account.add_suffix(&recommended);
+    let (local, local_mark) = option("MyJDownloader Local", &tr!("Experimental. Control this computer without an account. Requires OpenSSL and keytool."));
+    let (remote, remote_mark) = option("MyJDownloader Remote", &tr!("Choose a device on your MyJDownloader account. No local Java needed."));
+    for (mark, mode) in [(local_mark, Connection::Local), (remote_mark, Connection::Remote)] {
+        mark.set_group(Some(&account_mark));
+        let chosen = chosen.clone();
+        mark.connect_toggled(move |button| {
+            if button.is_active() { chosen.set(mode); }
+        });
+    }
     let (deprecated, deprecated_mark) = option(
         &tr!("Deprecated API"),
         &tr!("Without an account. JDownloader may remove it at any time, and gJDownloader would stop working."),
@@ -245,7 +258,7 @@ fn connections(chosen: &Rc<Cell<Connection>>) -> adw::PreferencesGroup {
             dialog.present(Some(mark));
         }
     });
-    rows::group("", "", &[account.upcast_ref(), deprecated.upcast_ref()])
+    rows::group("", "", &[account.upcast_ref(), local.upcast_ref(), remote.upcast_ref(), deprecated.upcast_ref()])
 }
 
 fn page(icon: &str, title: &str, description: &str, groups: &[adw::PreferencesGroup]) -> gtk4::Widget {

@@ -42,7 +42,9 @@ pub fn refresh_ffmpeg(api: &JdApi) {
     match api.get_config("org.jdownloader.controlling.ffmpeg.FFmpegSetup", "BinaryPath") {
         Ok(path) => {
             let home = find_jar().and_then(|jar| Some(jar.parent()?.to_path_buf())).unwrap_or_default();
-            let is_there = path.as_str().is_some_and(|path| !path.is_empty() && is_program(&home.join(path)));
+            let is_there = path.as_str().is_some_and(|path| {
+                !path.is_empty() && (crate::jd::connection::is_remote() || is_program(&home.join(path)))
+            });
             HAS_FFMPEG.store(is_there, Ordering::Relaxed);
         }
         Err(e) => log::debug!("where ffmpeg is: {e}"),

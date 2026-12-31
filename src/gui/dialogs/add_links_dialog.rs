@@ -215,6 +215,15 @@ impl AddLinksDialog {
         let tags_entry = rows::entry_row(tr!("Tags").as_ref());
         let notes_group = rows::group("", "", &[comment_row.upcast_ref(), tags_entry.upcast_ref()]);
 
+        // The form is editable while the settings are being fetched. Even clearing a
+        // field or toggling a switch back to its initial value is a deliberate edit.
+        let touched_folder = Rc::new(Cell::new(false));
+        dest_entry.connect_changed({
+            let touched = touched_folder.clone();
+            move |_| touched.set(true)
+        });
+        let touched_extract = Rc::new(Cell::new(false));
+        let touched_fields = Rc::new(Cell::new(false));
         let touched_overwrite = Rc::new(Cell::new(false));
         let programmatic_overwrite = Rc::new(Cell::new(false));
         let default_auto_extract = Rc::new(Cell::new(true));
@@ -238,9 +247,11 @@ impl AddLinksDialog {
             let auto_extract_check = auto_extract_check.clone();
             let overwrite_check = overwrite_check.clone();
             let default_auto_extract = default_auto_extract.clone();
+            let touched_fields = touched_fields.clone();
             let touched_overwrite = touched_overwrite.clone();
             let programmatic_overwrite = programmatic_overwrite.clone();
             Rc::new(move || {
+                touched_fields.set(true);
                 if touched_overwrite.get() {
                     return;
                 }
@@ -277,15 +288,23 @@ impl AddLinksDialog {
         });
         auto_extract_check.connect_active_notify({
             let recheck = recheck_overwrite.clone();
-            move |_| recheck()
+            let touched = touched_extract.clone();
+            move |_| {
+                touched.set(true);
+                recheck();
+            }
         });
 
         let continue_btn = gtk4::Button::builder()
             .label(tr!("Continue").to_string())
             .sensitive(false)
             .build();
-        let content =
-            rows::page(&[&links_group, &file_group, &package_group, &archives_group, &rules_group, &notes_group]);
+        let error = adw::Banner::new(tr!("JDownloader hasn't made the last change").as_ref());
+        let content = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+        content.append(&error);
+        let page = rows::page(&[&links_group, &file_group, &package_group, &archives_group, &rules_group, &notes_group]);
+        page.set_vexpand(true);
+        content.append(&page);
         let dialog = form_dialog(
             tr!("Analyse and Add Links").as_ref(),
             &continue_btn,
@@ -334,12 +353,22 @@ impl AddLinksDialog {
                 let programmatic_overwrite = programmatic_overwrite.clone();
                 let links_buffer = links_buffer.clone();
                 move |(folder, auto_extract, overwrite_default, auto_fill_clipboard)| {
-                    dest_entry.set_text(&folder);
+                    if !touched_folder.get() {
+                        dest_entry.set_text(&folder);
+                    }
+                    // Setting Auto Extract can itself trigger the rules check.
+                    let edited = touched_fields.get();
                     default_auto_extract.set(auto_extract);
-                    auto_extract_check.set_active(auto_extract);
-                    programmatic_overwrite.set(true);
-                    overwrite_check.set_active(overwrite_default);
-                    programmatic_overwrite.set(false);
+                    if !touched_extract.get() {
+                        auto_extract_check.set_active(auto_extract);
+                    }
+                    if edited {
+                        recheck_overwrite();
+                    } else if !touched_overwrite.get() {
+                        programmatic_overwrite.set(true);
+                        overwrite_check.set_active(overwrite_default);
+                        programmatic_overwrite.set(false);
+                    }
                     if auto_fill_clipboard {
                         if let Some(display) = gtk4::gdk::Display::default() {
                             let links_buffer = links_buffer.clone();
@@ -359,7 +388,7 @@ impl AddLinksDialog {
         // Submit: builds `AddLinksOptions` from the current field values and
         // hands them to `linkgrabberv2/addLinks`.
         continue_btn.connect_clicked({
-            let dialog = dialog.clone();
+            let dialog = dialog.downgrade();
             let api = Arc::clone(api);
             let links_buffer = links_buffer.clone();
             let dest_entry = dest_entry.clone();
@@ -369,7 +398,8 @@ impl AddLinksDialog {
             let auto_extract_check = auto_extract_check.clone();
             let overwrite_check = overwrite_check.clone();
             let priority_dropdown = priority_dropdown.clone();
-            move |_| {
+            move |button| {
+                let Some(dialog) = dialog.upgrade() else { return };
                 let links_text = rows::text_of(&links_buffer);
                 if links_text.trim().is_empty() {
                     return;
@@ -389,8 +419,10 @@ impl AddLinksDialog {
                     priority,
                 };
 
+                error.set_revealed(false);
+                button.set_sensitive(false);
+                let (error, button) = (error.clone(), button.clone());
                 let wait = WaitDialog::show(&dialog, tr!("Adding links...").as_ref());
-                let dialog = dialog.clone();
                 let api = Arc::clone(&api);
                 let tags = link_tags::tidy(&tags_entry.text());
                 let tagged_api = Arc::clone(&api);
@@ -401,7 +433,13 @@ impl AddLinksDialog {
                         match result {
                             Ok(job) if job != 0 && !tags.is_empty() => tag_links(tagged_api, job, tags),
                             Ok(_) => {}
-                            Err(e) => log::warn!("add_links_with_options failed: {}", e),
+                            Err(e) => {
+                                log::warn!("add_links_with_options failed: {}", e);
+                                error.set_revealed(true);
+                                button.set_label(tr!("Try Again").as_ref());
+                                button.set_sensitive(true);
+                                return;
+                            }
                         }
                         dialog.close();
                     },

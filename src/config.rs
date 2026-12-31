@@ -101,6 +101,31 @@ pub fn read_file<T: serde::de::DeserializeOwned + Default>(name: &str) -> T {
     text.and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default()
 }
 
+/// Apply an edit to the current file, even if an earlier read for display failed.
+/// Return the new contents only after the replacement has succeeded.
+pub fn update_file<T>(name: &str, change: impl FnOnce(&mut T)) -> anyhow::Result<T>
+where
+    T: serde::de::DeserializeOwned + serde::Serialize + Default,
+{
+    let path = config_path().context("no directory for the settings")?.with_file_name(name);
+    update_file_at(&path, change)
+}
+
+fn update_file_at<T>(path: &Path, change: impl FnOnce(&mut T)) -> anyhow::Result<T>
+where
+    T: serde::de::DeserializeOwned + serde::Serialize + Default,
+{
+    let _guard = SETTINGS.lock().unwrap_or_else(|e| e.into_inner());
+    let mut value = match std::fs::read(path) {
+        Ok(bytes) => serde_json::from_slice(&bytes)?,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => T::default(),
+        Err(e) => return Err(e.into()),
+    };
+    change(&mut value);
+    replace(path, &serde_json::to_vec(&value)?)?;
+    Ok(value)
+}
+
 /// Writes a file of ours other than the settings.
 pub fn write_file(name: &str, content: &impl serde::Serialize) {
     let Some(path) = config_path().map(|path| path.with_file_name(name)) else {
@@ -192,6 +217,33 @@ pub fn set_expanded(section: &str, uuid: i64, expanded: bool) {
 #[cfg(test)]
 mod tests {
     use std::os::unix::fs::PermissionsExt;
+
+    #[test]
+    fn edits_preserve_tags_after_a_read_error() -> anyhow::Result<()> {
+        use std::{collections::HashMap, fs};
+        type Tags = HashMap<String, Vec<String>>;
+        let dir = std::env::temp_dir().join(gtk4::glib::uuid_string_random().as_str());
+        let path = dir.join("tags.json");
+        let edit = |id: &str| super::update_file_at(&path, |tags: &mut Tags| {
+            tags.insert(id.to_string(), vec!["tag".to_string()]);
+        });
+        edit("1")?;
+        let backup = dir.join("original");
+        fs::rename(&path, &backup)?;
+        fs::create_dir(&path)?;
+        assert!(edit("2").is_err());
+        fs::remove_dir(&path)?;
+        fs::rename(backup, &path)?;
+        let saved = edit("3")?;
+        assert_eq!(saved["1"], ["tag"]);
+        assert_eq!(saved["3"], ["tag"]);
+        assert_eq!(serde_json::from_slice::<Tags>(&fs::read(&path)?)?, saved);
+        fs::write(&path, b"invalid")?;
+        assert!(edit("4").is_err());
+        assert_eq!(fs::read(&path)?, b"invalid");
+        fs::remove_dir_all(dir)?;
+        Ok(())
+    }
 
     #[test]
     fn settings_are_replaced_privately() {

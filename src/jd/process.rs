@@ -55,8 +55,8 @@ fn set_up_api(cwd: &Path, connection: Connection) -> anyhow::Result<()> {
 
 /// Puts in the file of the options of Java, which JDownloader uses when it restarts itself, those to run
 /// it from here, or takes them out. The others are of the user: they're left there, and returned if they
-/// are to be given to Java. The last ones win: ours go after them.
-fn set_up_options(cwd: &Path, ours: bool) -> anyhow::Result<Vec<String>> {
+/// are to be given to Java. `None` opens JDownloader's own window.
+fn set_up_options(cwd: &Path, headless: Option<Connection>) -> anyhow::Result<Vec<String>> {
     let path = cwd.join("JDownloader2.vmoptions");
     let old = match std::fs::read_to_string(&path) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
@@ -64,7 +64,7 @@ fn set_up_options(cwd: &Path, ours: bool) -> anyhow::Result<Vec<String>> {
     };
     let own = [JD_INTERNAL_FLAG, HEADLESS_FLAG];
     let others = old.lines().filter(|line| !own.contains(&line.trim()));
-    let lines: Vec<&str> = others.clone().chain(own.into_iter().filter(|_| ours)).collect();
+    let lines: Vec<&str> = others.clone().chain(own.into_iter().filter(|_| headless.is_some())).collect();
     let new = lines.iter().map(|line| format!("{line}\n")).collect::<String>();
     if new != old {
         gtk4::glib::file_set_contents(&path, new.as_bytes())?;
@@ -77,7 +77,11 @@ fn set_up_options(cwd: &Path, ours: bool) -> anyhow::Result<Vec<String>> {
     // With another value they would open a window from here, or not open it when it's what is asked.
     let is_ours = |line: &str| {
         let name = line.split('=').next();
+        // Local startup supplies a private copy of the Java trust store with the localhost
+        // certificate. Later -D arguments would replace its path or password.
         own.iter().any(|flag| flag.split('=').next() == name)
+            || (headless == Some(Connection::Local)
+                && matches!(name, Some("-Djavax.net.ssl.trustStore" | "-Djavax.net.ssl.trustStorePassword")))
     };
     let is_for_java = |line: &&str| KNOWN.iter().any(|option| line.starts_with(option)) && !is_ours(line);
     Ok(others.map(str::trim).filter(is_for_java).map(str::to_string).collect())
@@ -89,7 +93,7 @@ pub fn window_command() -> anyhow::Result<Command> {
     let cwd = jar.parent().ok_or_else(|| anyhow::anyhow!("JDownloader.jar has no parent directory"))?;
     direct::local::recover(cwd)?;
     set_up_api(cwd, connection::current())?;
-    let options = set_up_options(cwd, false)?;
+    let options = set_up_options(cwd, None)?;
     let mut command = Command::new("java");
     command.current_dir(cwd).args(options).arg("-jar").arg(&jar).stdout(Stdio::null()).stderr(Stdio::null());
     if std::env::var_os(JAVA_SCALE).is_none() {
@@ -198,6 +202,7 @@ impl JdProcess {
 
     /// It isn't started, and it's `false`, if it needs the user to log in.
     pub fn start(&mut self, jar: &Path, connection: Connection) -> anyhow::Result<bool> {
+        anyhow::ensure!(connection != Connection::Remote, "Remote devices do not use a local engine");
         if self.closed {
             anyhow::bail!("the program is closing");
         }
@@ -235,7 +240,7 @@ impl JdProcess {
             return Ok(false);
         }
 
-        let options = set_up_options(cwd, true)?;
+        let options = set_up_options(cwd, Some(connection))?;
 
         let mut java = Command::new("java");
         // Without it, it only fails to turn the computer off.
@@ -415,29 +420,59 @@ mod tests {
     use super::*;
 
     #[test]
+    fn remote_mode_cannot_launch_a_local_engine() {
+        let root = std::env::temp_dir().join(gtk4::glib::uuid_string_random().as_str());
+        let mut process = JdProcess::new();
+        assert!(process.start(&root.join("JDownloader.jar"), Connection::Remote).is_err());
+        assert!(process.folder().is_none());
+        assert!(!root.exists());
+    }
+
+    #[test]
     fn keeps_the_options_of_the_user() {
         let folder = std::env::temp_dir().join(gtk4::glib::uuid_string_random().as_str());
         std::fs::create_dir_all(&folder).unwrap();
         let path = folder.join("JDownloader2.vmoptions");
         let read = || std::fs::read_to_string(&path).unwrap();
         let own = format!("{JD_INTERNAL_FLAG}\n{HEADLESS_FLAG}\n");
-        assert!(set_up_options(&folder, true).unwrap().is_empty());
+        assert!(set_up_options(&folder, Some(Connection::MyJDownloader)).unwrap().is_empty());
         assert_eq!(read(), own);
         let users = "# Memory\n-Xmx1g\n-Djava.awt.headless=false\n-Djava.awt.headless\n-Dgdownloader.internal=0\n\
                      -Dgdownloader.internal=0\n-include-options x\n--add-opens=java.base/java.lang=ALL-UNNAMED\n";
         let given = ["-Xmx1g", "--add-opens=java.base/java.lang=ALL-UNNAMED"];
         std::fs::write(&path, users).unwrap();
         for _ in 0..2 {
-            assert_eq!(set_up_options(&folder, true).unwrap(), given);
+            assert_eq!(set_up_options(&folder, Some(Connection::MyJDownloader)).unwrap(), given);
             assert_eq!(read(), format!("{users}{own}"));
         }
         // As they were left by other versions.
         std::fs::write(&path, format!("{own}{users}")).unwrap();
-        assert_eq!(set_up_options(&folder, true).unwrap(), given);
+        assert_eq!(set_up_options(&folder, Some(Connection::MyJDownloader)).unwrap(), given);
         assert_eq!(read(), format!("{users}{own}"));
-        assert_eq!(set_up_options(&folder, false).unwrap(), given);
+        assert_eq!(set_up_options(&folder, None).unwrap(), given);
         assert_eq!(read(), users);
         std::fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn only_local_launches_reserve_the_trust_store() -> anyhow::Result<()> {
+        let folder = std::env::temp_dir().join(gtk4::glib::uuid_string_random().as_str());
+        std::fs::create_dir(&folder)?;
+        let path = folder.join("JDownloader2.vmoptions");
+        let users = "-Xmx1g\n-Djavax.net.ssl.trustStore=/custom/store\n-Djavax.net.ssl.trustStorePassword=custom\n\
+                     -Djavax.net.ssl.trustStore=second\n-Djavax.net.ssl.trustStorePassword\n-Djavax.net.ssl.trustStoreExtra=1\n";
+        std::fs::write(&path, users)?;
+        for _ in 0..2 {
+            let args = set_up_options(&folder, Some(Connection::Local))?;
+            assert_eq!(args, ["-Xmx1g", "-Djavax.net.ssl.trustStoreExtra=1"]);
+            assert_eq!(std::fs::read_to_string(&path)?, format!("{users}{JD_INTERNAL_FLAG}\n{HEADLESS_FLAG}\n"));
+        }
+        for mode in [Some(Connection::MyJDownloader), Some(Connection::DeprecatedApi), None] {
+            assert_eq!(set_up_options(&folder, mode)?, users.lines().collect::<Vec<_>>());
+        }
+        assert_eq!(std::fs::read_to_string(path)?, users);
+        std::fs::remove_dir_all(folder)?;
+        Ok(())
     }
 
     #[test]

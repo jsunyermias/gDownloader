@@ -33,6 +33,15 @@ use super::header::is_on;
 use super::link_grabber_panel::is_online;
 use super::notifications::{Button, Kind, Notifier};
 
+/// Only the host belongs in the notification, even for addresses with no path.
+fn notification_host(links: &str) -> Option<String> {
+    let url = reqwest::Url::parse(links.lines().next()?).ok()?;
+    match url.scheme() {
+        "http" | "https" | "ftp" => url.host_str().map(str::to_owned),
+        _ => None,
+    }
+}
+
 /// Sets up clipboard monitoring: detects URLs copied by the user, adds them to
 /// JDownloader's link collector, and notifies.
 ///
@@ -80,13 +89,7 @@ pub fn setup(
             if links.is_empty() {
                 return;
             }
-            let host = links
-                .split("\r\n")
-                .next()
-                .and_then(|l| l.split('/').nth(2))
-                .map(str::to_string)
-                .unwrap_or_default();
-            log::info!("Clipboard captured links from {}", host);
+            let host = notification_host(&links).unwrap_or_default();
             let (api, toast_tx) = (api.clone(), toast_tx.clone());
             std::thread::spawn(move || {
                 let _capture = Capture::new();
@@ -128,7 +131,7 @@ pub fn setup(
                     log::info!("Clipboard links were all duplicates, not notifying");
                     return;
                 }
-                log::info!("Clipboard added {} link(s) from {}", added, host);
+                log::info!("Clipboard added {} link(s)", added);
                 if let Err(e) = toast_tx.try_send((added, usable, host)) {
                     log::warn!("toast send failed: {}", e);
                 }
@@ -239,11 +242,6 @@ pub fn setup(
                     tr!("New links from clipboard ({})", host)
                 };
                 let body = tr!("One link captured" | "{n} links captured" % count);
-                log::info!(
-                    "Showing notification: visible={}, title={}",
-                    window.is_visible(),
-                    title
-                );
                 let buttons = match usable.is_empty() {
                     true => Vec::new(),
                     false => vec![Button::Add(usable.clone()), Button::AddAndStart(usable)],
@@ -251,6 +249,22 @@ pub fn setup(
                 notifier.send(Kind::Clipboard, title.as_ref(), body.as_ref(), &buttons);
             }
         });
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn notification_only_shows_the_first_host() {
+    for link in [
+        "ftp://user:example@example.invalid:21/file",
+        "https://example.invalid?token=example",
+        "https://example.invalid#private",
+        "https://example.invalid/a\r\nhttps://second.invalid/b",
+    ] {
+        assert_eq!(notification_host(link).as_deref(), Some("example.invalid"));
+    }
+    for link in ["", "http://", "ftp://user@", "magnet:?xt=example"] {
+        assert_eq!(notification_host(link), None);
     }
 }
 
@@ -281,18 +295,54 @@ impl Drop for Capture {
     }
 }
 
-/// Extracts whitespace/comma-separated HTTP(S)/FTP URLs from text.
-///
-/// Returns the links joined by CRLF, ready for JDownloader's `addLinks` call.
+fn starts_link(text: &str) -> bool {
+    ["http://", "https://", "ftp://", "magnet:?"].iter().any(|scheme| {
+        text.get(..scheme.len()).is_some_and(|prefix| prefix.eq_ignore_ascii_case(scheme))
+    })
+}
+
+/// Keep commas in paths and queries. A comma separates links when another
+/// supported address follows it, with or without whitespace.
 pub fn extract_links(text: &str) -> String {
-    text.split(|c: char| c.is_whitespace() || c == ',')
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .filter(|s| {
-            s.starts_with("http://")
-                || s.starts_with("https://")
-                || s.starts_with("ftp://")
-        })
-        .collect::<Vec<_>>()
-        .join("\r\n")
+    let mut links = Vec::new();
+    let mut words = text.split_whitespace().peekable();
+    while let Some(word) = words.next() {
+        let mut start = 0;
+        for (index, _) in word.match_indices(',') {
+            let tail = &word[index + 1..];
+            if starts_link(tail) || (tail.is_empty() && words.peek().is_some_and(|next| starts_link(next))) {
+                let link = &word[start..index];
+                if starts_link(link) {
+                    links.push(link);
+                }
+                start = index + 1;
+            }
+        }
+        let link = &word[start..];
+        if starts_link(link) {
+            links.push(link);
+        }
+    }
+    links.join("\r\n")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::extract_links;
+
+    #[test]
+    fn keeps_url_data_and_recognizes_the_same_schemes_as_the_extension() {
+        let links = [
+            "HTTPS://example.invalid/d?a=1,2&b=3",
+            "fTp://example.invalid/ñ,a.zip",
+            "MaGnEt:?xt=urn:example:123&dn=a,b",
+            "http://example.invalid/last",
+        ];
+        for separator in [",", ", ", " ", "\r\n"] {
+            let text = format!("other text {} end", links.join(separator));
+            assert_eq!(extract_links(&text), links.join("\r\n"));
+        }
+        assert_eq!(extract_links("abc,https://example.invalid/a,b"), "https://example.invalid/a,b");
+        assert_eq!(extract_links("example.invalid file:///tmp/a ñ,文字"), "");
+    }
 }

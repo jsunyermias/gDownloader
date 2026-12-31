@@ -7,10 +7,11 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 
 const FILE: &str = "tags.json";
+type Tags = HashMap<String, Vec<String>>;
 
 thread_local! {
     /// By link.
-    static TAGS: RefCell<Option<HashMap<String, Vec<String>>>> = RefCell::default();
+    static TAGS: RefCell<Option<Tags>> = RefCell::default();
 }
 
 /// Reads tags separated by commas, without the empty and repeated ones.
@@ -48,16 +49,22 @@ pub fn set_all(links: impl Iterator<Item = (String, String)>) {
     if links.peek().is_none() {
         return;
     }
-    TAGS.with_borrow_mut(|tags| {
-        let tags = tags.get_or_insert_with(|| crate::config::read_file(FILE));
+    // The display cache may be empty because tags.json was temporarily unreadable.
+    let saved = crate::config::update_file(FILE, |tags: &mut Tags| {
         for (link, text) in links {
             match parse(&text) {
                 new if new.is_empty() => tags.remove(&link),
                 new => tags.insert(link, new),
             };
         }
-        crate::config::write_file(FILE, tags);
     });
+    match saved {
+        Ok(tags) => TAGS.set(Some(tags)),
+        Err(error) => {
+            TAGS.set(None);
+            super::spawn::failed("saving link tags", error);
+        }
+    }
 }
 
 /// Those that any of the links with `tags` has, separated by commas.

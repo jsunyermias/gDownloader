@@ -74,11 +74,25 @@ pub fn tidy(text: &str) -> Option<String> {
 
 /// The same, if it's one where the program can save.
 pub fn usable(text: &str) -> Option<String> {
+    if crate::jd::connection::is_remote() {
+        // The target may be running a different OS and has its own home directory.
+        let text = text.trim();
+        return (!text.is_empty()).then(|| text.to_owned());
+    }
     tidy(text).filter(|path| crate::sandbox::is_reachable(Path::new(path)))
 }
 
 /// Lets the user choose a folder, from `current` on.
 pub fn choose(parent: &impl IsA<gtk4::Widget>, current: &str, on_chosen: impl FnOnce(String) + 'static) {
+    if crate::jd::connection::is_remote() {
+        let callback = std::cell::RefCell::new(Some(on_chosen));
+        crate::gui::dialogs::ask_name(parent, &tr!("Remote folder"), &tr!("Save"), current, false, move |path| {
+            if let Some(callback) = callback.take() {
+                callback(path);
+            }
+        });
+        return;
+    }
     let dialog = gtk4::FileDialog::new();
     dialog.set_title(tr!("Select Folder").as_ref());
     // The nearest one that there is, as JDownloader creates it with the first download.

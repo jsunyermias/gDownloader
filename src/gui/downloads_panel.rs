@@ -2042,7 +2042,8 @@ impl DownloadsPanel {
             let notifier = notifier.clone();
             let refresh = after_check.clone();
 
-            let (tx, rx) = async_channel::bounded::<(Vec<Value>, Vec<Value>, Option<i64>, bool, bool, bool, bool)>(1);
+            let (tx, rx) = async_channel::bounded(1);
+            let tracked = file_hash::tracked();
             let api_fetch = api.clone();
             std::thread::spawn(move || {
                 if let Ok((packages, links)) = api_fetch.query_downloads() {
@@ -2054,7 +2055,25 @@ impl DownloadsPanel {
                     let paused = status.as_ref().is_some_and(|status| status.pause);
                     let is_running = status.as_ref().is_some_and(|status| status.running);
                     let started = status.is_none_or(|status| status.running);
-                    let _ = tx.try_send((packages, links, stop_mark, limit_enabled, paused, started, is_running));
+                    // Read metadata off the GTK thread, only for finished files with an expected hash.
+                    let mut versions = HashMap::new();
+                    if !tracked.is_empty() {
+                        for link in &links {
+                            if !get_bool_at(link, "finished") {
+                                continue;
+                            }
+                            let Some(id) = get_num_at(link, "uuid") else { continue };
+                            let id = id.to_string();
+                            if tracked.contains(&id) {
+                                let file = std::path::Path::new(&get_str_at(link, "downloadPath"))
+                                    .join(get_str_at(link, "name"));
+                                versions.insert(id, file_hash::version(&file));
+                            }
+                        }
+                    }
+                    let _ = tx.try_send((
+                        packages, links, stop_mark, limit_enabled, paused, started, is_running, versions,
+                    ));
                 }
             });
 
@@ -2066,9 +2085,16 @@ impl DownloadsPanel {
                     on_speed(None);
                 }
                 if watches.borrow_mut().answers.update(fetched.is_ok(), Instant::now()) {
-                    notifier.send(Kind::Unreachable, &Kind::Unreachable.title(), "", &[Button::RestartJDownloader]);
+                    let actions: &[Button] = if crate::jd::connection::is_remote() {
+                        &[]
+                    } else {
+                        &[Button::RestartJDownloader]
+                    };
+                    notifier.send(Kind::Unreachable, &Kind::Unreachable.title(), "", actions);
                 }
-                if let Ok((packages_json, links_json, stop_mark, limit_enabled, paused, started, is_running)) = fetched {
+                if let Ok((packages_json, links_json, stop_mark, limit_enabled, paused, started, is_running, mut versions))
+                    = fetched
+                {
                     // They may take more or less.
                     if number < shown.replace(number.max(shown.get())) {
                         return;
@@ -2093,7 +2119,8 @@ impl DownloadsPanel {
                                 }
                             };
                             let file = std::path::Path::new(&link.save_to).join(&link.name);
-                            file_hash::check(&link.uuid, file, link.finished, on_checked);
+                            let current = versions.remove(&link.uuid);
+                            file_hash::check(&link.uuid, file, link.finished, current, on_checked);
                             show_hash(&mut link);
                             link.tags = crate::gui::link_tags::of(&link.uuid);
                             link.has_stop_mark = stop_mark.as_ref() == Some(&link.uuid);
@@ -2965,6 +2992,9 @@ fn folder_of(links: &[&DownloadRow]) -> Option<std::path::PathBuf> {
 
 /// The file that `links` are, or the folder that has them all, if it's the same.
 fn place_of(links: &[&DownloadRow]) -> Option<std::path::PathBuf> {
+    if crate::jd::connection::is_remote() {
+        return None;
+    }
     let (first, rest) = links.split_first()?;
     let folder = std::path::Path::new(&first.save_to);
     if first.save_to.is_empty() || rest.iter().any(|link| link.save_to != first.save_to) {

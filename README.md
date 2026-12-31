@@ -142,7 +142,7 @@ program, so what you change in one also applies to the other.
 
 ## Connection with JDownloader
 
-The first time, gJDownloader asks how to talk to JDownloader, which always runs in this computer:
+The first time, gJDownloader asks how to connect to JDownloader. The first three options run it on this computer.
 
 - **Local connection (recommended if you only use it in this computer):** without an account. JDownloader
   only runs without its window if it can log in to MyJDownloader, so gJDownloader gives it a server of its
@@ -161,6 +161,13 @@ The first time, gJDownloader asks how to talk to JDownloader, which always runs 
 - **Deprecated API (discouraged):** without an account. It only listens in this computer, but it asks
   for no password, so any program in it can control JDownloader. AppWork may remove it at any time, and
   gJDownloader would stop working until another one is chosen.
+- **MyJDownloader Remote:** start JDownloader on the other computer and sign in to
+  [MyJDownloader](https://my.jdownloader.org/) there. In gJDownloader, log in to the same account,
+  choose the online device and select *Connect*. All device requests go through the encrypted
+  MyJDownloader HTTPS relay. Direct Connection can stay disabled. No local Java installation or
+  port forwarding is required. The app remembers the mode and asks for the account and device
+  each time. Downloads and destination paths belong to the remote computer. Local file browsing,
+  checksum verification and engine restarts are unavailable. Quitting leaves the device running.
 
 It can be changed in Settings → Account Manager, with *Change Connection…* or by logging out of
 MyJDownloader. Those that aren't chosen are never used as a fallback.
@@ -184,7 +191,7 @@ It's then updated like any other Flatpak, with `flatpak update` or from the soft
 desktop. It has all that it needs, also Java, so it works in older systems too. What it runs with comes
 from [Flathub](https://flathub.org).
 
-The Flatpak includes Java. On first launch the app downloads JDownloader from its official
+The Flatpak includes Java. For local connections the app downloads JDownloader from its official
 website. JDownloader then updates itself. Downloads go to your Downloads folder or locations
 you grant through the folder picker. The package also has desktop integration permissions.
 See [permissions, profile backup and recovery](docs/package-review.md) before moving your data.

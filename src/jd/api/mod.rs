@@ -50,7 +50,7 @@ impl JdApi {
         let (body, rid) = request(method, params)?;
         let reply: Value = serde_json::from_slice(&body)?;
         if let Some(rid) = rid {
-            ensure!(reply["rid"].as_u64() == Some(rid), "Unexpected Direct Connection response ID");
+            ensure!(reply["rid"].as_u64() == Some(rid), "Unexpected JDownloader response ID");
         }
         Ok(unwrap_value(reply))
     }
@@ -65,6 +65,7 @@ fn request(method: &str, params: &[&str]) -> Result<(Vec<u8>, Option<u64>)> {
     match connection::current() {
         Connection::DeprecatedApi => Ok((deprecated::request(method, params)?, None)),
         Connection::Local => direct::local::request(method, params).map(|(body, rid)| (body, Some(rid))),
+        Connection::Remote => direct::remote::request(method, params).map(|(body, rid)| (body, Some(rid))),
         Connection::MyJDownloader => direct::request(method, params).map(|(body, rid)| (body, Some(rid))),
     }
 }

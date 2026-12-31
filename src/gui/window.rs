@@ -97,6 +97,7 @@ pub fn create_main_window(
 /// What the window shows until JDownloader is ready, or if it can't start.
 pub struct StartPage {
     pub widget: adw::ToolbarView,
+    pub change_connection: gtk4::Button,
     status: adw::StatusPage,
     progress: gtk4::ProgressBar,
     retry: gtk4::Button,
@@ -123,13 +124,6 @@ impl StartPage {
         change.set_margin_top(12);
         change.add_css_class("pill");
         retry.bind_property("visible", &change, "visible").sync_create().build();
-        change.connect_clicked(|button| {
-            let changed = crate::jd::connection::choose_for_next_start(None)
-                .and_then(|()| Ok(button.activate_action("win.restart", None)?));
-            if let Err(e) = changed {
-                log::warn!("the connection couldn't be changed: {e:#}");
-            }
-        });
         actions.append(&change);
 
         let status = adw::StatusPage::new();
@@ -141,7 +135,7 @@ impl StartPage {
         widget.set_content(Some(&status));
 
         let page =
-            Self { widget, status, progress, retry, pulsing: Rc::new(Cell::new(false)) };
+            Self { widget, change_connection: change, status, progress, retry, pulsing: Rc::new(Cell::new(false)) };
         page.show_progress(tr!("Starting JDownloader…").as_ref(), -1.0);
         page
     }
@@ -204,7 +198,8 @@ pub fn setup_close_handler(
             }
             closing.set(true);
 
-            let message = tr!("Waiting for JDownloader to exit...");
+            let remote = crate::jd::connection::is_remote();
+            let message = if remote { tr!("Disconnecting…") } else { tr!("Waiting for JDownloader to exit...") };
             // There's nobody to tell if it's hidden.
             let wait = window.is_visible().then(|| WaitDialog::show(&window, message.as_ref()));
 
@@ -214,6 +209,11 @@ pub fn setup_close_handler(
             let process_thread = process.clone();
             std::thread::spawn(move || {
                 crate::gui::spawn::wait_for_pending(Duration::from_secs(3));
+                if remote {
+                    crate::jd::api::direct::remote::clear();
+                    let _ = tx.try_send(());
+                    return;
+                }
                 // It may be closed before JDownloader is up.
                 let exiting = api_thread.system_exit().is_ok();
                 if let Ok(mut p) = process_thread.lock() {

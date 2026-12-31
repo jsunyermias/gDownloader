@@ -12,7 +12,8 @@ use gtk4::glib;
 use serde_json::{json, Value};
 
 use crate::gui::components::rows;
-use crate::gui::spawn::{api_call, api_save};
+use crate::gui::spawn::{api_read, api_save};
+use crate::jd::api::direct::remote;
 use crate::jd::JdApi;
 
 /// Where JDownloader has some settings: their interface and their storage.
@@ -21,7 +22,8 @@ pub struct Store(pub &'static str, pub &'static str);
 
 /// Calls `show` with what `load` gives each time that `widget` appears. It's not sensitive until
 /// then, and it's tried again while JDownloader doesn't have it, as when the extension that it's
-/// about has just been enabled.
+/// about has just been enabled. Nor is it when there's another JDownloader, until it's read from that
+/// one: what is saved then would be what the previous one had.
 pub fn load_when_shown<T: Send + 'static>(
     widget: &impl IsA<gtk4::Widget>,
     load: impl Fn() -> Result<T> + Clone + Send + 'static,
@@ -31,17 +33,23 @@ pub fn load_when_shown<T: Send + 'static>(
         widget: gtk4::Widget,
         load: impl Fn() -> Result<T> + Clone + Send + 'static,
         show: Rc<dyn Fn(T)>,
+        shown: Rc<Cell<Option<usize>>>,
     ) {
-        api_call(load.clone(), move |result| match result {
+        let choice = remote::choice();
+        if shown.get() != Some(choice) {
+            widget.set_sensitive(false);
+        }
+        api_read(load.clone(), move |result| match result {
             Ok(value) => {
                 show(value);
+                shown.set(Some(choice));
                 widget.set_sensitive(true);
             }
             Err(e) => {
                 log::debug!("settings of an extension: {e:#}");
                 glib::timeout_add_local_once(Duration::from_secs(2), move || {
-                    if widget.is_mapped() {
-                        run(widget, load, show);
+                    if widget.is_mapped() && choice == remote::choice() {
+                        run(widget, load, show, shown);
                     }
                 });
             }
@@ -49,7 +57,9 @@ pub fn load_when_shown<T: Send + 'static>(
     }
     widget.as_ref().set_sensitive(false);
     let show: Rc<dyn Fn(T)> = Rc::new(show);
-    widget.as_ref().connect_map(move |widget| run(widget.clone(), load.clone(), show.clone()));
+    // The JDownloader that what is shown is from.
+    let shown = Rc::default();
+    widget.as_ref().connect_map(move |widget| run(widget.clone(), load.clone(), show.clone(), Rc::clone(&shown)));
 }
 
 type Show = Box<dyn Fn(&Value)>;

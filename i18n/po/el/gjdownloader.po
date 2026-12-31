@@ -3487,3 +3487,18 @@ msgstr "Αποσύνδεση…"
 
 msgid "Switch to"
 msgstr "Μετάβαση σε"
+
+msgid "MyJDownloader in Firefox"
+msgstr "MyJDownloader στο Firefox"
+
+msgid "Sign in to the extension once per account. Firefox keeps this profile for future captchas."
+msgstr "Συνδεθείτε στην επέκταση μία φορά για κάθε λογαριασμό. Το Firefox διατηρεί αυτό το προφίλ για τα επόμενα captcha."
+
+msgid "Sign in from the MyJDownloader icon in the Firefox toolbar, then close Firefox."
+msgstr "Συνδεθείτε από το εικονίδιο του MyJDownloader στη γραμμή εργαλείων του Firefox και μετά κλείστε το Firefox."
+
+msgid "To sign in, select MyJDownloader in the Firefox toolbar and use the same account as in gJDownloader. Close this window when you finish."
+msgstr "Για να συνδεθείτε, επιλέξτε MyJDownloader στη γραμμή εργαλείων του Firefox και χρησιμοποιήστε τον ίδιο λογαριασμό με το gJDownloader. Κλείστε αυτό το παράθυρο όταν τελειώσετε."
+
+msgid "The latest changes are still being saved. Try again in a moment."
+msgstr "Οι τελευταίες αλλαγές αποθηκεύονται ακόμη. Δοκιμάστε ξανά σε λίγο."

@@ -3484,3 +3484,18 @@ msgstr "Kapcsolat bontása…"
 
 msgid "Switch to"
 msgstr "Váltás erre"
+
+msgid "MyJDownloader in Firefox"
+msgstr "MyJDownloader a Firefoxban"
+
+msgid "Sign in to the extension once per account. Firefox keeps this profile for future captchas."
+msgstr "Fiókonként egyszer jelentkezzen be a kiegészítőbe. A Firefox megőrzi ezt a profilt a későbbi captchákhoz."
+
+msgid "Sign in from the MyJDownloader icon in the Firefox toolbar, then close Firefox."
+msgstr "Jelentkezzen be a Firefox eszköztárának MyJDownloader ikonjával, majd zárja be a Firefoxot."
+
+msgid "To sign in, select MyJDownloader in the Firefox toolbar and use the same account as in gJDownloader. Close this window when you finish."
+msgstr "A bejelentkezéshez válassza a MyJDownloadert a Firefox eszköztárán, és használja ugyanazt a fiókot, mint a gJDownloaderben. Ha végzett, zárja be ezt az ablakot."
+
+msgid "The latest changes are still being saved. Try again in a moment."
+msgstr "A legutóbbi módosítások mentése még tart. Próbálja újra egy pillanat múlva."

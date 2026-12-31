@@ -6,7 +6,7 @@ use std::sync::Arc;
 use std::thread;
 use std::time::Duration;
 
-use crate::gui::spawn::{api_call, api_save};
+use crate::gui::spawn::{api_call, api_read, api_save};
 
 use crate::gui::components::rows;
 use crate::gui::components::speed_row::SpeedRow;
@@ -454,7 +454,7 @@ impl GeneralSettingsPage {
         });
         let load = move || {
             let (general, linkgrabber, show) = (general.clone(), linkgrabber.clone(), show.clone());
-            api_call(
+            api_read(
                 move || load_settings_from_api(&general, &linkgrabber),
                 move |settings| {
                     if let Some(settings) = settings {

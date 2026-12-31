@@ -204,13 +204,15 @@ impl Switcher {
             move || {
                 let remote = known.connect(index)?;
                 // What has just been changed is for the other one.
-                wait_for_pending(Duration::from_secs(10));
-                remote.activate();
-                anyhow::Ok(())
+                let is_saved = wait_for_pending(Duration::from_secs(10));
+                if is_saved {
+                    remote.activate();
+                }
+                anyhow::Ok(is_saved)
             },
             move |result| {
                 match result {
-                    Ok(()) => {
+                    Ok(true) => {
                         let then = this.0.on_switched.borrow().clone();
                         if let Some(then) = then {
                             then();
@@ -221,11 +223,16 @@ impl Switcher {
                         busy::until_updated(move || this.0.switching.set(false));
                         wait.close();
                     }
-                    Err(e) => {
+                    not_switched => {
                         this.0.switching.set(false);
                         wait.close();
-                        log::warn!("the device couldn't be reached: {e:#}");
-                        let text = tr!("Could not reach this device. Choose another device or try again.");
+                        let text = match not_switched {
+                            Err(e) => {
+                                log::warn!("the device couldn't be reached: {e:#}");
+                                tr!("Could not reach this device. Choose another device or try again.")
+                            }
+                            Ok(_) => tr!("The latest changes are still being saved. Try again in a moment."),
+                        };
                         let dialog = adw::AlertDialog::new(Some(&name), Some(text.as_ref()));
                         dialog.add_response("close", tr!("Close").as_ref());
                         dialog.present(Some(&window));

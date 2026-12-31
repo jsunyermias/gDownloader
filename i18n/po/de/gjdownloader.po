@@ -3488,3 +3488,18 @@ msgstr "Verbindung wird getrennt…"
 
 msgid "Switch to"
 msgstr "Wechseln zu"
+
+msgid "MyJDownloader in Firefox"
+msgstr "MyJDownloader in Firefox"
+
+msgid "Sign in to the extension once per account. Firefox keeps this profile for future captchas."
+msgstr "Melde dich in der Erweiterung einmal pro Konto an. Firefox behält dieses Profil für künftige Captchas."
+
+msgid "Sign in from the MyJDownloader icon in the Firefox toolbar, then close Firefox."
+msgstr "Melde dich über das MyJDownloader-Symbol in der Firefox-Symbolleiste an und schließe dann Firefox."
+
+msgid "To sign in, select MyJDownloader in the Firefox toolbar and use the same account as in gJDownloader. Close this window when you finish."
+msgstr "Um dich anzumelden, wähle MyJDownloader in der Firefox-Symbolleiste und verwende dasselbe Konto wie in gJDownloader. Schließe dieses Fenster, wenn du fertig bist."
+
+msgid "The latest changes are still being saved. Try again in a moment."
+msgstr "Die letzten Änderungen werden noch gespeichert. Versuche es gleich noch einmal."

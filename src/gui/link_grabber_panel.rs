@@ -800,7 +800,7 @@ fn view_options(api: &Arc<JdApi>) -> crate::gui::menus::Toggles {
     let (checks, reads) = (Rc::new(checks), Arc::new(reads));
     let load = move || {
         let (checks, reads, loading) = (checks.clone(), reads.clone(), loading.clone());
-        crate::gui::spawn::api_call(
+        crate::gui::spawn::api_read(
             move || reads.iter().map(|read| read()).collect::<Vec<_>>(),
             move |values| {
                 loading.set(true);

@@ -3477,3 +3477,18 @@ msgstr "Katkaistaan yhteyttä…"
 
 msgid "Switch to"
 msgstr "Vaihda"
+
+msgid "MyJDownloader in Firefox"
+msgstr "MyJDownloader Firefoxissa"
+
+msgid "Sign in to the extension once per account. Firefox keeps this profile for future captchas."
+msgstr "Kirjaudu laajennukseen kerran tiliä kohden. Firefox säilyttää tämän profiilin tulevia captchoja varten."
+
+msgid "Sign in from the MyJDownloader icon in the Firefox toolbar, then close Firefox."
+msgstr "Kirjaudu sisään Firefoxin työkalupalkin MyJDownloader-kuvakkeesta ja sulje sitten Firefox."
+
+msgid "To sign in, select MyJDownloader in the Firefox toolbar and use the same account as in gJDownloader. Close this window when you finish."
+msgstr "Kirjaudu sisään valitsemalla MyJDownloader Firefoxin työkalupalkista ja käytä samaa tiliä kuin gJDownloaderissa. Sulje tämä ikkuna, kun olet valmis."
+
+msgid "The latest changes are still being saved. Try again in a moment."
+msgstr "Viimeisimpiä muutoksia tallennetaan vielä. Yritä hetken kuluttua uudelleen."

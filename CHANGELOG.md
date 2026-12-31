@@ -4,6 +4,19 @@ All notable changes to gJDownloader are documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+- Package rules can only be edited once JDownloader has sent them. A failed read no longer shows an empty
+  list that would replace them.
+- After switching devices, rules, scripts, plans and watched folders can't be edited until the new device
+  sends its own.
+- Switching devices waits for the latest changes, and stays with the current device if they aren't saved
+  in time. It also works when the MyJDownloader session has expired.
+- The spinner shown during remote changes always goes away, even if the settings can't be read.
+- Image captchas still appear while you set up *MyJDownloader in Firefox*.
+- *Browse in Files* is back after creating a DLC file in remote mode.
+- Closing a package in the GNOME Shell extension during a remote change no longer fills the log with warnings.
+- *MyJDownloader in Firefox* is translated into every language.
+
 ## [0.10.0] - 2026-12-31
 
 ### Added

@@ -1109,6 +1109,10 @@ class GjdownloaderCoverable extends St.Widget {
         this._content = content;
         this.add_child(content);
         this.add_child(this._cover);
+        // What has it may go away during a change
+        this.connect("destroy", () => {
+            this._isGone = true;
+        });
         this.connect("captured-event", (_, event) => {
             const isEscape = event.type() === Clutter.EventType.KEY_PRESS && event.get_key_symbol() === Clutter.KEY_Escape;
             return this._count > 0 && !isEscape && [
@@ -1129,8 +1133,7 @@ class GjdownloaderCoverable extends St.Widget {
             return await work();
         } finally {
             this._count--;
-            if (!this._isGone)
-                this._show();
+            this._show();
         }
     }
 
@@ -1139,6 +1142,8 @@ class GjdownloaderCoverable extends St.Widget {
     }
 
     _show() {
+        if (this._isGone)
+            return;
         const {isCovered} = this;
         this._cover.visible = isCovered;
         // Otherwise it isn't told of the events of what it has
@@ -1148,11 +1153,6 @@ class GjdownloaderCoverable extends St.Widget {
             this._spinner.play();
         else
             this._spinner.stop();
-    }
-
-    destroy() {
-        this._isGone = true;
-        super.destroy();
     }
 });
 

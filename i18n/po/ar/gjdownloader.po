@@ -3531,3 +3531,18 @@ msgstr "جارٍ قطع الاتصال…"
 
 msgid "Switch to"
 msgstr "التبديل إلى"
+
+msgid "MyJDownloader in Firefox"
+msgstr "MyJDownloader في Firefox"
+
+msgid "Sign in to the extension once per account. Firefox keeps this profile for future captchas."
+msgstr "سجّل الدخول إلى الإضافة مرة واحدة لكل حساب. يحتفظ Firefox بهذا الملف الشخصي لاختبارات captcha القادمة."
+
+msgid "Sign in from the MyJDownloader icon in the Firefox toolbar, then close Firefox."
+msgstr "سجّل الدخول من أيقونة MyJDownloader في شريط أدوات Firefox، ثم أغلق Firefox."
+
+msgid "To sign in, select MyJDownloader in the Firefox toolbar and use the same account as in gJDownloader. Close this window when you finish."
+msgstr "لتسجيل الدخول، اختر MyJDownloader في شريط أدوات Firefox واستخدم الحساب نفسه المستخدم في gJDownloader. أغلق هذه النافذة عند الانتهاء."
+
+msgid "The latest changes are still being saved. Try again in a moment."
+msgstr "لا يزال حفظ آخر التغييرات جاريًا. أعد المحاولة بعد لحظات."

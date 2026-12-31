@@ -97,6 +97,7 @@ pub fn create_main_window(
 /// What the window shows until JDownloader is ready, or if it can't start.
 pub struct StartPage {
     pub widget: adw::ToolbarView,
+    pub change_connection: gtk4::Button,
     status: adw::StatusPage,
     progress: gtk4::ProgressBar,
     retry: gtk4::Button,
@@ -123,13 +124,6 @@ impl StartPage {
         change.set_margin_top(12);
         change.add_css_class("pill");
         retry.bind_property("visible", &change, "visible").sync_create().build();
-        change.connect_clicked(|button| {
-            let changed = crate::jd::connection::choose_for_next_start(None)
-                .and_then(|()| Ok(button.activate_action("win.restart", None)?));
-            if let Err(e) = changed {
-                log::warn!("the connection couldn't be changed: {e:#}");
-            }
-        });
         actions.append(&change);
 
         let status = adw::StatusPage::new();
@@ -141,7 +135,7 @@ impl StartPage {
         widget.set_content(Some(&status));
 
         let page =
-            Self { widget, status, progress, retry, pulsing: Rc::new(Cell::new(false)) };
+            Self { widget, change_connection: change, status, progress, retry, pulsing: Rc::new(Cell::new(false)) };
         page.show_progress(tr!("Starting JDownloader…").as_ref(), -1.0);
         page
     }

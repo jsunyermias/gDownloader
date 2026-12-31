@@ -657,6 +657,11 @@ pub fn build_ui(app: &adw::Application) {
             content.set_visible_child_name("connection");
         }
     };
+    // Keep the saved choice until the user confirms a new one in the same window.
+    start_page.change_connection.connect_clicked({
+        let choose_connection = choose_connection.clone();
+        move |_| choose_connection()
+    });
     glib::MainContext::default().spawn_local({
         let (app, window, content) = (app.clone(), window.clone(), content.clone());
         let choose_connection = choose_connection.clone();

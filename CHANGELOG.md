@@ -4,6 +4,8 @@ All notable changes to gJDownloader are documented in this file.
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-31
+
 ### Added
 - The menu of the packages sorts their links in JDownloader by name, hoster, size, progress or when they were added. Those with the same value go by hoster and then by name. Choosing the same again reverses them.
 

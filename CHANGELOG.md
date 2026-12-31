@@ -7,14 +7,26 @@ All notable changes to gJDownloader are documented in this file.
 ## [0.9.0] - 2026-12-31
 
 ### Added
-- The captchas of the web (reCAPTCHA and hCaptcha) are solved in a Firefox that is ready for it, with the
-  three connections and without logging in anywhere. It opens by itself, or from its notification if
-  gJDownloader isn't in use, and closes once it's solved. If it's closed before, the captcha is left for
-  later.
-- That Firefox is only for the captchas: the one of the computer isn't needed nor used. It has the
-  extensions MyJDownloader and uBlock Origin in its toolbar. All of it is installed when gJDownloader is
-  first opened, about 90 MB, and is looked for updates every day.
-- Its window has the colors of gJDownloader, and its start page tells what it's for.
+- **MyJDownloader Remote** is a fourth connection option. Sign in and choose a running JDownloader on
+  another computer. Commands go through the encrypted MyJDownloader relay, so Direct Connection can
+  stay disabled. You don't need a local JDownloader installation. Quitting leaves remote downloads running.
+- Solve reCAPTCHA and hCaptcha in a dedicated Firefox window without a separate browser login.
+  The window opens automatically or from the captcha notification when gJDownloader is in the background.
+  It closes once you solve the captcha. Closing it early leaves the captcha for later.
+- gJDownloader installs this copy of Firefox with the MyJDownloader and uBlock Origin extensions on
+  first launch (about 90 MB) and checks for updates daily. It uses gJDownloader's colors and a custom
+  start page. Your usual browser and its profile stay separate.
+
+### Fixed
+- If JDownloader fails to start, Change Connection opens the chooser in the same window.
+- Local Connection keeps its private Java trust store even when custom JVM options specify another one.
+- Image captchas retry after a failed download or decoding error and keep their original controls.
+- Clipboard notifications and logs omit URL credentials, query parameters and fragments.
+- Clipboard capture recognizes magnet links and mixed-case schemes and preserves commas within URLs.
+- A changed or replaced local file gets a fresh checksum check, even when its size stays the same.
+- Editing tags after a temporary read failure preserves existing tags.
+- Add Links keeps the form open after a failed submission so you can retry.
+- Loading the Add Links defaults no longer overwrites edits made while waiting.
 
 ## [0.8.1] - 2026-12-31
 

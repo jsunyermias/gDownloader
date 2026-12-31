@@ -132,6 +132,18 @@ fn my_jdownloader_group(api: &Arc<JdApi>) -> adw::PreferencesGroup {
         &[row.upcast_ref()],
     );
 
+    let setup = adw::ActionRow::builder()
+        .title(tr!("MyJDownloader in Firefox"))
+        .subtitle(tr!("Sign in to the extension once per account. Firefox keeps this profile for future captchas."))
+        .activatable(true)
+        .build();
+    setup.add_suffix(&gtk4::Image::from_icon_name("adw-external-link-symbolic"));
+    setup.connect_activated(crate::gui::captchas::configure_extension);
+    group.add(&setup);
+    group.connect_map(move |_| {
+        setup.set_visible(connection::is_remote() && crate::jd::web_captcha::firefox::is_supported());
+    });
+
     let refresh: Rc<dyn Fn()> = Rc::new({
         let service = service.clone();
         let (row, button) = (row.downgrade(), button.downgrade());

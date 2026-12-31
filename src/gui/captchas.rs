@@ -60,7 +60,6 @@ struct Announced {
 
 /// Shows the captchas as JDownloader asks for them, one at a time.
 pub fn start(api: Arc<JdApi>, window: adw::ApplicationWindow, notifier: Notifier) {
-    let captchas = JdCaptchas::new(api.clone());
     let shown: Rc<RefCell<Option<Shown>>> = Rc::default();
     // Those that were answered while JDownloader still lists them, or left for later, with
     // until when.
@@ -90,6 +89,21 @@ pub fn start(api: Arc<JdApi>, window: adw::ApplicationWindow, notifier: Notifier
         action.connect_activate(move |_, id| open_announced(id.and_then(|id| id.get())));
         app.add_action(&action);
     }
+    // Captcha IDs are only unique on the device that issued them.
+    crate::gui::devices::on_change({
+        let (shown, done, closed) = (shown.clone(), done.clone(), closed.clone());
+        let (announced, notifier) = (announced.clone(), notifier.clone());
+        move || {
+            announced.take();
+            if let Some(old) = shown.take() {
+                old.answered.set(true);
+                (old.close.borrow())();
+                notifier.withdraw(Kind::Captcha);
+            }
+            done.borrow_mut().clear();
+            closed.borrow_mut().clear();
+        }
+    });
     keep_firefox();
     glib::timeout_add_local(INTERVAL, move || {
         // Without an account there's never any.
@@ -99,7 +113,7 @@ pub fn start(api: Arc<JdApi>, window: adw::ApplicationWindow, notifier: Notifier
         done.borrow_mut().retain(|(_, until)| until.is_none_or(|until| Instant::now() < until));
         let skip: Vec<i64> = done.borrow().iter().map(|(id, _)| *id).chain(shown.borrow().as_ref().map(|shown| shown.id)).collect();
         let is_showing = shown.borrow().is_some();
-        let (api, captchas) = (api.clone(), captchas.clone());
+        let (api, captchas) = (api.clone(), JdCaptchas::new(api.clone()));
         let (window, notifier) = (window.clone(), notifier.clone());
         let (shown, done, closed, checking) = (shown.clone(), done.clone(), closed.clone(), checking.clone());
         let announced = announced.clone();

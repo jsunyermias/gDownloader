@@ -269,10 +269,15 @@ pub(crate) fn clear() {
     *ACTIVE.write().unwrap() = None;
 }
 
-pub(crate) fn request(method: &str, params: &[&str]) -> Result<(Vec<u8>, u64)> {
+pub(crate) fn request(method: &str, params: &[&str], expected: Option<usize>) -> Result<(Vec<u8>, u64)> {
     ensure!(method.trim_start_matches('/') != "system/exitJD", "The remote engine is not managed locally");
-    let choice = choice();
-    let remote = ACTIVE.read().unwrap().clone().context("Choose a MyJDownloader device")?;
+    // Take the device and its generation together. Release the lock before network I/O.
+    let (choice, remote) = {
+        let active = ACTIVE.read().unwrap();
+        let choice = choice();
+        ensure!(expected.is_none_or(|id| id == choice), "The selected MyJDownloader device changed");
+        (choice, active.clone().context("Choose a MyJDownloader device")?)
+    };
     let _changing = is_change(method, params).then(|| Changing::begin(is_shown(method)));
     let result = {
         let _place = Place::take();
@@ -349,9 +354,17 @@ mod tests {
     }
 
     #[test]
+    fn stale_captcha_actions_are_rejected_before_selecting_a_device() {
+        for method in ["captcha/solve", "captcha/skip"] {
+            let error = request(method, &["123"], Some(choice().wrapping_add(1))).unwrap_err();
+            assert!(error.to_string().contains("device changed"));
+        }
+    }
+
+    #[test]
     fn remote_requests_never_fall_back_to_a_local_engine() {
         assert_eq!(list_url("abcd").unwrap().as_str(), "https://api.jdownloader.org/my/listdevices?sessiontoken=abcd");
-        assert!(request("system/exitJD", &[]).unwrap_err().to_string().contains("remote engine"));
-        assert!(request("toolbar/getStatus", &[]).unwrap_err().to_string().contains("Choose"));
+        assert!(request("system/exitJD", &[], None).unwrap_err().to_string().contains("remote engine"));
+        assert!(request("toolbar/getStatus", &[], None).unwrap_err().to_string().contains("Choose"));
     }
 }

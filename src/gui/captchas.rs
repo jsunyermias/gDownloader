@@ -109,8 +109,27 @@ pub fn start(api: Arc<JdApi>, window: adw::ApplicationWindow, notifier: Notifier
     });
 }
 
-/// Those there are, and the first one that isn't in `skip`, unless there's one shown
-/// already. Blocking.
+/// Pick the first captcha we can show. A failed image stays eligible for the next poll
+/// without blocking other jobs or changing the kind of answer JDownloader expects.
+fn next_pending(
+    jobs: &[CaptchaJob],
+    skip: &[i64],
+    mut image: impl FnMut(i64) -> anyhow::Result<Vec<u8>>,
+    file_of: impl Fn(i64) -> Option<String>,
+) -> Option<Pending> {
+    jobs.iter().filter(|job| !skip.contains(&job.id)).find_map(|job| {
+        let image = if job.kind() == CaptchaKind::Web {
+            None
+        } else {
+            let bytes = glib::Bytes::from_owned(image(job.id).ok()?);
+            Some(gdk::Texture::from_bytes(&bytes).ok()?)
+        };
+        let file = (job.link > 0).then(|| file_of(job.link)).flatten();
+        Some(Pending { job: job.clone(), image, file })
+    })
+}
+
+/// List active jobs and prepare a dialog only when none is already open. Blocking.
 fn check(
     api: Arc<JdApi>,
     captchas: &JdCaptchas,
@@ -121,18 +140,11 @@ fn check(
         MyJDownloader::new(api.clone()).status().ok()?;
     }
     let jobs = captchas.list().ok()?;
-    let mut waiting = jobs.iter().filter(|job| !skip.contains(&job.id));
-    let next = waiting.next().filter(|_| !is_showing).map(|job| {
-        let mut job = job.clone();
-        let image = if job.kind() == CaptchaKind::Web { None } else { captchas.image(job.id).ok() };
-        let image = image.and_then(|image| gdk::Texture::from_bytes(&glib::Bytes::from_owned(image)).ok());
-        if image.is_none() {
-            // It can't be answered without seeing it.
-            job.type_name = Some("recaptcha".to_string());
-        }
-        let file = (job.link > 0).then(|| file_of(&api, job.link)).flatten();
-        Pending { job, image, file }
-    });
+    let next = if is_showing {
+        None
+    } else {
+        next_pending(&jobs, skip, |id| captchas.image(id), |link| file_of(&api, link))
+    };
     Some((jobs, next))
 }
 
@@ -335,6 +347,43 @@ fn image_view(image: &gdk::Texture, kind: CaptchaKind, set_answer: Rc<dyn Fn(Opt
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn retries_missing_and_invalid_images_with_the_original_controls() {
+        let png = include_bytes!("../../data/resources/jd/images/add.png");
+        for (name, kind) in [
+            ("BasicCaptchaChallenge", CaptchaKind::Text),
+            ("ClickCaptchaChallenge", CaptchaKind::Point),
+            ("MultiClickCaptchaChallenge", CaptchaKind::Points),
+        ] {
+            let jobs = [CaptchaJob { id: 7, type_name: Some(name.into()), ..Default::default() }];
+            let poll = |result| {
+                let mut reply = Some(result);
+                next_pending(&jobs, &[], |_| reply.take().unwrap(), |_| None)
+            };
+            assert!(poll(Err(anyhow::anyhow!("timeout"))).is_none());
+            assert!(poll(Ok(vec![0, 1, 2])).is_none());
+            let next = poll(Ok(png.to_vec())).unwrap();
+            assert_eq!(next.job.id, 7);
+            assert_eq!(next.job.kind(), kind);
+            assert!(next.image.is_some());
+        }
+    }
+
+    #[test]
+    fn a_failed_image_does_not_block_a_web_captcha() {
+        let jobs = [
+            CaptchaJob { id: 1, ..Default::default() },
+            CaptchaJob { id: 2, type_name: Some("HCaptchaChallenge".into()), ..Default::default() },
+        ];
+        let next = next_pending(&jobs, &[], |id| {
+            assert_eq!(id, 1);
+            anyhow::bail!("timeout")
+        }, |_| None).unwrap();
+        assert_eq!(next.job.kind(), CaptchaKind::Web);
+        assert!(next.image.is_none());
+        assert!(next_pending(&jobs, &[1, 2], |_| unreachable!(), |_| None).is_none());
+    }
 
     #[test]
     fn images_fit() {

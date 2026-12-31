@@ -318,7 +318,7 @@ fn present(dialog: &adw::AlertDialog, window: &adw::ApplicationWindow) {
 /// A question with two responses, "cancel" and "accept". Dismissing it is the
 /// former, as JDownloader's protocol has no answer of its own for that.
 fn question(title: &str, message: &str, cancel: &str, accept: &str) -> adw::AlertDialog {
-    let dialog = adw::AlertDialog::new(Some(title), Some(message));
+    let dialog = crate::gui::dialogs::alert(Some(title), Some(message));
     dialog.add_response("cancel", cancel);
     dialog.add_response("accept", accept);
     dialog.set_response_appearance("accept", adw::ResponseAppearance::Suggested);
@@ -376,7 +376,7 @@ fn show_generic(
     let message = message_markup(info.message());
     let is_notice = info.is_notice();
     let (dialog, dont_show_again) = if is_notice {
-        let dialog = adw::AlertDialog::new(Some(&title), Some(&message));
+        let dialog = crate::gui::dialogs::alert(Some(&title), Some(&message));
         dialog.add_response("close", tr!("Close").as_ref());
         dialog.set_close_response("close");
         (dialog, tr!("Don't show this again"))

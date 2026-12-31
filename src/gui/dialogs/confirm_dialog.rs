@@ -3,6 +3,22 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 
+/// All the dialogs that ask something must be built with this one, rather than with that of Adwaita, which measures
+/// the big heading for less width than it needs before showing the small one instead, and GTK complains.
+pub fn alert(heading: Option<&str>, body: Option<&str>) -> adw::AlertDialog {
+    let dialog = adw::AlertDialog::new(heading, body);
+    // It isn't among those of the dialog until it's shown.
+    let mut widgets: Vec<gtk4::Widget> = AdwDialogExt::child(&dialog).into_iter().collect();
+    while let Some(widget) = widgets.pop() {
+        if let Some(label) = widget.downcast_ref::<gtk4::Label>().filter(|label| label.has_css_class("title-2")) {
+            label.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+            break;
+        }
+        widgets.extend(std::iter::successors(widget.first_child(), |child| child.next_sibling()));
+    }
+    dialog
+}
+
 /// Asks for confirmation before a destructive action, then calls `on_confirm`
 /// with the index of the chosen entry of `choices` (0 when there are none).
 ///
@@ -55,7 +71,7 @@ pub fn confirm(
         extra.append(&dont_show_again);
     }
 
-    let dialog = adw::AlertDialog::new(Some(heading), Some(body));
+    let dialog = alert(Some(heading), Some(body));
     if extra.first_child().is_some() {
         dialog.set_extra_child(Some(&extra));
     }
@@ -83,7 +99,7 @@ pub fn confirm_reset(parent: &impl IsA<gtk4::Widget>, links: usize, on_confirm: 
             | "What was downloaded of {n} links will be deleted from disk, to download them again from the start."
             % links
     );
-    let dialog = adw::AlertDialog::new(Some(tr!("Reset Selected Downloads?").as_ref()), Some(body.as_ref()));
+    let dialog = alert(Some(tr!("Reset Selected Downloads?").as_ref()), Some(body.as_ref()));
     dialog.add_response("cancel", tr!("Cancel").as_ref());
     dialog.add_response("reset", tr!("Reset").as_ref());
     dialog.set_response_appearance("reset", adw::ResponseAppearance::Destructive);
@@ -98,7 +114,7 @@ pub fn confirm_open_jdownloader(parent: &impl IsA<gtk4::Widget>, on_confirm: imp
     let body = tr!(
         "gJDownloader will close, as both use the same downloads. Open it again once you have closed JDownloader."
     );
-    let dialog = adw::AlertDialog::new(Some(tr!("Open JDownloader").as_ref()), Some(body.as_ref()));
+    let dialog = alert(Some(tr!("Open JDownloader").as_ref()), Some(body.as_ref()));
     dialog.add_response("cancel", tr!("Cancel").as_ref());
     dialog.add_response("open", tr!("Open").as_ref());
     dialog.set_response_appearance("open", adw::ResponseAppearance::Suggested);
@@ -111,7 +127,7 @@ pub fn confirm_open_jdownloader(parent: &impl IsA<gtk4::Widget>, on_confirm: imp
 /// Tells that the language that was chosen needs the program to restart.
 pub fn offer_restart(parent: &impl IsA<gtk4::Widget>) {
     let body = tr!("The language will change the next time gJDownloader starts.");
-    let dialog = adw::AlertDialog::new(Some(tr!("Restart gJDownloader").as_ref()), Some(body.as_ref()));
+    let dialog = alert(Some(tr!("Restart gJDownloader").as_ref()), Some(body.as_ref()));
     dialog.add_response("later", tr!("Later").as_ref());
     dialog.add_response("restart", tr!("Restart").as_ref());
     dialog.set_response_appearance("restart", adw::ResponseAppearance::Suggested);

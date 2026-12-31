@@ -3319,6 +3319,9 @@ msgstr "Összes törlése"
 msgid "Sort By"
 msgstr "Rendezés"
 
+msgid "Sort Links By"
+msgstr "Hivatkozások rendezése"
+
 msgid "Download Order"
 msgstr "Letöltési sorrend"
 

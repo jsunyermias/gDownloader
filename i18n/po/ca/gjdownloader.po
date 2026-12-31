@@ -3320,6 +3320,9 @@ msgstr "Suprimeix-les totes"
 msgid "Sort By"
 msgstr "Ordena per"
 
+msgid "Sort Links By"
+msgstr "Ordena els enllaços per"
+
 msgid "Download Order"
 msgstr "Ordre de baixada"
 

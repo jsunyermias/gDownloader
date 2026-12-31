@@ -169,7 +169,7 @@ fn my_jdownloader_group(api: &Arc<JdApi>) -> adw::PreferencesGroup {
                 let body = tr!("gJDownloader will restart, and will ask for the account.");
                 (tr!("Use MyJDownloader?"), body, tr!("Restart"))
             };
-            let dialog = adw::AlertDialog::new(Some(title.as_ref()), Some(body.as_ref()));
+            let dialog = crate::gui::dialogs::alert(Some(title.as_ref()), Some(body.as_ref()));
             dialog.add_response("cancel", tr!("Cancel").as_ref());
             dialog.add_response("change", answer.as_ref());
             let look = if is_used { adw::ResponseAppearance::Destructive } else { adw::ResponseAppearance::Suggested };
@@ -188,7 +188,7 @@ fn my_jdownloader_group(api: &Arc<JdApi>) -> adw::PreferencesGroup {
                     match saved {
                         Ok(()) => restart(&button),
                         Err(e) => {
-                            let dialog = adw::AlertDialog::new(
+                            let dialog = crate::gui::dialogs::alert(
                                 Some(tr!("The login could not be changed").as_ref()),
                                 Some(&format!("{e:#}")),
                             );

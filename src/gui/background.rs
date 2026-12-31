@@ -60,7 +60,7 @@ pub fn keep(window: &adw::ApplicationWindow) -> bool {
 }
 
 fn ask(window: &adw::ApplicationWindow) {
-    let dialog = adw::AlertDialog::new(
+    let dialog = crate::gui::dialogs::alert(
         Some(tr!("Keep Running in the Background?").as_ref()),
         Some(tr!("The downloads will go on. Open gJDownloader again to get its window back.").as_ref()),
     );

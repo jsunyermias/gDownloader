@@ -31,6 +31,7 @@ use crate::gui::downloads_panel::{
     chunk_limits, max_chunks_action,
     cleanup_rows, id_of, remove_links, set_link_hash, Cleanup, DownloadRow, ListKind, PackageRow, Refresh, Removed, ShownRows,
 };
+use crate::gui::list_sort::{moves_to_sort, By};
 use crate::gui::package_info::show_in_files;
 use crate::gui::capabilities;
 use crate::gui::cells::variant_button::{self, Purpose};
@@ -492,6 +493,37 @@ pub(crate) fn build(
             );
         }
     }
+    let sort_links = gio::SimpleAction::new("sort-links", Some(glib::VariantTy::STRING));
+    sort_links.connect_activate({
+        let (api, refresh, rows, chosen) = (api.clone(), refresh.clone(), Rc::downgrade(rows), chosen.clone());
+        move |_, by| {
+            let by = by.and_then(|by| by.get::<String>());
+            let by = By::for_links(list).find(|other| Some(other.id()) == by);
+            let Some((rows, by)) = rows.upgrade().zip(by) else {
+                return;
+            };
+            let chosen = chosen.borrow();
+            let stores = rows.child_stores.borrow();
+            let moves: Vec<_> = chosen
+                .packages
+                .iter()
+                .filter_map(|package| Some((*package, moves_to_sort(stores.get(package)?, by))))
+                .collect();
+            run(&api, &refresh, &chosen, move |api, _, _| {
+                for (package, moves) in &moves {
+                    for (link, after) in moves {
+                        if is_download {
+                            api.move_download_links(&[*link], *after, *package)?;
+                        } else {
+                            api.move_linkgrabber_links(&[*link], *after, *package)?;
+                        }
+                    }
+                }
+                Ok(())
+            });
+        }
+    });
+    actions.add_action(&sort_links);
     // As those that clean up the whole list, but only in the packages.
     let cleanups: Vec<(Cleanup, gio::SimpleAction)> = Cleanup::every(list)
         .iter()
@@ -524,6 +556,11 @@ pub(crate) fn build(
         item.set_action_and_target_value(Some("rows.priority"), Some(&key.to_variant()));
         set_icon(&item, priority_symbol(key));
         priorities.append_item(&item);
+    }
+
+    let criteria = gio::Menu::new();
+    for by in By::for_links(list) {
+        criteria.append(Some(&by.title()), Some(&format!("rows.sort-links::{}", by.id())));
     }
 
     let menu = gio::Menu::new();
@@ -597,6 +634,17 @@ pub(crate) fn build(
                 (is_one, tr!("Rename…").as_ref(), "document-edit-symbolic", "rows.rename"),
                 (!now.all_links.is_empty(), tr!("Save To…").as_ref(), "folder-symbolic", "rows.save-to"),
             ]);
+            let some_has_several = || {
+                let stores = rows.child_stores.borrow();
+                now.packages.iter().filter_map(|package| stores.get(package)).any(|links| links.n_items() > 1)
+            };
+            if now.links.is_empty() && some_has_several() {
+                // It wouldn't show if the list has another order.
+                sort_links.set_enabled(!rows.sort.is_sorted());
+                let submenu = gio::MenuItem::new_submenu(Some(tr!("Sort Links By").as_ref()), &criteria);
+                set_icon(&submenu, "view-sort-ascending-symbolic");
+                texts.append_item(&submenu);
+            }
             // What's used less.
             let more = section(&[
                 (

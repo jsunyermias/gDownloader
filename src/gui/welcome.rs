@@ -225,7 +225,7 @@ fn connections(chosen: &Rc<Cell<Connection>>) -> adw::PreferencesGroup {
             if !mark.is_active() {
                 return;
             }
-            let dialog = adw::AlertDialog::new(
+            let dialog = crate::gui::dialogs::alert(
                 Some(tr!("Use the Deprecated API?").as_ref()),
                 Some(tr!("It asks for no password: any program in this computer can control JDownloader with it. It may stop working with any update of JDownloader.").as_ref()),
             );

@@ -217,9 +217,10 @@ pub fn build_ui(app: &adw::Application) {
         let child_stores = collector.child_stores.clone();
         let search = collector.search.clone();
         let view = collector.view.clone();
+        let finder = collector.rows.clone();
         move |_, _| {
             let list = downloads_panel::ListKind::Collector;
-            downloads_panel::remove_selected(list, &api, &selection, &store, &child_stores, &view, &search);
+            downloads_panel::remove_selected(list, &api, &selection, &store, &child_stores, &view, &search, &finder);
         }
     });
     linkgrabber_actions.add_action(&remove_selected_action);
@@ -287,10 +288,11 @@ pub fn build_ui(app: &adw::Application) {
         let child_stores = collector.child_stores.clone();
         let search = collector.search.clone();
         let view = collector.view.clone();
+        let finder = collector.rows.clone();
         move |_, key, _, _| {
             if key == gtk4::gdk::Key::Delete {
                 let list = downloads_panel::ListKind::Collector;
-                downloads_panel::remove_selected(list, &api, &selection, &store, &child_stores, &view, &search);
+                downloads_panel::remove_selected(list, &api, &selection, &store, &child_stores, &view, &search, &finder);
                 glib::Propagation::Stop
             } else {
                 glib::Propagation::Proceed
@@ -309,8 +311,9 @@ pub fn build_ui(app: &adw::Application) {
         let child_stores = downloads.child_stores.clone();
         let search = downloads.search.clone();
         let view = downloads.view.clone();
+        let finder = downloads.rows.clone();
         move |_, _| {
-            downloads_panel::remove_selected(downloads_panel::ListKind::Downloads, &api, &selection, &store, &child_stores, &view, &search);
+            downloads_panel::remove_selected(downloads_panel::ListKind::Downloads, &api, &selection, &store, &child_stores, &view, &search, &finder);
         }
     });
     downloads_actions.add_action(&remove_downloads_action);
@@ -359,9 +362,10 @@ pub fn build_ui(app: &adw::Application) {
         let child_stores = downloads.child_stores.clone();
         let search = downloads.search.clone();
         let view = downloads.view.clone();
+        let finder = downloads.rows.clone();
         move |_, key, _, _| {
             if key == gtk4::gdk::Key::Delete {
-                downloads_panel::remove_selected(downloads_panel::ListKind::Downloads, &api, &selection, &store, &child_stores, &view, &search);
+                downloads_panel::remove_selected(downloads_panel::ListKind::Downloads, &api, &selection, &store, &child_stores, &view, &search, &finder);
                 glib::Propagation::Stop
             } else {
                 glib::Propagation::Proceed

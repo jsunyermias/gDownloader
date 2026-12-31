@@ -3311,6 +3311,9 @@ msgstr "Slett alle"
 msgid "Sort By"
 msgstr "Sorter etter"
 
+msgid "Sort Links By"
+msgstr "Sorter lenker etter"
+
 msgid "Download Order"
 msgstr "Nedlastingsrekkefølge"
 

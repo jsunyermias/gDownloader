@@ -4,11 +4,16 @@ All notable changes to gJDownloader are documented in this file.
 
 ## [Unreleased]
 
+### Added
+- The menu of the packages sorts their links in JDownloader by name, hoster, size, progress or when they were added. Those with the same value go by hoster and then by name. Choosing the same again reverses them.
+
 ### Changed
+- Going through the lists with the keyboard doesn't start selecting. Delete and Alt with the arrows act on the row with the focus if there's nothing selected.
 - The warning before turning the computer off tells what it's going to do, and lasts as long as chosen.
 - JD Shutdown tells what the computer can't do. Logging out and forcing it aren't there, as JDownloader doesn't do them in Linux.
 
 ### Fixed
+- Asking before deleting a package with a long name, and closing the choice of the priority, no longer make GTK complain in the terminal.
 - The computer is turned off, suspended or hibernated when the downloads finish, also in the Flatpak and in GNOME.
 
 ## [0.7.0] - 2026-12-30

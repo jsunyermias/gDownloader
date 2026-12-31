@@ -3295,6 +3295,9 @@ msgstr "Hapus semua"
 msgid "Sort By"
 msgstr "Urutkan menurut"
 
+msgid "Sort Links By"
+msgstr "Urutkan Tautan Menurut"
+
 msgid "Download Order"
 msgstr "Urutan unduhan"
 

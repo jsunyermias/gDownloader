@@ -20,7 +20,7 @@ pub mod wait_dialog;
 pub use account_add_dialog::AccountAddDialog;
 pub use account_login_dialog::{account_login_dialog, web_login_dialog};
 pub use add_links_dialog::AddLinksDialog;
-pub use confirm_dialog::{confirm, confirm_open_jdownloader, confirm_reset, offer_restart};
+pub use confirm_dialog::{alert, confirm, confirm_open_jdownloader, confirm_reset, offer_restart};
 pub use form_dialog::form_dialog;
 pub use limits_dialog::{simultaneous_dialog, speed_dialog};
 pub use link_filter_dialog::link_filter_dialog;

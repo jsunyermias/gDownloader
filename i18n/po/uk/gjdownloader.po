@@ -3335,6 +3335,9 @@ msgstr "Видалити все"
 msgid "Sort By"
 msgstr "Сортувати за"
 
+msgid "Sort Links By"
+msgstr "Сортувати посилання за"
+
 msgid "Download Order"
 msgstr "Порядок завантаження"
 

@@ -146,7 +146,7 @@ pub(crate) fn sync_store_keep_expanded<T, K>(
 
 /// The longest part of `values`, which are all different, that is in order
 /// already, not necessarily contiguous.
-fn longest_increasing(values: &[usize]) -> Vec<usize> {
+pub(crate) fn longest_increasing(values: &[usize]) -> Vec<usize> {
     // The indices of the smallest value that ends a part of each length, and of
     // the value before each one in its part.
     let mut ends: Vec<usize> = Vec::new();

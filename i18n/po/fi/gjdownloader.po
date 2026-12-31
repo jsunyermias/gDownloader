@@ -3312,6 +3312,9 @@ msgstr "Poista kaikki"
 msgid "Sort By"
 msgstr "Järjestä"
 
+msgid "Sort Links By"
+msgstr "Järjestä linkit"
+
 msgid "Download Order"
 msgstr "Latausjärjestys"
 

@@ -3308,6 +3308,9 @@ msgstr "Slet alle"
 msgid "Sort By"
 msgstr "Sortér efter"
 
+msgid "Sort Links By"
+msgstr "Sortér links efter"
+
 msgid "Download Order"
 msgstr "Downloadrækkefølge"
 

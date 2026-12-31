@@ -3323,6 +3323,9 @@ msgstr "Alle löschen"
 msgid "Sort By"
 msgstr "Sortieren nach"
 
+msgid "Sort Links By"
+msgstr "Links sortieren nach"
+
 msgid "Download Order"
 msgstr "Download-Reihenfolge"
 

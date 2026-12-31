@@ -11,10 +11,12 @@ use crate::gui::components::rows::label_icon;
 use crate::gui::context_menu::{close_on_outside_clicks, go_back_from_submenus, restore_marks, set_icon, show_icons};
 use crate::gui::dialogs::{simultaneous_dialog, speed_dialog};
 use crate::gui::download_limits::DownloadLimitsCache;
-use crate::gui::downloads_panel::{format_size_jd, DownloadsPanel};
+use crate::gui::details_panel::Item;
+use crate::gui::downloads_panel::{format_size_jd, DownloadsPanel, PackageRow, ShownRows};
 use crate::gui::icon_key;
 use crate::gui::jd_icon;
 use crate::gui::link_grabber_panel::LinkGrabberPanel;
+use crate::gui::row_drag::Move;
 use crate::gui::spawn;
 use crate::jd::{
     GeneralSettings, GraphicalUserInterfaceSettings, JdApi, ReconnectSettings,
@@ -619,25 +621,16 @@ impl HeaderBar {
                     ActivePanel::Collector => &collector.shown,
                 };
                 // Where they go wouldn't show if the list is sorted.
-                let has_selection = !rows.sort.is_sorted() && !rows.selected_package_uuids().is_empty();
                 for action in &actions {
-                    action.set_enabled(has_selection);
+                    action.set_enabled(!rows.sort.is_sorted());
                 }
             })
         };
         update_move_actions();
-        downloads.selection.connect_selection_changed({
-            let f = update_move_actions.clone();
-            move |_, _, _| f()
-        });
         for rows in [&downloads.shown, &collector.shown] {
             let f = update_move_actions.clone();
             rows.sort.connect_changed(move || f());
         }
-        collector.selection.connect_selection_changed({
-            let f = update_move_actions.clone();
-            move |_, _, _| f()
-        });
         stack.connect_visible_child_name_notify(move |_| update_move_actions());
 
         for (action, dir) in &self.move_actions {
@@ -649,11 +642,19 @@ impl HeaderBar {
                 let active_panel = active_panel.clone();
                 move |_, _| {
                     let target = active_panel();
-                    let rows = match target {
-                        ActivePanel::Downloads => &downloads.shown,
-                        ActivePanel::Collector => &collector.shown,
+                    let (rows, finder) = match target {
+                        ActivePanel::Downloads => (&downloads.shown, &downloads.rows),
+                        ActivePanel::Collector => (&collector.shown, &collector.rows),
                     };
                     let (all, selected) = (rows.all_package_uuids(), rows.selected_package_uuids());
+                    if rows.selection.selection().is_empty() {
+                        // At once, for the focus to go with it.
+                        let place = finder.focused().and_then(|row| focused_place(rows, &all, &row, dir));
+                        if let Some(place) = place {
+                            (rows.mover)(place, true);
+                        }
+                        return;
+                    }
                     let Some(after) = move_after_id(&all, &selected, dir) else {
                         return;
                     };
@@ -745,6 +746,20 @@ fn find_update(api: &JdApi) -> anyhow::Result<bool> {
         }
     }
     Ok(false)
+}
+
+/// Where the package `row` goes. `None` if it's already there, or if it's a link.
+fn focused_place(rows: &ShownRows, all: &[i64], row: &gtk4::TreeListRow, dir: MoveDir) -> Option<Move> {
+    let uuid = row.item().and_downcast::<glib::BoxedAnyObject>()?.try_borrow::<PackageRow>().ok()?.uuid;
+    let after = match dir {
+        MoveDir::Up | MoveDir::Down => {
+            return rows.next_place(Item { is_link: false, uuid }, matches!(dir, MoveDir::Up));
+        }
+        MoveDir::Top if all.first() != Some(&uuid) => 0,
+        MoveDir::Bottom => all.last().copied().filter(|last| *last != uuid)?,
+        MoveDir::Top => return None,
+    };
+    Some(Move { ids: vec![uuid], after, package: None })
 }
 
 /// Computes `movePackages`'s `afterDestPackageId` for moving `selected`

@@ -3322,6 +3322,9 @@ msgstr "Διαγραφή όλων"
 msgid "Sort By"
 msgstr "Ταξινόμηση κατά"
 
+msgid "Sort Links By"
+msgstr "Ταξινόμηση συνδέσμων κατά"
+
 msgid "Download Order"
 msgstr "Σειρά λήψης"
 

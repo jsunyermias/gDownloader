@@ -52,7 +52,7 @@ pub fn ask_hash(parent: &impl IsA<gtk4::Widget>, hash: &str, on_confirm: impl Fn
     list.add_css_class("boxed-list");
     list.append(&entry);
 
-    let dialog = adw::AlertDialog::new(Some("Hash"), Some(KINDS));
+    let dialog = crate::gui::dialogs::alert(Some("Hash"), Some(KINDS));
     dialog.set_extra_child(Some(&list));
     dialog.add_response("cancel", tr!("Cancel").as_ref());
     dialog.add_response("save", tr!("Save").as_ref());

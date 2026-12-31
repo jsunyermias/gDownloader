@@ -163,7 +163,7 @@ fn show(
     let Pending { job, image, file } = captcha;
     let kind = job.kind();
     let hoster = job.hoster.clone().unwrap_or_default();
-    let dialog = adw::AlertDialog::new(Some(tr!("Captcha").as_ref()), None);
+    let dialog = crate::gui::dialogs::alert(Some(tr!("Captcha").as_ref()), None);
     let from: Vec<&str> = [Some(hoster.as_str()), file.as_deref()].into_iter().flatten().filter(|text| !text.is_empty()).collect();
     let task = match kind {
         CaptchaKind::Web => tr!("This one can only be answered in the site of MyJDownloader").to_string(),

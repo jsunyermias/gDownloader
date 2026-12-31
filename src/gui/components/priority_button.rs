@@ -26,6 +26,11 @@ use tr::tr;
 use crate::gui::context_menu::priority_symbol;
 use crate::gui::priority::{priority_name, PRIORITIES};
 
+/// Between the choices.
+const SPACING: i32 = 3;
+/// What's left around the choices for their shadow, as in the style sheet.
+const MARGIN: i32 = 12;
+
 /// Only with icons, whose names are in bubbles beside them.
 pub struct PriorityButton {
     pub widget: gtk4::MenuButton,
@@ -37,8 +42,10 @@ pub struct PriorityButton {
 
 impl PriorityButton {
     pub fn new() -> Rc<Self> {
-        let list = gtk4::Box::new(gtk4::Orientation::Vertical, 3);
-        let bubble = Bubble::new(&list);
+        let list = gtk4::Box::new(gtk4::Orientation::Vertical, SPACING);
+        list.set_homogeneous(true);
+        list.add_css_class("choices");
+        let names = Names::new();
         let choices: Vec<gtk4::ToggleButton> = PRIORITIES
             .iter()
             .map(|key| {
@@ -47,13 +54,40 @@ impl PriorityButton {
                     .css_classes(["flat"])
                     .build();
                 choice.update_property(&[gtk4::accessible::Property::Label(&priority_name(key))]);
-                bubble.add(&choice, priority_name(key));
+                names.add(&choice, &priority_name(key));
                 list.append(&choice);
                 choice
             })
             .collect();
         choices[1..].iter().for_each(|choice| choice.set_group(Some(&choices[0])));
-        let popover = gtk4::Popover::builder().child(&list).has_arrow(false).css_classes(["priorities"]).build();
+        let both = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
+        both.append(&list);
+        both.append(&names.widget);
+        // With the choices under the button, and not the names.
+        let popover = gtk4::Popover::builder()
+            .child(&both)
+            .has_arrow(false)
+            .halign(gtk4::Align::Start)
+            .css_classes(["priorities"])
+            .build();
+        // In the middle of the button, which is narrower.
+        popover.set_offset(-MARGIN - 5, -MARGIN);
+        // What's around the choices isn't seen, so it's as clicking out of it.
+        let click = gtk4::GestureClick::new();
+        click.set_button(0);
+        click.connect_pressed({
+            let (popover, list) = (popover.downgrade(), list.downgrade());
+            move |click, _, x, y| {
+                let (Some(popover), Some(list), Some(all)) = (popover.upgrade(), list.upgrade(), click.widget()) else {
+                    return;
+                };
+                let place = list.compute_bounds(&all);
+                if !place.is_some_and(|place| place.contains_point(&gtk4::graphene::Point::new(x as f32, y as f32))) {
+                    popover.popdown();
+                }
+            }
+        });
+        popover.add_controller(click);
         let icon = gtk4::Image::new();
         let widget =
             gtk4::MenuButton::builder().child(&icon).popover(&popover).valign(gtk4::Align::Center).build();
@@ -105,45 +139,25 @@ impl PriorityButton {
     }
 }
 
-/// What tells beside `list` the name of the choice that has the focus, which goes with the pointer. A tooltip
-/// would cover the next one.
-struct Bubble {
-    popover: gtk4::Popover,
-    label: gtk4::Label,
-    list: gtk4::Box,
+/// What tells beside the choices the name of the one that has the focus, which goes with the pointer. A tooltip
+/// would cover the next one. It's in the same popover, which GDK would complain about closing before another one
+/// that comes from it.
+struct Names {
+    /// One for each choice, at its height.
+    widget: gtk4::Box,
 }
 
-impl Bubble {
-    fn new(list: &gtk4::Box) -> Rc<Self> {
-        let label = gtk4::Label::new(None);
-        let popover = gtk4::Popover::builder()
-            .child(&label)
-            .position(gtk4::PositionType::Right)
-            .autohide(false)
-            .has_arrow(false)
-            .can_target(false)
-            .can_focus(false)
-            .css_classes(["bubble"])
-            .build();
-        popover.set_offset(8, 0);
-        popover.set_parent(list);
-        list.connect_destroy({
-            let popover = popover.clone();
-            move |_| popover.unparent()
-        });
-        list.connect_unmap({
-            let popover = popover.downgrade();
-            move |_| {
-                if let Some(popover) = popover.upgrade() {
-                    popover.popdown();
-                }
-            }
-        });
-        Rc::new(Self { popover, label, list: list.clone() })
+impl Names {
+    fn new() -> Self {
+        let widget = gtk4::Box::new(gtk4::Orientation::Vertical, SPACING);
+        widget.set_homogeneous(true);
+        widget.set_can_target(false);
+        widget.add_css_class("names");
+        Self { widget }
     }
 
-    /// Tells `text` while `choice` has the focus.
-    fn add(self: &Rc<Self>, choice: &gtk4::ToggleButton, text: String) {
+    /// Tells `text` while `choice`, which is the next one, has the focus.
+    fn add(&self, choice: &gtk4::ToggleButton, text: &str) {
         let pointer = gtk4::EventControllerMotion::new();
         // Not when it opens under the pointer, as it starts with the one that is selected.
         pointer.connect_motion({
@@ -155,14 +169,10 @@ impl Bubble {
             }
         });
         choice.add_controller(pointer);
-        let bubble = self.clone();
-        choice.connect_has_focus_notify(move |choice| {
-            let Some(place) = choice.compute_bounds(&bubble.list).filter(|_| choice.has_focus()) else { return };
-            let (x, y) = (place.x() as i32, place.y() as i32);
-            let place = gtk4::gdk::Rectangle::new(x, y, place.width() as i32, place.height() as i32);
-            bubble.label.set_text(&text);
-            bubble.popover.set_pointing_to(Some(&place));
-            bubble.popover.popup();
-        });
+        let name = gtk4::Label::builder().label(text).halign(gtk4::Align::Start).valign(gtk4::Align::Center).build();
+        // Not hidden, for the others to keep their place.
+        name.set_opacity(0.0);
+        self.widget.append(&name);
+        choice.connect_has_focus_notify(move |choice| name.set_opacity(if choice.has_focus() { 1.0 } else { 0.0 }));
     }
 }

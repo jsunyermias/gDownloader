@@ -3297,6 +3297,9 @@ msgstr "すべて削除"
 msgid "Sort By"
 msgstr "並べ替え"
 
+msgid "Sort Links By"
+msgstr "リンクの並べ替え"
+
 msgid "Download Order"
 msgstr "ダウンロード順"
 

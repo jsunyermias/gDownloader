@@ -3329,6 +3329,9 @@ msgstr "Usuń wszystkie"
 msgid "Sort By"
 msgstr "Sortuj według"
 
+msgid "Sort Links By"
+msgstr "Sortuj odnośniki według"
+
 msgid "Download Order"
 msgstr "Kolejność pobierania"
 

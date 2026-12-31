@@ -158,7 +158,7 @@ fn confirm_move(
                 .as_ref(),
         );
     }
-    let dialog = adw::AlertDialog::new(Some(tr!("Move What Was Downloaded?").as_ref()), Some(&body));
+    let dialog = crate::gui::dialogs::alert(Some(tr!("Move What Was Downloaded?").as_ref()), Some(&body));
     dialog.add_response("cancel", tr!("Cancel").as_ref());
     if has_others {
         dialog.add_response("keep", tr!("Don't Move").as_ref());

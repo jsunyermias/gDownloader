@@ -1063,18 +1063,24 @@ pub(crate) fn packages_heading(
             on_selecting();
         }
     });
-    // Such as with Ctrl or the keyboard.
+    // Such as with Ctrl or Shift.
     selection.connect_selection_changed({
         let select = select.downgrade();
         move |selection, _, _| {
             if SELECTED_FOR_MENU.get() || selection.selection().is_empty() {
                 return;
             }
-            if let Some(select) = select.upgrade() {
+            let Some(select) = select.upgrade() else {
+                return;
+            };
+            if GOING_WITH_KEYS.get() && !select.is_active() {
+                selection.unselect_all();
+            } else {
                 select.set_active(true);
             }
         }
     });
+    go_with_keys(view);
     heading.append(&title);
     // As apart as those of the header bar, which they are in line with.
     let buttons = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
@@ -1096,6 +1102,51 @@ pub(crate) fn packages_heading(
         }
     });
     lines
+}
+
+/// The keys that go through the list don't start selecting. GTK selects each row that they go to,
+/// and there's no other way to go a page further, or to extend later the selection from there.
+fn go_with_keys(view: &gtk4::ColumnView) {
+    use gtk4::gdk::{Key, ModifierType};
+
+    /// The class for the row with the focus to be always seen: GTK hides it after some seconds.
+    const BY_KEYBOARD: &str = "by-keyboard";
+    let keys = gtk4::EventControllerKey::new();
+    // Before the list does it.
+    keys.set_propagation_phase(gtk4::PropagationPhase::Capture);
+    keys.connect_key_pressed(|keys, key, _, modifiers| {
+        let goes = matches!(
+            key,
+            Key::Up | Key::KP_Up | Key::Down | Key::KP_Down | Key::Left | Key::KP_Left | Key::Right | Key::KP_Right
+                | Key::Home | Key::KP_Home | Key::End | Key::KP_End
+                | Key::Page_Up | Key::KP_Page_Up | Key::Page_Down | Key::KP_Page_Down
+        );
+        if let Some(view) = keys.widget().filter(|_| goes) {
+            view.add_css_class(BY_KEYBOARD);
+        }
+        // With these it's to select.
+        if goes && !modifiers.intersects(ModifierType::SHIFT_MASK | ModifierType::CONTROL_MASK) {
+            GOING_WITH_KEYS.set(true);
+            // It's done with the key by then.
+            glib::idle_add_local_full(glib::Priority::HIGH, || {
+                GOING_WITH_KEYS.set(false);
+                glib::ControlFlow::Break
+            });
+        } else {
+            GOING_WITH_KEYS.set(false);
+        }
+        glib::Propagation::Proceed
+    });
+    view.add_controller(keys);
+    let click = gtk4::GestureClick::new();
+    click.set_button(0);
+    click.set_propagation_phase(gtk4::PropagationPhase::Capture);
+    click.connect_pressed(|click, _, _, _| {
+        if let Some(view) = click.widget() {
+            view.remove_css_class(BY_KEYBOARD);
+        }
+    });
+    view.add_controller(click);
 }
 
 /// The links that are removed at once from the menu to clean up.
@@ -2101,7 +2152,16 @@ pub(crate) fn selected_rows(
     child_stores: &Rc<RefCell<HashMap<i64, gio::ListStore>>>,
     search: &ListSearch,
 ) -> Vec<(String, i64)> {
-    let bitset = selection.selection();
+    rows_at(&selection.selection(), selection, child_stores, search)
+}
+
+/// The same for the rows at some positions.
+fn rows_at(
+    bitset: &gtk4::Bitset,
+    selection: &gtk4::MultiSelection,
+    child_stores: &ChildStores,
+    search: &ListSearch,
+) -> Vec<(String, i64)> {
     let stores = child_stores.borrow();
     let mut seen = std::collections::HashSet::new();
     let mut rows = Vec::new();
@@ -2319,6 +2379,8 @@ impl SelectedIds {
 thread_local! {
     /// Whether what's selected is only for the menu that is open.
     static SELECTED_FOR_MENU: Cell<bool> = const { Cell::new(false) };
+    /// Whether what's selected is only for a key having gone there.
+    static GOING_WITH_KEYS: Cell<bool> = const { Cell::new(false) };
 }
 
 /// Selects only the row at a point of the view, unless it's already selected, for
@@ -2532,7 +2594,8 @@ fn confirm_remove(
 /// Removes the selected downloads from the list, mirroring JDownloader's
 /// "Remove"/"Delete" action: prompts for confirmation (as JDownloader does)
 /// and, depending on the chosen mode, either only detaches the entries from
-/// the list or also recycles/permanently deletes the downloaded files.
+/// the list or also recycles/permanently deletes the downloaded files. If there's nothing
+/// selected, it's the row of `finder` with the focus.
 pub fn remove_selected(
     list: ListKind,
     api: &Arc<JdApi>,
@@ -2541,13 +2604,26 @@ pub fn remove_selected(
     child_stores: &Rc<RefCell<HashMap<i64, gio::ListStore>>>,
     view: &gtk4::ColumnView,
     search: &ListSearch,
+    finder: &crate::gui::row_click::RowFinder,
 ) {
-    let rows = selected_rows(selection, child_stores, search);
+    let mut chosen = selection.selection();
+    let mut package = None;
+    if chosen.is_empty() {
+        let Some(focused) = finder.focused() else {
+            return;
+        };
+        chosen = gtk4::Bitset::new_range(focused.position(), 1);
+        // Its name is told, as it isn't marked as the selected ones.
+        let item = focused.item().and_downcast::<glib::BoxedAnyObject>();
+        package = item.and_then(|item| Some(item.try_borrow::<PackageRow>().ok()?.name.clone()));
+    }
+    let rows = rows_at(&chosen, selection, child_stores, search);
     // Lowest flattened-tree position among the rows about to be removed:
     // once they're gone, the row that slides up into this position is the
     // one immediately below the deleted selection.
-    let focus_pos = selection.selection().minimum();
-    remove_links(list, api, selection, store, child_stores, view, rows, focus_pos, Removed::Selected);
+    let focus_pos = chosen.minimum();
+    let what = package.as_deref().map_or(Removed::Selected, Removed::Package);
+    remove_links(list, api, selection, store, child_stores, view, rows, focus_pos, what);
 }
 
 /// Like [`remove_selected`], but for a whole package, whether it's selected or

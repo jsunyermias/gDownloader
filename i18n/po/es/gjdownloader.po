@@ -3314,6 +3314,9 @@ msgstr "Eliminar todas"
 msgid "Sort By"
 msgstr "Ordenar por"
 
+msgid "Sort Links By"
+msgstr "Ordenar enlaces por"
+
 msgid "Download Order"
 msgstr "Orden de descarga"
 

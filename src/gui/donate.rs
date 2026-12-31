@@ -14,7 +14,7 @@ pub fn show(parent: &adw::ApplicationWindow) {
     )
     .replace("%s1", &years);
 
-    let dialog = adw::AlertDialog::new(Some(title.as_ref()), Some(&body));
+    let dialog = crate::gui::dialogs::alert(Some(title.as_ref()), Some(&body));
     dialog.add_response("cancel", tr!("Cancel").as_ref());
     dialog.add_response("continue", tr!("Continue").as_ref());
     dialog.set_response_appearance("continue", adw::ResponseAppearance::Suggested);

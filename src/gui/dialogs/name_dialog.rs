@@ -19,7 +19,7 @@ pub fn ask_name(
     list.add_css_class("boxed-list");
     list.append(&entry);
 
-    let dialog = adw::AlertDialog::new(Some(heading), None);
+    let dialog = crate::gui::dialogs::alert(Some(heading), None);
     dialog.set_extra_child(Some(&list));
     dialog.add_response("cancel", tr!("Cancel").as_ref());
     dialog.add_response("accept", accept);

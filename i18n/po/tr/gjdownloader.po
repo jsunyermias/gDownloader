@@ -3317,6 +3317,9 @@ msgstr "Tümünü sil"
 msgid "Sort By"
 msgstr "Sıralama ölçütü"
 
+msgid "Sort Links By"
+msgstr "Bağlantıları Sırala"
+
 msgid "Download Order"
 msgstr "İndirme sırası"
 

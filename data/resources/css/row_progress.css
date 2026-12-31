@@ -195,12 +195,20 @@ progressbar.parts > trough > progress { opacity: 0; }
 /* In the bar, while the panel is below the list. */
 .details-bar-start { margin-left: 6px; }
 .details-buttons .remove-button { color: var(--destructive-color); }
-popover.priorities > contents { padding: 6px; }
+/* Only the choices look like a popover, as their names are beside them. */
+popover.priorities > contents { padding: 0; background: none; box-shadow: none; border: none; }
+popover.priorities .choices, popover.priorities .names { margin: 12px 0 12px 12px; padding: 6px; }
+popover.priorities .choices {
+  border-radius: 15px;
+  background-color: var(--popover-bg-color);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 12%), 0 1px 5px 1px rgb(0 0 0 / 9%), 0 2px 10px 2px rgb(0 0 0 / 5%);
+}
 popover.priorities button { padding: 5px 9px; }
-/* The focus goes with the pointer, which GTK also takes to be on another when the bubble opens. */
+/* The focus goes with the pointer. */
 popover.priorities button:hover:not(:focus):not(:checked) { background: none; }
 /* Like a tooltip. */
-popover.bubble > contents { padding: 6px 10px; border-radius: 9px; background-color: rgb(0 0 0 / 80%); color: white; box-shadow: none; }
+popover.priorities .names { margin-left: 2px; }
+popover.priorities .names > label { padding: 4px 10px; border-radius: 9px; background-color: rgb(0 0 0 / 80%); color: white; box-shadow: none; }
 .hosters-row, .halves-row { padding: 10px 12px; }
 
 /* In line with the packages: what selects them all with their circles, the title
@@ -302,3 +310,6 @@ searchbar.list-search.open > revealer > box,
 searchbar.list-search.own-line > revealer > box { transform: none; }
 /* Over the heading, in line with the cards. */
 searchbar.list-search.own-line > revealer > box { padding: 6px 20px 2px; }
+
+/* As GTK does, which hides it after some seconds without using the keyboard. */
+.progress-rows.by-keyboard > listview > row:focus { outline: 2px solid color-mix(in srgb, var(--accent-color) 50%, transparent); outline-offset: -2px; }

@@ -3313,6 +3313,9 @@ msgstr "Alles verwijderen"
 msgid "Sort By"
 msgstr "Sorteren op"
 
+msgid "Sort Links By"
+msgstr "Links sorteren op"
+
 msgid "Download Order"
 msgstr "Downloadvolgorde"
 

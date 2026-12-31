@@ -156,7 +156,7 @@ pub fn ask_variant(
         Purpose::Add => (tr!("Add Format"), format!("{name}\n\n{}", adding_note())),
         Purpose::Change => (tr!("Format"), name.to_string()),
     };
-    let dialog = adw::AlertDialog::new(Some(heading.as_ref()), Some(&body));
+    let dialog = crate::gui::dialogs::alert(Some(heading.as_ref()), Some(&body));
     dialog.add_response("cancel", tr!("Cancel").as_ref());
     dialog.set_close_response("cancel");
     dialog.set_extra_child(Some(&adw::Spinner::new()));

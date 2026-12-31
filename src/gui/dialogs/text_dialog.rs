@@ -66,7 +66,7 @@ fn dialog(title: &str, row: &impl IsA<gtk4::Widget>) -> adw::AlertDialog {
     list.set_selection_mode(gtk4::SelectionMode::None);
     list.add_css_class("boxed-list");
     list.append(row);
-    let dialog = adw::AlertDialog::new(Some(title), None);
+    let dialog = crate::gui::dialogs::alert(Some(title), None);
     dialog.set_extra_child(Some(&list));
     dialog.add_response("cancel", tr!("Cancel").as_ref());
     dialog.add_response("save", tr!("Save").as_ref());

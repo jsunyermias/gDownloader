@@ -27,6 +27,7 @@ const SEEN: usize = 1024;
 const ACCOUNT: [&str; 3] = ["email", "password", "autoconnectenabledv2"];
 static ROUTE: RwLock<Option<Arc<Route>>> = RwLock::new(None);
 struct Route {
+    folder: PathBuf,
     client: Session,
     device: String,
     /// JDownloader takes another one if it's in use.
@@ -42,7 +43,7 @@ pub(crate) fn request(method: &str, params: &[&str]) -> Result<(Vec<u8>, u64)> {
         .context("Local session is closed")?;
     ensure!(route.bound.load(Ordering::Acquire), "Waiting for device");
     let port = route.port.load(Ordering::Acquire);
-    let ports = crate::jd::process::owned_ports(&route.client.folder);
+    let ports = crate::jd::process::owned_ports(&route.folder);
     let port = if ports.contains(&port) { port } else { route.find(&ports)? };
     send(&route.client, port, &route.device, method, params)
 }
@@ -93,11 +94,11 @@ impl Broker {
         };
         let token = random::<20>()?;
         let client = Session {
-            folder: folder.into(),
             token: hex::encode(token),
             key: derive(&key("device"), &token),
         };
         let route = Arc::new(Route {
+            folder: folder.into(),
             client,
             device: hex::encode(random::<16>()?),
             port: AtomicU16::new(port),

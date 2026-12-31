@@ -69,7 +69,9 @@ impl Folders {
                 }
             }
         });
-        row.add_suffix(&open);
+        if !crate::jd::connection::is_remote() {
+            row.add_suffix(&open);
+        }
         row.add_suffix(&remove);
         row
     }
@@ -97,6 +99,7 @@ impl Folders {
 pub fn folder_watch_page(api: &Arc<JdApi>, home: Option<&Path>) -> adw::PreferencesPage {
     let add_row =
         adw::ButtonRow::builder().title(tr!("Add").to_string()).start_icon_name("list-add-symbolic").build();
+    add_row.set_visible(!crate::jd::connection::is_remote());
     let group = rows::group(
         tr!("Folders").as_ref(),
         tr!("The links of the DLC and .crawljob files that are put in them are added.").as_ref(),
@@ -104,7 +107,7 @@ pub fn folder_watch_page(api: &Arc<JdApi>, home: Option<&Path>) -> adw::Preferen
     );
     let folders = Rc::new(Folders {
         api: Arc::clone(api),
-        home: home.map(Path::to_path_buf).unwrap_or_default(),
+        home: home.filter(|_| !crate::jd::connection::is_remote()).map(Path::to_path_buf).unwrap_or_default(),
         group: group.clone(),
         add_row: add_row.clone(),
         folders: RefCell::default(),

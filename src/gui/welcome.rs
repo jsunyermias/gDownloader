@@ -64,6 +64,7 @@ pub fn build(on_done: impl Fn() + 'static) -> adw::ToolbarView {
     let connection = Rc::new(Cell::new(Connection::Local));
     let carousel = adw::Carousel::builder().vexpand(true).allow_scroll_wheel(false).build();
     let desktop = desktop_name();
+    let (choices, remote) = connections(&connection);
     for page in [
         page(
             "io.github.jsunyermias.gjdownloader",
@@ -71,14 +72,14 @@ pub fn build(on_done: impl Fn() + 'static) -> adw::ToolbarView {
             &tr!("JDownloader does the downloads, and gJDownloader is the window to handle it from your desktop."),
             &[how_it_works(), newcomers()],
         ),
-        page("folder-download-symbolic", &tr!("Where to Save"), &tr!("You can choose another folder for each package later."), &folders(&folder)),
         page(
             "computer-symbolic",
             &desktop.as_ref().map_or(tr!("Your Desktop"), |name| tr!("gJDownloader in {}", name)),
             &tr!("What works in this desktop."),
             &[features()],
         ),
-        page("network-wired-symbolic", &connection_title(), &tr!("How gJDownloader talks to JDownloader."), &[connections(&connection)]),
+        page("network-wired-symbolic", &connection_title(), &tr!("How gJDownloader talks to JDownloader."), &[choices]),
+        page("folder-download-symbolic", &tr!("Where to Save"), &tr!("You can choose another folder for each package later."), &folders(&folder)),
         page(
             "system-software-install-symbolic",
             "JDownloader",
@@ -103,16 +104,39 @@ pub fn build(on_done: impl Fn() + 'static) -> adw::ToolbarView {
 
     let is_last = |carousel: &adw::Carousel| carousel.position().round() as u32 + 1 >= carousel.n_pages();
     let show_buttons = {
+        let connection = connection.clone();
         let (back, next) = (back.downgrade(), next.downgrade());
         move |carousel: &adw::Carousel| {
             let Some((back, next)) = back.upgrade().zip(next.upgrade()) else { return };
             back.set_sensitive(carousel.position() > 0.5);
-            let text = if is_last(carousel) { tr!("Download and Start") } else { tr!("Next") };
+            let text = if !is_last(carousel) {
+                tr!("Next")
+            } else if connection.get() == Connection::Remote {
+                tr!("Log In")
+            } else {
+                tr!("Download and Start")
+            };
             next.set_label(&text);
         }
     };
     show_buttons(&carousel);
-    carousel.connect_position_notify(show_buttons);
+    carousel.connect_position_notify(show_buttons.clone());
+    // The destination and installer pages only apply to a local engine.
+    remote.connect_toggled({
+        let local_pages = [carousel.nth_page(3), carousel.nth_page(4)];
+        let carousel = carousel.downgrade();
+        move |remote| {
+            let Some(carousel) = carousel.upgrade() else { return };
+            for page in &local_pages {
+                if remote.is_active() {
+                    carousel.remove(page);
+                } else {
+                    carousel.append(page);
+                }
+            }
+            show_buttons(&carousel);
+        }
+    });
     let turn = |carousel: &adw::Carousel, by: i32| {
         let page = (carousel.position().round() as i32 + by).clamp(0, carousel.n_pages() as i32 - 1);
         carousel.scroll_to(&carousel.nth_page(page as u32), true);
@@ -134,8 +158,10 @@ pub fn build(on_done: impl Fn() + 'static) -> adw::ToolbarView {
                 return;
             }
             next.set_sensitive(false);
-            if let Err(e) = jd::set_first_folder(&folder.borrow()) {
-                log::warn!("the folder for the downloads couldn't be saved: {e:#}");
+            if connection.get() != Connection::Remote {
+                if let Err(e) = jd::set_first_folder(&folder.borrow()) {
+                    log::warn!("the folder for the downloads couldn't be saved: {e:#}");
+                }
             }
             connection::choose(connection.get());
             config::set_bool_entry(SECTION, KEY, true);
@@ -157,7 +183,10 @@ pub fn build(on_done: impl Fn() + 'static) -> adw::ToolbarView {
 pub fn build_connection(on_done: impl Fn() + 'static) -> adw::ToolbarView {
     IS_SHOWN.set(true);
     let connection = Rc::new(Cell::new(Connection::Local));
-    let group = connections(&connection);
+    let (group, remote) = connections(&connection);
+    if connection::is_remote() {
+        remote.set_active(true);
+    }
     let next = gtk4::Button::builder()
         .label(tr!("Continue").to_string())
         .css_classes(["pill", "suggested-action"])
@@ -183,7 +212,7 @@ fn connection_title() -> String {
 }
 
 /// The ways to connect, of which `chosen` tells the one that is marked.
-fn connections(chosen: &Rc<Cell<Connection>>) -> adw::PreferencesGroup {
+fn connections(chosen: &Rc<Cell<Connection>>) -> (adw::PreferencesGroup, gtk4::CheckButton) {
     let option = |title: &str, note: &str| {
         let mark = gtk4::CheckButton::builder().valign(gtk4::Align::Center).build();
         let row = adw::ActionRow::builder().title(title).subtitle(note).use_markup(false).build();
@@ -209,6 +238,11 @@ fn connections(chosen: &Rc<Cell<Connection>>) -> adw::PreferencesGroup {
         &tr!("Deprecated API"),
         &tr!("Without an account. JDownloader may remove it at any time, and gJDownloader would stop working."),
     );
+    let (remote, remote_mark) = option(
+        &tr!("MyJDownloader Remote"),
+        &tr!("Control a JDownloader running on another computer through MyJDownloader, without Direct Connection."),
+    );
+    remote_mark.set_group(Some(&local_mark));
     let warning = gtk4::Image::from_icon_name("dialog-warning-symbolic");
     warning.add_css_class("warning");
     deprecated.add_suffix(&warning);
@@ -216,7 +250,11 @@ fn connections(chosen: &Rc<Cell<Connection>>) -> adw::PreferencesGroup {
     deprecated_mark.set_group(Some(&local_mark));
     local_mark.set_active(true);
 
-    for (mark, connection) in [(&local_mark, Connection::Local), (&account_mark, Connection::MyJDownloader)] {
+    for (mark, connection) in [
+        (&local_mark, Connection::Local),
+        (&account_mark, Connection::MyJDownloader),
+        (&remote_mark, Connection::Remote),
+    ] {
         let chosen = chosen.clone();
         mark.connect_toggled(move |mark| {
             if mark.is_active() {
@@ -251,7 +289,8 @@ fn connections(chosen: &Rc<Cell<Connection>>) -> adw::PreferencesGroup {
             dialog.present(Some(mark));
         }
     });
-    rows::group("", "", &[local.upcast_ref(), account.upcast_ref(), deprecated.upcast_ref()])
+    let rows = [local.upcast_ref(), account.upcast_ref(), deprecated.upcast_ref(), remote.upcast_ref()];
+    (rows::group("", "", &rows), remote_mark)
 }
 
 fn page(icon: &str, title: &str, description: &str, groups: &[adw::PreferencesGroup]) -> gtk4::Widget {

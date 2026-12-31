@@ -83,6 +83,9 @@ pub fn saved_link(uuid: i64) -> Option<SavedLink> {
 fn from_latest<T>(get: impl FnOnce(&SavedList) -> Option<T>) -> Option<T> {
     static LATEST: Mutex<Option<(PathBuf, SavedList)>> = Mutex::new(None);
 
+    if super::connection::is_remote() {
+        return None;
+    }
     let cfg = super::find_jar()?.parent()?.join("cfg");
     let path = latest_list(&cfg)?;
     let mut latest = LATEST.lock().unwrap_or_else(|e| e.into_inner());

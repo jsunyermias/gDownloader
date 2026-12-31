@@ -113,7 +113,11 @@ fn save(expected: &HashMap<String, Expected>) {
     crate::config::write_file(FILE, &saved);
 }
 
-fn with_expected<T>(f: impl FnOnce(&mut HashMap<String, Expected>) -> T) -> T {
+fn with_expected<T: Default>(f: impl FnOnce(&mut HashMap<String, Expected>) -> T) -> T {
+    // Local file identities and paths have no meaning on a remote device.
+    if crate::jd::connection::is_remote() {
+        return T::default();
+    }
     EXPECTED.with_borrow_mut(|expected| f(expected.get_or_insert_with(load)))
 }
 

@@ -15,6 +15,8 @@ pub enum Connection {
     MyJDownloader,
     /// Without an account, as long as JDownloader has it. See [`super::api::deprecated`].
     DeprecatedApi,
+    /// An existing device over the MyJDownloader HTTPS relay only.
+    Remote,
 }
 
 impl Connection {
@@ -23,11 +25,14 @@ impl Connection {
             Self::Local => "local",
             Self::MyJDownloader => "my_jdownloader",
             Self::DeprecatedApi => "deprecated_api",
+            Self::Remote => "my_jdownloader_remote",
         }
     }
 
     fn named(name: &str) -> Option<Self> {
-        [Self::Local, Self::MyJDownloader, Self::DeprecatedApi].into_iter().find(|each| each.name() == name)
+        [Self::Local, Self::MyJDownloader, Self::DeprecatedApi, Self::Remote]
+            .into_iter()
+            .find(|each| each.name() == name)
     }
 }
 
@@ -45,6 +50,10 @@ pub fn chosen() -> Option<Connection> {
 /// The one to use if none has been chosen is that of MyJDownloader.
 pub fn current() -> Connection {
     chosen().unwrap_or(Connection::MyJDownloader)
+}
+
+pub fn is_remote() -> bool {
+    current() == Connection::Remote
 }
 
 pub fn choose(connection: Connection) {
@@ -76,7 +85,7 @@ mod tests {
 
     #[test]
     fn names_are_read_back() {
-        for each in [Connection::Local, Connection::MyJDownloader, Connection::DeprecatedApi] {
+        for each in [Connection::Local, Connection::MyJDownloader, Connection::DeprecatedApi, Connection::Remote] {
             assert_eq!(Connection::named(each.name()), Some(each));
         }
         assert_eq!(Connection::named(""), None);

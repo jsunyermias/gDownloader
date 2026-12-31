@@ -198,6 +198,7 @@ impl JdProcess {
 
     /// It isn't started, and it's `false`, if it needs the user to log in.
     pub fn start(&mut self, jar: &Path, connection: Connection) -> anyhow::Result<bool> {
+        anyhow::ensure!(connection != Connection::Remote, "Remote devices do not use a local engine");
         if self.closed {
             anyhow::bail!("the program is closing");
         }
@@ -413,6 +414,15 @@ impl JdProcess {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn remote_mode_cannot_launch_a_local_engine() {
+        let root = std::env::temp_dir().join(gtk4::glib::uuid_string_random().as_str());
+        let mut process = JdProcess::new();
+        assert!(process.start(&root.join("JDownloader.jar"), Connection::Remote).is_err());
+        assert!(process.folder().is_none());
+        assert!(!root.exists());
+    }
 
     #[test]
     fn keeps_the_options_of_the_user() {

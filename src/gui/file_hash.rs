@@ -113,10 +113,10 @@ fn save(expected: &HashMap<String, Expected>) {
     crate::config::write_file(FILE, &saved);
 }
 
-fn with_expected<T: Default>(f: impl FnOnce(&mut HashMap<String, Expected>) -> T) -> T {
+fn with_expected<T>(f: impl FnOnce(&mut HashMap<String, Expected>) -> T) -> T {
     // Local file identities and paths have no meaning on a remote device.
     if crate::jd::connection::is_remote() {
-        return T::default();
+        return f(&mut HashMap::new());
     }
     EXPECTED.with_borrow_mut(|expected| f(expected.get_or_insert_with(load)))
 }
@@ -132,6 +132,9 @@ pub fn of(link: &str) -> (String, Status) {
 
 /// Sets the hash that a link is expected to have, or none if `text` isn't one.
 pub fn set(link: &str, text: &str) {
+    if crate::jd::connection::is_remote() {
+        return;
+    }
     with_expected(|expected| {
         match parse(text) {
             Some((_, hash)) => expected.insert(link.to_string(), Expected { hash, status: Status::Waiting }),

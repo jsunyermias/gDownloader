@@ -3479,3 +3479,15 @@ msgstr "Desconectando…"
 
 msgid "Switch to"
 msgstr "Cambiar a"
+
+msgid "MyJDownloader in Firefox"
+msgstr "MyJDownloader en Firefox"
+
+msgid "Sign in to the extension once per account. Firefox keeps this profile for future captchas."
+msgstr "Inicia sesión en la extensión una vez por cuenta. Firefox conserva este perfil para los próximos captchas."
+
+msgid "Sign in from the MyJDownloader icon in the Firefox toolbar, then close Firefox."
+msgstr "Inicia sesión desde el icono de MyJDownloader de la barra de herramientas de Firefox y después cierra Firefox."
+
+msgid "To sign in, select MyJDownloader in the Firefox toolbar and use the same account as in gJDownloader. Close this window when you finish."
+msgstr "Para iniciar sesión, selecciona MyJDownloader en la barra de herramientas de Firefox y usa la misma cuenta que en gJDownloader. Cierra esta ventana cuando termines."

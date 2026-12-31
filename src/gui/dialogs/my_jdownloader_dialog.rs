@@ -17,7 +17,7 @@ enum Step {
 }
 
 /// Where the account is created, and the password recovered.
-const SITE: &str = "https://my.jdownloader.org";
+pub(crate) const SITE: &str = "https://my.jdownloader.org";
 
 /// Asks for the account of MyJDownloader, and closes once JDownloader is connected with it.
 /// Without a local JAR the user picks a remote device instead. Only call `on_done` after

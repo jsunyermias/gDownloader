@@ -58,6 +58,11 @@ impl MyJDownloader {
 
 /// Whether there's an account, if it's known.
 pub fn has_account() -> Option<bool> {
+    // The relay already authenticated the user. Reading the engine's email setting
+    // can fail or return a blank value even while this account is connected.
+    if super::connection::is_remote() {
+        return Some(super::api::direct::remote::is_connected());
+    }
     *HAS_ACCOUNT.lock().unwrap()
 }
 

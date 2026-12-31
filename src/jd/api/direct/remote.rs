@@ -240,6 +240,18 @@ impl Remote {
     }
 }
 
+/// Stable across session renewal and device selection. Never put the address in a path.
+pub(crate) fn captcha_profile() -> Option<String> {
+    use sha2::{Digest, Sha256};
+    let active = ACTIVE.read().unwrap();
+    let email = &active.as_ref()?.account.email;
+    Some(hex::encode(Sha256::digest(email.as_bytes())))
+}
+
+pub(crate) fn is_connected() -> bool {
+    ACTIVE.read().unwrap().is_some()
+}
+
 pub(crate) fn device_name() -> Option<String> {
     ACTIVE.read().unwrap().as_ref().map(|remote| remote.name.clone())
 }

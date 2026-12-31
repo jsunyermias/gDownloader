@@ -4,7 +4,6 @@ use std::sync::Arc;
 
 use adw::prelude::*;
 use gtk4::gio;
-use gtk4::glib;
 use serde_json::Value;
 
 use crate::gui::dialogs;
@@ -191,15 +190,8 @@ impl ArchiveMenu {
             let (api, state, parent_window) = (api.clone(), state.clone(), parent_window.clone());
             Box::new(move || {
                 let archive_ids = state.borrow().archive_ids();
-                let (api, parent_window) = (api.clone(), parent_window.clone());
-                let file_dialog = gtk4::FileDialog::new();
-                file_dialog.set_title(tr!("Set Extraction Path").as_ref());
-                glib::MainContext::default().spawn_local(async move {
-                    let folder = file_dialog.select_folder_future(Some(&parent_window)).await;
-                    let Some(path) = folder.ok().and_then(|folder| folder.path()) else {
-                        return;
-                    };
-                    let path = crate::sandbox::chosen(path).to_string_lossy().to_string();
+                let api = api.clone();
+                crate::gui::save_to::choose_with_title(&parent_window, "", &tr!("Set Extraction Path"), move |path| {
                     set_all(&api, archive_ids, serde_json::json!({ "extractPath": path }));
                 });
             })

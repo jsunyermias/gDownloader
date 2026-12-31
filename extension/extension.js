@@ -2046,7 +2046,8 @@ class Panels {
             : [false, true].flatMap(finished => (data?.downloads ?? []).filter(each => each.finished === finished));
         // The rows are only made again if they aren't the same, not to lose the one in use
         const layout = JSON.stringify([
-            this._isOpen, !data, this._isRemote, !data && this._coverable.isCovered, this._view, packages.length, packages.slice(0, this._shown).map(each => each.uuid),
+            this._isOpen, !data, this._isRemote, !data && this._coverable.isCovered, this._view, packages.length,
+            packages.slice(0, this._shown).map(each => [each.uuid, Boolean(each.saveTo)]),
         ]);
         if (layout !== this._layout) {
             this._layout = layout;
@@ -2076,8 +2077,9 @@ class Panels {
         const isLinks = this._view === "links";
         if (packages.length === 0)
             this._note(isLinks ? tr("No Links") : tr("No Downloads"));
-        for (const {uuid} of packages.slice(0, this._shown)) {
-            const row = isLinks ? this._linksRow(uuid) : this._downloadRow(uuid);
+        for (const each of packages.slice(0, this._shown)) {
+            const {uuid} = each;
+            const row = isLinks ? this._linksRow(uuid) : this._downloadRow(uuid, each.saveTo);
             this._rows.set(uuid, row);
             this._list.addMenuItem(row);
         }
@@ -2093,9 +2095,9 @@ class Panels {
         limitHeight(this._scroll, this._rows, this._button.visibleRows);
     }
 
-    _downloadRow(uuid) {
+    _downloadRow(uuid, path) {
         const explore = () => this._explore(this._data?.downloads.find(each => each.uuid === uuid)?.saveTo);
-        const state = this._isRemote ? new StateIcon() : new StateButton("folder-symbolic", tr("Browse in Files"), explore);
+        const state = this._isRemote || !path ? new StateIcon() : new StateButton("folder-symbolic", tr("Browse in Files"), explore);
         return new PackageItem(state, new Progress(), () => this._showContents(uuid));
     }
 
@@ -2147,7 +2149,7 @@ class Panels {
                 if (links.length > 0)
                     await dialog.change(() => this._jd.download(links));
             },
-        } : this._isRemote ? null : {
+        } : this._isRemote || !saveTo ? null : {
             icon: "folder-symbolic", name: tr("Browse in Files"),
             run: dialog => {
                 dialog.close();
@@ -2179,8 +2181,10 @@ class Panels {
 
     /** The folder of a package or, if it isn't there yet, the one that it will be in. */
     _explore(path) {
+        if (this._isRemote || !path)
+            return;
         this._button.close();
-        let folder = Gio.File.new_for_path(path || GLib.get_home_dir());
+        let folder = Gio.File.new_for_path(path);
         while (!folder.query_exists(null) && folder.get_parent())
             folder = folder.get_parent();
         try {

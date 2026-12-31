@@ -64,6 +64,7 @@ impl JdApi {
 fn request(method: &str, params: &[&str]) -> Result<(Vec<u8>, Option<u64>)> {
     match connection::current() {
         Connection::DeprecatedApi => Ok((deprecated::request(method, params)?, None)),
+        Connection::Local => direct::local::request(method, params).map(|(body, rid)| (body, Some(rid))),
         Connection::MyJDownloader => direct::request(method, params).map(|(body, rid)| (body, Some(rid))),
     }
 }

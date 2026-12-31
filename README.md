@@ -49,7 +49,7 @@ program, so what you change in one also applies to the other.
 - **Link Containers:** creates DLC files, and opens DLC, CCF, RSDF, SFDL, Metalink and NZB files, also from the file manager
   once installed.
 - **Account Manager:** manage premium hoster accounts, with automatically fetched hoster favicons.
-- **MyJDownloader & Captchas:** with an account of MyJDownloader, captchas with an image can be
+- **MyJDownloader & Captchas:** with or without an account of MyJDownloader, captchas with an image can be
   answered in a dialog.
 - **Package Manager (Packagizer):** rules that automatically set download settings (destination,
   auto-extract, auto-start...) based on a package or file's properties.
@@ -142,7 +142,15 @@ program, so what you change in one also applies to the other.
 
 The first time, gJDownloader asks how to talk to JDownloader, which always runs in this computer:
 
-- **MyJDownloader (recommended):** encrypted, over its Direct Connection. It needs a free and confirmed
+- **Local connection (recommended if you only use it in this computer):** without an account. JDownloader
+  only runs without its window if it can log in to MyJDownloader, so gJDownloader gives it a server of its
+  own, which only listens in this computer, with a password that changes each time. Nothing is sent to
+  MyJDownloader. The requests are encrypted as with an account. It needs OpenSSL and the `keytool` of
+  Java. The captchas that can only be answered in the site of MyJDownloader can't be answered.
+  JDownloader accepts requests from the local network too, as with an account, but only with the keys
+  of that time. While it's open, its settings have that temporary account: yours come back when it's
+  closed, or the next time if it didn't end well.
+- **MyJDownloader:** encrypted, over its Direct Connection. It needs a free and confirmed
   [MyJDownloader account](https://my.jdownloader.org/), and Internet access each time it starts.
   JDownloader stores the email and password in its local settings in plain text, so protect the profile
   and its backups. JDownloader can also be controlled from my.jdownloader.org with that account, and its
@@ -150,11 +158,10 @@ The first time, gJDownloader asks how to talk to JDownloader, which always runs 
   cloud.
 - **Deprecated API (discouraged):** without an account. It only listens in this computer, but it asks
   for no password, so any program in it can control JDownloader. AppWork may remove it at any time, and
-  gJDownloader would stop working until MyJDownloader is chosen.
+  gJDownloader would stop working until another one is chosen.
 
-It can be changed in Settings → Account Manager: *Use MyJDownloader…* leaves the deprecated API, and
-logging out of MyJDownloader asks again how to connect. The one that isn't chosen is never used as a
-fallback.
+It can be changed in Settings → Account Manager, with *Change Connection…* or by logging out of
+MyJDownloader. Those that aren't chosen are never used as a fallback.
 
 Update the GNOME Shell extension together with the app and start a new desktop
 session. The extension asks the running app for a limited set of actions over

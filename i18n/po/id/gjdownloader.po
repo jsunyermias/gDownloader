@@ -1634,9 +1634,6 @@ msgstr "Koneksi dengan JDownloader"
 msgid "How gJDownloader talks to JDownloader."
 msgstr "Cara gJDownloader berkomunikasi dengan JDownloader."
 
-msgid "Encrypted, and lets you answer captchas. It needs a free account, and Internet to start."
-msgstr "Terenkripsi, dan memungkinkan Anda menjawab captcha. Memerlukan akun gratis, dan Internet saat dimulai."
-
 msgid "Recommended"
 msgstr "Disarankan"
 
@@ -1652,23 +1649,11 @@ msgstr "Gunakan API usang?"
 msgid "It asks for no password: any program in this computer can control JDownloader with it. It may stop working with any update of JDownloader."
 msgstr "API ini tidak meminta kata sandi: program apa pun di komputer ini dapat mengendalikan JDownloader dengannya. API ini dapat berhenti berfungsi pada pembaruan JDownloader mana pun."
 
-msgid "Use MyJDownloader"
-msgstr "Gunakan MyJDownloader"
-
 msgid "Use Anyway"
 msgstr "Tetap Gunakan"
 
-msgid "Use MyJDownloader…"
-msgstr "Gunakan MyJDownloader…"
-
-msgid "Use MyJDownloader?"
-msgstr "Gunakan MyJDownloader?"
-
 msgid "gJDownloader will restart, and will ask how to connect with JDownloader."
 msgstr "gJDownloader akan dimulai ulang dan menanyakan cara terhubung dengan JDownloader."
-
-msgid "gJDownloader will restart, and will ask for the account."
-msgstr "gJDownloader akan dimulai ulang dan meminta akun."
 
 msgid "JDownloader keeps the account in this computer."
 msgstr "JDownloader menyimpan akun di komputer ini."
@@ -3373,3 +3358,30 @@ msgstr "Cari tautan di dalam halaman juga"
 
 msgid "Add to Download List"
 msgstr "Tambahkan ke daftar unduhan"
+
+msgid "Local Connection"
+msgstr "Koneksi Lokal"
+
+msgid "If you only use it in this computer. There's nothing to sign up for, and captchas with an image can be answered here."
+msgstr "Jika Anda hanya memakainya di komputer ini. Tidak perlu mendaftar, dan captcha bergambar dapat dijawab di sini."
+
+msgid "With a free account. It also lets you control JDownloader and answer any captcha from my.jdownloader.org."
+msgstr "Dengan akun gratis. Anda juga dapat mengendalikan JDownloader dan menjawab semua captcha dari my.jdownloader.org."
+
+msgid "Use the Local Connection"
+msgstr "Gunakan Koneksi Lokal"
+
+msgid "Change Connection…"
+msgstr "Ubah Koneksi…"
+
+msgid "Change the Connection?"
+msgstr "Ubah Koneksi?"
+
+msgid "Without an account"
+msgstr "Tanpa akun"
+
+msgid "The local connection needs OpenSSL and the keytool of Java."
+msgstr "Koneksi lokal memerlukan OpenSSL dan keytool dari Java."
+
+msgid "This one can only be answered with an account of MyJDownloader. The connection can be changed in Settings → Account Manager."
+msgstr "Yang ini hanya dapat dijawab dengan akun MyJDownloader. Koneksi dapat diubah di Pengaturan → Manajer Akun."

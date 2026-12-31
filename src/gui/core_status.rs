@@ -322,6 +322,10 @@ fn connection_icon() -> gtk4::Image {
     let icon = gtk4::Image::builder().pixel_size(14).margin_start(1).build();
     icon.connect_map(|icon| {
         let description = match connection::current() {
+            Connection::Local => {
+                icon.set_icon_name(Some("computer-symbolic"));
+                tr!("Local Connection").to_string()
+            }
             Connection::MyJDownloader => {
                 icon.set_from_gicon(&gio::BytesIcon::new(&glib::Bytes::from_static(MY_JDOWNLOADER)));
                 "MyJDownloader".to_string()

@@ -1609,9 +1609,6 @@ msgstr "与 JDownloader 的连接"
 msgid "How gJDownloader talks to JDownloader."
 msgstr "gJDownloader 与 JDownloader 通信的方式。"
 
-msgid "Encrypted, and lets you answer captchas. It needs a free account, and Internet to start."
-msgstr "已加密,并可回答验证码。需要免费帐户,启动时需要互联网。"
-
 msgid "Recommended"
 msgstr "推荐"
 
@@ -1627,23 +1624,11 @@ msgstr "使用已弃用的 API?"
 msgid "It asks for no password: any program in this computer can control JDownloader with it. It may stop working with any update of JDownloader."
 msgstr "它不要求密码:此计算机上的任何程序都可以通过它控制 JDownloader。JDownloader 的任何更新都可能使其停止工作。"
 
-msgid "Use MyJDownloader"
-msgstr "使用 MyJDownloader"
-
 msgid "Use Anyway"
 msgstr "仍然使用"
 
-msgid "Use MyJDownloader…"
-msgstr "使用 MyJDownloader…"
-
-msgid "Use MyJDownloader?"
-msgstr "使用 MyJDownloader?"
-
 msgid "gJDownloader will restart, and will ask how to connect with JDownloader."
 msgstr "gJDownloader 将重新启动,并询问如何连接 JDownloader。"
-
-msgid "gJDownloader will restart, and will ask for the account."
-msgstr "gJDownloader 将重新启动,并要求输入帐户。"
 
 msgid "JDownloader keeps the account in this computer."
 msgstr "JDownloader 会将帐户保存在此计算机上。"
@@ -3348,3 +3333,30 @@ msgstr "同时查找页面内的链接"
 
 msgid "Add to Download List"
 msgstr "添加到下载列表"
+
+msgid "Local Connection"
+msgstr "本地连接"
+
+msgid "If you only use it in this computer. There's nothing to sign up for, and captchas with an image can be answered here."
+msgstr "适合只在这台计算机上使用。无需注册，图片验证码可以在这里回答。"
+
+msgid "With a free account. It also lets you control JDownloader and answer any captcha from my.jdownloader.org."
+msgstr "使用免费账户。还可以从 my.jdownloader.org 控制 JDownloader 并回答任何验证码。"
+
+msgid "Use the Local Connection"
+msgstr "使用本地连接"
+
+msgid "Change Connection…"
+msgstr "更改连接…"
+
+msgid "Change the Connection?"
+msgstr "更改连接？"
+
+msgid "Without an account"
+msgstr "无需账户"
+
+msgid "The local connection needs OpenSSL and the keytool of Java."
+msgstr "本地连接需要 OpenSSL 和 Java 的 keytool。"
+
+msgid "This one can only be answered with an account of MyJDownloader. The connection can be changed in Settings → Account Manager."
+msgstr "此验证码只能用 MyJDownloader 账户回答。可以在 设置 → 账户管理器 中更改连接。"

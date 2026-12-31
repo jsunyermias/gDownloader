@@ -1626,9 +1626,6 @@ msgstr "JDownloader와의 연결"
 msgid "How gJDownloader talks to JDownloader."
 msgstr "gJDownloader가 JDownloader와 통신하는 방법입니다."
 
-msgid "Encrypted, and lets you answer captchas. It needs a free account, and Internet to start."
-msgstr "암호화되며 캡차에 응답할 수 있습니다. 무료 계정이 필요하고, 시작할 때 인터넷이 필요합니다."
-
 msgid "Recommended"
 msgstr "권장"
 
@@ -1644,23 +1641,11 @@ msgstr "사용 중단된 API를 사용할까요?"
 msgid "It asks for no password: any program in this computer can control JDownloader with it. It may stop working with any update of JDownloader."
 msgstr "비밀번호를 요구하지 않으므로 이 컴퓨터의 모든 프로그램이 JDownloader를 제어할 수 있습니다. JDownloader 업데이트로 언제든 작동하지 않게 될 수 있습니다."
 
-msgid "Use MyJDownloader"
-msgstr "MyJDownloader 사용"
-
 msgid "Use Anyway"
 msgstr "그래도 사용"
 
-msgid "Use MyJDownloader…"
-msgstr "MyJDownloader 사용…"
-
-msgid "Use MyJDownloader?"
-msgstr "MyJDownloader를 사용할까요?"
-
 msgid "gJDownloader will restart, and will ask how to connect with JDownloader."
 msgstr "gJDownloader가 다시 시작되며 JDownloader에 연결할 방법을 묻습니다."
-
-msgid "gJDownloader will restart, and will ask for the account."
-msgstr "gJDownloader가 다시 시작되며 계정을 요청합니다."
 
 msgid "JDownloader keeps the account in this computer."
 msgstr "JDownloader가 이 컴퓨터에 계정을 저장합니다."
@@ -3365,3 +3350,30 @@ msgstr "페이지 안의 링크도 찾기"
 
 msgid "Add to Download List"
 msgstr "다운로드 목록에 추가"
+
+msgid "Local Connection"
+msgstr "로컬 연결"
+
+msgid "If you only use it in this computer. There's nothing to sign up for, and captchas with an image can be answered here."
+msgstr "이 컴퓨터에서만 사용하는 경우. 가입할 필요가 없으며 이미지 캡차는 여기에서 답할 수 있습니다."
+
+msgid "With a free account. It also lets you control JDownloader and answer any captcha from my.jdownloader.org."
+msgstr "무료 계정을 사용합니다. my.jdownloader.org에서 JDownloader를 제어하고 모든 캡차에 답할 수도 있습니다."
+
+msgid "Use the Local Connection"
+msgstr "로컬 연결 사용"
+
+msgid "Change Connection…"
+msgstr "연결 변경…"
+
+msgid "Change the Connection?"
+msgstr "연결을 변경할까요?"
+
+msgid "Without an account"
+msgstr "계정 없음"
+
+msgid "The local connection needs OpenSSL and the keytool of Java."
+msgstr "로컬 연결에는 OpenSSL과 Java의 keytool이 필요합니다."
+
+msgid "This one can only be answered with an account of MyJDownloader. The connection can be changed in Settings → Account Manager."
+msgstr "이 캡차는 MyJDownloader 계정으로만 답할 수 있습니다. 연결은 설정 → 계정 관리자에서 변경할 수 있습니다."

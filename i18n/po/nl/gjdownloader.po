@@ -1641,9 +1641,6 @@ msgstr "Verbinding met JDownloader"
 msgid "How gJDownloader talks to JDownloader."
 msgstr "Hoe gJDownloader met JDownloader praat."
 
-msgid "Encrypted, and lets you answer captchas. It needs a free account, and Internet to start."
-msgstr "Versleuteld, en laat u captcha's beantwoorden. Heeft een gratis account nodig, en internet bij het starten."
-
 msgid "Recommended"
 msgstr "Aanbevolen"
 
@@ -1659,23 +1656,11 @@ msgstr "De verouderde API gebruiken?"
 msgid "It asks for no password: any program in this computer can control JDownloader with it. It may stop working with any update of JDownloader."
 msgstr "Deze vraagt geen wachtwoord: elk programma op deze computer kan er JDownloader mee besturen. Bij elke update van JDownloader kan deze ophouden te werken."
 
-msgid "Use MyJDownloader"
-msgstr "MyJDownloader gebruiken"
-
 msgid "Use Anyway"
 msgstr "Toch gebruiken"
 
-msgid "Use MyJDownloader…"
-msgstr "MyJDownloader gebruiken…"
-
-msgid "Use MyJDownloader?"
-msgstr "MyJDownloader gebruiken?"
-
 msgid "gJDownloader will restart, and will ask how to connect with JDownloader."
 msgstr "gJDownloader wordt opnieuw gestart en vraagt hoe er verbinding met JDownloader moet worden gemaakt."
-
-msgid "gJDownloader will restart, and will ask for the account."
-msgstr "gJDownloader wordt opnieuw gestart en vraagt om het account."
 
 msgid "JDownloader keeps the account in this computer."
 msgstr "JDownloader bewaart het account op deze computer."
@@ -3391,3 +3376,30 @@ msgstr "Ook in de pagina's naar links zoeken"
 
 msgid "Add to Download List"
 msgstr "Toevoegen aan downloadlijst"
+
+msgid "Local Connection"
+msgstr "Lokale verbinding"
+
+msgid "If you only use it in this computer. There's nothing to sign up for, and captchas with an image can be answered here."
+msgstr "Als je het alleen op deze computer gebruikt. Registreren is niet nodig, en captcha's met een afbeelding kun je hier beantwoorden."
+
+msgid "With a free account. It also lets you control JDownloader and answer any captcha from my.jdownloader.org."
+msgstr "Met een gratis account. Hiermee kun je JDownloader ook bedienen en elke captcha beantwoorden via my.jdownloader.org."
+
+msgid "Use the Local Connection"
+msgstr "Lokale verbinding gebruiken"
+
+msgid "Change Connection…"
+msgstr "Verbinding wijzigen…"
+
+msgid "Change the Connection?"
+msgstr "Verbinding wijzigen?"
+
+msgid "Without an account"
+msgstr "Zonder account"
+
+msgid "The local connection needs OpenSSL and the keytool of Java."
+msgstr "De lokale verbinding heeft OpenSSL en de keytool van Java nodig."
+
+msgid "This one can only be answered with an account of MyJDownloader. The connection can be changed in Settings → Account Manager."
+msgstr "Deze kan alleen met een MyJDownloader-account worden beantwoord. De verbinding kan worden gewijzigd in Instellingen → Accountbeheer."

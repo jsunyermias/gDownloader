@@ -1652,9 +1652,6 @@ msgstr "З'єднання з JDownloader"
 msgid "How gJDownloader talks to JDownloader."
 msgstr "Як gJDownloader обмінюється даними з JDownloader."
 
-msgid "Encrypted, and lets you answer captchas. It needs a free account, and Internet to start."
-msgstr "Із шифруванням і можливістю відповідати на капчі. Потрібен безкоштовний обліковий запис, а під час запуску — Інтернет."
-
 msgid "Recommended"
 msgstr "Рекомендовано"
 
@@ -1670,23 +1667,11 @@ msgstr "Використовувати застарілий API?"
 msgid "It asks for no password: any program in this computer can control JDownloader with it. It may stop working with any update of JDownloader."
 msgstr "Він не запитує пароль: через нього будь-яка програма на цьому комп'ютері може керувати JDownloader. Він може перестати працювати з будь-яким оновленням JDownloader."
 
-msgid "Use MyJDownloader"
-msgstr "Використовувати MyJDownloader"
-
 msgid "Use Anyway"
 msgstr "Усе одно використовувати"
 
-msgid "Use MyJDownloader…"
-msgstr "Використовувати MyJDownloader…"
-
-msgid "Use MyJDownloader?"
-msgstr "Використовувати MyJDownloader?"
-
 msgid "gJDownloader will restart, and will ask how to connect with JDownloader."
 msgstr "gJDownloader перезапуститься й запитає, як під'єднуватися до JDownloader."
-
-msgid "gJDownloader will restart, and will ask for the account."
-msgstr "gJDownloader перезапуститься й запитає обліковий запис."
 
 msgid "JDownloader keeps the account in this computer."
 msgstr "JDownloader зберігає обліковий запис на цьому комп'ютері."
@@ -3413,3 +3398,30 @@ msgstr "Шукати посилання й усередині сторінок"
 
 msgid "Add to Download List"
 msgstr "Додати до списку завантажень"
+
+msgid "Local Connection"
+msgstr "Локальне з'єднання"
+
+msgid "If you only use it in this computer. There's nothing to sign up for, and captchas with an image can be answered here."
+msgstr "Якщо ви користуєтеся ним лише на цьому комп'ютері. Реєстрація не потрібна, а капчі із зображенням можна розв'язувати тут."
+
+msgid "With a free account. It also lets you control JDownloader and answer any captcha from my.jdownloader.org."
+msgstr "З безкоштовним обліковим записом. Також дає змогу керувати JDownloader і розв'язувати будь-які капчі на my.jdownloader.org."
+
+msgid "Use the Local Connection"
+msgstr "Використати локальне з'єднання"
+
+msgid "Change Connection…"
+msgstr "Змінити з'єднання…"
+
+msgid "Change the Connection?"
+msgstr "Змінити з'єднання?"
+
+msgid "Without an account"
+msgstr "Без облікового запису"
+
+msgid "The local connection needs OpenSSL and the keytool of Java."
+msgstr "Для локального з'єднання потрібні OpenSSL і keytool з Java."
+
+msgid "This one can only be answered with an account of MyJDownloader. The connection can be changed in Settings → Account Manager."
+msgstr "Цю капчу можна розв'язати лише з обліковим записом MyJDownloader. З'єднання можна змінити тут: Налаштування → Менеджер облікових записів."

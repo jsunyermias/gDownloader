@@ -1646,9 +1646,6 @@ msgstr "Kapcsolat a JDownloaderrel"
 msgid "How gJDownloader talks to JDownloader."
 msgstr "Hogyan kommunikál a gJDownloader a JDownloaderrel."
 
-msgid "Encrypted, and lets you answer captchas. It needs a free account, and Internet to start."
-msgstr "Titkosított, és lehetővé teszi a captchák megválaszolását. Ingyenes fiók kell hozzá, indításkor pedig internet."
-
 msgid "Recommended"
 msgstr "Ajánlott"
 
@@ -1664,23 +1661,11 @@ msgstr "Az elavult API-t használja?"
 msgid "It asks for no password: any program in this computer can control JDownloader with it. It may stop working with any update of JDownloader."
 msgstr "Nem kér jelszót: ezen a számítógépen bármely program vezérelheti vele a JDownloadert. A JDownloader bármely frissítésével megszűnhet a működése."
 
-msgid "Use MyJDownloader"
-msgstr "A MyJDownloader használata"
-
 msgid "Use Anyway"
 msgstr "Használat mindenképp"
 
-msgid "Use MyJDownloader…"
-msgstr "A MyJDownloader használata…"
-
-msgid "Use MyJDownloader?"
-msgstr "A MyJDownloadert használja?"
-
 msgid "gJDownloader will restart, and will ask how to connect with JDownloader."
 msgstr "A gJDownloader újraindul, és megkérdezi, hogyan kapcsolódjon a JDownloaderhez."
-
-msgid "gJDownloader will restart, and will ask for the account."
-msgstr "A gJDownloader újraindul, és kérni fogja a fiókot."
 
 msgid "JDownloader keeps the account in this computer."
 msgstr "A JDownloader ezen a számítógépen tárolja a fiókot."
@@ -3397,3 +3382,30 @@ msgstr "Linkek keresése az oldalakon belül is"
 
 msgid "Add to Download List"
 msgstr "Hozzáadás a letöltési listához"
+
+msgid "Local Connection"
+msgstr "Helyi kapcsolat"
+
+msgid "If you only use it in this computer. There's nothing to sign up for, and captchas with an image can be answered here."
+msgstr "Ha csak ezen a számítógépen használod. Nem kell regisztrálni, és a képes captchák itt megoldhatók."
+
+msgid "With a free account. It also lets you control JDownloader and answer any captcha from my.jdownloader.org."
+msgstr "Ingyenes fiókkal. A JDownloader vezérlését és bármely captcha megoldását is lehetővé teszi a my.jdownloader.org oldalról."
+
+msgid "Use the Local Connection"
+msgstr "Helyi kapcsolat használata"
+
+msgid "Change Connection…"
+msgstr "Kapcsolat módosítása…"
+
+msgid "Change the Connection?"
+msgstr "Módosítod a kapcsolatot?"
+
+msgid "Without an account"
+msgstr "Fiók nélkül"
+
+msgid "The local connection needs OpenSSL and the keytool of Java."
+msgstr "A helyi kapcsolathoz OpenSSL és a Java keytool eszköze szükséges."
+
+msgid "This one can only be answered with an account of MyJDownloader. The connection can be changed in Settings → Account Manager."
+msgstr "Ez csak MyJDownloader-fiókkal oldható meg. A kapcsolat itt módosítható: Beállítások → Fiókkezelő."

@@ -4,12 +4,14 @@ All notable changes to gJDownloader are documented in this file.
 
 ## [Unreleased]
 
-## [0.7.1] - 2026-12-31
+## [0.8.0] - 2026-12-31
 
 ### Added
+- A local connection, without an account of MyJDownloader and without the deprecated API. It's the recommended one for those who only use gJDownloader in the same computer. The captchas that can only be answered in the site of MyJDownloader still need an account.
 - The menu of the packages sorts their links in JDownloader by name, hoster, size, progress or when they were added. Those with the same value go by hoster and then by name. Choosing the same again reverses them.
 
 ### Changed
+- The connection is changed from Account Manager also when it's the deprecated API, and it asks which one to use.
 - Going through the lists with the keyboard doesn't start selecting. Delete and Alt with the arrows act on the row with the focus if there's nothing selected.
 - The warning before turning the computer off tells what it's going to do, and lasts as long as chosen.
 - JD Shutdown tells what the computer can't do. Logging out and forcing it aren't there, as JDownloader doesn't do them in Linux.

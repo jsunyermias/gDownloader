@@ -1645,9 +1645,6 @@ msgstr "JDownloader ile bağlantı"
 msgid "How gJDownloader talks to JDownloader."
 msgstr "gJDownloader'ın JDownloader ile nasıl iletişim kurduğu."
 
-msgid "Encrypted, and lets you answer captchas. It needs a free account, and Internet to start."
-msgstr "Şifrelidir ve captcha'ları yanıtlamanızı sağlar. Ücretsiz bir hesap ve başlarken İnternet gerektirir."
-
 msgid "Recommended"
 msgstr "Önerilen"
 
@@ -1663,23 +1660,11 @@ msgstr "Kullanımdan kaldırılan API kullanılsın mı?"
 msgid "It asks for no password: any program in this computer can control JDownloader with it. It may stop working with any update of JDownloader."
 msgstr "Parola sormaz: bu bilgisayardaki herhangi bir program bununla JDownloader'ı denetleyebilir. Herhangi bir JDownloader güncellemesiyle çalışmayı durdurabilir."
 
-msgid "Use MyJDownloader"
-msgstr "MyJDownloader Kullan"
-
 msgid "Use Anyway"
 msgstr "Yine de Kullan"
 
-msgid "Use MyJDownloader…"
-msgstr "MyJDownloader Kullan…"
-
-msgid "Use MyJDownloader?"
-msgstr "MyJDownloader kullanılsın mı?"
-
 msgid "gJDownloader will restart, and will ask how to connect with JDownloader."
 msgstr "gJDownloader yeniden başlatılacak ve JDownloader'a nasıl bağlanılacağını soracak."
-
-msgid "gJDownloader will restart, and will ask for the account."
-msgstr "gJDownloader yeniden başlatılacak ve hesabı soracak."
 
 msgid "JDownloader keeps the account in this computer."
 msgstr "JDownloader hesabı bu bilgisayarda saklar."
@@ -3395,3 +3380,30 @@ msgstr "Sayfaların içinde de bağlantı ara"
 
 msgid "Add to Download List"
 msgstr "İndirme listesine ekle"
+
+msgid "Local Connection"
+msgstr "Yerel Bağlantı"
+
+msgid "If you only use it in this computer. There's nothing to sign up for, and captchas with an image can be answered here."
+msgstr "Yalnızca bu bilgisayarda kullanıyorsanız. Kayıt gerekmez ve resimli captcha'lar burada yanıtlanabilir."
+
+msgid "With a free account. It also lets you control JDownloader and answer any captcha from my.jdownloader.org."
+msgstr "Ücretsiz bir hesapla. JDownloader'ı my.jdownloader.org üzerinden denetlemenizi ve her captcha'yı yanıtlamanızı da sağlar."
+
+msgid "Use the Local Connection"
+msgstr "Yerel Bağlantıyı Kullan"
+
+msgid "Change Connection…"
+msgstr "Bağlantıyı Değiştir…"
+
+msgid "Change the Connection?"
+msgstr "Bağlantı Değiştirilsin mi?"
+
+msgid "Without an account"
+msgstr "Hesapsız"
+
+msgid "The local connection needs OpenSSL and the keytool of Java."
+msgstr "Yerel bağlantı için OpenSSL ve Java'nın keytool aracı gerekir."
+
+msgid "This one can only be answered with an account of MyJDownloader. The connection can be changed in Settings → Account Manager."
+msgstr "Bu yalnızca bir MyJDownloader hesabıyla yanıtlanabilir. Bağlantı şuradan değiştirilebilir: Ayarlar → Hesap Yöneticisi."

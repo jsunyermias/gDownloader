@@ -1,6 +1,6 @@
 [package]
 name = "gjdownloader"
-version = "0.7.1"
+version = "0.8.0"
 edition = "2021"
 description = "A JDownloader-like GTK4 download manager"
 authors = ["Xavier Fuentes <xfuentes-dev@serviam.cc>"]
@@ -28,6 +28,9 @@ sha2 = "0.10"
 hmac = "0.12"
 base64 = "0.22"
 hex = "0.4"
+getrandom = "0.4"
+httparse = "1"
+rustls = { version = "0.23", default-features = false, features = ["std", "aws_lc_rs", "tls12"] }
 x11rb = { version = "0.13", default-features = false }
 
 # Of style: the types and the arguments of the callbacks of GTK are long.

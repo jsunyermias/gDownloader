@@ -9,6 +9,7 @@ use adw::prelude::*;
 use gtk4::{gdk, glib};
 
 use crate::gui::notifications::{Kind, Notifier};
+use crate::jd::connection::{self, Connection};
 use crate::jd::{my_jdownloader, CaptchaAnswer, CaptchaJob, CaptchaKind, JdApi, JdCaptchas, MyJDownloader};
 
 const INTERVAL: Duration = Duration::from_millis(1500);
@@ -162,10 +163,13 @@ fn show(
 ) -> Shown {
     let Pending { job, image, file } = captcha;
     let kind = job.kind();
+    // Then the site doesn't know about this JDownloader.
+    let is_local = connection::current() == Connection::Local;
     let hoster = job.hoster.clone().unwrap_or_default();
     let dialog = crate::gui::dialogs::alert(Some(tr!("Captcha").as_ref()), None);
     let from: Vec<&str> = [Some(hoster.as_str()), file.as_deref()].into_iter().flatten().filter(|text| !text.is_empty()).collect();
     let task = match kind {
+        CaptchaKind::Web if is_local => tr!("This one can only be answered with an account of MyJDownloader. The connection can be changed in Settings → Account Manager.").to_string(),
         CaptchaKind::Web => tr!("This one can only be answered in the site of MyJDownloader").to_string(),
         CaptchaKind::Text => job.explain.clone().filter(|text| !text.trim().is_empty()).unwrap_or_else(|| tr!("Enter the text of the image").to_string()),
         CaptchaKind::Point | CaptchaKind::Points => job.explain.clone().filter(|text| !text.trim().is_empty()).unwrap_or_else(|| tr!("Click where the image tells").to_string()),
@@ -197,7 +201,7 @@ fn show(
         extra.append(&entry);
         entry
     });
-    if kind == CaptchaKind::Web {
+    if kind == CaptchaKind::Web && !is_local {
         let link = gtk4::LinkButton::with_label("https://my.jdownloader.org", tr!("Open MyJDownloader").as_ref());
         extra.append(&link);
     }

@@ -1620,9 +1620,6 @@ msgstr "Connexió amb JDownloader"
 msgid "How gJDownloader talks to JDownloader."
 msgstr "Com parla gJDownloader amb JDownloader."
 
-msgid "Encrypted, and lets you answer captchas. It needs a free account, and Internet to start."
-msgstr "Xifrada, i permet respondre captchas. Necessita un compte gratuït, i Internet per a iniciar-se."
-
 msgid "Recommended"
 msgstr "Recomanada"
 
@@ -1638,23 +1635,11 @@ msgstr "Voleu fer servir l'API obsoleta?"
 msgid "It asks for no password: any program in this computer can control JDownloader with it. It may stop working with any update of JDownloader."
 msgstr "No demana cap contrasenya: qualsevol programa d'aquest ordinador pot controlar JDownloader amb ella. Pot deixar de funcionar amb qualsevol actualització de JDownloader."
 
-msgid "Use MyJDownloader"
-msgstr "Fes servir MyJDownloader"
-
 msgid "Use Anyway"
 msgstr "Fes-la servir igualment"
 
-msgid "Use MyJDownloader…"
-msgstr "Fes servir MyJDownloader…"
-
-msgid "Use MyJDownloader?"
-msgstr "Voleu fer servir MyJDownloader?"
-
 msgid "gJDownloader will restart, and will ask how to connect with JDownloader."
 msgstr "gJDownloader es reiniciarà i preguntarà com es connecta amb JDownloader."
-
-msgid "gJDownloader will restart, and will ask for the account."
-msgstr "gJDownloader es reiniciarà i demanarà el compte."
 
 msgid "JDownloader keeps the account in this computer."
 msgstr "JDownloader desa el compte en aquest ordinador."
@@ -3398,3 +3383,30 @@ msgstr "Cerca enllaços també dins de les pàgines"
 
 msgid "Add to Download List"
 msgstr "Afegeix a la llista de baixades"
+
+msgid "Local Connection"
+msgstr "Connexió local"
+
+msgid "If you only use it in this computer. There's nothing to sign up for, and captchas with an image can be answered here."
+msgstr "Si només l'uses en aquest equip. No cal registrar-se, i els captchas amb imatge es poden respondre aquí."
+
+msgid "With a free account. It also lets you control JDownloader and answer any captcha from my.jdownloader.org."
+msgstr "Amb un compte gratuït. També permet controlar JDownloader i respondre qualsevol captcha des de my.jdownloader.org."
+
+msgid "Use the Local Connection"
+msgstr "Usa la connexió local"
+
+msgid "Change Connection…"
+msgstr "Canvia la connexió…"
+
+msgid "Change the Connection?"
+msgstr "Vols canviar la connexió?"
+
+msgid "Without an account"
+msgstr "Sense compte"
+
+msgid "The local connection needs OpenSSL and the keytool of Java."
+msgstr "La connexió local necessita OpenSSL i el keytool de Java."
+
+msgid "This one can only be answered with an account of MyJDownloader. The connection can be changed in Settings → Account Manager."
+msgstr "Aquest només es pot respondre amb un compte de MyJDownloader. La connexió es pot canviar a Configuració → Gestor de comptes."

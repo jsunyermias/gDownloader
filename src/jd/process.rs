@@ -87,6 +87,7 @@ fn set_up_options(cwd: &Path, ours: bool) -> anyhow::Result<Vec<String>> {
 pub fn window_command() -> anyhow::Result<Command> {
     let jar = super::find_jar().ok_or_else(|| anyhow::anyhow!("there is no JDownloader.jar"))?;
     let cwd = jar.parent().ok_or_else(|| anyhow::anyhow!("JDownloader.jar has no parent directory"))?;
+    direct::local::recover(cwd)?;
     set_up_api(cwd, connection::current())?;
     let options = set_up_options(cwd, false)?;
     let mut command = Command::new("java");
@@ -176,6 +177,8 @@ fn signal(name: &str, processes: &[u32]) {
 /// Controls the headless JDownloader process.
 pub struct JdProcess {
     child: Option<Child>,
+    /// What it logs in to with the local connection.
+    local: Option<direct::local::Service>,
     started: Option<Instant>,
     /// Where it runs, once it has been started.
     folder: Option<PathBuf>,
@@ -185,7 +188,7 @@ pub struct JdProcess {
 
 impl JdProcess {
     pub fn new() -> Self {
-        Self { child: None, started: None, folder: None, closed: false }
+        Self { child: None, local: None, started: None, folder: None, closed: false }
     }
 
     /// It isn't started, and it's `false`, if it needs the user to log in.
@@ -212,6 +215,9 @@ impl JdProcess {
         self.folder = Some(cwd.to_path_buf());
         self.end_leftovers(cwd)?;
 
+        // If the local connection didn't end well, before anything else reads the settings.
+        self.local.take();
+        direct::local::recover(cwd)?;
         set_up_api(cwd, connection)?;
         direct::forget_if_asked(cwd)?;
 
@@ -236,6 +242,9 @@ impl JdProcess {
             Err(e) => log::warn!("JDownloader won't be able to turn the computer off: {e:#}"),
         }
 
+        let local = (connection == Connection::Local)
+            .then(|| direct::local::Service::start(cwd, &mut java))
+            .transpose()?;
         let child = java
             .current_dir(cwd)
             .env("LANG", "C.UTF-8")
@@ -257,6 +266,7 @@ impl JdProcess {
                 _ => e.into(),
             })?;
 
+        self.local = local;
         self.child = Some(child);
         self.started = Some(Instant::now());
         Ok(true)
@@ -390,6 +400,7 @@ impl JdProcess {
         if let Some(mut child) = self.child.take() {
             let _ = child.wait();
         }
+        self.local.take();
         Ok(())
     }
 }

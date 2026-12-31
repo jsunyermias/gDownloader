@@ -1642,9 +1642,6 @@ msgstr "Spojení s JDownloaderem"
 msgid "How gJDownloader talks to JDownloader."
 msgstr "Jak gJDownloader komunikuje s JDownloaderem."
 
-msgid "Encrypted, and lets you answer captchas. It needs a free account, and Internet to start."
-msgstr "Šifrované a umožňuje odpovídat na captchy. Potřebuje bezplatný účet a při spuštění internet."
-
 msgid "Recommended"
 msgstr "Doporučeno"
 
@@ -1660,23 +1657,11 @@ msgstr "Použít zastaralé API?"
 msgid "It asks for no password: any program in this computer can control JDownloader with it. It may stop working with any update of JDownloader."
 msgstr "Nevyžaduje heslo: JDownloader přes něj může ovládat kterýkoli program v tomto počítači. S kteroukoli aktualizací JDownloaderu může přestat fungovat."
 
-msgid "Use MyJDownloader"
-msgstr "Použít MyJDownloader"
-
 msgid "Use Anyway"
 msgstr "Přesto použít"
 
-msgid "Use MyJDownloader…"
-msgstr "Použít MyJDownloader…"
-
-msgid "Use MyJDownloader?"
-msgstr "Použít MyJDownloader?"
-
 msgid "gJDownloader will restart, and will ask how to connect with JDownloader."
 msgstr "gJDownloader se restartuje a zeptá se, jak se připojit k JDownloaderu."
-
-msgid "gJDownloader will restart, and will ask for the account."
-msgstr "gJDownloader se restartuje a požádá o účet."
 
 msgid "JDownloader keeps the account in this computer."
 msgstr "JDownloader uchovává účet v tomto počítači."
@@ -3403,3 +3388,30 @@ msgstr "Hledat odkazy i uvnitř stránek"
 
 msgid "Add to Download List"
 msgstr "Přidat do seznamu stahování"
+
+msgid "Local Connection"
+msgstr "Místní připojení"
+
+msgid "If you only use it in this computer. There's nothing to sign up for, and captchas with an image can be answered here."
+msgstr "Pokud ho používáte jen na tomto počítači. Není třeba se registrovat a captchy s obrázkem lze vyřešit zde."
+
+msgid "With a free account. It also lets you control JDownloader and answer any captcha from my.jdownloader.org."
+msgstr "S bezplatným účtem. Umožňuje také ovládat JDownloader a řešit jakoukoli captchu z my.jdownloader.org."
+
+msgid "Use the Local Connection"
+msgstr "Použít místní připojení"
+
+msgid "Change Connection…"
+msgstr "Změnit připojení…"
+
+msgid "Change the Connection?"
+msgstr "Změnit připojení?"
+
+msgid "Without an account"
+msgstr "Bez účtu"
+
+msgid "The local connection needs OpenSSL and the keytool of Java."
+msgstr "Místní připojení potřebuje OpenSSL a nástroj keytool z Javy."
+
+msgid "This one can only be answered with an account of MyJDownloader. The connection can be changed in Settings → Account Manager."
+msgstr "Tuto lze vyřešit jen s účtem MyJDownloader. Připojení lze změnit v Nastavení → Správa účtů."

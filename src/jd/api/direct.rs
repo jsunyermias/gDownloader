@@ -1,4 +1,6 @@
 //! MyJDownloader authentication is remote. Device requests have exactly one route.
+pub(crate) mod local;
+
 use std::path::{Path, PathBuf};
 use std::sync::{
     atomic::{AtomicU64, Ordering},

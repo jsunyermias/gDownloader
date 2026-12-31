@@ -119,7 +119,7 @@ fn restart(widget: &gtk4::Button) {
 fn my_jdownloader_group(api: &Arc<JdApi>) -> adw::PreferencesGroup {
     let service = MyJDownloader::new(Arc::clone(api));
     let row = adw::ActionRow::builder().use_markup(false).title(tr!("Not Connected")).build();
-    // With the deprecated API it isn't the account that is used to talk to JDownloader. It may be
+    // With the others it isn't the account that is used to talk to JDownloader. It may be
     // chosen after this is built.
     let is_used = || connection::current() == Connection::MyJDownloader;
     let button = gtk4::Button::new();
@@ -139,7 +139,16 @@ fn my_jdownloader_group(api: &Arc<JdApi>) -> adw::PreferencesGroup {
             let service = service.clone();
             let (row, button) = (row.clone(), button.clone());
             if let Some(button) = button.upgrade() {
-                button.set_label(&if is_used() { tr!("Log Out") } else { tr!("Use MyJDownloader…") });
+                button.set_label(&if is_used() { tr!("Log Out") } else { tr!("Change Connection…") });
+            }
+            // JDownloader has an account too, but only for this.
+            if connection::current() == Connection::Local {
+                if let Some((row, button)) = row.upgrade().zip(button.upgrade()) {
+                    row.set_title(&tr!("Local Connection"));
+                    row.set_subtitle(&tr!("Without an account"));
+                    button.set_sensitive(true);
+                }
+                return;
             }
             api_call(
                 move || service.status(),
@@ -162,13 +171,12 @@ fn my_jdownloader_group(api: &Arc<JdApi>) -> adw::PreferencesGroup {
     button.connect_clicked({
         move |button| {
             let is_used = is_used();
-            let (title, body, answer) = if is_used {
-                let body = tr!("gJDownloader will restart, and will ask how to connect with JDownloader.");
-                (tr!("Log out of MyJDownloader?"), body, tr!("Log Out"))
+            let (title, answer) = if is_used {
+                (tr!("Log out of MyJDownloader?"), tr!("Log Out"))
             } else {
-                let body = tr!("gJDownloader will restart, and will ask for the account.");
-                (tr!("Use MyJDownloader?"), body, tr!("Restart"))
+                (tr!("Change the Connection?"), tr!("Restart"))
             };
+            let body = tr!("gJDownloader will restart, and will ask how to connect with JDownloader.");
             let dialog = crate::gui::dialogs::alert(Some(title.as_ref()), Some(body.as_ref()));
             dialog.add_response("cancel", tr!("Cancel").as_ref());
             dialog.add_response("change", answer.as_ref());
@@ -183,7 +191,7 @@ fn my_jdownloader_group(api: &Arc<JdApi>) -> adw::PreferencesGroup {
                     let saved = if is_used {
                         connection::log_out_for_next_start()
                     } else {
-                        connection::choose_for_next_start(Some(Connection::MyJDownloader))
+                        connection::choose_for_next_start(None)
                     };
                     match saved {
                         Ok(()) => restart(&button),

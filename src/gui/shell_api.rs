@@ -84,7 +84,7 @@ pub fn register(app: &adw::Application) -> anyhow::Result<()> {
                 Ok(data) => invocation.return_value(Some(&(data.to_string(),).to_variant())),
                 Err(_) => invocation.return_dbus_error(
                     "org.freedesktop.DBus.Error.Failed",
-                    "Direct Connection unavailable",
+                    "JDownloader unavailable",
                 ),
             },
         );

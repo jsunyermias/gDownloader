@@ -9,7 +9,7 @@ use crate::jd::{JdApi, JdProcess, LogWatcher};
 #[derive(Debug, Clone)]
 pub enum JdMessage {
     Started,
-    Login(PathBuf),
+    Login(Option<PathBuf>),
     Error(String),
     Status(String, f64),
 }
@@ -20,7 +20,7 @@ pub fn start_jd(path: PathBuf, process: Arc<Mutex<JdProcess>>, tx: async_channel
         match process.lock().unwrap().start(&path, connection) {
             Ok(true) => {}
             Ok(false) => {
-                let _ = tx.try_send(JdMessage::Login(path));
+                let _ = tx.try_send(JdMessage::Login(Some(path)));
                 return;
             }
             Err(e) => {

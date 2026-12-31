@@ -141,6 +141,14 @@ fn my_jdownloader_group(api: &Arc<JdApi>) -> adw::PreferencesGroup {
             if let Some(button) = button.upgrade() {
                 button.set_label(&if is_used() { tr!("Log Out") } else { tr!("Change Connection…") });
             }
+            if connection::is_remote() {
+                if let Some((row, button)) = row.upgrade().zip(button.upgrade()) {
+                    row.set_title(&tr!("MyJDownloader Remote"));
+                    row.set_subtitle(&crate::jd::api::direct::remote::device_name().unwrap_or_default());
+                    button.set_sensitive(true);
+                }
+                return;
+            }
             // JDownloader has an account too, but only for this.
             if connection::current() == Connection::Local {
                 if let Some((row, button)) = row.upgrade().zip(button.upgrade()) {

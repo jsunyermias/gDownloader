@@ -198,7 +198,8 @@ pub fn setup_close_handler(
             }
             closing.set(true);
 
-            let message = tr!("Waiting for JDownloader to exit...");
+            let remote = crate::jd::connection::is_remote();
+            let message = if remote { tr!("Disconnecting…") } else { tr!("Waiting for JDownloader to exit...") };
             // There's nobody to tell if it's hidden.
             let wait = window.is_visible().then(|| WaitDialog::show(&window, message.as_ref()));
 
@@ -208,6 +209,11 @@ pub fn setup_close_handler(
             let process_thread = process.clone();
             std::thread::spawn(move || {
                 crate::gui::spawn::wait_for_pending(Duration::from_secs(3));
+                if remote {
+                    crate::jd::api::direct::remote::clear();
+                    let _ = tx.try_send(());
+                    return;
+                }
                 // It may be closed before JDownloader is up.
                 let exiting = api_thread.system_exit().is_ok();
                 if let Ok(mut p) = process_thread.lock() {

@@ -330,6 +330,10 @@ fn connection_icon() -> gtk4::Image {
                 icon.set_from_gicon(&gio::BytesIcon::new(&glib::Bytes::from_static(MY_JDOWNLOADER)));
                 "MyJDownloader".to_string()
             }
+            Connection::Remote => {
+                icon.set_icon_name(Some("network-server-symbolic"));
+                tr!("MyJDownloader Remote").to_string()
+            }
             Connection::DeprecatedApi => {
                 icon.set_icon_name(Some("gdl-code-symbolic"));
                 icon.add_css_class("deprecated-api");
@@ -364,6 +368,15 @@ impl Watch {
     }
 
     fn check(&mut self, api: &JdApi, process: &Mutex<JdProcess>) -> CoreStatus {
+        if connection::is_remote() {
+            return if crate::jd::api::direct::remote::device_name().is_none() {
+                CoreStatus::Changing
+            } else if api.is_ready() {
+                CoreStatus::Fine
+            } else {
+                CoreStatus::Trouble
+            };
+        }
         let (run, alive) = match process.try_lock() {
             Ok(mut process) => {
                 self.folder = process.folder().map(Into::into);

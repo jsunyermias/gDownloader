@@ -671,7 +671,7 @@ impl Pane {
         max_chunks.set_tooltip_text(Some(tr!("It counts from the next time the download starts").as_ref()));
 
         // The rows that don't apply are left out.
-        hash.row.set_visible(is_link);
+        hash.row.set_visible(is_link && !crate::jd::connection::is_remote());
         let basics = group(
             None,
             &[
@@ -1340,7 +1340,9 @@ fn head_buttons(
     let open_folder = icon_button(icon_key::ICON_FOLDER_OPEN, tr!("Browse in Files").as_ref());
     let links = icon_button(icon_key::ICON_LIST, tr!("View Link List").as_ref());
     let main_button = if is_download {
-        buttons.append(&open_folder);
+        if !crate::jd::connection::is_remote() {
+            buttons.append(&open_folder);
+        }
         open_folder
     } else {
         let text = if is_link { tr!("Download Link") } else { tr!("Download Package") };

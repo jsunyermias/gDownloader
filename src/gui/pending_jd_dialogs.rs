@@ -256,6 +256,9 @@ fn suggest_new_name(path: &str) -> String {
             Some(ext) => format!("{stem}_{i}.{ext}"),
             None => format!("{stem}_{i}"),
         };
+        if crate::jd::connection::is_remote() {
+            return candidate;
+        }
         let exists = match dir {
             Some(dir) => dir.join(&candidate).exists(),
             None => std::path::Path::new(&candidate).exists(),

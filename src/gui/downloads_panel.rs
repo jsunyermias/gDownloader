@@ -2085,7 +2085,12 @@ impl DownloadsPanel {
                     on_speed(None);
                 }
                 if watches.borrow_mut().answers.update(fetched.is_ok(), Instant::now()) {
-                    notifier.send(Kind::Unreachable, &Kind::Unreachable.title(), "", &[Button::RestartJDownloader]);
+                    let actions: &[Button] = if crate::jd::connection::is_remote() {
+                        &[]
+                    } else {
+                        &[Button::RestartJDownloader]
+                    };
+                    notifier.send(Kind::Unreachable, &Kind::Unreachable.title(), "", actions);
                 }
                 if let Ok((packages_json, links_json, stop_mark, limit_enabled, paused, started, is_running, mut versions))
                     = fetched
@@ -2987,6 +2992,9 @@ fn folder_of(links: &[&DownloadRow]) -> Option<std::path::PathBuf> {
 
 /// The file that `links` are, or the folder that has them all, if it's the same.
 fn place_of(links: &[&DownloadRow]) -> Option<std::path::PathBuf> {
+    if crate::jd::connection::is_remote() {
+        return None;
+    }
     let (first, rest) = links.split_first()?;
     let folder = std::path::Path::new(&first.save_to);
     if first.save_to.is_empty() || rest.iter().any(|link| link.save_to != first.save_to) {

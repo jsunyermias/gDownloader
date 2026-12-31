@@ -1,5 +1,6 @@
 //! MyJDownloader authentication is remote. Device requests have exactly one route.
 pub(crate) mod local;
+pub(crate) mod remote;
 
 use std::path::{Path, PathBuf};
 use std::sync::{
@@ -20,7 +21,7 @@ use crate::config;
 use crate::jd::MyJdError;
 
 const SETTINGS: &str = "org.jdownloader.api.myjdownloader.MyJDownloaderSettings.json";
-static SESSION: RwLock<Option<Arc<Session>>> = RwLock::new(None);
+static SESSION: RwLock<Option<Arc<LocalSession>>> = RwLock::new(None);
 static CLIENT: LazyLock<Client> = LazyLock::new(|| {
     Client::builder()
         .no_proxy()
@@ -34,6 +35,10 @@ static CLIENT: LazyLock<Client> = LazyLock::new(|| {
 struct Session {
     token: String,
     key: [u8; 32],
+}
+
+struct LocalSession {
+    client: Session,
     folder: PathBuf,
 }
 
@@ -115,7 +120,7 @@ pub(crate) fn saved(folder: &Path) -> Result<()> {
 
 /// An account that is right, but isn't kept yet.
 pub(crate) struct Login {
-    session: Session,
+    session: LocalSession,
     email: String,
     password: String,
 }
@@ -189,27 +194,54 @@ fn forget(folder: &Path) -> Result<()> {
     write_profile(folder, &cfg)
 }
 
-fn authenticate(folder: &Path, email: &str, password: &str) -> Result<Session> {
-    ensure!(
-        email.contains('@') && !password.is_empty(),
-        "MyJDownloader login required"
-    );
-    let secret = |domain: &str| -> [u8; 32] {
-        Sha256::new()
-            .chain_update(email)
-            .chain_update(password)
-            .chain_update(domain)
-            .finalize()
-            .into()
-    };
-    let server = secret("server");
+fn authenticate(folder: &Path, email: &str, password: &str) -> Result<LocalSession> {
+    let (client, _) = Account::new(email, password)?.connect()?;
+    Ok(LocalSession { client, folder: folder.to_owned() })
+}
+
+struct Account {
+    email: String,
+    server: [u8; 32],
+    device: [u8; 32],
+}
+
+impl Account {
+    fn new(email: &str, password: &str) -> Result<Self> {
+        ensure!(
+            email.contains('@') && !password.is_empty(),
+            "MyJDownloader login required"
+        );
+        let secret = |domain: &str| -> [u8; 32] {
+            Sha256::new()
+                .chain_update(email)
+                .chain_update(password)
+                .chain_update(domain)
+                .finalize()
+                .into()
+        };
+        Ok(Self { email: email.to_owned(), server: secret("server"), device: secret("device") })
+    }
+
+    fn connect(&self) -> Result<(Session, [u8; 32])> {
+        let mut url = reqwest::Url::parse("https://api.jdownloader.org/my/connect")?;
+        url.query_pairs_mut()
+            .append_pair("email", &self.email)
+            .append_pair("appkey", "io.github.jsunyermias.gjdownloader");
+        let answer = server_request(url, &self.server)?;
+        let token = answer["sessiontoken"].as_str().context("Missing MyJDownloader session")?;
+        ensure!(!token.is_empty(), "Empty session");
+        let bytes = hex::decode(token)?;
+        let derive = |secret: &[u8; 32]| -> [u8; 32] {
+            Sha256::new().chain_update(secret).chain_update(&bytes).finalize().into()
+        };
+        Ok((Session { token: token.to_owned(), key: derive(&self.device) }, derive(&self.server)))
+    }
+}
+
+fn server_request(mut url: reqwest::Url, server: &[u8; 32]) -> Result<Value> {
     let rid = next_id();
-    let mut url = reqwest::Url::parse("https://api.jdownloader.org/my/connect")?;
-    url.query_pairs_mut()
-        .append_pair("email", email)
-        .append_pair("appkey", "io.github.jsunyermias.gjdownloader")
-        .append_pair("rid", &rid.to_string());
-    let mut mac = Hmac::<Sha256>::new_from_slice(&server)?;
+    url.query_pairs_mut().append_pair("rid", &rid.to_string());
+    let mut mac = Hmac::<Sha256>::new_from_slice(server)?;
     mac.update(url.path().as_bytes());
     mac.update(b"?");
     mac.update(url.query().unwrap().as_bytes());
@@ -229,24 +261,10 @@ fn authenticate(folder: &Path, email: &str, password: &str) -> Result<Session> {
     })?;
     if !status.is_success() {
         let error = refusal(&text);
-        log::warn!("MyJDownloader authentication failed ({status}): {error}");
+        log::warn!("MyJDownloader request failed ({status}): {error}");
         return Err(error.into());
     }
-    let answer = envelope(&server, &text, rid)?;
-    let token = answer["sessiontoken"]
-        .as_str()
-        .context("Missing MyJDownloader session")?;
-    ensure!(!token.is_empty(), "Empty session");
-    let key = Sha256::new()
-        .chain_update(secret("device"))
-        .chain_update(hex::decode(token)?)
-        .finalize()
-        .into();
-    Ok(Session {
-        token: token.to_owned(),
-        key,
-        folder: folder.to_owned(),
-    })
+    envelope(server, &text, rid)
 }
 
 /// Why MyJDownloader doesn't let in, which it tells without encrypting.
@@ -289,7 +307,7 @@ pub(super) fn request(method: &str, params: &[&str]) -> Result<(Vec<u8>, u64)> {
         crate::jd::process::owns_port(&session.folder, port),
         "Waiting for local JDownloader"
     );
-    let result = send(&session, port, id, method, params);
+    let result = send(&session.client, port, id, method, params);
     // Renew an expired login for subsequent requests. Never replay a command.
     if result.as_ref().is_err_and(|e| e.is::<Expired>()) {
         renew(&session, &cfg);
@@ -306,7 +324,7 @@ impl std::fmt::Display for Expired {
 }
 impl std::error::Error for Expired {}
 
-fn renew(session: &Arc<Session>, cfg: &Value) {
+fn renew(session: &Arc<LocalSession>, cfg: &Value) {
     // Limit reauthentication attempts across concurrent polling threads.
     static LAST: std::sync::Mutex<Option<std::time::Instant>> = std::sync::Mutex::new(None);
     let Ok(mut last) = LAST.try_lock() else {
@@ -334,6 +352,16 @@ fn send(
     method: &str,
     params: &[&str],
 ) -> Result<(Vec<u8>, u64)> {
+    send_to(session, &format!("http://127.0.0.1:{port}"), id, method, params)
+}
+
+fn device_request(
+    session: &Session,
+    origin: &str,
+    id: &str,
+    method: &str,
+    params: &[&str],
+) -> Result<(reqwest::blocking::Request, u64)> {
     let path = format!("/{}", method.trim_start_matches('/'));
     let rid = next_id();
     let params: Vec<_> = params
@@ -341,20 +369,32 @@ fn send(
         .map(|p| if *p == "null" { Value::Null } else { json!(p) })
         .collect();
     let payload = json!({"apiVer":1,"rid":rid,"url":path,"params":params});
-    let url = format!("http://127.0.0.1:{port}/t_{}_{id}{path}", session.token);
-    let response = CLIENT
+    let url = format!("{origin}/t_{}_{id}{path}", session.token);
+    let request = CLIENT
         .post(url)
         .timeout(super::timeout(method))
         .header("Content-Type", "application/aesjson-jd; charset=utf-8")
         .body(encode(&session.key, &serde_json::to_vec(&payload)?)?)
-        .send()
+        .build()
         .map_err(reqwest::Error::without_url)?;
+    Ok((request, rid))
+}
+
+fn send_to(
+    session: &Session,
+    origin: &str,
+    id: &str,
+    method: &str,
+    params: &[&str],
+) -> Result<(Vec<u8>, u64)> {
+    let (request, rid) = device_request(session, origin, id, method, params)?;
+    let response = CLIENT.execute(request).map_err(reqwest::Error::without_url)?;
     if matches!(response.status().as_u16(), 401 | 403) {
         return Err(Expired.into());
     }
     ensure!(
         response.status().is_success(),
-        "Direct Connection {method} failed ({})",
+        "JDownloader {method} failed ({})",
         response.status()
     );
     Ok((
@@ -468,7 +508,6 @@ mod tests {
         let session = Session {
             token: "abcd".into(),
             key,
-            folder: PathBuf::new(),
         };
         let (body, rid) = send(&session, port, "1234", "toolbar/getStatus", &[]).unwrap();
         peer.join().unwrap();

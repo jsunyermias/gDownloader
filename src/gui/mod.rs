@@ -542,7 +542,7 @@ pub fn build_ui(app: &adw::Application) {
         let blocked = blocked.clone();
         move |message: &str| {
             // It may be asked for from a notification, and would interrupt an update.
-            if blocked.borrow().is_some() {
+            if jd::connection::is_remote() || blocked.borrow().is_some() {
                 return;
             }
             block(message);
@@ -573,6 +573,9 @@ pub fn build_ui(app: &adw::Application) {
     add_action("open-jdownloader", {
         let window = window.clone();
         Box::new(move || {
+            if jd::connection::is_remote() {
+                return;
+            }
             let on_confirm = {
                 let window = window.clone();
                 move || {
@@ -690,6 +693,11 @@ pub fn build_ui(app: &adw::Application) {
                     JdMessage::Started => {
                         if let Some(wait) = blocked.take() {
                             wait.close();
+                        }
+                        for name in ["restart-jdownloader", "update-jdownloader", "open-jdownloader", "check-updates"] {
+                            if let Some(action) = window.lookup_action(name).and_downcast::<gio::SimpleAction>() {
+                                action.set_enabled(!jd::connection::is_remote());
+                            }
                         }
                         start_page.finish();
                         content.set_visible_child_name("main");
@@ -1190,6 +1198,10 @@ fn end_with_session(app: &adw::Application, api: &Arc<JdApi>, process: &Arc<Mute
     quit_on_signals();
     let (api, process) = (Arc::clone(api), Arc::clone(process));
     app.connect_shutdown(move |_| {
+        if jd::connection::is_remote() {
+            jd::api::direct::remote::clear();
+            return;
+        }
         let Ok(mut process) = process.lock() else { return };
         if !process.is_closed() {
             let exiting = api.system_exit().is_ok();
@@ -1200,6 +1212,15 @@ fn end_with_session(app: &adw::Application, api: &Arc<JdApi>, process: &Arc<Mute
 
 /// Starts JDownloader, downloading it first if it's not there.
 fn launch_jd(process: Arc<Mutex<JdProcess>>, tx: async_channel::Sender<JdMessage>) {
+    if jd::connection::is_remote() {
+        let message = if jd::api::direct::remote::device_name().is_some() {
+            JdMessage::Started
+        } else {
+            JdMessage::Login(None)
+        };
+        let _ = tx.try_send(message);
+        return;
+    }
     let _ = tx.try_send(JdMessage::Status(tr!("Starting JDownloader…").to_string(), -1.0));
     if let Some(path) = find_jar() {
         start_jd(path, process, tx);

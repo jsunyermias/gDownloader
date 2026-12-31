@@ -3404,3 +3404,33 @@ msgstr "La conexión local necesita OpenSSL y el keytool de Java."
 
 msgid "This one can only be answered with an account of MyJDownloader. The connection can be changed in Settings → Account Manager."
 msgstr "Este solo se puede responder con una cuenta de MyJDownloader. La conexión se puede cambiar en Ajustes → Gestor de cuentas."
+
+msgid "MyJDownloader Remote"
+msgstr "MyJDownloader Remoto"
+
+msgid "Control a JDownloader running on another computer through MyJDownloader, without Direct Connection."
+msgstr "Controla JDownloader en otro equipo mediante MyJDownloader, sin Direct Connection."
+
+msgid "Sign in to choose a running JDownloader. Your password is not saved on this computer."
+msgstr "Inicia sesión para elegir un JDownloader en funcionamiento. La contraseña no se guarda en este equipo."
+
+msgid "Device"
+msgstr "Dispositivo"
+
+msgid "Connect"
+msgstr "Conectar"
+
+msgid "Remote folder"
+msgstr "Carpeta remota"
+
+msgid "Downloads stay on the selected device."
+msgstr "Las descargas se guardan en el dispositivo seleccionado."
+
+msgid "No devices online. Start JDownloader and sign in to the same account there, then try again."
+msgstr "No hay dispositivos conectados. Inicia JDownloader en el otro equipo con la misma cuenta y vuelve a intentarlo."
+
+msgid "Could not reach this device. Choose another device or try again."
+msgstr "No se pudo conectar con este dispositivo. Elige otro o vuelve a intentarlo."
+
+msgid "Disconnecting…"
+msgstr "Desconectando…"

@@ -411,6 +411,29 @@ fn update() {
     });
 }
 
+/// Those of the Firefox of the captchas, with their places in it: of the chosen palette or, as the one of
+/// GNOME is like that of any program, of the one of the icon.
+pub fn for_captchas() -> Vec<(&'static str, String)> {
+    let chosen = LOOK.with_borrow(|look| look.as_ref().map(|look| look.chosen.clone())).unwrap_or_default();
+    let named = |id: &str| PALETTES.iter().find(|palette| palette.id == id);
+    let palette = named(&chosen.palette).filter(|palette| palette.id != GNOME).or(named("gjdownloader")).unwrap_or(&ADWAITA);
+    let colors = if adw::StyleManager::default().is_dark() { palette.dark } else { palette.light };
+    let colors = if chosen.paper { colors.on_paper() } else { colors };
+    let [red, green, blue] = channels(colors.card.0);
+    let mut places: Vec<(&'static str, String)> = [
+        ("WINDOW", colors.window),
+        ("STRIP", colors.sidebar),
+        ("FIELD", colors.view),
+        ("TEXT", colors.text),
+        ("ACCENT", colors.accent),
+        ("DOWNLOAD", colors.download),
+    ]
+    .map(|(place, color)| (place, format!("#{color:06x}")))
+    .to_vec();
+    places.push(("CARD", format!("rgba({red}, {green}, {blue}, {})", colors.card.1)));
+    places
+}
+
 /// Applies them to the whole program, also when the system changes to dark or light.
 pub fn show(palette: &str, paper: bool) {
     let chosen = Chosen { palette: palette.to_string(), paper };

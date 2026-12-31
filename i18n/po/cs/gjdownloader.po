@@ -3415,3 +3415,45 @@ msgstr "Místní připojení potřebuje OpenSSL a nástroj keytool z Javy."
 
 msgid "This one can only be answered with an account of MyJDownloader. The connection can be changed in Settings → Account Manager."
 msgstr "Tuto lze vyřešit jen s účtem MyJDownloader. Připojení lze změnit v Nastavení → Správa účtů."
+
+msgid "Solve"
+msgstr "Vyřešit"
+
+msgid "It's solved in a window of its own"
+msgstr "Řeší se ve vlastním okně"
+
+msgid "It's solved in a window of its own. The first time, Firefox and the extension of MyJDownloader are downloaded for it, about 100 MB. They are only used for captchas."
+msgstr "Řeší se ve vlastním okně. Poprvé se k tomu stáhne Firefox a rozšíření MyJDownloaderu, asi 100 MB. Používají se jen pro captchy."
+
+msgid "Downloading Firefox…"
+msgstr "Stahování Firefoxu…"
+
+msgid "Preparing Firefox…"
+msgstr "Příprava Firefoxu…"
+
+msgid "This Window Is for Captchas"
+msgstr "Toto okno slouží pro captchy"
+
+msgid "gJDownloader opens it when a site wants to check that you aren't a robot before a download. Once it's solved, it closes by itself and the download goes on."
+msgstr "gJDownloader ho otevře, když chce web před stahováním ověřit, že nejste robot. Po vyřešení se samo zavře a stahování pokračuje."
+
+msgid "Tick the box, or choose the images that it asks for."
+msgstr "Zaškrtněte políčko nebo vyberte požadované obrázky."
+
+msgid "If you don't want to solve it"
+msgstr "Pokud ji nechcete řešit"
+
+msgid "Close the window and it will be left for later. With “Cancel” or the “Skip” buttons, those downloads are skipped."
+msgstr "Zavřete okno a zůstane na později. Tlačítkem „Cancel“ nebo tlačítky „Skip“ se tato stahování přeskočí."
+
+msgid "It isn't your usual Firefox"
+msgstr "Není to váš běžný Firefox"
+
+msgid "It's another one only for this, with its own cookies and history, and it's kept up to date by itself. Yours isn't touched."
+msgstr "Je to jiný, jen pro tento účel, s vlastními cookies a historií, a sám se aktualizuje. Vašeho se to nedotkne."
+
+msgid "Its extensions"
+msgstr "Jeho rozšíření"
+
+msgid "MyJDownloader shows the captcha and takes the answer, without logging in. uBlock Origin blocks the ads."
+msgstr "MyJDownloader zobrazí captchu a převezme odpověď, bez přihlášení. uBlock Origin blokuje reklamy."

@@ -1,0 +1,13 @@
+/* Only the colors of its bars: those of gJDownloader. The pages aren't changed. */
+:root {
+  --toolbox-bgcolor: %STRIP% !important; --toolbox-textcolor: %TEXT% !important;
+  --toolbar-bgcolor: %WINDOW% !important; --toolbar-color: %TEXT% !important;
+  --tab-selected-bgcolor: %WINDOW% !important; --tab-selected-textcolor: %TEXT% !important;
+  --toolbar-field-background-color: %FIELD% !important; --toolbar-field-color: %TEXT% !important;
+  --toolbar-field-focus-background-color: %FIELD% !important; --toolbar-field-focus-color: %TEXT% !important;
+  --focus-outline-color: %ACCENT% !important; --toolbar-field-focus-border-color: %ACCENT% !important;
+}
+#navigator-toolbox { background-color: %STRIP% !important; color: %TEXT% !important; }
+#nav-bar { background-color: %WINDOW% !important; color: %TEXT% !important; }
+.tab-background:is([selected], [multiselected]) { background-color: %WINDOW% !important; }
+.urlbar-background, #searchbar { background-color: %FIELD% !important; }

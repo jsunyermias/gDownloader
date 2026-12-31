@@ -13,6 +13,7 @@ pub mod process;
 pub mod saved_downloads;
 pub mod settings;
 pub mod upnp;
+pub mod web_captcha;
 
 pub use accounts::{host_of, AccountQuery, AccountStorable, JdAccounts, WebLogin};
 pub use api::{AddLinksOptions, JdApi};

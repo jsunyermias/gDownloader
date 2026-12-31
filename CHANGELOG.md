@@ -4,6 +4,18 @@ All notable changes to gJDownloader are documented in this file.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-31
+
+### Added
+- The captchas of the web (reCAPTCHA and hCaptcha) are solved in a Firefox that is ready for it, with the
+  three connections and without logging in anywhere. It opens by itself, or from its notification if
+  gJDownloader isn't in use, and closes once it's solved. If it's closed before, the captcha is left for
+  later.
+- That Firefox is only for the captchas: the one of the computer isn't needed nor used. It has the
+  extensions MyJDownloader and uBlock Origin in its toolbar. All of it is installed when gJDownloader is
+  first opened, about 90 MB, and is looked for updates every day.
+- Its window has the colors of gJDownloader, and its start page tells what it's for.
+
 ## [0.8.1] - 2026-12-31
 
 ### Fixed

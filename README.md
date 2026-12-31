@@ -50,7 +50,9 @@ program, so what you change in one also applies to the other.
   once installed.
 - **Account Manager:** manage premium hoster accounts, with automatically fetched hoster favicons.
 - **MyJDownloader & Captchas:** with or without an account of MyJDownloader, captchas with an image can be
-  answered in a dialog.
+  answered in a dialog, and reCAPTCHA and hCaptcha in a Firefox that is ready for it, with the extensions
+  MyJDownloader and uBlock Origin. It's only for them, installed when gJDownloader is first opened (about
+  90 MB, and 330 MB once installed) and updated every day.
 - **Package Manager (Packagizer):** rules that automatically set download settings (destination,
   auto-extract, auto-start...) based on a package or file's properties.
 - **Extension Manager:** manage JDownloader extensions and set up those that are enabled: extraction
@@ -146,7 +148,7 @@ The first time, gJDownloader asks how to talk to JDownloader, which always runs 
   only runs without its window if it can log in to MyJDownloader, so gJDownloader gives it a server of its
   own, which only listens in this computer, with a password that changes each time. Nothing is sent to
   MyJDownloader. The requests are encrypted as with an account. It needs OpenSSL and the `keytool` of
-  Java. The captchas that can only be answered in the site of MyJDownloader can't be answered.
+  Java. The few captchas that can only be answered in the site of MyJDownloader can't be answered.
   JDownloader accepts requests from the local network too, as with an account, but only with the keys
   of that time. While it's open, its settings have that temporary account: yours come back when it's
   closed, or the next time if it didn't end well.

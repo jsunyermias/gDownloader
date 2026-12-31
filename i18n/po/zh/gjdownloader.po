@@ -3360,3 +3360,45 @@ msgstr "本地连接需要 OpenSSL 和 Java 的 keytool。"
 
 msgid "This one can only be answered with an account of MyJDownloader. The connection can be changed in Settings → Account Manager."
 msgstr "此验证码只能用 MyJDownloader 账户回答。可以在 设置 → 账户管理器 中更改连接。"
+
+msgid "Solve"
+msgstr "解答"
+
+msgid "It's solved in a window of its own"
+msgstr "在专用窗口中解答"
+
+msgid "It's solved in a window of its own. The first time, Firefox and the extension of MyJDownloader are downloaded for it, about 100 MB. They are only used for captchas."
+msgstr "在专用窗口中解答。首次使用时会为此下载 Firefox 和 MyJDownloader 扩展，约 100 MB。它们仅用于验证码。"
+
+msgid "Downloading Firefox…"
+msgstr "正在下载 Firefox…"
+
+msgid "Preparing Firefox…"
+msgstr "正在准备 Firefox…"
+
+msgid "This Window Is for Captchas"
+msgstr "此窗口用于验证码"
+
+msgid "gJDownloader opens it when a site wants to check that you aren't a robot before a download. Once it's solved, it closes by itself and the download goes on."
+msgstr "当网站要在下载前确认您不是机器人时，gJDownloader 会打开此窗口。完成验证后，窗口会自动关闭，下载继续进行。"
+
+msgid "Tick the box, or choose the images that it asks for."
+msgstr "勾选复选框，或选择要求的图片。"
+
+msgid "If you don't want to solve it"
+msgstr "如果不想验证"
+
+msgid "Close the window and it will be left for later. With “Cancel” or the “Skip” buttons, those downloads are skipped."
+msgstr "关闭窗口即可留待以后处理。使用“Cancel”或“Skip”按钮会跳过这些下载。"
+
+msgid "It isn't your usual Firefox"
+msgstr "这不是您平时用的 Firefox"
+
+msgid "It's another one only for this, with its own cookies and history, and it's kept up to date by itself. Yours isn't touched."
+msgstr "这是专门用于此目的的另一个 Firefox，有自己的 Cookie 和历史记录，并会自动更新。您自己的 Firefox 不受影响。"
+
+msgid "Its extensions"
+msgstr "它的扩展"
+
+msgid "MyJDownloader shows the captcha and takes the answer, without logging in. uBlock Origin blocks the ads."
+msgstr "MyJDownloader 显示验证码并接收答案，无需登录。uBlock Origin 会拦截广告。"

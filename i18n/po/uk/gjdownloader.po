@@ -3425,3 +3425,45 @@ msgstr "Для локального з'єднання потрібні OpenSSL �
 
 msgid "This one can only be answered with an account of MyJDownloader. The connection can be changed in Settings → Account Manager."
 msgstr "Цю капчу можна розв'язати лише з обліковим записом MyJDownloader. З'єднання можна змінити тут: Налаштування → Менеджер облікових записів."
+
+msgid "Solve"
+msgstr "Розв'язати"
+
+msgid "It's solved in a window of its own"
+msgstr "Розв'язується в окремому вікні"
+
+msgid "It's solved in a window of its own. The first time, Firefox and the extension of MyJDownloader are downloaded for it, about 100 MB. They are only used for captchas."
+msgstr "Розв'язується в окремому вікні. Першого разу для цього завантажуються Firefox і розширення MyJDownloader, близько 100 МБ. Вони використовуються лише для капчі."
+
+msgid "Downloading Firefox…"
+msgstr "Завантаження Firefox…"
+
+msgid "Preparing Firefox…"
+msgstr "Підготовка Firefox…"
+
+msgid "This Window Is for Captchas"
+msgstr "Це вікно для капчі"
+
+msgid "gJDownloader opens it when a site wants to check that you aren't a robot before a download. Once it's solved, it closes by itself and the download goes on."
+msgstr "gJDownloader відкриває його, коли сайт хоче перед завантаженням переконатися, що ви не робот. Після розв'язання вікно закривається саме, і завантаження триває."
+
+msgid "Tick the box, or choose the images that it asks for."
+msgstr "Поставте позначку або виберіть потрібні зображення."
+
+msgid "If you don't want to solve it"
+msgstr "Якщо не хочете її розв'язувати"
+
+msgid "Close the window and it will be left for later. With “Cancel” or the “Skip” buttons, those downloads are skipped."
+msgstr "Закрийте вікно, і вона залишиться на потім. Кнопка «Cancel» і кнопки «Skip» пропускають ці завантаження."
+
+msgid "It isn't your usual Firefox"
+msgstr "Це не ваш звичайний Firefox"
+
+msgid "It's another one only for this, with its own cookies and history, and it's kept up to date by itself. Yours isn't touched."
+msgstr "Це окремий Firefox лише для цього, з власними куки та історією, і він оновлюється сам. Вашого це не торкається."
+
+msgid "Its extensions"
+msgstr "Його розширення"
+
+msgid "MyJDownloader shows the captcha and takes the answer, without logging in. uBlock Origin blocks the ads."
+msgstr "MyJDownloader показує капчу й приймає відповідь без входу в обліковий запис. uBlock Origin блокує рекламу."

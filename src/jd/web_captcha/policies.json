@@ -1,0 +1,30 @@
+{
+  "policies": {
+    "DisableAppUpdate": true,
+    "DisableTelemetry": true,
+    "DisableFirefoxStudies": true,
+    "DontCheckDefaultBrowser": true,
+    "OverrideFirstRunPage": "",
+    "OverridePostUpdatePage": "",
+    "SkipTermsOfUse": true,
+    "ShowHomeButton": true,
+    "DisplayBookmarksToolbar": "never",
+    "NoDefaultBookmarks": true,
+    "UserMessaging": {
+      "ExtensionRecommendations": false,
+      "FeatureRecommendations": false,
+      "UrlbarInterventions": false,
+      "SkipOnboarding": true,
+      "MoreFromMozilla": false,
+      "FirefoxLabs": false
+    },
+    "ExtensionSettings": {
+      "jid1-OY8Xu5BsKZQa6A@jetpack": {
+        "default_area": "navbar"
+      },
+      "uBlock0@raymondhill.net": {
+        "default_area": "navbar"
+      }
+    }
+  }
+}

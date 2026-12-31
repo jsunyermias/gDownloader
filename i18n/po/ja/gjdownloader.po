@@ -3387,3 +3387,45 @@ msgstr "ローカル接続には OpenSSL と Java の keytool が必要です。
 
 msgid "This one can only be answered with an account of MyJDownloader. The connection can be changed in Settings → Account Manager."
 msgstr "これは MyJDownloader のアカウントでのみ回答できます。接続は 設定 → アカウントマネージャー で変更できます。"
+
+msgid "Solve"
+msgstr "解く"
+
+msgid "It's solved in a window of its own"
+msgstr "専用のウィンドウで解きます"
+
+msgid "It's solved in a window of its own. The first time, Firefox and the extension of MyJDownloader are downloaded for it, about 100 MB. They are only used for captchas."
+msgstr "専用のウィンドウで解きます。初回は、そのために Firefox と MyJDownloader の拡張機能（約 100 MB）をダウンロードします。CAPTCHA 以外には使いません。"
+
+msgid "Downloading Firefox…"
+msgstr "Firefox をダウンロード中…"
+
+msgid "Preparing Firefox…"
+msgstr "Firefox を準備中…"
+
+msgid "This Window Is for Captchas"
+msgstr "このウィンドウは CAPTCHA 用です"
+
+msgid "gJDownloader opens it when a site wants to check that you aren't a robot before a download. Once it's solved, it closes by itself and the download goes on."
+msgstr "ダウンロードの前に、ロボットではないことをサイトが確認しようとすると、gJDownloader がこのウィンドウを開きます。解決すると自動的に閉じ、ダウンロードが続きます。"
+
+msgid "Tick the box, or choose the images that it asks for."
+msgstr "チェックボックスをオンにするか、求められた画像を選んでください。"
+
+msgid "If you don't want to solve it"
+msgstr "解決したくない場合"
+
+msgid "Close the window and it will be left for later. With “Cancel” or the “Skip” buttons, those downloads are skipped."
+msgstr "ウィンドウを閉じると、後回しになります。「Cancel」や「Skip」のボタンを使うと、そのダウンロードはスキップされます。"
+
+msgid "It isn't your usual Firefox"
+msgstr "いつもの Firefox ではありません"
+
+msgid "It's another one only for this, with its own cookies and history, and it's kept up to date by itself. Yours isn't touched."
+msgstr "これ専用の別の Firefox で、独自の Cookie と履歴を持ち、自動的に更新されます。お使いの Firefox には影響しません。"
+
+msgid "Its extensions"
+msgstr "拡張機能"
+
+msgid "MyJDownloader shows the captcha and takes the answer, without logging in. uBlock Origin blocks the ads."
+msgstr "MyJDownloader がログインなしで CAPTCHA を表示し、回答を受け取ります。uBlock Origin は広告をブロックします。"

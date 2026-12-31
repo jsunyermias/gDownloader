@@ -54,6 +54,7 @@ fn main() -> glib::ExitCode {
     app.connect_open(|app, files, _| gui::open_files(app, files));
 
     let code = app.run();
+    jd::web_captcha::close();
     let next = *gui::NEXT.lock().unwrap();
     if let Some(next) = next {
         let command = match next {

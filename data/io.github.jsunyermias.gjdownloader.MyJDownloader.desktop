@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=MyJDownloader
+Exec=gjdownloader
+Type=Application
+Icon=io.github.jsunyermias.gjdownloader.MyJDownloader
+NoDisplay=true
+Terminal=false
+StartupWMClass=io.github.jsunyermias.gjdownloader.MyJDownloader

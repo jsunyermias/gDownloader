@@ -4,6 +4,7 @@ use anyhow::{Context, Result};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
+use crate::jd::web_captcha::WebCaptcha;
 use crate::jd::JdApi;
 
 /// A captcha that JDownloader waits to be answered.
@@ -21,6 +22,9 @@ pub struct CaptchaJob {
     /// The milliseconds left to answer it, or -1 if there's no limit.
     pub remaining: i64,
 }
+
+/// The format of what is exchanged about those of the web.
+const RAW_TOKEN: &str = "\"rawtoken\"";
 
 /// How it's answered.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -53,9 +57,13 @@ pub enum CaptchaAnswer {
     /// In pixels of the image.
     Point(i32, i32),
     Points(Vec<(i32, i32)>),
+    /// What the site gives when it's solved in it.
+    Token(String),
     Skip,
     /// This one and all those of its hoster, until JDownloader is restarted.
     SkipHoster,
+    SkipPackage,
+    SkipAll,
 }
 
 /// Accessor for JDownloader's `captcha` RemoteAPI.
@@ -80,11 +88,26 @@ impl JdCaptchas {
         Ok(gtk4::glib::base64_decode(data))
     }
 
+    /// What's needed to show one of those of [`CaptchaKind::Web`].
+    pub fn web(&self, job: &CaptchaJob) -> Result<WebCaptcha> {
+        let value = self.api.call("captcha/get", &[&job.id.to_string(), RAW_TOKEN])?;
+        let mut captcha: WebCaptcha = serde_json::from_value(value)?;
+        captcha.is_hcaptcha = job.type_name.as_deref().is_some_and(|name| name.to_lowercase().contains("hcaptcha"));
+        captcha.hoster = job.hoster.clone().unwrap_or_default();
+        Ok(captcha)
+    }
+
     pub fn answer(&self, id: i64, answer: &CaptchaAnswer) -> Result<()> {
         let id = id.to_string();
         let result = match answer {
             CaptchaAnswer::Skip => return self.skip(&id, "SINGLE"),
             CaptchaAnswer::SkipHoster => return self.skip(&id, "BLOCK_HOSTER"),
+            CaptchaAnswer::SkipPackage => return self.skip(&id, "BLOCK_PACKAGE"),
+            CaptchaAnswer::SkipAll => return self.skip(&id, "BLOCK_ALL_CAPTCHAS"),
+            CaptchaAnswer::Token(token) => {
+                self.api.call("captcha/solve", &[&id, &json!(token).to_string(), RAW_TOKEN])?;
+                return Ok(());
+            }
             answer => json!(result_of(answer)).to_string(),
         };
         self.api.call("captcha/solve", &[&id, &result])?;
@@ -106,7 +129,8 @@ fn result_of(answer: &CaptchaAnswer) -> String {
             let (x, y): (Vec<i32>, Vec<i32>) = points.iter().copied().unzip();
             json!({"x": x, "y": y}).to_string()
         }
-        CaptchaAnswer::Skip | CaptchaAnswer::SkipHoster => Value::Null.to_string(),
+        CaptchaAnswer::Token(token) => token.clone(),
+        CaptchaAnswer::Skip | CaptchaAnswer::SkipHoster | CaptchaAnswer::SkipPackage | CaptchaAnswer::SkipAll => Value::Null.to_string(),
     }
 }
 

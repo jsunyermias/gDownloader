@@ -44,6 +44,8 @@ const EXTRACT_AGAIN: &str = "extract-again";
 const START: &str = "start-downloads";
 const STOP: &str = "stop-downloads";
 const ACCOUNTS: &str = "show-accounts";
+/// It's in `captchas`.
+pub const SOLVE_CAPTCHA: &str = "solve-captcha";
 const RESTART_JDOWNLOADER: &str = "restart-jdownloader";
 /// How many names fit.
 const MAX_NAMES: usize = 3;
@@ -194,6 +196,8 @@ pub enum Button {
     Stop,
     Accounts,
     RestartJDownloader,
+    /// By its id.
+    SolveCaptcha(i64),
 }
 
 impl Button {
@@ -210,6 +214,7 @@ impl Button {
             Self::Stop => tr!("Stop downloads"),
             Self::Accounts => tr!("Account Manager"),
             Self::RestartJDownloader => tr!("Restart JDownloader"),
+            Self::SolveCaptcha(_) => tr!("Solve"),
         }
         .to_string()
     }
@@ -229,6 +234,7 @@ impl Button {
             Self::Stop => STOP,
             Self::Accounts => ACCOUNTS,
             Self::RestartJDownloader => RESTART_JDOWNLOADER,
+            Self::SolveCaptcha(_) => SOLVE_CAPTCHA,
         }
     }
 
@@ -241,6 +247,7 @@ impl Button {
             | Self::Retry(ids)
             | Self::DownloadAgain(ids)
             | Self::ExtractAgain(ids) => Some(ids.to_variant()),
+            Self::SolveCaptcha(id) => Some(id.to_variant()),
             Self::Start | Self::Stop | Self::Accounts | Self::RestartJDownloader => None,
         }
     }

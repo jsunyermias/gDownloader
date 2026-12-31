@@ -1,15 +1,18 @@
 //! The captchas that JDownloader asks for, to answer them here.
 
 use std::cell::{Cell, RefCell};
+use std::collections::HashSet;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use adw::prelude::*;
-use gtk4::{gdk, glib};
+use gtk4::{gdk, gio, glib};
 
-use crate::gui::notifications::{Kind, Notifier};
+use crate::gui::notifications::{Button, Kind, Notifier, SOLVE_CAPTCHA};
 use crate::jd::connection::{self, Connection};
+use crate::jd::web_captcha::{self, firefox, WebCaptcha};
 use crate::jd::{my_jdownloader, CaptchaAnswer, CaptchaJob, CaptchaKind, JdApi, JdCaptchas, MyJDownloader};
 
 const INTERVAL: Duration = Duration::from_millis(1500);
@@ -23,19 +26,33 @@ const NEAR: f64 = 12.0;
 const HURRY: i64 = 60_000;
 /// When one that is left for later is shown again.
 const LATER: Duration = Duration::from_secs(120);
+/// How often there may be a new version of the Firefox of the captchas to look for.
+const CHECK_FIREFOX: u32 = 60 * 60;
+/// The seconds before each try, as the network may fail for a moment.
+const RETRY_FIREFOX: [u64; 4] = [0, 5, 30, 120];
 
 /// One to be answered, with what's needed to show it.
 struct Pending {
     job: CaptchaJob,
     image: Option<gdk::Texture>,
     file: Option<String>,
+    /// If it can be answered in a window of its own.
+    web: Option<WebCaptcha>,
 }
 
 struct Shown {
     id: i64,
-    dialog: adw::AlertDialog,
+    /// Closes what is open now.
+    close: Rc<RefCell<Box<dyn Fn()>>>,
     left: gtk4::Label,
     answered: Rc<Cell<bool>>,
+}
+
+/// One that waits, as this window isn't in use, for its notification to be answered. It's told
+/// if that is why it's opened, or because of this window.
+struct Announced {
+    id: i64,
+    open: Box<dyn FnOnce(bool) -> Shown>,
 }
 
 /// Shows the captchas as JDownloader asks for them, one at a time.
@@ -45,7 +62,32 @@ pub fn start(api: Arc<JdApi>, window: adw::ApplicationWindow, notifier: Notifier
     // Those that were answered while JDownloader still lists them, or left for later, with
     // until when.
     let done: Rc<RefCell<Vec<(i64, Option<Instant>)>>> = Rc::default();
+    // Those whose window was closed: they are only reminded, without opening it again.
+    let closed: Rc<RefCell<HashSet<i64>>> = Rc::default();
+    let announced: Rc<RefCell<Option<Announced>>> = Rc::default();
     let checking = Rc::new(Cell::new(false));
+    let open_announced = {
+        let (announced, shown) = (announced.clone(), shown.clone());
+        move |id: Option<i64>| {
+            let Some(next) = announced.borrow_mut().take_if(|next| id.is_none_or(|id| id == next.id)) else {
+                return;
+            };
+            let opened = (next.open)(id.is_some());
+            shown.replace(Some(opened));
+        }
+    };
+    window.connect_is_active_notify({
+        let open_announced = open_announced.clone();
+        move |window| if window.is_active() {
+            open_announced(None);
+        }
+    });
+    if let Some(app) = window.application() {
+        let action = gio::SimpleAction::new(SOLVE_CAPTCHA, Some(glib::VariantTy::INT64));
+        action.connect_activate(move |_, id| open_announced(id.and_then(|id| id.get())));
+        app.add_action(&action);
+    }
+    keep_firefox();
     glib::timeout_add_local(INTERVAL, move || {
         // Without an account there's never any.
         if my_jdownloader::has_account() == Some(false) || checking.replace(true) {
@@ -56,7 +98,8 @@ pub fn start(api: Arc<JdApi>, window: adw::ApplicationWindow, notifier: Notifier
         let is_showing = shown.borrow().is_some();
         let (api, captchas) = (api.clone(), captchas.clone());
         let (window, notifier) = (window.clone(), notifier.clone());
-        let (shown, done, checking) = (shown.clone(), done.clone(), checking.clone());
+        let (shown, done, closed, checking) = (shown.clone(), done.clone(), closed.clone(), checking.clone());
+        let announced = announced.clone();
         let for_answer = captchas.clone();
         crate::gui::spawn::api_call(
             move || check(api, &captchas, &skip, is_showing),
@@ -66,6 +109,7 @@ pub fn start(api: Arc<JdApi>, window: adw::ApplicationWindow, notifier: Notifier
                     return;
                 };
                 done.borrow_mut().retain(|(id, _)| jobs.iter().any(|job| job.id == *id));
+                closed.borrow_mut().retain(|id| jobs.iter().any(|job| job.id == *id));
                 let current = shown.borrow().as_ref().map(|shown| shown.id);
                 match jobs.iter().find(|job| Some(job.id) == current) {
                     Some(job) => {
@@ -75,9 +119,10 @@ pub fn start(api: Arc<JdApi>, window: adw::ApplicationWindow, notifier: Notifier
                     }
                     // It was answered from another place, or it's too late.
                     None => {
+                        announced.take();
                         if let Some(old) = shown.take() {
                             old.answered.set(true);
-                            old.dialog.force_close();
+                            (old.close.borrow())();
                             notifier.withdraw(Kind::Captcha);
                         }
                     }
@@ -86,23 +131,40 @@ pub fn start(api: Arc<JdApi>, window: adw::ApplicationWindow, notifier: Notifier
                     return;
                 };
                 let id = next.job.id;
+                let has_window = next.web.is_some() && firefox::is_installed();
+                let opens_alone = has_window && !closed.borrow().contains(&id);
                 let on_answer = {
-                    let (shown, done, notifier) = (shown.clone(), done.clone(), notifier.clone());
+                    let (shown, done, closed, notifier) = (shown.clone(), done.clone(), closed.clone(), notifier.clone());
                     move |answer: Option<CaptchaAnswer>| {
                         let until = answer.is_none().then(|| Instant::now() + LATER);
                         done.borrow_mut().push((id, until));
                         shown.take();
                         notifier.withdraw(Kind::Captcha);
                         let Some(answer) = answer else {
+                            closed.borrow_mut().insert(id);
                             return;
                         };
                         let captchas = for_answer.clone();
                         crate::gui::spawn::api_save("answering a captcha", move || captchas.answer(id, &answer));
                     }
                 };
-                notify(&notifier, &next);
-                let dialog = show(&window, next, on_answer);
-                shown.replace(Some(dialog));
+                if has_window && !window.is_active() && Kind::Captcha.is_enabled() {
+                    notify(&notifier, &next, &[Button::SolveCaptcha(id)]);
+                    // Nothing is open, but it's the one there is.
+                    let waiting = Shown { id, close: Rc::new(RefCell::new(Box::new(|| ()))), left: gtk4::Label::new(None), answered: Rc::default() };
+                    announced.replace(Some(Announced { id, open: Box::new(move |is_asked| {
+                        notifier.withdraw(Kind::Captcha);
+                        show(&window, next, is_asked || opens_alone, on_answer)
+                    }) }));
+                    shown.replace(Some(waiting));
+                    return;
+                }
+                // Its window tells it by itself.
+                if !opens_alone {
+                    notify(&notifier, &next, &[]);
+                }
+                let opened = show(&window, next, opens_alone, on_answer);
+                shown.replace(Some(opened));
             },
         );
         glib::ControlFlow::Continue
@@ -124,6 +186,7 @@ fn check(
     let mut waiting = jobs.iter().filter(|job| !skip.contains(&job.id));
     let next = waiting.next().filter(|_| !is_showing).map(|job| {
         let mut job = job.clone();
+        let web = if job.kind() == CaptchaKind::Web { captchas.web(&job).ok().filter(WebCaptcha::can_be_shown) } else { None };
         let image = if job.kind() == CaptchaKind::Web { None } else { captchas.image(job.id).ok() };
         let image = image.and_then(|image| gdk::Texture::from_bytes(&glib::Bytes::from_owned(image)).ok());
         if image.is_none() {
@@ -131,7 +194,7 @@ fn check(
             job.type_name = Some("recaptcha".to_string());
         }
         let file = (job.link > 0).then(|| file_of(&api, job.link)).flatten();
-        Pending { job, image, file }
+        Pending { job, image, file, web }
     });
     Some((jobs, next))
 }
@@ -142,9 +205,9 @@ fn file_of(api: &JdApi, link: i64) -> Option<String> {
     link.get("name")?.as_str().map(str::to_string)
 }
 
-fn notify(notifier: &Notifier, captcha: &Pending) {
+fn notify(notifier: &Notifier, captcha: &Pending, buttons: &[Button]) {
     let body: Vec<&str> = [captcha.job.hoster.as_deref(), captcha.file.as_deref()].into_iter().flatten().collect();
-    notifier.send(Kind::Captcha, &Kind::Captcha.title(), &body.join(": "), &[]);
+    notifier.send(Kind::Captcha, &Kind::Captcha.title(), &body.join(": "), buttons);
 }
 
 fn show_time_left(label: &gtk4::Label, remaining: i64) {
@@ -155,20 +218,32 @@ fn show_time_left(label: &gtk4::Label, remaining: i64) {
     }
 }
 
-/// `on_answer` is called once, with `None` if it's left for later.
+/// `on_answer` is called once, with `None` if it's left for later. If it `opens_alone`, its
+/// window is shown without asking.
 fn show(
     window: &adw::ApplicationWindow,
     captcha: Pending,
+    opens_alone: bool,
     on_answer: impl Fn(Option<CaptchaAnswer>) + 'static,
 ) -> Shown {
-    let Pending { job, image, file } = captcha;
+    let Pending { job, image, file, web } = captcha;
     let kind = job.kind();
+    let on_answer = Rc::new(on_answer);
+    let answered = Rc::new(Cell::new(false));
+    let close: Rc<RefCell<Box<dyn Fn()>>> = Rc::new(RefCell::new(Box::new(|| ())));
+    let left = gtk4::Label::new(None);
+    if let (true, Some(web)) = (opens_alone, &web) {
+        *close.borrow_mut() = solve(window, web.clone(), answered.clone(), on_answer);
+        return Shown { id: job.id, close, left, answered };
+    }
     // Then the site doesn't know about this JDownloader.
     let is_local = connection::current() == Connection::Local;
     let hoster = job.hoster.clone().unwrap_or_default();
     let dialog = crate::gui::dialogs::alert(Some(tr!("Captcha").as_ref()), None);
     let from: Vec<&str> = [Some(hoster.as_str()), file.as_deref()].into_iter().flatten().filter(|text| !text.is_empty()).collect();
     let task = match kind {
+        CaptchaKind::Web if web.is_some() && firefox::is_installed() => tr!("It's solved in a window of its own").to_string(),
+        CaptchaKind::Web if web.is_some() => tr!("It's solved in a window of its own. The first time, Firefox and the extension of MyJDownloader are downloaded for it, about 100 MB. They are only used for captchas.").to_string(),
         CaptchaKind::Web if is_local => tr!("This one can only be answered with an account of MyJDownloader. The connection can be changed in Settings → Account Manager.").to_string(),
         CaptchaKind::Web => tr!("This one can only be answered in the site of MyJDownloader").to_string(),
         CaptchaKind::Text => job.explain.clone().filter(|text| !text.trim().is_empty()).unwrap_or_else(|| tr!("Enter the text of the image").to_string()),
@@ -201,11 +276,10 @@ fn show(
         extra.append(&entry);
         entry
     });
-    if kind == CaptchaKind::Web && !is_local {
+    if kind == CaptchaKind::Web && web.is_none() && !is_local {
         let link = gtk4::LinkButton::with_label("https://my.jdownloader.org", tr!("Open MyJDownloader").as_ref());
         extra.append(&link);
     }
-    let left = gtk4::Label::new(None);
     left.add_css_class("dim-label");
     left.add_css_class("numeric");
     show_time_left(&left, job.remaining);
@@ -225,11 +299,25 @@ fn show(
         dialog.set_response_enabled("send", false);
         dialog.set_default_response(Some("send"));
     }
-    let answered = Rc::new(Cell::new(false));
+    if web.is_some() {
+        dialog.add_response("solve", tr!("Solve").as_ref());
+        dialog.set_response_appearance("solve", adw::ResponseAppearance::Suggested);
+        dialog.set_default_response(Some("solve"));
+    }
+    *close.borrow_mut() = Box::new({
+        let dialog = dialog.clone();
+        move || dialog.force_close()
+    });
     dialog.connect_response(None, {
-        let answered = answered.clone();
+        let (answered, close) = (answered.clone(), Rc::downgrade(&close));
+        let window = window.downgrade();
         move |_, response| {
             if answered.replace(true) {
+                return;
+            }
+            if let ("solve", Some(web), Some(window), Some(close)) = (response, &web, window.upgrade(), close.upgrade()) {
+                answered.set(false);
+                *close.borrow_mut() = solve(&window, web.clone(), answered.clone(), on_answer.clone());
                 return;
             }
             on_answer(match response {
@@ -244,7 +332,157 @@ fn show(
     if let Some(entry) = entry {
         entry.grab_focus();
     }
-    Shown { id: job.id, dialog, left, answered }
+    Shown { id: job.id, close, left, answered }
+}
+
+/// What is being done to show one of the web.
+enum Step {
+    /// How much there is, or `None` while it's unpacked.
+    Downloading(Option<f64>),
+    Installed,
+    Done(anyhow::Result<Option<web_captcha::Answer>>),
+}
+
+fn look() -> web_captcha::Look {
+    let language = glib::language_names().first().map(|name| name.split(['_', '.', '@']).next().unwrap_or_default().to_string());
+    let is_reversed = gtk4::Widget::default_direction() == gtk4::TextDirection::Rtl;
+    web_captcha::Look {
+        is_dark: adw::StyleManager::default().is_dark(),
+        colors: crate::gui::palette::for_captchas(),
+        icon: include_str!("../../data/resources/icons/hicolor/scalable/apps/io.github.jsunyermias.gjdownloader.svg"),
+        texts: vec![
+            ("LANG", language.filter(|name| name != "C").unwrap_or_else(|| "en".to_string())),
+            ("DIR", if is_reversed { "rtl" } else { "ltr" }.to_string()),
+            ("TITLE", tr!("This Window Is for Captchas").to_string()),
+            ("WHAT", tr!("gJDownloader opens it when a site wants to check that you aren't a robot before a download. Once it's solved, it closes by itself and the download goes on.").to_string()),
+            ("SOLVE", tr!("What to do").to_string()),
+            ("SOLVE_TEXT", tr!("Tick the box, or choose the images that it asks for.").to_string()),
+            ("CLOSE", tr!("If you don't want to solve it").to_string()),
+            ("CLOSE_TEXT", tr!("Close the window and it will be left for later. With “Cancel” or the “Skip” buttons, those downloads are skipped.").to_string()),
+            ("OWN", tr!("It isn't your usual Firefox").to_string()),
+            ("OWN_TEXT", tr!("It's another one only for this, with its own cookies and history, and it's kept up to date by itself. Yours isn't touched.").to_string()),
+            ("EXTENSIONS", tr!("Its extensions").to_string()),
+            ("EXTENSIONS_TEXT", tr!("MyJDownloader shows the captcha and takes the answer, without logging in. uBlock Origin blocks the ads.").to_string()),
+        ],
+    }
+}
+
+/// Opens its window. If Firefox is missing it's downloaded before, and only that is told here.
+/// If it's closed, it's left for later. Returns what closes it.
+fn solve(
+    window: &adw::ApplicationWindow,
+    captcha: WebCaptcha,
+    answered: Rc<Cell<bool>>,
+    on_answer: Rc<impl Fn(Option<CaptchaAnswer>) + 'static>,
+) -> Box<dyn Fn()> {
+    let dialog = crate::gui::dialogs::alert(Some(tr!("Captcha").as_ref()), Some(tr!("Downloading Firefox…").as_ref()));
+    let bar = gtk4::ProgressBar::new();
+    dialog.set_extra_child(Some(&bar));
+    dialog.add_response("cancel", tr!("Cancel").as_ref());
+    dialog.set_close_response("cancel");
+    let cancelled = Arc::new(AtomicBool::new(false));
+    let is_open = Rc::new(Cell::new(!firefox::is_installed()));
+    dialog.connect_response(None, {
+        let (cancelled, is_open) = (cancelled.clone(), is_open.clone());
+        move |_, _| if is_open.replace(false) {
+            cancelled.store(true, Ordering::Relaxed);
+        }
+    });
+    if is_open.get() {
+        dialog.present(Some(window));
+    }
+
+    let look = look();
+    let (steps, received) = async_channel::unbounded();
+    std::thread::spawn({
+        let cancelled = cancelled.clone();
+        move || {
+            let result = (|| {
+                if !firefox::is_installed() {
+                    firefox::install(|done| drop(steps.try_send(Step::Downloading(done))), &cancelled)?;
+                }
+                let _ = steps.try_send(Step::Installed);
+                web_captcha::solve(&captcha, &look, &cancelled)
+            })();
+            let _ = steps.try_send(Step::Done(result));
+        }
+    });
+    let close = {
+        let (dialog, cancelled, is_open) = (dialog.clone(), cancelled.clone(), is_open.clone());
+        move || {
+            cancelled.store(true, Ordering::Relaxed);
+            if is_open.replace(false) {
+                dialog.force_close();
+            }
+        }
+    };
+    glib::spawn_future_local(async move {
+        while let Ok(step) = received.recv().await {
+            match step {
+                Step::Downloading(Some(done)) => bar.set_fraction(done),
+                Step::Downloading(None) => {
+                    dialog.set_body(tr!("Preparing Firefox…").as_ref());
+                    bar.pulse();
+                }
+                Step::Installed => {
+                    if is_open.replace(false) {
+                        dialog.force_close();
+                    }
+                }
+                Step::Done(result) => {
+                    let was_cancelled = cancelled.swap(true, Ordering::Relaxed);
+                    // It was answered from another place, or it's too late.
+                    if answered.replace(true) {
+                        return;
+                    }
+                    if is_open.replace(false) {
+                        dialog.force_close();
+                    }
+                    let answer = result.unwrap_or_else(|e| {
+                        if !was_cancelled {
+                            crate::gui::spawn::failed("showing a captcha", format!("{e:#}"));
+                        }
+                        None
+                    });
+                    on_answer(answer.map(|answer| match answer {
+                        web_captcha::Answer::Token(token) => CaptchaAnswer::Token(token),
+                        web_captcha::Answer::Skip => CaptchaAnswer::Skip,
+                        web_captcha::Answer::SkipHoster => CaptchaAnswer::SkipHoster,
+                        web_captcha::Answer::SkipPackage => CaptchaAnswer::SkipPackage,
+                        web_captcha::Answer::SkipAll => CaptchaAnswer::SkipAll,
+                    }));
+                }
+            }
+        }
+    });
+    Box::new(close)
+}
+
+/// Installs it with the program, when it's first opened, and looks for a new one once a day. Not
+/// with a connection that is paid by what is used: then it's asked with the first captcha.
+fn keep_firefox() {
+    if let Err(e) = crate::gui::launcher::add_captchas() {
+        log::warn!("the icon of the window of the captchas couldn't be added: {e:#}");
+    }
+    let keep = || {
+        if gio::NetworkMonitor::default().is_network_metered() {
+            return;
+        }
+        std::thread::spawn(|| {
+            for wait in RETRY_FIREFOX {
+                std::thread::sleep(Duration::from_secs(wait));
+                match firefox::keep() {
+                    Ok(()) => return,
+                    Err(e) => log::warn!("the Firefox of the captchas couldn't be installed or updated: {e:#}"),
+                }
+            }
+        });
+    };
+    keep();
+    glib::timeout_add_seconds_local(CHECK_FIREFOX, move || {
+        keep();
+        glib::ControlFlow::Continue
+    });
 }
 
 /// How many times bigger than it is an image is shown.

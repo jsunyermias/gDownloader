@@ -3400,3 +3400,45 @@ msgstr "Den lokala anslutningen behöver OpenSSL och keytool från Java."
 
 msgid "This one can only be answered with an account of MyJDownloader. The connection can be changed in Settings → Account Manager."
 msgstr "Den här kan bara besvaras med ett MyJDownloader-konto. Anslutningen kan ändras i Inställningar → Kontohanterare."
+
+msgid "Solve"
+msgstr "Lös"
+
+msgid "It's solved in a window of its own"
+msgstr "Den löses i ett eget fönster"
+
+msgid "It's solved in a window of its own. The first time, Firefox and the extension of MyJDownloader are downloaded for it, about 100 MB. They are only used for captchas."
+msgstr "Den löses i ett eget fönster. Första gången hämtas Firefox och MyJDownloaders tillägg för detta, cirka 100 MB. De används bara för captchor."
+
+msgid "Downloading Firefox…"
+msgstr "Hämtar Firefox…"
+
+msgid "Preparing Firefox…"
+msgstr "Förbereder Firefox…"
+
+msgid "This Window Is for Captchas"
+msgstr "Det här fönstret är för captchor"
+
+msgid "gJDownloader opens it when a site wants to check that you aren't a robot before a download. Once it's solved, it closes by itself and the download goes on."
+msgstr "gJDownloader öppnar det när en webbplats vill kontrollera att du inte är en robot före en hämtning. När den är löst stängs fönstret av sig självt och hämtningen fortsätter."
+
+msgid "Tick the box, or choose the images that it asks for."
+msgstr "Kryssa i rutan eller välj bilderna som efterfrågas."
+
+msgid "If you don't want to solve it"
+msgstr "Om du inte vill lösa den"
+
+msgid "Close the window and it will be left for later. With “Cancel” or the “Skip” buttons, those downloads are skipped."
+msgstr "Stäng fönstret så blir den kvar till senare. Med ”Cancel” eller ”Skip”-knapparna hoppas de hämtningarna över."
+
+msgid "It isn't your usual Firefox"
+msgstr "Det är inte din vanliga Firefox"
+
+msgid "It's another one only for this, with its own cookies and history, and it's kept up to date by itself. Yours isn't touched."
+msgstr "Det är en annan bara för detta, med egna kakor och egen historik, och den uppdaterar sig själv. Din rörs inte."
+
+msgid "Its extensions"
+msgstr "Dess tillägg"
+
+msgid "MyJDownloader shows the captcha and takes the answer, without logging in. uBlock Origin blocks the ads."
+msgstr "MyJDownloader visar captchan och tar emot svaret, utan inloggning. uBlock Origin blockerar reklamen."

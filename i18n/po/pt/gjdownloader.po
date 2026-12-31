@@ -3405,3 +3405,45 @@ msgstr "A ligação local precisa do OpenSSL e do keytool do Java."
 
 msgid "This one can only be answered with an account of MyJDownloader. The connection can be changed in Settings → Account Manager."
 msgstr "Este só pode ser respondido com uma conta MyJDownloader. A ligação pode ser alterada em Definições → Gestor de Contas."
+
+msgid "Solve"
+msgstr "Resolver"
+
+msgid "It's solved in a window of its own"
+msgstr "Resolve-se numa janela própria"
+
+msgid "It's solved in a window of its own. The first time, Firefox and the extension of MyJDownloader are downloaded for it, about 100 MB. They are only used for captchas."
+msgstr "Resolve-se numa janela própria. Na primeira vez são transferidos para isso o Firefox e a extensão do MyJDownloader, cerca de 100 MB. Só são usados para os captchas."
+
+msgid "Downloading Firefox…"
+msgstr "A transferir o Firefox…"
+
+msgid "Preparing Firefox…"
+msgstr "A preparar o Firefox…"
+
+msgid "This Window Is for Captchas"
+msgstr "Esta janela é para os captchas"
+
+msgid "gJDownloader opens it when a site wants to check that you aren't a robot before a download. Once it's solved, it closes by itself and the download goes on."
+msgstr "O gJDownloader abre-a quando um site quer verificar que não é um robô antes de uma transferência. Depois de resolvido, fecha-se sozinha e a transferência continua."
+
+msgid "Tick the box, or choose the images that it asks for."
+msgstr "Marque a caixa ou escolha as imagens pedidas."
+
+msgid "If you don't want to solve it"
+msgstr "Se não o quiser resolver"
+
+msgid "Close the window and it will be left for later. With “Cancel” or the “Skip” buttons, those downloads are skipped."
+msgstr "Feche a janela e ficará para mais tarde. Com «Cancel» ou os botões «Skip», essas transferências são ignoradas."
+
+msgid "It isn't your usual Firefox"
+msgstr "Não é o seu Firefox habitual"
+
+msgid "It's another one only for this, with its own cookies and history, and it's kept up to date by itself. Yours isn't touched."
+msgstr "É outro só para isto, com os seus próprios cookies e histórico, e atualiza-se sozinho. O seu não é alterado."
+
+msgid "Its extensions"
+msgstr "As suas extensões"
+
+msgid "MyJDownloader shows the captcha and takes the answer, without logging in. uBlock Origin blocks the ads."
+msgstr "O MyJDownloader mostra o captcha e recolhe a resposta, sem iniciar sessão. O uBlock Origin bloqueia os anúncios."

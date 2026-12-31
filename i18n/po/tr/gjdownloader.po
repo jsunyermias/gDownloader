@@ -3482,3 +3482,27 @@ msgstr "Bağlantı kesiliyor…"
 
 msgid "Switch to"
 msgstr "Şuna geç"
+
+msgid "MyJDownloader in Firefox"
+msgstr "Firefox'ta MyJDownloader"
+
+msgid "Sign in to the extension once per account. Firefox keeps this profile for future captchas."
+msgstr "Her hesap için uzantıda bir kez oturum açın. Firefox bu profili sonraki captcha'lar için saklar."
+
+msgid "Sign in from the MyJDownloader icon in the Firefox toolbar, then close Firefox."
+msgstr "Firefox araç çubuğundaki MyJDownloader simgesinden oturum açın, ardından Firefox'u kapatın."
+
+msgid "To sign in, select MyJDownloader in the Firefox toolbar and use the same account as in gJDownloader. Close this window when you finish."
+msgstr "Oturum açmak için Firefox araç çubuğunda MyJDownloader'ı seçin ve gJDownloader'daki hesabın aynısını kullanın. İşiniz bitince bu pencereyi kapatın."
+
+msgid "The latest changes are still being saved. Try again in a moment."
+msgstr "Son değişiklikler hâlâ kaydediliyor. Biraz sonra yeniden deneyin."
+
+msgid "Window Scale"
+msgstr "Pencere Ölçeği"
+
+msgid "Same as the desktop"
+msgstr "Masaüstüyle aynı"
+
+msgid "Used from the next time that the window opens"
+msgstr "Pencerenin bir sonraki açılışından itibaren kullanılır"

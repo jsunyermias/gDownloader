@@ -145,7 +145,7 @@ pub fn start(api: Arc<JdApi>, window: adw::ApplicationWindow, notifier: Notifier
                         }
                     }
                 }
-                // Keep polling for expired jobs and image captchas during browser setup.
+                // The browser setup may have begun meanwhile.
                 let Some(next) = next.filter(|next| {
                     shown.borrow().is_none() && (next.web.is_none() || !CONFIGURING.load(Ordering::Relaxed))
                 }) else {
@@ -197,6 +197,7 @@ pub fn start(api: Arc<JdApi>, window: adw::ApplicationWindow, notifier: Notifier
 fn next_pending(
     jobs: &[CaptchaJob],
     skip: &[i64],
+    is_firefox_free: bool,
     mut image: impl FnMut(i64) -> anyhow::Result<Vec<u8>>,
     web: impl Fn(&CaptchaJob) -> Option<WebCaptcha>,
     file_of: impl Fn(i64) -> Option<String>,
@@ -208,8 +209,12 @@ fn next_pending(
             let bytes = glib::Bytes::from_owned(image(job.id).ok()?);
             Some(gdk::Texture::from_bytes(&bytes).ok()?)
         };
-        let file = (job.link > 0).then(|| file_of(job.link)).flatten();
         let web = if image.is_none() { web(job) } else { None };
+        // Those after it may not need Firefox.
+        if web.is_some() && !is_firefox_free {
+            return None;
+        }
+        let file = (job.link > 0).then(|| file_of(job.link)).flatten();
         Some(Pending { job: job.clone(), image, file, web })
     })
 }
@@ -229,7 +234,7 @@ fn check(
     let next = if is_showing {
         None
     } else {
-        next_pending(&jobs, skip, |id| captchas.image(id), web, |link| file_of(&api, link))
+        next_pending(&jobs, skip, !CONFIGURING.load(Ordering::Relaxed), |id| captchas.image(id), web, |link| file_of(&api, link))
     };
     Some((jobs, next))
 }
@@ -669,7 +674,7 @@ mod tests {
             let jobs = [CaptchaJob { id: 7, type_name: Some(name.into()), ..Default::default() }];
             let poll = |result| {
                 let mut reply = Some(result);
-                next_pending(&jobs, &[], |_| reply.take().unwrap(), |_| None, |_| None)
+                next_pending(&jobs, &[], true, |_| reply.take().unwrap(), |_| None, |_| None)
             };
             assert!(poll(Err(anyhow::anyhow!("timeout"))).is_none());
             assert!(poll(Ok(vec![0, 1, 2])).is_none());
@@ -681,18 +686,31 @@ mod tests {
     }
 
     #[test]
+    fn image_captchas_are_shown_while_firefox_is_configured() {
+        let png = include_bytes!("../../data/resources/jd/images/add.png");
+        let jobs = [
+            CaptchaJob { id: 1, type_name: Some("HCaptchaChallenge".into()), ..Default::default() },
+            CaptchaJob { id: 2, type_name: Some("BasicCaptchaChallenge".into()), ..Default::default() },
+        ];
+        let web = |_: &CaptchaJob| Some(serde_json::from_str::<WebCaptcha>("{}").unwrap());
+        let next = |is_free| next_pending(&jobs, &[], is_free, |_| Ok(png.to_vec()), web, |_| None).unwrap().job.id;
+        assert_eq!(next(true), 1);
+        assert_eq!(next(false), 2);
+    }
+
+    #[test]
     fn a_failed_image_does_not_block_a_web_captcha() {
         let jobs = [
             CaptchaJob { id: 1, ..Default::default() },
             CaptchaJob { id: 2, type_name: Some("HCaptchaChallenge".into()), ..Default::default() },
         ];
-        let next = next_pending(&jobs, &[], |id| {
+        let next = next_pending(&jobs, &[], true, |id| {
             assert_eq!(id, 1);
             anyhow::bail!("timeout")
         }, |_| None, |_| None).unwrap();
         assert_eq!(next.job.kind(), CaptchaKind::Web);
         assert!(next.image.is_none());
-        assert!(next_pending(&jobs, &[1, 2], |_| unreachable!(), |_| None, |_| None).is_none());
+        assert!(next_pending(&jobs, &[1, 2], true, |_| unreachable!(), |_| None, |_| None).is_none());
     }
 
     #[test]

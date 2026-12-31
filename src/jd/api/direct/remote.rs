@@ -171,6 +171,24 @@ pub(crate) fn others() -> Result<Devices> {
     ask()?.1
 }
 
+type Keys = (Arc<Session>, [u8; 32]);
+
+/// The session of the list may have expired since it was read. Only for a probe, as it's sent twice.
+fn probe_or_renew<T>(
+    known: Keys,
+    probe: impl Fn(&Session) -> Result<T>,
+    renew: impl FnOnce() -> Result<(Session, [u8; 32])>,
+) -> Result<(Keys, T)> {
+    match probe(&known.0) {
+        Err(e) if e.is::<Expired>() => {
+            let (session, server) = renew()?;
+            let answer = probe(&session)?;
+            Ok(((Arc::new(session), server), answer))
+        }
+        answer => Ok((known, answer?)),
+    }
+}
+
 impl Devices {
     fn ask(account: Arc<Account>, session: Arc<Session>, server: [u8; 32]) -> Result<Self> {
         let reply = server_request(list_url(&session.token)?, &server)?;
@@ -197,13 +215,15 @@ impl Devices {
     /// Probe the selected device before publishing it to the polling threads.
     pub(crate) fn connect(&self, index: usize) -> Result<Remote> {
         let device = self.devices.get(index).context("Select a device")?;
-        let (body, rid) = send_to(&self.session, RELAY, &device.id, "toolbar/getStatus", &[])?;
+        let probe = |session: &Session| send_to(session, RELAY, &device.id, "toolbar/getStatus", &[]);
+        let known = (self.session.clone(), self.server);
+        let ((session, server), (body, rid)) = probe_or_renew(known, probe, || self.account.connect())?;
         let reply: Value = serde_json::from_slice(&body)?;
         ensure!(reply["rid"].as_u64() == Some(rid) && reply["data"].is_object(), "Device unavailable");
         Ok(Remote {
             account: self.account.clone(),
-            session: self.session.clone(),
-            server: self.server,
+            session,
+            server,
             id: device.id.clone(),
             name: device.name.clone(),
             renewed: Mutex::new(None),
@@ -351,6 +371,28 @@ mod tests {
         let data = super::super::decode(&session.key, body).unwrap();
         let payload: Value = serde_json::from_slice(&data).unwrap();
         assert_eq!(payload, json!({"rid":rid,"url":"/linkgrabberv2/addLinks","apiVer":1,"params":["example",null]}));
+    }
+
+    #[test]
+    fn an_expired_session_is_renewed_once_before_connecting() {
+        let session = |token: &str| Session { token: token.into(), key: [0; 32] };
+        let run = |token: &str, renewed: &str| {
+            let probe = |session: &Session| match session.token.as_str() {
+                "good" => Ok(7),
+                "off" => anyhow::bail!("offline"),
+                _ => Err(Expired.into()),
+            };
+            probe_or_renew((Arc::new(session(token)), [1; 32]), probe, || {
+                ensure!(token == "old", "only an expired one is renewed");
+                Ok((session(renewed), [2; 32]))
+            })
+        };
+        let ((used, server), answer) = run("good", "").unwrap();
+        assert_eq!((used.token.as_str(), server, answer), ("good", [1; 32], 7));
+        let ((used, server), answer) = run("old", "good").unwrap();
+        assert_eq!((used.token.as_str(), server, answer), ("good", [2; 32], 7));
+        assert!(run("old", "old").is_err());
+        assert_eq!(run("off", "").err().unwrap().to_string(), "offline");
     }
 
     #[test]

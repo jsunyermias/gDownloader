@@ -12,6 +12,7 @@ use crate::gui::components::rows;
 use crate::gui::dialogs::WaitDialog;
 use crate::gui::jd_icon;
 use crate::gui::spawn::{api_call, api_save};
+use crate::jd::api::direct::remote;
 use crate::jd::connection;
 use crate::jd::{
     ExtensionQuery, ExtensionStorable, JdApi, JdExtensions, JdProcess,
@@ -167,9 +168,13 @@ impl ExtensionManagerPage {
             move |retry_for: Duration| {
                 let extensions = extensions.clone();
                 let tx = tx.clone();
+                let choice = remote::choice();
                 thread::spawn(move || {
                     let list = load_list(&extensions, retry_for);
-                    let _ = tx.try_send(list);
+                    // Not those of another JDownloader.
+                    if choice == remote::choice() {
+                        let _ = tx.try_send(list);
+                    }
                 });
             }
         };

@@ -3460,3 +3460,27 @@ msgstr "Memutuskan koneksi…"
 
 msgid "Switch to"
 msgstr "Beralih ke"
+
+msgid "MyJDownloader in Firefox"
+msgstr "MyJDownloader di Firefox"
+
+msgid "Sign in to the extension once per account. Firefox keeps this profile for future captchas."
+msgstr "Masuk ke ekstensi sekali untuk setiap akun. Firefox menyimpan profil ini untuk captcha berikutnya."
+
+msgid "Sign in from the MyJDownloader icon in the Firefox toolbar, then close Firefox."
+msgstr "Masuk dari ikon MyJDownloader di bilah alat Firefox, lalu tutup Firefox."
+
+msgid "To sign in, select MyJDownloader in the Firefox toolbar and use the same account as in gJDownloader. Close this window when you finish."
+msgstr "Untuk masuk, pilih MyJDownloader di bilah alat Firefox dan gunakan akun yang sama seperti di gJDownloader. Tutup jendela ini setelah selesai."
+
+msgid "The latest changes are still being saved. Try again in a moment."
+msgstr "Perubahan terakhir masih disimpan. Coba lagi sebentar lagi."
+
+msgid "Window Scale"
+msgstr "Skala Jendela"
+
+msgid "Same as the desktop"
+msgstr "Sama dengan desktop"
+
+msgid "Used from the next time that the window opens"
+msgstr "Digunakan mulai saat jendela dibuka lagi"

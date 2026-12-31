@@ -3435,3 +3435,27 @@ msgstr "正在断开连接…"
 
 msgid "Switch to"
 msgstr "切换到"
+
+msgid "MyJDownloader in Firefox"
+msgstr "Firefox 中的 MyJDownloader"
+
+msgid "Sign in to the extension once per account. Firefox keeps this profile for future captchas."
+msgstr "每个帐户只需在扩展中登录一次。Firefox 会保留此配置文件以用于以后的验证码。"
+
+msgid "Sign in from the MyJDownloader icon in the Firefox toolbar, then close Firefox."
+msgstr "从 Firefox 工具栏中的 MyJDownloader 图标登录，然后关闭 Firefox。"
+
+msgid "To sign in, select MyJDownloader in the Firefox toolbar and use the same account as in gJDownloader. Close this window when you finish."
+msgstr "要登录，请在 Firefox 工具栏中选择 MyJDownloader，并使用与 gJDownloader 相同的帐户。完成后请关闭此窗口。"
+
+msgid "The latest changes are still being saved. Try again in a moment."
+msgstr "最近的更改仍在保存中。请稍后重试。"
+
+msgid "Window Scale"
+msgstr "窗口缩放"
+
+msgid "Same as the desktop"
+msgstr "与桌面相同"
+
+msgid "Used from the next time that the window opens"
+msgstr "从下次打开窗口时开始使用"

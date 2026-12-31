@@ -312,10 +312,6 @@ impl PackagizerSettings {
         Self { api }
     }
 
-    pub fn is_ready(&self) -> bool {
-        self.api.is_ready()
-    }
-
     pub fn get_rule_list(&self) -> anyhow::Result<Vec<PackagizerRule>> {
         let value = self.api.get_config(INTERFACE, RULE_LIST_KEY)?;
         if value.is_null() {

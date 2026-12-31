@@ -154,7 +154,7 @@ pub fn on_failed(tell: impl Fn() + 'static) {
 }
 
 /// Blocks the calling thread until every in-flight [`api_fire`] write has
-/// completed, or `timeout` elapses.
+/// completed, or `timeout` elapses. Tells whether they have.
 ///
 /// JDownloader delays config writes to disk when running headless (how
 /// gDownloader always launches it) and only flushes them on its own
@@ -164,11 +164,15 @@ pub fn on_failed(tell: impl Fn() + 'static) {
 /// its HTTP request yet by the time the close handler asks JDownloader to
 /// exit, let alone finished — silently dropping that last change. Call
 /// this right before `JdApi::system_exit` to close that race.
-pub fn wait_for_pending(timeout: Duration) {
+pub fn wait_for_pending(timeout: Duration) -> bool {
     let deadline = Instant::now() + timeout;
-    while pending().load(Ordering::SeqCst) > 0 && Instant::now() < deadline {
+    while pending().load(Ordering::SeqCst) > 0 {
+        if Instant::now() >= deadline {
+            return false;
+        }
         std::thread::sleep(Duration::from_millis(20));
     }
+    true
 }
 
 /// Runs a blocking operation in a background thread, then calls `on_done` on
@@ -187,6 +191,17 @@ where
     });
     gtk4::glib::MainContext::default().spawn_local(async move {
         if let Ok(result) = rx.recv().await {
+            on_done(result);
+        }
+    });
+}
+
+/// Like [`api_call`], for what is read of JDownloader: `on_done` isn't called if another one has been
+/// chosen meanwhile, when [`super::devices::on_change`] has already asked for it again.
+pub fn api_read<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static, on_done: impl FnOnce(T) + 'static) {
+    let choice = remote::choice();
+    api_call(work, move |result| {
+        if choice == remote::choice() {
             on_done(result);
         }
     });
@@ -212,7 +227,8 @@ mod tests {
             });
         }
         assert!(!unchanged.is_true());
-        wait_for_pending(Duration::from_secs(10));
+        assert!(!wait_for_pending(Duration::ZERO), "there are some left");
+        assert!(wait_for_pending(Duration::from_secs(10)));
         assert_eq!(*made.lock().unwrap(), (0..20).filter(|n| *n != 3).collect::<Vec<_>>());
         assert!(!unchanged.is_true());
     }

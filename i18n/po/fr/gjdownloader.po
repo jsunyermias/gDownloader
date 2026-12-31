@@ -3520,3 +3520,27 @@ msgstr "Déconnexion…"
 
 msgid "Switch to"
 msgstr "Passer à"
+
+msgid "MyJDownloader in Firefox"
+msgstr "MyJDownloader dans Firefox"
+
+msgid "Sign in to the extension once per account. Firefox keeps this profile for future captchas."
+msgstr "Connectez-vous à l'extension une fois par compte. Firefox conserve ce profil pour les prochains captchas."
+
+msgid "Sign in from the MyJDownloader icon in the Firefox toolbar, then close Firefox."
+msgstr "Connectez-vous depuis l'icône MyJDownloader de la barre d'outils de Firefox, puis fermez Firefox."
+
+msgid "To sign in, select MyJDownloader in the Firefox toolbar and use the same account as in gJDownloader. Close this window when you finish."
+msgstr "Pour vous connecter, sélectionnez MyJDownloader dans la barre d'outils de Firefox et utilisez le même compte que dans gJDownloader. Fermez cette fenêtre lorsque vous avez terminé."
+
+msgid "The latest changes are still being saved. Try again in a moment."
+msgstr "Les dernières modifications sont encore en cours d'enregistrement. Réessayez dans un instant."
+
+msgid "Window Scale"
+msgstr "Échelle de la fenêtre"
+
+msgid "Same as the desktop"
+msgstr "La même que celle du bureau"
+
+msgid "Used from the next time that the window opens"
+msgstr "Utilisée à partir de la prochaine ouverture de la fenêtre"

@@ -2,25 +2,13 @@ use adw::prelude::*;
 use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::Arc;
-use std::thread;
-use std::time::Duration;
 
+use super::config_rows::load_when_shown;
 use crate::gui::components::editable_list::ListActions;
 use crate::gui::components::{rows, EditableList};
 use crate::gui::dialogs::PackagizerRuleDialog;
-use crate::gui::spawn::{api_call, api_save};
+use crate::gui::spawn::api_save;
 use crate::jd::{JdApi, PackagizerRule, PackagizerSettings};
-
-fn wait_ready(packagizer: &PackagizerSettings) -> bool {
-    let start = std::time::Instant::now();
-    while start.elapsed() < Duration::from_secs(60) {
-        if packagizer.is_ready() {
-            return true;
-        }
-        thread::sleep(Duration::from_millis(500));
-    }
-    false
-}
 
 pub struct PackageManagerPage;
 
@@ -62,9 +50,6 @@ impl PackageManagerPage {
                 }),
             },
         );
-        // Neither can be changed until it's known what they are.
-        enable.set_sensitive(false);
-        rules.group.set_sensitive(false);
         let page = rows::page(&[&enable_group, &rules.group]);
 
         // What's in the row isn't the user's doing while it's being filled.
@@ -81,29 +66,14 @@ impl PackageManagerPage {
                 api_save("the package manager", move || packagizer.set_packagizer_enabled(active));
             }
         });
-        let load = move || {
-            let (packagizer, enable, rules, loading) =
-                (packagizer.clone(), enable.clone(), rules.clone(), loading.clone());
-            api_call(
-                move || {
-                    wait_ready(&packagizer).then(|| {
-                        let enabled = packagizer.get_packagizer_enabled().unwrap_or(true);
-                        (enabled, packagizer.get_rule_list().unwrap_or_default())
-                    })
-                },
-                move |found| {
-                    let Some((enabled, list)) = found else { return };
-                    loading.set(true);
-                    enable.set_active(enabled);
-                    loading.set(false);
-                    enable.set_sensitive(true);
-                    rules.load(list);
-                    rules.group.set_sensitive(enabled);
-                },
-            );
-        };
-        load();
-        crate::gui::devices::on_change(load);
+        let load = move || Ok((packagizer.get_packagizer_enabled()?, packagizer.get_rule_list()?));
+        load_when_shown(&page, load, move |(enabled, list)| {
+            loading.set(true);
+            enable.set_active(enabled);
+            loading.set(false);
+            rules.load(list);
+            rules.group.set_sensitive(enabled);
+        });
         page
     }
 }

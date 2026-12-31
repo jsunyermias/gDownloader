@@ -3462,3 +3462,27 @@ msgstr "切断しています…"
 
 msgid "Switch to"
 msgstr "切り替え先"
+
+msgid "MyJDownloader in Firefox"
+msgstr "Firefox の MyJDownloader"
+
+msgid "Sign in to the extension once per account. Firefox keeps this profile for future captchas."
+msgstr "アカウントごとに一度、拡張機能にログインしてください。Firefox は今後の captcha のためにこのプロファイルを保持します。"
+
+msgid "Sign in from the MyJDownloader icon in the Firefox toolbar, then close Firefox."
+msgstr "Firefox のツールバーにある MyJDownloader アイコンからログインし、その後 Firefox を閉じてください。"
+
+msgid "To sign in, select MyJDownloader in the Firefox toolbar and use the same account as in gJDownloader. Close this window when you finish."
+msgstr "ログインするには、Firefox のツールバーで MyJDownloader を選択し、gJDownloader と同じアカウントを使用してください。終わったらこのウィンドウを閉じてください。"
+
+msgid "The latest changes are still being saved. Try again in a moment."
+msgstr "最新の変更をまだ保存しています。しばらくしてからもう一度お試しください。"
+
+msgid "Window Scale"
+msgstr "ウィンドウの拡大率"
+
+msgid "Same as the desktop"
+msgstr "デスクトップと同じ"
+
+msgid "Used from the next time that the window opens"
+msgstr "次にウィンドウを開いたときから使用されます"

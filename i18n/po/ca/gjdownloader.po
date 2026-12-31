@@ -3485,3 +3485,27 @@ msgstr "S'està desconnectant…"
 
 msgid "Switch to"
 msgstr "Canvia a"
+
+msgid "MyJDownloader in Firefox"
+msgstr "MyJDownloader al Firefox"
+
+msgid "Sign in to the extension once per account. Firefox keeps this profile for future captchas."
+msgstr "Inicia la sessió a l'extensió una vegada per compte. El Firefox conserva aquest perfil per als pròxims captchas."
+
+msgid "Sign in from the MyJDownloader icon in the Firefox toolbar, then close Firefox."
+msgstr "Inicia la sessió des de la icona de MyJDownloader de la barra d'eines del Firefox i després tanca el Firefox."
+
+msgid "To sign in, select MyJDownloader in the Firefox toolbar and use the same account as in gJDownloader. Close this window when you finish."
+msgstr "Per iniciar la sessió, selecciona MyJDownloader a la barra d'eines del Firefox i fes servir el mateix compte que al gJDownloader. Tanca aquesta finestra quan acabis."
+
+msgid "The latest changes are still being saved. Try again in a moment."
+msgstr "Encara s'estan desant els últims canvis. Torna-ho a provar d'aquí a un moment."
+
+msgid "Window Scale"
+msgstr "Escala de la finestra"
+
+msgid "Same as the desktop"
+msgstr "La mateixa que l'escriptori"
+
+msgid "Used from the next time that the window opens"
+msgstr "S'usarà a partir de la pròxima vegada que s'obri la finestra"

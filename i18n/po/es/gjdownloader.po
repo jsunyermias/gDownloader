@@ -3491,3 +3491,15 @@ msgstr "Inicia sesión desde el icono de MyJDownloader de la barra de herramient
 
 msgid "To sign in, select MyJDownloader in the Firefox toolbar and use the same account as in gJDownloader. Close this window when you finish."
 msgstr "Para iniciar sesión, selecciona MyJDownloader en la barra de herramientas de Firefox y usa la misma cuenta que en gJDownloader. Cierra esta ventana cuando termines."
+
+msgid "The latest changes are still being saved. Try again in a moment."
+msgstr "Todavía se están guardando los últimos cambios. Vuelve a intentarlo en un momento."
+
+msgid "Window Scale"
+msgstr "Escala de la ventana"
+
+msgid "Same as the desktop"
+msgstr "La misma que el escritorio"
+
+msgid "Used from the next time that the window opens"
+msgstr "Se usará a partir de la próxima vez que se abra la ventana"

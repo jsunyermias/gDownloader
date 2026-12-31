@@ -3490,3 +3490,27 @@ msgstr "Odpojování…"
 
 msgid "Switch to"
 msgstr "Přepnout na"
+
+msgid "MyJDownloader in Firefox"
+msgstr "MyJDownloader ve Firefoxu"
+
+msgid "Sign in to the extension once per account. Firefox keeps this profile for future captchas."
+msgstr "Přihlaste se do rozšíření jednou pro každý účet. Firefox si tento profil ponechá pro další captchy."
+
+msgid "Sign in from the MyJDownloader icon in the Firefox toolbar, then close Firefox."
+msgstr "Přihlaste se přes ikonu MyJDownloader na liště Firefoxu a potom Firefox zavřete."
+
+msgid "To sign in, select MyJDownloader in the Firefox toolbar and use the same account as in gJDownloader. Close this window when you finish."
+msgstr "Chcete-li se přihlásit, vyberte MyJDownloader na liště Firefoxu a použijte stejný účet jako v gJDownloaderu. Až skončíte, toto okno zavřete."
+
+msgid "The latest changes are still being saved. Try again in a moment."
+msgstr "Poslední změny se ještě ukládají. Zkuste to za chvíli znovu."
+
+msgid "Window Scale"
+msgstr "Měřítko okna"
+
+msgid "Same as the desktop"
+msgstr "Stejné jako pracovní plocha"
+
+msgid "Used from the next time that the window opens"
+msgstr "Použije se od příštího otevření okna"

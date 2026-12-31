@@ -3476,3 +3476,27 @@ msgstr "Kobler fra…"
 
 msgid "Switch to"
 msgstr "Bytt til"
+
+msgid "MyJDownloader in Firefox"
+msgstr "MyJDownloader i Firefox"
+
+msgid "Sign in to the extension once per account. Firefox keeps this profile for future captchas."
+msgstr "Logg inn i utvidelsen én gang per konto. Firefox beholder denne profilen for senere captchaer."
+
+msgid "Sign in from the MyJDownloader icon in the Firefox toolbar, then close Firefox."
+msgstr "Logg inn fra MyJDownloader-ikonet på verktøylinjen i Firefox, og lukk deretter Firefox."
+
+msgid "To sign in, select MyJDownloader in the Firefox toolbar and use the same account as in gJDownloader. Close this window when you finish."
+msgstr "For å logge inn velger du MyJDownloader på verktøylinjen i Firefox og bruker samme konto som i gJDownloader. Lukk dette vinduet når du er ferdig."
+
+msgid "The latest changes are still being saved. Try again in a moment."
+msgstr "De siste endringene lagres fortsatt. Prøv igjen om et øyeblikk."
+
+msgid "Window Scale"
+msgstr "Vindusskalering"
+
+msgid "Same as the desktop"
+msgstr "Samme som skrivebordet"
+
+msgid "Used from the next time that the window opens"
+msgstr "Brukes fra neste gang vinduet åpnes"

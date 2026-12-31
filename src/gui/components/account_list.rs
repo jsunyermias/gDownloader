@@ -9,6 +9,7 @@ use std::time::Duration;
 use crate::gui::dialogs::{account_login_dialog, AccountAddDialog};
 use crate::gui::favicon;
 use crate::gui::spawn::api_call;
+use crate::jd::api::direct::remote;
 use crate::jd::{AccountQuery, AccountStorable, JdAccounts};
 
 use super::rows;
@@ -78,6 +79,7 @@ impl AccountList {
             let accounts = accounts.clone();
             move || {
                 let (tx, accounts) = (tx.clone(), accounts.clone());
+                let choice = remote::choice();
                 thread::spawn(move || {
                     if !wait_ready(&accounts) {
                         return;
@@ -94,7 +96,9 @@ impl AccountList {
                         max_results: -1,
                         uuid_list: None,
                     };
-                    if let Ok(list) = accounts.list_accounts(&query) {
+                    let list = accounts.list_accounts(&query);
+                    // Not those of another JDownloader.
+                    if let Some(list) = list.ok().filter(|_| choice == remote::choice()) {
                         let _ = tx.try_send(list);
                     }
                 });

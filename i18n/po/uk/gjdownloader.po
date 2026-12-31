@@ -3500,3 +3500,27 @@ msgstr "Від'єднання…"
 
 msgid "Switch to"
 msgstr "Перемкнутися на"
+
+msgid "MyJDownloader in Firefox"
+msgstr "MyJDownloader у Firefox"
+
+msgid "Sign in to the extension once per account. Firefox keeps this profile for future captchas."
+msgstr "Увійдіть у розширення один раз для кожного облікового запису. Firefox збереже цей профіль для наступних капч."
+
+msgid "Sign in from the MyJDownloader icon in the Firefox toolbar, then close Firefox."
+msgstr "Увійдіть через піктограму MyJDownloader на панелі інструментів Firefox, а потім закрийте Firefox."
+
+msgid "To sign in, select MyJDownloader in the Firefox toolbar and use the same account as in gJDownloader. Close this window when you finish."
+msgstr "Щоб увійти, виберіть MyJDownloader на панелі інструментів Firefox і використайте той самий обліковий запис, що й у gJDownloader. Закрийте це вікно, коли закінчите."
+
+msgid "The latest changes are still being saved. Try again in a moment."
+msgstr "Останні зміни ще зберігаються. Спробуйте ще раз за мить."
+
+msgid "Window Scale"
+msgstr "Масштаб вікна"
+
+msgid "Same as the desktop"
+msgstr "Як у стільниці"
+
+msgid "Used from the next time that the window opens"
+msgstr "Використовуватиметься з наступного відкриття вікна"

@@ -8,8 +8,6 @@ use super::connection::{self, Connection};
 /// JVM marker used to identify internal JDownloader processes.
 const JD_INTERNAL_FLAG: &str = "-Dgdownloader.internal=1";
 const HEADLESS_FLAG: &str = "-Djava.awt.headless=true";
-/// The variable that tells Java how many times bigger to draw.
-const JAVA_SCALE: &str = "J2D_UISCALE";
 /// How long it has to end by itself, after it's asked to or it starts another process to update.
 const EXIT_TIME: Duration = Duration::from_secs(20);
 /// The same once it's told to with a signal.
@@ -95,32 +93,10 @@ pub fn window_command() -> anyhow::Result<Command> {
     set_up_api(cwd, connection::current())?;
     let options = set_up_options(cwd, None)?;
     let mut command = Command::new("java");
-    command.current_dir(cwd).args(options).arg("-jar").arg(&jar).stdout(Stdio::null()).stderr(Stdio::null());
-    if std::env::var_os(JAVA_SCALE).is_none() {
-        if let Some(scale) = x11_scale() {
-            command.env(JAVA_SCALE, scale.to_string());
-        }
-    }
+    command.current_dir(cwd).args(options);
+    super::window_scale::set(&mut command);
+    command.arg("-jar").arg(&jar).stdout(Stdio::null()).stderr(Stdio::null());
     Ok(command)
-}
-
-/// How many times bigger the desktop wants the X11 windows, which Java doesn't look at.
-fn x11_scale() -> Option<u32> {
-    use x11rb::connection::Connection as _;
-    use x11rb::protocol::xproto::{AtomEnum, ConnectionExt as _};
-    // Not with `xrdb`, which isn't in the Flatpak.
-    let (x11, screen) = x11rb::connect(None).ok()?;
-    let root = x11.setup().roots.get(screen)?.root;
-    let (name, kind) = (AtomEnum::RESOURCE_MANAGER, AtomEnum::STRING);
-    let resources = x11.get_property(false, root, name, kind, 0, u32::MAX / 4).ok()?.reply().ok()?.value;
-    scale_in(&String::from_utf8_lossy(&resources))
-}
-
-/// The scale in the X resources, if it isn't the normal one.
-fn scale_in(resources: &str) -> Option<u32> {
-    let dpi = resources.lines().find_map(|line| line.strip_prefix("Xft.dpi:"))?;
-    let scale = (dpi.trim().parse::<f64>().ok()? / 96.0).round() as u32;
-    (scale > 1).then_some(scale)
 }
 
 /// The JDownloaders that run in `folder`: those that this program started, even if they have
@@ -494,13 +470,6 @@ mod tests {
         assert_eq!((&config["deprecatedapienabled"], &config["headlessmyjdownloadermandatory"]), (&true.into(), &false.into()));
         assert_eq!(config["deprecatedapilocalhostonly"], true);
         std::fs::remove_dir_all(root).unwrap();
-    }
-
-    #[test]
-    fn scale_of_the_x11_windows() {
-        assert_eq!(scale_in("Xcursor.size:\t48\nXft.dpi:\t192\n"), Some(2));
-        assert_eq!(scale_in("Xft.dpi:\t96\n"), None);
-        assert_eq!(scale_in("Xcursor.size:\t24\n"), None);
     }
 
     /// One that looks like JDownloader, in `folder`.

@@ -53,6 +53,7 @@ pub mod remote_icon;
 mod shell_api;
 pub mod welcome;
 mod window;
+mod window_scale;
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;

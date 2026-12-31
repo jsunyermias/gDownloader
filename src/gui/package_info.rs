@@ -264,9 +264,13 @@ pub(crate) fn open_file<W: IsA<gtk4::Widget>>(widget: &W, path: PathBuf) {
 /// Shows a folder or file in the file manager, or the closest folder that exists:
 /// JDownloader doesn't create them until it downloads something there.
 pub(crate) fn show_in_files<W: IsA<gtk4::Widget>>(widget: &W, path: PathBuf) {
-    if crate::jd::connection::is_remote() {
-        return;
+    if !crate::jd::connection::is_remote() {
+        show_local(widget, path);
     }
+}
+
+/// The same for what is in this computer wherever JDownloader is.
+pub(crate) fn show_local<W: IsA<gtk4::Widget>>(widget: &W, path: PathBuf) {
     // From a notification it may be hidden.
     let window = widget.as_ref().root().and_downcast::<gtk4::Window>().filter(|window| window.is_visible());
     let context = widget.as_ref().display().app_launch_context();

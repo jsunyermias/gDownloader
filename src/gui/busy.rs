@@ -53,6 +53,15 @@ impl State {
     fn is_done(&self) -> bool {
         self.pending.is_empty() && self.settings.is_empty()
     }
+
+    fn begin(&mut self) {
+        self.changes += 1;
+        self.turn += 1;
+        // It will be asked again, also if only the settings are missing: how long they are waited
+        // for counts from then.
+        self.is_old |= !self.is_done();
+        self.pending.clear();
+    }
 }
 
 thread_local! {
@@ -78,13 +87,7 @@ pub fn set_up(window: &adw::ApplicationWindow, block: impl Fn(bool) + 'static) {
         while let Ok(event) = remote::changes().recv().await {
             match event {
                 remote::Change::Begun => {
-                    with(|state| {
-                        state.changes += 1;
-                        state.turn += 1;
-                        // It will be asked again.
-                        state.is_old |= !state.pending.is_empty();
-                        state.pending.clear();
-                    });
+                    with(State::begin);
                     show();
                 }
                 remote::Change::Ended { is_shown } => {
@@ -194,4 +197,23 @@ fn finish() {
             then();
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_change_asks_again_for_whatever_is_missing() {
+        for (pending, settings, is_old) in [
+            (vec![], vec![], false),
+            (vec![Part::Links], vec![], true),
+            (vec![], vec![Part::Settings], true),
+        ] {
+            let mut state = State { pending, settings, ..Default::default() };
+            state.begin();
+            assert_eq!((state.is_old, state.changes, state.turn), (is_old, 1, 1));
+            assert!(state.pending.is_empty());
+        }
+    }
 }

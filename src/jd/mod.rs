@@ -14,6 +14,7 @@ pub mod saved_downloads;
 pub mod settings;
 pub mod upnp;
 pub mod web_captcha;
+pub mod window_scale;
 
 pub use accounts::{host_of, AccountQuery, AccountStorable, JdAccounts, WebLogin};
 pub use api::{AddLinksOptions, JdApi};

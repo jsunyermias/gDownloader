@@ -14,7 +14,7 @@ use gtk4::glib;
 use tr::tr;
 
 use crate::gui::downloads_panel::{DownloadRow, PackageRow, ShownRows};
-use crate::gui::package_info::show_in_files;
+use crate::gui::package_info::show_local;
 
 const SERVICE: &str = "https://service.jdownloader.org/dlcrypt/service.php";
 /// Of a key as the service returns it. They're the last ones of the file.
@@ -66,11 +66,9 @@ pub(crate) fn save(widget: &impl IsA<gtk4::Widget>, rows: &ShownRows, links: &[i
                         text = format!("{text}. {}", tr!("Some links have no address and weren't included"));
                     }
                     let toast = adw::Toast::new(&text);
-                    if !crate::jd::connection::is_remote() {
-                        toast.set_button_label(Some(tr!("Browse in Files").as_ref()));
-                        let widget = widget.clone();
-                        toast.connect_button_clicked(move |_| show_in_files(&widget, path.clone()));
-                    }
+                    toast.set_button_label(Some(tr!("Browse in Files").as_ref()));
+                    let widget = widget.clone();
+                    toast.connect_button_clicked(move |_| show_local(&widget, path.clone()));
                     toast
                 }
                 Err(e) => {

@@ -179,9 +179,15 @@ impl CoreDot {
             .margin_start(12)
             .margin_end(12)
             .build();
-        for (label, action) in [(tr!("Open"), "win.open-jdownloader"), (tr!("Restart"), "win.restart-jdownloader")] {
-            buttons.append(&gtk4::Button::builder().label(label.to_string()).action_name(action).build());
-        }
+        let open = gtk4::Button::builder().action_name("win.open-jdownloader").build();
+        let restart = gtk4::Button::builder().label(tr!("Restart").to_string()).action_name("win.restart-jdownloader").build();
+        buttons.append(&open);
+        buttons.append(&restart);
+        buttons.connect_map(move |_| {
+            let remote = connection::is_remote();
+            open.set_label(&if remote { tr!("Open MyJDownloader") } else { tr!("Open") });
+            restart.set_visible(!remote);
+        });
         let buttons = adw::PreferencesRow::builder().activatable(false).focusable(false).child(&buttons).build();
 
         let group = adw::PreferencesGroup::builder().title("JDownloader").build();
@@ -297,6 +303,7 @@ fn menu(status: &gtk4::Label) -> gtk4::PopoverMenu {
     ] {
         let item = gio::MenuItem::new(Some(label.as_ref()), Some(action));
         set_icon(&item, "view-refresh-symbolic");
+        item.set_attribute_value("hidden-when", Some(&"action-disabled".to_variant()));
         restarts.append_item(&item);
     }
     let model = gio::Menu::new();

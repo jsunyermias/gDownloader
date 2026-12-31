@@ -91,17 +91,18 @@ fn icon_button(icon: &str, tooltip: &str) -> gtk4::Button {
 }
 
 /// The main menu, the same in both views.
-fn main_menu() -> gio::Menu {
+fn main_menu(button: &gtk4::MenuButton) -> gio::Menu {
     let settings = gio::Menu::new();
     // Whether closing the window does it or not.
     settings.append(Some(tr!("Close gJDownloader").as_ref()), Some("win.exit"));
     settings.append(Some(tr!("Settings").as_ref()), Some("win.settings"));
 
     let jdownloader = gio::Menu::new();
-    // In case there's something that can't be done from here.
-    jdownloader.append(Some(tr!("Open").as_ref()), Some("win.open-jdownloader"));
-    jdownloader.append(Some(tr!("Check for updates").as_ref()), Some("win.check-updates"));
-    jdownloader.append(Some(tr!("Donate to JDownloader").as_ref()), Some("win.donate"));
+    // The header is built before the connection chooser runs.
+    button.connect_map({
+        let section = jdownloader.clone();
+        move |_| fill_engine_menu(&section, crate::jd::connection::is_remote())
+    });
 
     let app = gio::Menu::new();
     app.append_submenu(Some(tr!("Appearance").as_ref()), &appearance::menu());
@@ -114,6 +115,16 @@ fn main_menu() -> gio::Menu {
     menu.append_section(Some("JDownloader"), &jdownloader);
     menu.append_section(None, &app);
     menu
+}
+
+fn fill_engine_menu(menu: &gio::Menu, remote: bool) {
+    menu.remove_all();
+    let label = if remote { tr!("Open MyJDownloader") } else { tr!("Open") };
+    menu.append(Some(&label), Some("win.open-jdownloader"));
+    if !remote {
+        menu.append(Some(&tr!("Check for updates")), Some("win.check-updates"));
+    }
+    menu.append(Some(&tr!("Donate to JDownloader")), Some("win.donate"));
 }
 
 /// A part of the menu of a view: the label, icon and action of each item.
@@ -415,7 +426,7 @@ impl HeaderBar {
         menu_btn.set_icon_name("open-menu-symbolic");
         label_icon(&menu_btn, tr!("Main Menu").as_ref());
         menu_btn.set_primary(true);
-        menu_btn.set_menu_model(Some(&main_menu()));
+        menu_btn.set_menu_model(Some(&main_menu(&menu_btn)));
         if let Some(popover) = menu_btn.popover() {
             popover.add_css_class("main-menu");
             popover.set_halign(gtk4::Align::End);
@@ -696,7 +707,7 @@ impl HeaderBar {
                     move || {
                         let unchanged = spawn::Unchanged::since_now();
                         let status = api.get_toolbar_status();
-                        let update_available = api.is_update_available().unwrap_or(false);
+                        let update_available = !crate::jd::connection::is_remote() && api.is_update_available().unwrap_or(false);
                         let reconnect_configured = reconnect_settings
                             .get_active_plugin_id()
                             .map(|id| id != crate::jd::settings::reconnect_settings::DUMMY_ROUTER_PLUGIN_ID)
@@ -790,5 +801,22 @@ fn move_after_id(all: &[i64], selected: &[i64], dir: MoveDir) -> Option<i64> {
             Some(all[target])
         }
         MoveDir::Bottom => all.last().copied(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn menu_tracks_the_selected_connection_without_duplicating_items() {
+        let menu = gio::Menu::new();
+        let attr = |name| menu.item_attribute_value(0, name, None).unwrap().get::<String>().unwrap();
+        for remote in [false, true, true, false] {
+            fill_engine_menu(&menu, remote);
+            assert_eq!(attr("action"), "win.open-jdownloader");
+            assert_eq!(attr("label"), if remote { tr!("Open MyJDownloader") } else { tr!("Open") });
+            assert_eq!(menu.n_items(), if remote { 2 } else { 3 });
+        }
     }
 }

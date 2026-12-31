@@ -72,6 +72,7 @@ impl PackageManagerPage {
         thread::spawn({
             let packagizer = packagizer.clone();
             move || {
+                crate::gui::ENGINE_READY.wait();
                 if !wait_ready(&packagizer) {
                     return;
                 }

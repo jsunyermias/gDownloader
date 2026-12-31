@@ -30,10 +30,18 @@ pub fn tidy(text: &str) -> String {
 }
 
 /// Those of a link, separated by commas.
+fn link_key(link: &str) -> String {
+    if crate::jd::connection::is_remote() {
+        crate::jd::api::direct::remote::link_key(link)
+    } else {
+        link.to_owned()
+    }
+}
+
 pub fn of(link: &str) -> String {
     TAGS.with_borrow_mut(|tags| {
         let tags = tags.get_or_insert_with(|| crate::config::read_file(FILE));
-        tags.get(link).map(|tags| tags.join(", ")).unwrap_or_default()
+        tags.get(&link_key(link)).map(|tags| tags.join(", ")).unwrap_or_default()
     })
 }
 
@@ -51,6 +59,7 @@ pub fn set_all(links: impl Iterator<Item = (String, String)>) {
     TAGS.with_borrow_mut(|tags| {
         let tags = tags.get_or_insert_with(|| crate::config::read_file(FILE));
         for (link, text) in links {
+            let link = link_key(&link);
             match parse(&text) {
                 new if new.is_empty() => tags.remove(&link),
                 new => tags.insert(link, new),

@@ -6,7 +6,7 @@ All notable changes to gJDownloader are documented in this file.
 
 ### Added
 - Experimental MyJDownloader Local signs the local engine in with a temporary identity.
-- Experimental MyJDownloader Remote offers device selection and basic download controls.
+- Experimental MyJDownloader Remote opens the standard Downloads, Links and Settings views for the selected device.
 - It can talk to JDownloader through the direct and encrypted connection of MyJDownloader, with a free
   account. It's the recommended one: the API used until now is deprecated and may be removed.
 - The first time, and once after updating, it asks how to connect. The deprecated API can still be

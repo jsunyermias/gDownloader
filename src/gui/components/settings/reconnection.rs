@@ -91,6 +91,7 @@ fn upnp_group(api: &Arc<JdApi>, config: &ConfigRows) -> adw::PreferencesGroup {
     let spinner = adw::Spinner::builder().visible(false).build();
     router.add_suffix(&spinner);
     router.add_suffix(&search);
+    search.connect_map(|b| b.set_sensitive(!crate::jd::connection::is_remote()));
     config.show(UPNP, "ModelName", {
         let router = router.downgrade();
         move |name| {

@@ -150,7 +150,10 @@ impl CoreDot {
     }
 
     fn show(&self, status: CoreStatus) {
-        let description = status.description();
+        let description = match crate::jd::api::direct::remote::label() {
+            Some(name) => format!("{} · {}", name, status.description()),
+            None => status.description(),
+        };
         self.dot.set_css_classes(&["core-dot", status.css_class()]);
         self.status.set_css_classes(&["core-menu-status", status.css_class()]);
         self.dot.update_property(&[gtk4::accessible::Property::Label(&description)]);
@@ -364,6 +367,15 @@ impl Watch {
     }
 
     fn check(&mut self, api: &JdApi, process: &Mutex<JdProcess>) -> CoreStatus {
+        if connection::is_remote() {
+            return if crate::jd::api::direct::remote::label().is_none() {
+                CoreStatus::Changing
+            } else if api.is_ready() {
+                CoreStatus::Fine
+            } else {
+                CoreStatus::Trouble
+            };
+        }
         let (run, alive) = match process.try_lock() {
             Ok(mut process) => {
                 self.folder = process.folder().map(Into::into);

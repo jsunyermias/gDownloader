@@ -607,7 +607,8 @@ mod tests {
                     );
                     println!("Verified {method}: {expected}");
                 }
-                Ok(())
+                let route = ROUTE.read().unwrap().clone().context("Missing route")?;
+                super::super::remote::exercise_shared_api(route.client.clone(),route.port,route.device.clone())
             })();
             let _ = child.kill();
             child.wait()?;

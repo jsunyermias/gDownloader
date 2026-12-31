@@ -3,15 +3,81 @@ use super::*;
 
 pub struct Account {
     session: Session,
+    #[cfg(test)]
+    fixture_port: Option<u16>,
     pub devices: Vec<(String, String)>,
 }
 
-#[derive(Clone, Copy)]
-pub enum Action {
-    Refresh,
-    Start,
-    TogglePause,
-    Stop,
+// A running window owns one destination. Switching requires a fresh window so
+// queued mutations and cached package IDs can never cross devices.
+static ACTIVE: RwLock<Option<Arc<Device>>> = RwLock::new(None);
+
+pub struct Device {
+    account: Arc<Account>,
+    id: String,
+    label: String,
+}
+
+pub fn label() -> Option<String> {
+    ACTIVE.read().unwrap().as_ref().map(|d| d.label.clone())
+}
+
+pub fn link_key(link: &str) -> String {
+    let active = ACTIVE.read().unwrap();
+    let id = active.as_ref().map_or("offline", |device| device.id.as_str());
+    format!("remote:{id}:{link}")
+}
+
+pub fn clear() {
+    ACTIVE.write().unwrap().take();
+}
+
+impl Device {
+    pub fn activate(self) -> Result<()> {
+        let mut active = ACTIVE.write().unwrap();
+        ensure!(active.is_none(), "Already connected");
+        *active = Some(Arc::new(self));
+        Ok(())
+    }
+
+    fn send(&self, method: &str, params: &[&str]) -> Result<(Vec<u8>, u64)> {
+        #[cfg(test)]
+        if let Some(port) = self.account.fixture_port {
+            return send(&self.account.session, port, &self.id, method, params);
+        }
+        device_request(
+            &self.account.session,
+            "https://api.jdownloader.org",
+            &self.id,
+            method,
+            params,
+        )
+    }
+}
+
+fn allowed(method: &str) -> bool {
+    let path = method.trim_start_matches('/');
+    let Some((namespace, action)) = path.split_once('/') else {
+        return false;
+    };
+    let component = |part: &str| {
+        !part.is_empty() && part.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+    };
+    component(namespace)
+        && component(action)
+        && !namespace.eq_ignore_ascii_case("system")
+        && !path.eq_ignore_ascii_case("extensions/install")
+        && !path.eq_ignore_ascii_case("update/runUpdateCheck")
+}
+
+pub(crate) fn request(method: &str, params: &[&str]) -> Result<(Vec<u8>, u64)> {
+    ensure!(allowed(method), "Unavailable on a remote engine");
+    let device = ACTIVE
+        .read()
+        .unwrap()
+        .clone()
+        .context("Select a remote device")?;
+    device.send(method, params)
 }
 
 fn server(session: &Session, method: &str) -> Result<Value> {
@@ -49,6 +115,8 @@ impl Account {
         let session = authenticate(Path::new(""), &email.trim().to_lowercase(), password)?;
         let mut account = Self {
             session,
+            #[cfg(test)]
+            fixture_port: None,
             devices: Vec::new(),
         };
         account.devices = devices(&server(&account.session, "listdevices")?)?;
@@ -56,41 +124,30 @@ impl Account {
         Ok(account)
     }
 
-    fn call(&self, index: usize, method: &str) -> Result<Value> {
-        let (id, _) = self.devices.get(index).context("Choose a device")?;
-        let (bytes, rid) = device_request(
-            &self.session,
-            "https://api.jdownloader.org",
-            id,
-            method.trim_start_matches('/'),
-            &[],
-        )?;
-        let mut reply: Value = serde_json::from_slice(&bytes)?;
-        ensure!(reply["rid"].as_u64() == Some(rid), "Unexpected response ID");
-        Ok(reply["data"].take())
-    }
-
-    pub fn run(&self, index: usize, action: Action) -> Result<(String, u64)> {
-        let method = match action {
-            Action::Refresh => None,
-            Action::Start => Some("/downloadcontroller/start"),
-            Action::TogglePause => Some("/toolbar/togglePauseDownloads"),
-            Action::Stop => Some("/downloadcontroller/stop"),
+    pub fn connect(self: Arc<Self>, index: usize) -> Result<Device> {
+        let (id, name) = self.devices.get(index).context("Choose a device")?;
+        let label = format!("{} · {}", name, &id[..8]);
+        let device = Device {
+            id: id.clone(),
+            label,
+            account: self,
         };
-        if let Some(method) = method {
-            self.call(index, method)?;
-        }
-        let state = self.call(index, "/downloadcontroller/getCurrentState")?;
-        let speed = self.call(index, "/downloadcontroller/getSpeedInBps")?;
-        Ok((
-            state.as_str().context("Missing state")?.to_owned(),
-            speed.as_u64().context("Missing speed")?,
-        ))
+        let (bytes, rid) = device.send("toolbar/getStatus", &[])?;
+        let reply: Value = serde_json::from_slice(&bytes)?;
+        ensure!(
+            reply["rid"].as_u64() == Some(rid) && reply["data"].is_object(),
+            "Device is not ready"
+        );
+        Ok(device)
     }
 }
 
 impl Drop for Account {
     fn drop(&mut self) {
+        #[cfg(test)]
+        if self.fixture_port.is_some() {
+            return;
+        }
         let session = self.session.clone();
         let _ = std::thread::Builder::new().spawn(move || {
             let _ = server(&session, "disconnect");
@@ -106,4 +163,67 @@ fn rejects_device_paths() {
         devices(&json!({"list":[{"id":id,"name":"NAS"}]})).unwrap(),
         vec![(id, "NAS".to_owned())]
     );
+}
+
+#[test]
+fn shared_routes_are_separate_from_local_lifecycle() {
+    for name in [
+        "downloadsV2/queryPackages",
+        "linkgrabberv2/queryLinks",
+        "config/get",
+        "toolbar/getStatus",
+    ] {
+        assert!(allowed(name));
+        assert!(request(name, &[]).is_err());
+    }
+    for name in [
+        "system/exitJD",
+        "/system/restartJD",
+        "extensions/install",
+        "update/runUpdateCheck",
+        "../other",
+        "config/get?x",
+    ] {
+        assert!(!allowed(name));
+    }
+}
+
+/// Reuse the disposable engine as the target instead of contacting the public relay.
+#[cfg(test)]
+pub(super) fn exercise_shared_api(session: Session, port: u16, id: String) -> Result<()> {
+    let account = Arc::new(Account {
+        session,
+        fixture_port: Some(port),
+        devices: vec![(id, "Test".into())],
+    });
+    account.connect(0)?.activate()?;
+    let result = crate::jd::connection::with_remote_for_test(|| -> Result<()> {
+        let api = crate::jd::JdApi::new();
+        ensure!(api.is_ready(), "Remote toolbar unavailable");
+        let (packages, links) = api.query_downloads()?;
+        ensure!(
+            packages.is_empty() && links.is_empty(),
+            "Unexpected downloads"
+        );
+        println!("Verified shared Downloads");
+        let (packages, links) = api.query_collector()?;
+        ensure!(
+            packages.is_empty() && links.is_empty(),
+            "Unexpected collected links"
+        );
+        println!("Verified shared LinkGrabber");
+        let limit = api.get_config(
+            "org.jdownloader.settings.GeneralSettings",
+            "MaxSimultaneDownloads",
+        )?;
+        ensure!(limit.is_number(), "Unexpected remote setting");
+        println!("Verified shared Settings");
+        ensure!(
+            api.system_exit().is_err() && api.is_ready(),
+            "Remote shutdown must be blocked"
+        );
+        Ok(())
+    });
+    clear();
+    result
 }

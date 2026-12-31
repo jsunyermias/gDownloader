@@ -36,6 +36,7 @@ fn add_files(links: &gtk4::TextBuffer, files: impl Iterator<Item = gio::File>) {
                 read_text(&file).await
             };
             let text = text.unwrap_or_else(|| file.uri().to_string());
+            if crate::jd::connection::is_remote() && text.starts_with("file:") { return; }
             let mut end = links.end_iter();
             if links.char_count() > 0 && !end.starts_line() {
                 links.insert(&mut end, "\n");
@@ -136,6 +137,7 @@ impl AddLinksDialog {
             .build();
         file_row.add_prefix(&gtk4::Image::from_icon_name("document-open-symbolic"));
         let file_group = rows::group("", "", &[file_row.upcast_ref()]);
+        file_group.set_visible(!crate::jd::connection::is_remote());
         file_row.connect_activated({
             let links_buffer = links_buffer.clone();
             move |row| {
@@ -320,7 +322,7 @@ impl AddLinksDialog {
                     let overwrite_default = settings
                         .get_add_links_dialog_overwrites_packagizer_rules_enabled()
                         .unwrap_or(true);
-                    let auto_fill_clipboard = settings
+                    let auto_fill_clipboard = !crate::jd::connection::is_remote() && settings
                         .get_auto_fill_add_links_dialog_with_clipboard_content_enabled()
                         .unwrap_or(true);
                     (folder, auto_extract, overwrite_default, auto_fill_clipboard)

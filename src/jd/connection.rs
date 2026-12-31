@@ -47,6 +47,10 @@ pub fn current() -> Connection {
     chosen().unwrap_or(Connection::MyJDownloader)
 }
 
+pub fn is_remote() -> bool {
+    current() == Connection::Remote
+}
+
 pub fn choose(connection: Connection) {
     choose_for_next_start(Some(connection));
     *CHOSEN.lock().unwrap() = Some(Some(connection));
@@ -58,6 +62,15 @@ pub fn choose_for_next_start(connection: Option<Connection>) {
     // The one of now, before it changes.
     chosen();
     config::set_string(KEY, connection.map_or("", Connection::name));
+}
+
+// Only used in the opt-in headless integration process. Never writes user settings.
+#[cfg(test)]
+pub(crate) fn with_remote_for_test<T>(check: impl FnOnce() -> T) -> T {
+    let before = CHOSEN.lock().unwrap().replace(Some(Connection::Remote));
+    let result = check();
+    *CHOSEN.lock().unwrap() = before;
+    result
 }
 
 #[cfg(test)]

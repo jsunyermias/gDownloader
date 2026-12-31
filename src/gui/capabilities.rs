@@ -39,6 +39,7 @@ pub fn refresh(api: &std::sync::Arc<JdApi>) {
 
 /// The same, only for ffmpeg. Blocking.
 pub fn refresh_ffmpeg(api: &JdApi) {
+    if crate::jd::connection::is_remote() { return; }
     match api.get_config("org.jdownloader.controlling.ffmpeg.FFmpegSetup", "BinaryPath") {
         Ok(path) => {
             let home = find_jar().and_then(|jar| Some(jar.parent()?.to_path_buf())).unwrap_or_default();

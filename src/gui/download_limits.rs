@@ -84,6 +84,7 @@ impl DownloadLimitsCache {
             // without this wait, every getter below fails and silently
             // falls back to its hardcoded default (e.g. `unwrap_or(3)`),
             // caching that wrong value instead of the real one.
+            crate::gui::ENGINE_READY.wait();
             let start = std::time::Instant::now();
             while !api.is_ready() && start.elapsed() < std::time::Duration::from_secs(30) {
                 std::thread::sleep(std::time::Duration::from_millis(500));

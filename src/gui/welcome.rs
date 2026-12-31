@@ -206,7 +206,7 @@ fn connections(chosen: &Rc<Cell<Connection>>) -> adw::PreferencesGroup {
     account.add_suffix(&recommended);
     let (local, local_mark) = option("MyJDownloader Local", &tr!("Experimental. Control this computer without an account. Requires OpenSSL and keytool."));
     let (remote, remote_mark) = option("MyJDownloader Remote", &tr!("Choose a device on your MyJDownloader account. No local Java needed."));
-    for (mark, mode) in [(local_mark, Connection::Local), (remote_mark, Connection::Remote)] {
+    for (mark, mode) in [(local_mark, Connection::Local), (remote_mark.clone(), Connection::Remote)] {
         mark.set_group(Some(&account_mark));
         let chosen = chosen.clone();
         mark.connect_toggled(move |button| {
@@ -221,7 +221,11 @@ fn connections(chosen: &Rc<Cell<Connection>>) -> adw::PreferencesGroup {
     warning.add_css_class("warning");
     deprecated.add_suffix(&warning);
     deprecated_mark.set_group(Some(&account_mark));
-    account_mark.set_active(true);
+    if connection::is_remote() {
+        remote_mark.set_active(true);
+    } else {
+        account_mark.set_active(true);
+    }
 
     account_mark.connect_toggled({
         let chosen = chosen.clone();

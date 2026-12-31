@@ -1,5 +1,4 @@
 mod about;
-mod remote;
 mod accounts_watch;
 mod appearance;
 pub mod archive_menu;
@@ -96,6 +95,10 @@ pub fn open_files(app: &adw::Application, files: &[gio::File]) {
 pub fn version() -> String {
     env!("CARGO_PKG_VERSION").replace('+', ".")
 }
+
+// One window and one engine per run. Settings workers must not spend their
+// readiness timeout while the user is still choosing a device or logging in.
+static ENGINE_READY: std::sync::OnceLock<()> = std::sync::OnceLock::new();
 
 pub fn build_ui(app: &adw::Application) {
     // Opening it again shows the window that there is already.
@@ -395,6 +398,7 @@ pub fn build_ui(app: &adw::Application) {
         std::thread::spawn(move || {
             let start = std::time::Instant::now();
             while start.elapsed() < Duration::from_secs(30) {
+                if jd::connection::is_remote() { return; }
                 if general_settings.is_ready() {
                     let _ = general_settings.set_delay_write_mode("OFF");
                     return;
@@ -411,10 +415,11 @@ pub fn build_ui(app: &adw::Application) {
         std::thread::spawn(move || {
             let start = std::time::Instant::now();
             while start.elapsed() < Duration::from_secs(30) {
+                if jd::connection::is_remote() { return; }
                 if gui_settings_c.is_ready() { break; }
                 std::thread::sleep(Duration::from_millis(500));
             }
-            if !gui_settings_c.is_ready() { return; }
+            if jd::connection::is_remote() || !gui_settings_c.is_ready() { return; }
             let active = gui_settings_c.get_clipboard_monitored().unwrap_or(true);
             let _ = tx_clip.send_blocking(active);
         });
@@ -482,18 +487,11 @@ pub fn build_ui(app: &adw::Application) {
 
     // Until JDownloader is ready, the window only tells how the start goes.
     let (tx, rx) = async_channel::bounded::<JdMessage>(32);
-    let content = gtk4::Stack::new();
     let launch = {
-        let stack = content.downgrade();
         let (process, tx) = (Arc::clone(&process), tx.clone());
         move || {
-            if jd::connection::current() == jd::connection::Connection::Remote {
-                if let Some(stack) = stack.upgrade() {
-                    if stack.child_by_name("remote").is_none() {
-                        stack.add_named(&remote::page(), Some("remote"));
-                    }
-                    stack.set_visible_child_name("remote");
-                }
+            if jd::connection::is_remote() {
+                let _ = tx.try_send(JdMessage::RemoteLogin);
             } else {
                 launch_jd(Arc::clone(&process), tx.clone());
             }
@@ -503,6 +501,7 @@ pub fn build_ui(app: &adw::Application) {
         let launch = launch.clone();
         move || launch()
     }));
+    let content = gtk4::Stack::new();
     content.set_transition_type(gtk4::StackTransitionType::Crossfade);
     content.add_named(&start_page.widget, Some("start"));
     content.add_named(&toast_overlay, Some("main"));
@@ -521,11 +520,12 @@ pub fn build_ui(app: &adw::Application) {
         }
     };
     let restart_jd = {
+        let tx = tx.clone();
         let (api, process, block) = (Arc::clone(&api), Arc::clone(&process), block.clone());
         let blocked = blocked.clone();
         move |message: &str| {
             // It may be asked for from a notification, and would interrupt an update.
-            if blocked.borrow().is_some() {
+            if jd::connection::is_remote() || blocked.borrow().is_some() {
                 return;
             }
             block(message);
@@ -656,6 +656,15 @@ pub fn build_ui(app: &adw::Application) {
         async move {
             while let Ok(msg) = rx.recv().await {
                 match msg {
+                    JdMessage::RemoteLogin => {
+                        choose_connection();
+                        window.present();
+                        let tx = tx.clone();
+                        dialogs::my_jdownloader_dialog::remote_login(&window, move || {
+                            welcome::end();
+                            let _ = tx.try_send(JdMessage::Started);
+                        });
+                    }
                     JdMessage::Login(path) => {
                         if let Some(wait) = blocked.take() {
                             wait.close();
@@ -665,8 +674,19 @@ pub fn build_ui(app: &adw::Application) {
                         dialogs::log_in_dialog(&window, path, log_in.clone());
                     }
                     JdMessage::Started => {
+                        let _ = ENGINE_READY.set(());
                         if let Some(wait) = blocked.take() {
                             wait.close();
+                        }
+                        if jd::connection::is_remote() {
+                            for name in ["open-jdownloader", "restart-jdownloader", "update-jdownloader", "check-updates", "clipboard-monitoring"] {
+                                if let Some(action) = window.lookup_action(name).and_downcast::<gio::SimpleAction>() {
+                                    action.set_enabled(false);
+                                }
+                            }
+                            if let Some(name) = jd::api::direct::remote::label() {
+                                window.set_title(Some(&format!("gJDownloader · {name}")));
+                            }
                         }
                         start_page.finish();
                         content.set_visible_child_name("main");
@@ -1166,7 +1186,7 @@ fn end_with_session(app: &adw::Application, api: &Arc<JdApi>, process: &Arc<Mute
     quit_on_signals();
     let (api, process) = (Arc::clone(api), Arc::clone(process));
     app.connect_shutdown(move |_| {
-        if jd::connection::current() == jd::connection::Connection::Remote { return; }
+        if jd::connection::is_remote() { jd::api::direct::remote::clear(); return; }
         let Ok(mut process) = process.lock() else { return };
         if !process.is_closed() {
             let exiting = api.system_exit().is_ok();

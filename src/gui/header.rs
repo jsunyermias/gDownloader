@@ -723,12 +723,12 @@ impl HeaderBar {
                         pause_btn.set_visible(status.running || status.pause);
                         pause_btn.set_active(status.pause);
 
-                        clipboard.set_state(&status.clipboard_monitored.to_variant());
+                        clipboard.set_state(&(status.clipboard_monitored && !crate::jd::connection::is_remote()).to_variant());
                         premium.set_state(&status.use_premium_accounts.to_variant());
                         auto_reconnect.set_state(&status.auto_reconnect.to_variant());
                         auto_reconnect.set_enabled(reconnect_configured);
                         reconnect.set_enabled(reconnect_configured);
-                        update_btn.set_visible(update_available);
+                        update_btn.set_visible(update_available && !crate::jd::connection::is_remote());
                     },
                 );
                 glib::ControlFlow::Continue

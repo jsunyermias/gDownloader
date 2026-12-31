@@ -53,7 +53,7 @@ pub fn register(app: &adw::Application) -> anyhow::Result<()> {
     )
     .method_call(move |_, sender, _, _, _, args, invocation| {
         let (method, params) = args.get::<(String, Vec<String>)>().unwrap();
-        if sender.is_none() || sender != owner.borrow().as_deref() || !allowed(&method, &params) {
+        if crate::jd::connection::is_remote() || sender.is_none() || sender != owner.borrow().as_deref() || !allowed(&method, &params) {
             invocation.return_dbus_error("org.freedesktop.DBus.Error.AccessDenied", "Denied");
             return;
         }

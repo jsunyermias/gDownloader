@@ -70,7 +70,7 @@ impl ExtCtx {
     /// JDownloader's own Extension Manager requires a restart after an
     /// install/uninstall before the change actually takes effect.
     fn restart(&self, on_done: impl FnOnce(bool) + 'static) {
-        let Some(jar_path) = self.jar_path.clone() else {
+        let Some(jar_path) = self.jar_path.clone().filter(|_| !connection::is_remote()) else {
             on_done(false);
             return;
         };
@@ -168,6 +168,7 @@ impl ExtensionManagerPage {
                 let extensions = extensions.clone();
                 let tx = tx.clone();
                 thread::spawn(move || {
+                    crate::gui::ENGINE_READY.wait();
                     let list = load_list(&extensions, retry_for);
                     let _ = tx.try_send(list);
                 });
@@ -234,6 +235,7 @@ fn build_row(
     icon.set_icon_size(gtk4::IconSize::Large);
     row.add_prefix(&icon);
 
+    if !ext.installed && connection::is_remote() { row.set_sensitive(false); return row; }
     if !ext.installed {
         let install = gtk4::Button::with_label(tr!("Install").as_ref());
         install.set_valign(gtk4::Align::Center);
@@ -265,7 +267,7 @@ fn build_row(
     }
 
     // Those that are built into JDownloader have no file, and can't be removed.
-    let jar_file = ctx.extensions_dir.as_deref().and_then(|dir| find_extension_jar(dir, &ext.id));
+    let jar_file = ctx.extensions_dir.as_deref().filter(|_| !connection::is_remote()).and_then(|dir| find_extension_jar(dir, &ext.id));
     if let Some(jar_file) = jar_file {
         let remove = rows::icon_button("user-trash-symbolic", tr!("Remove").as_ref());
         remove.connect_clicked({

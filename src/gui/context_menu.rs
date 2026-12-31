@@ -465,7 +465,7 @@ pub(crate) fn build(
                 section
             };
             let is_one = now.only.is_some();
-            let is_file = is_download && now.finished && now.only.is_some_and(|item| item.is_link);
+            let is_file = !crate::jd::connection::is_remote() && is_download && now.finished && now.only.is_some_and(|item| item.is_link);
             if is_file {
                 // It may have been deleted, or be in a slow disk.
                 open.set_enabled(false);
@@ -479,7 +479,7 @@ pub(crate) fn build(
                     (!is_download, tr!("Add to Downloads and Start").as_ref(), "folder-download-symbolic", "confirm.start-selected"),
                     (!is_download, tr!("Add to Downloads").as_ref(), "list-add-symbolic", "confirm.add-selected"),
                     // The links have nothing in the disk yet.
-                    (is_download && is_one, tr!("Browse in Files").as_ref(), "folder-open-symbolic", "rows.browse"),
+                    (!crate::jd::connection::is_remote() && is_download && is_one, tr!("Browse in Files").as_ref(), "folder-open-symbolic", "rows.browse"),
                 ]),
             );
             let change = section(&[
@@ -786,6 +786,7 @@ pub(crate) fn focused_point(view: &gtk4::ColumnView) -> Option<(f64, f64)> {
 
 /// With the app it's usually opened with.
 fn open_file(view: &gtk4::ColumnView, path: &std::path::Path) {
+    if crate::jd::connection::is_remote() { return; }
     let window = view.root().and_downcast::<gtk4::Window>();
     let path = path.to_path_buf();
     let launcher = gtk4::FileLauncher::new(Some(&gio::File::for_path(&path)));

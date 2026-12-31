@@ -4,6 +4,7 @@ use gtk4::gio;
 use gtk4::glib::prelude::*;
 
 pub fn resolve_path(name: &str) -> Option<PathBuf> {
+    if crate::jd::connection::is_remote() && (name.contains('/') || name.contains('\\')) { return None; }
     let mut candidates = vec![PathBuf::from("data/resources/jd/images")];
     if let Ok(exe) = std::env::current_exe() {
         if let Some(exe_dir) = exe.parent() {
@@ -11,7 +12,7 @@ pub fn resolve_path(name: &str) -> Option<PathBuf> {
             candidates.push(exe_dir.join("../share/gjdownloader/data/resources/jd/images"));
         }
     }
-    if let Some(jar) = crate::jd::find_jar() {
+    if let Some(jar) = crate::jd::find_jar().filter(|_| !crate::jd::connection::is_remote()) {
         if let Some(jar_dir) = jar.parent() {
             candidates.push(jar_dir.join("themes").join("standard").join("org").join("jdownloader").join("images"));
             candidates.push(jar_dir.join("themes").join("standard").join("org").join("jdownloader").join("images").join("fav"));

@@ -10,6 +10,7 @@ use crate::jd::{JdApi, JdProcess, LogWatcher};
 pub enum JdMessage {
     Started,
     Login(PathBuf),
+    RemoteLogin,
     Error(String),
     Status(String, f64),
 }

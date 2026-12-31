@@ -195,7 +195,7 @@ impl FileExistsDetails {
     }
 
     fn existing_size(path: &str) -> Option<u64> {
-        if path.is_empty() {
+        if crate::jd::connection::is_remote() || path.is_empty() {
             return None;
         }
         std::fs::metadata(path)
@@ -253,6 +253,7 @@ fn suggest_new_name(path: &str) -> String {
             Some(ext) => format!("{stem}_{i}.{ext}"),
             None => format!("{stem}_{i}"),
         };
+        if crate::jd::connection::is_remote() { return candidate; }
         let exists = match dir {
             Some(dir) => dir.join(&candidate).exists(),
             None => std::path::Path::new(&candidate).exists(),

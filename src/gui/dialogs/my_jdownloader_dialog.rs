@@ -90,3 +90,92 @@ pub fn log_in_dialog(parent: &impl IsA<gtk4::Widget>, jar: std::path::PathBuf, o
     });
     dialog.present(Some(parent));
 }
+
+/// Remote authentication ends at the same readiness transition as a local launch.
+pub fn remote_login(parent: &impl IsA<gtk4::Widget>, on_done: impl Fn() + 'static) {
+    use crate::jd::api::direct::remote::Account;
+    use std::{cell::RefCell, rc::Rc, sync::Arc};
+
+    let email = rows::entry_row(tr!("E-Mail").as_ref());
+    email.set_input_purpose(gtk4::InputPurpose::Email);
+    let password = rows::password_row(tr!("Password").as_ref());
+    password.set_activates_default(true);
+    let form = rows::group("", &tr!("Your credentials will only be used for this session."),
+        &[email.upcast_ref(), password.upcast_ref()]);
+    let devices = adw::ComboRow::builder().title(tr!("Device")).use_markup(false).build();
+    let picker = rows::group("", &tr!("Choose the device that will receive your commands."),
+        &[devices.upcast_ref()]);
+    picker.set_visible(false);
+    let error = adw::Banner::new("");
+    let content = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+    content.append(&error);
+    content.append(&rows::page(&[&form, &picker]));
+    let submit = gtk4::Button::with_label(&tr!("Log In"));
+    submit.set_sensitive(false);
+    for row in [email.upcast_ref::<gtk4::Editable>(), password.upcast_ref()] {
+        let (button,email,password) = (submit.downgrade(),email.downgrade(),password.downgrade());
+        row.connect_changed(move |_| {
+            if let (Some(button), Some(email), Some(password)) = (button.upgrade(), email.upgrade(), password.upgrade()) {
+                button.set_sensitive(email.text().contains('@') && !password.text().is_empty());
+            }
+        });
+    }
+    let dialog = form_dialog("MyJDownloader Remote", &submit, &content, (440, 350));
+    dialog.set_focus(Some(&email));
+    let account = Rc::new(RefCell::new(None::<Arc<Account>>));
+    let on_done = Rc::new(on_done);
+    submit.connect_clicked({
+        let dialog = dialog.downgrade();
+        move |button| {
+            let (button, dialog, error, content) = (button.clone(), dialog.clone(), error.clone(), content.clone());
+            error.set_revealed(false);
+            button.set_sensitive(false);
+            content.set_sensitive(false);
+            if let Some(user) = account.borrow().clone() {
+                let index = devices.selected() as usize;
+                let on_done = on_done.clone();
+                api_call(move || user.connect(index), move |result| {
+                    let Some(dialog) = dialog.upgrade().filter(|d| d.is_mapped()) else { return };
+                    if result.and_then(|device| device.activate()).is_ok() {
+                        dialog.close();
+                        on_done();
+                    } else {
+                        error.set_title(&tr!("Device unavailable. Choose a connected device or sign in again."));
+                        error.set_revealed(true);
+                        content.set_sensitive(true);
+                        button.set_sensitive(true);
+                    }
+                });
+            } else {
+                let (user,secret) = (email.text().to_string(),password.text().to_string());
+                password.set_text("");
+                let (form,picker,devices,account) = (form.clone(),picker.clone(),devices.clone(),account.clone());
+                api_call(move || Account::login(&user,&secret), move |result| {
+                    if !dialog.upgrade().is_some_and(|d| d.is_mapped()) { return; }
+                    content.set_sensitive(true);
+                    match result {
+                        Ok(user) => {
+                            let names = gtk4::StringList::new(&[]);
+                            for (id,name) in &user.devices {
+                                names.append(&format!("{} · {}",name,&id[..8]));
+                            }
+                            devices.set_model(Some(&names));
+                            devices.set_selected(0);
+                            *account.borrow_mut() = Some(Arc::new(user));
+                            form.set_visible(false);
+                            picker.set_visible(true);
+                            button.set_label(&tr!("Connect"));
+                            button.set_sensitive(true);
+                            devices.grab_focus();
+                        }
+                        Err(_) => {
+                            error.set_title(&tr!("Check your login, network and connected devices."));
+                            error.set_revealed(true);
+                        }
+                    }
+                });
+            }
+        }
+    });
+    dialog.present(Some(parent));
+}

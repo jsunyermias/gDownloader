@@ -179,6 +179,7 @@ pub fn optional_row(title: &str, children: &[&gtk4::Widget]) -> adw::ExpanderRow
 pub fn folder_row(title: &str, on_chosen: impl Fn(&adw::EntryRow) + 'static) -> adw::EntryRow {
     let row = entry_row(title);
     let button = icon_button("folder-open-symbolic", tr!("Select Folder").as_ref());
+    button.connect_map(|button| button.set_sensitive(!crate::jd::connection::is_remote()));
     let on_chosen = std::rc::Rc::new(on_chosen);
     button.connect_clicked({
         let row = row.downgrade();

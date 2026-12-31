@@ -57,7 +57,7 @@ impl Folders {
     }
 
     fn build_row(self: &Rc<Self>, folder: &str) -> adw::ActionRow {
-        let path = self.home.join(folder);
+        let path = if crate::jd::connection::is_remote() { PathBuf::from(folder) } else { self.home.join(folder) };
         let row = adw::ActionRow::builder().use_markup(false).title(path.to_string_lossy()).build();
         let open = rows::icon_button("folder-open-symbolic", tr!("Browse in Files").as_ref());
         open.connect_clicked(move |button| crate::gui::package_info::show_in_files(button, path.clone()));
@@ -72,7 +72,7 @@ impl Folders {
                 }
             }
         });
-        row.add_suffix(&open);
+        if !crate::jd::connection::is_remote() { row.add_suffix(&open); }
         row.add_suffix(&remove);
         row
     }
@@ -100,6 +100,7 @@ impl Folders {
 pub fn folder_watch_page(api: &Arc<JdApi>, home: Option<&Path>) -> adw::PreferencesPage {
     let add_row =
         adw::ButtonRow::builder().title(tr!("Add").to_string()).start_icon_name("list-add-symbolic").build();
+    add_row.set_sensitive(!crate::jd::connection::is_remote());
     let group = rows::group(
         tr!("Folders").as_ref(),
         tr!("The links of the DLC and .crawljob files that are put in them are added.").as_ref(),

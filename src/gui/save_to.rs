@@ -60,8 +60,18 @@ struct Part {
     others: Vec<i64>,
 }
 
+// Do not expand ~ or query the desktop filesystem for a path on another machine.
+fn remote_folder(text: &str) -> Option<String> {
+    let path = text.trim();
+    let drive = path.as_bytes();
+    let absolute = path.starts_with('/') || path.starts_with(r"\\")
+        || matches!(drive, [b'a'..=b'z' | b'A'..=b'Z', b':', b'/' | b'\\', ..]);
+    (absolute && !path.chars().any(char::is_control)).then(|| path.to_owned())
+}
+
 /// What `text` says if it can be a folder, with that of the user instead of `~`.
 pub fn tidy(text: &str) -> Option<String> {
+    if crate::jd::connection::is_remote() { return remote_folder(text); }
     let text = text.trim();
     let path = match text.strip_prefix('~') {
         Some(rest) if rest.is_empty() || rest.starts_with('/') => {
@@ -74,11 +84,42 @@ pub fn tidy(text: &str) -> Option<String> {
 
 /// The same, if it's one where the program can save.
 pub fn usable(text: &str) -> Option<String> {
+    if crate::jd::connection::is_remote() { return remote_folder(text); }
     tidy(text).filter(|path| crate::sandbox::is_reachable(Path::new(path)))
 }
 
 /// Lets the user choose a folder, from `current` on.
 pub fn choose(parent: &impl IsA<gtk4::Widget>, current: &str, on_chosen: impl FnOnce(String) + 'static) {
+    if crate::jd::connection::is_remote() {
+        let entry = crate::gui::components::rows::entry_row(&tr!("Path on the remote device"));
+        entry.set_text(current);
+        entry.set_activates_default(true);
+        let confirm = gtk4::Button::with_label(&tr!("Apply"));
+        let group = crate::gui::components::rows::group("", "", &[entry.upcast_ref()]);
+        let dialog = crate::gui::dialogs::form_dialog(&tr!("Remote folder"), &confirm,
+            &crate::gui::components::rows::page(&[&group]), (440, 190));
+        confirm.set_sensitive(remote_folder(current).is_some());
+        entry.connect_changed({
+            let confirm = confirm.downgrade();
+            move |entry| {
+                if let Some(confirm) = confirm.upgrade() {
+                    confirm.set_sensitive(remote_folder(&entry.text()).is_some());
+                }
+            }
+        });
+        let done = std::cell::RefCell::new(Some(on_chosen));
+        confirm.connect_clicked({
+            let dialog = dialog.downgrade();
+            move |_| {
+                if let (Some(folder), Some(done)) = (remote_folder(&entry.text()), done.take()) {
+                    if let Some(dialog) = dialog.upgrade() { dialog.close(); }
+                    done(folder);
+                }
+            }
+        });
+        dialog.present(Some(parent));
+        return;
+    }
     let dialog = gtk4::FileDialog::new();
     dialog.set_title(tr!("Select Folder").as_ref());
     // The nearest one that there is, as JDownloader creates it with the first download.
@@ -268,6 +309,16 @@ fn set_folder(api: &JdApi, list: ListKind, parts: &[Part], folder: &str, moves: 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn remote_directories_are_not_resolved_locally() {
+        for path in ["/srv/downloads", r"D:\Downloads", r"\\nas\downloads"] {
+            assert_eq!(super::remote_folder(path).as_deref(), Some(path));
+        }
+        for path in ["~/personal", "relative", "D:relative", "/tmp/abc\0def"] {
+            assert!(super::remote_folder(path).is_none());
+        }
+    }
 
     #[test]
     fn takes_only_absolute_folders() {

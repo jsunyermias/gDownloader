@@ -70,6 +70,7 @@ pub fn setup(
         let last_clipboard = last_clipboard.clone();
         let toast_tx = toast_tx.clone();
         Rc::new(move |text| {
+            if crate::jd::connection::is_remote() { return; }
             if text == *last_clipboard.borrow() {
                 log::info!("Clipboard text unchanged, ignoring");
                 return;

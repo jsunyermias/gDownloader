@@ -37,6 +37,11 @@ use crate::jd::{find_jar, JdApi};
 /// favicon. Those are shown as their symbolic equivalent (see
 /// [`SYMBOLIC_KEYS`]); only the rest are cached as PNG files here.
 fn cache_dir() -> Result<PathBuf> {
+    if crate::jd::connection::is_remote() {
+        let dir = gtk4::glib::user_cache_dir().join("gdownloader/remote-artwork");
+        fs::create_dir_all(&dir)?;
+        return Ok(dir);
+    }
     let jar = find_jar().context("JDownloader.jar not found")?;
     let dir = jar
         .parent()

@@ -33,9 +33,20 @@ process. On a network or port conflict, restart the desktop app. Never retry a w
 
 The desktop authenticates with api.jdownloader.org over HTTPS. The device selector uses signed
 listdevices requests. Each command addresses one validated device ID and checks the response ID.
-The remote page exposes state, speed and queue controls only. It never uses the local download
-folder or starts, updates or exits a remote JVM. Logout requests session invalidation on a worker
-thread. Abrupt termination may leave a session until the provider expires it.
+After checking toolbar/getStatus, the selector opens the same main window and JdApi used by
+the local transports. The window title, status indicator and Account Manager identify the device.
+Settings loaders wait for the connection before starting their timeouts. One device is active per
+run. Log out or use Change connection in Account Manager to restart the client and select another.
+The desktop requests session invalidation on a worker thread. Abrupt termination may leave a
+session until the provider expires it. If the session expires, sign in again.
+
+Remote operations, including changing settings or deleting files, affect the selected device.
+The client never launches Java for this mode, exits the remote JVM on shutdown or substitutes
+a different transport. It disables local engine actions, extension installation/removal, local
+folder browsing, file verification, desktop router discovery, background clipboard ingestion
+and GNOME Shell commands. Enter absolute remote paths for downloads and extraction.
+Local free-space checks and saved-list metadata are unavailable. Tags use device-specific keys.
+The remote engine and its plugins determine which API calls are supported.
 
 ## Verification
 
@@ -56,7 +67,11 @@ JD_CLASSES=/absolute/classes JD_RESOURCES=/absolute/resources:/absolute/libs/* \
 ```
 
 OpenJDK 21 and the development engine passed toolbar readiness, IDLE state, zero speed and
-restoration of previous settings and cached session data after both launches. The GTK remote
-screen was smoke-tested with Java unavailable. The official installer, live remote account,
+restoration of previous settings and cached session data after both launches. The same test feeds the authenticated engine
+into the remote transport in place of the public relay, then reads downloads, collected links
+and a setting through JdApi. It checks that remote exit is blocked. The GTK login dialog was
+smoke-tested with Java unavailable. A disposable test build also rendered Downloads,
+LinkGrabber and Settings in a virtual display using a synthetic device backed by the same
+development engine. The official installer, live remote account,
 remote queue changes, long-running sessions, automatic updates, Flatpak and FlatImage still
 require qualification. The development engine has incomplete plugin classes.

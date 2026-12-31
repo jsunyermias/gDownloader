@@ -190,6 +190,12 @@ impl ArchiveMenu {
             Box::new(move || {
                 let archive_ids = state.borrow().archive_ids();
                 let (api, parent_window) = (api.clone(), parent_window.clone());
+                if crate::jd::connection::is_remote() {
+                    crate::gui::save_to::choose(&parent_window, "", move |path| {
+                        set_all(&api, archive_ids, serde_json::json!({ "extractPath": path }));
+                    });
+                    return;
+                }
                 let file_dialog = gtk4::FileDialog::new();
                 file_dialog.set_title(tr!("Set Extraction Path").as_ref());
                 glib::MainContext::default().spawn_local(async move {

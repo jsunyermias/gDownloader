@@ -443,6 +443,7 @@ impl GeneralSettingsPage {
         let general_for_load = general.clone();
         let linkgrabber_for_load = linkgrabber.clone();
         thread::spawn(move || {
+            crate::gui::ENGINE_READY.wait();
             if let Some(settings) = load_settings_from_api(&general_for_load, &linkgrabber_for_load) {
                 let _ = tx.try_send(settings);
             }

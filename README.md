@@ -95,18 +95,19 @@ Opus, GPT Sol and Astra. The original gDownloader is the work of Xavier Fuentes.
 
 ## Connection with JDownloader
 
-Choose a connection on first run. Use **Change connection…** in Settings → Account Manager,
-on the remote page or after a startup error to choose again. Each mode is explicit.
+Choose a connection on first run. Use **Change connection…** in Settings → Account Manager
+or after a startup error to choose again. Each mode is explicit.
 
 - **MyJDownloader Local (experimental)** runs a small session service inside gJDownloader.
   It starts the local engine with a temporary identity and sends commands directly over loopback.
   No official account is needed. Installing or updating the engine and downloading files still need
   network access. Requires Linux, Java with keytool, OpenSSL and an executable temporary directory.
 - **MyJDownloader Remote (experimental)** signs in with an official account and lists its devices.
-  Choose a device and refresh to see its state and speed. Start, pause, resume and stop operate on
-  that device's download queue. This limited panel uses the official relay and does not launch a
-  local JVM. Credentials are not saved. Sign in again to refresh the list or renew an expired session.
-
+  Select a connected device and click **Connect**. The regular Downloads, Links and Settings
+  views control that device through the official relay, without launching Java on the desktop.
+  Changes and deletions affect the selected device. Enter destination paths as they appear on
+  that computer. Local file browsing and desktop clipboard monitoring are disabled.
+  Credentials are kept in memory for the session. Log out from Account Manager to switch devices.
 - **MyJDownloader Direct (recommended):** encrypted, over its Direct Connection. It needs a free and confirmed
   [MyJDownloader account](https://my.jdownloader.org/), and Internet access each time it starts.
   JDownloader stores the email and password in its local settings in plain text, so protect the profile

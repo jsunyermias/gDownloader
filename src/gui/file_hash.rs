@@ -120,6 +120,7 @@ fn with_expected<T>(f: impl FnOnce(&mut HashMap<String, Expected>) -> T) -> T {
 /// The hash that a link is expected to have, empty if none, and how its check
 /// went.
 pub fn of(link: &str) -> (String, Status) {
+    if crate::jd::connection::is_remote() { return Default::default(); }
     with_expected(|expected| {
         let expected = expected.get(link);
         expected.map(|expected| (expected.hash.clone(), expected.status.clone())).unwrap_or_default()
@@ -128,6 +129,7 @@ pub fn of(link: &str) -> (String, Status) {
 
 /// Sets the hash that a link is expected to have, or none if `text` isn't one.
 pub fn set(link: &str, text: &str) {
+    if crate::jd::connection::is_remote() { return; }
     with_expected(|expected| {
         match parse(text) {
             Some((_, hash)) => expected.insert(link.to_string(), Expected { hash, status: Status::Waiting }),
@@ -140,6 +142,7 @@ pub fn set(link: &str, text: &str) {
 /// Checks the file of a link if it has to be. Calls `on_done` when it's done,
 /// with how it went.
 pub fn check(link: &str, file: PathBuf, finished: bool, on_done: impl FnOnce(Status) + 'static) {
+    if crate::jd::connection::is_remote() { return; }
     let hash = with_expected(|expected| {
         let known = expected.get_mut(link)?;
         if !finished {

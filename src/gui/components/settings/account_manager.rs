@@ -36,6 +36,7 @@ impl AccountManagerPage {
         let (tx, rx) = async_channel::bounded::<bool>(1);
         let general_for_load = general.clone();
         thread::spawn(move || {
+            crate::gui::ENGINE_READY.wait();
             let start = std::time::Instant::now();
             while start.elapsed() < Duration::from_secs(60) {
                 if general_for_load.is_ready() {
@@ -146,6 +147,17 @@ fn my_jdownloader_group(api: &Arc<JdApi>) -> adw::PreferencesGroup {
         move || {
             let service = service.clone();
             let (row, button) = (row.clone(), button.clone());
+            if connection::is_remote() {
+                if let Some(row) = row.upgrade() {
+                    row.set_title("MyJDownloader Remote");
+                    row.set_subtitle(&crate::jd::api::direct::remote::label().unwrap_or_default());
+                }
+                if let Some(button) = button.upgrade() {
+                    button.set_label(&tr!("Log Out"));
+                    button.set_sensitive(true);
+                }
+                return;
+            }
             if connection::current() == Connection::Local {
                 if let Some(row) = row.upgrade() { row.set_title("MyJDownloader Local"); }
                 if let Some(button) = button.upgrade() { button.set_visible(false); }
@@ -175,6 +187,12 @@ fn my_jdownloader_group(api: &Arc<JdApi>) -> adw::PreferencesGroup {
     button.connect_clicked({
         let refresh = refresh.clone();
         move |button| {
+            if connection::is_remote() {
+                crate::jd::api::direct::remote::clear();
+                connection::choose_for_next_start(None);
+                restart(button);
+                return;
+            }
             let is_used = is_used();
             let (title, body, answer) = if is_used {
                 let body = tr!("gJDownloader will restart, and will ask how to connect with JDownloader.");

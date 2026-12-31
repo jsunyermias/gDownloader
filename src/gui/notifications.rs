@@ -260,6 +260,7 @@ impl Notifier {
 
     /// The window only has space for the first of the `buttons`.
     pub fn send(&self, kind: Kind, title: &str, body: &str, buttons: &[Button]) {
+        let buttons = if crate::jd::connection::is_remote() { &[][..] } else { buttons };
         let is_in_use = self.window.is_active();
         if !kind.is_enabled() || is_in_use && kind.is_only_for_system() {
             return;
@@ -358,6 +359,7 @@ pub fn setup(
         let action = gio::SimpleAction::new(name, Some(&Vec::<i64>::static_variant_type()));
         let api = api.clone();
         action.connect_activate(move |_, ids| {
+            if crate::jd::connection::is_remote() { return; }
             // For JDownloader, none could be all of them.
             let Some(ids) = ids.and_then(|ids| ids.get::<Vec<i64>>()).filter(|ids| !ids.is_empty()) else {
                 return;
@@ -375,6 +377,7 @@ pub fn setup(
         let action = gio::SimpleAction::new(name, None);
         let api = api.clone();
         action.connect_activate(move |_, _| {
+            if crate::jd::connection::is_remote() { return; }
             let api = api.clone();
             spawn::api_fire(move || {
                 let result = if starts { api.start_all_downloads() } else { api.stop_all_downloads() };

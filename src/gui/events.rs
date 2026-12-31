@@ -149,6 +149,7 @@ impl AnswerWatch {
 /// How much is free and how much is needed, for the first file system where the downloads
 /// don't fit. `needs` has the bytes left for each folder. Blocking.
 pub fn lack_of_space(needs: &HashMap<String, u64>) -> Option<(u64, u64)> {
+    if crate::jd::connection::is_remote() { return None; }
     let mut systems: HashMap<String, (u64, u64)> = HashMap::new();
     for (folder, needed) in needs {
         // It isn't there until something is downloaded to it.

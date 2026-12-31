@@ -79,6 +79,7 @@ impl AccountList {
             move || {
                 let (tx, accounts) = (tx.clone(), accounts.clone());
                 thread::spawn(move || {
+                    crate::gui::ENGINE_READY.wait();
                     if !wait_ready(&accounts) {
                         return;
                     }

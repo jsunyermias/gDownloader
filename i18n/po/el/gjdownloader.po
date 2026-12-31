@@ -3401,17 +3401,14 @@ msgstr "Χρήση της τοπικής σύνδεσης"
 msgid "Change Connection…"
 msgstr "Αλλαγή σύνδεσης…"
 
-msgid "Change the Connection?"
-msgstr "Αλλαγή σύνδεσης;"
-
 msgid "Without an account"
 msgstr "Χωρίς λογαριασμό"
 
 msgid "The local connection needs OpenSSL and the keytool of Java."
 msgstr "Η τοπική σύνδεση χρειάζεται το OpenSSL και το keytool της Java."
 
-msgid "This one can only be answered with an account of MyJDownloader. The connection can be changed in Settings → Account Manager."
-msgstr "Αυτό απαντάται μόνο με λογαριασμό MyJDownloader. Η σύνδεση αλλάζει από: Ρυθμίσεις → Διαχείριση λογαριασμών."
+msgid "This one can only be answered with an account of MyJDownloader. The mode can be changed in Settings → Operation Mode and MyJDownloader."
+msgstr "Αυτό απαντάται μόνο με λογαριασμό MyJDownloader. Ο τρόπος λειτουργίας αλλάζει από: Ρυθμίσεις → Τρόπος λειτουργίας και MyJDownloader."
 
 msgid "Solve"
 msgstr "Επίλυση"
@@ -3511,3 +3508,18 @@ msgstr "Ίδια με της επιφάνειας εργασίας"
 
 msgid "Used from the next time that the window opens"
 msgstr "Θα χρησιμοποιηθεί από την επόμενη φορά που θα ανοίξει το παράθυρο"
+
+msgid "Operation Mode"
+msgstr "Τρόπος λειτουργίας"
+
+msgid "Operation Mode and MyJDownloader"
+msgstr "Τρόπος λειτουργίας και MyJDownloader"
+
+msgid "Change the Operation Mode?"
+msgstr "Αλλαγή τρόπου λειτουργίας;"
+
+msgid "gJDownloader will restart to use “{}”."
+msgstr "Το gJDownloader θα επανεκκινηθεί για να χρησιμοποιήσει «{}»."
+
+msgid "The downloads of this computer will wait until you choose another mode."
+msgstr "Οι λήψεις αυτού του υπολογιστή θα περιμένουν μέχρι να επιλέξετε άλλον τρόπο."

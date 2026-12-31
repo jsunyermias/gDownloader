@@ -3389,17 +3389,14 @@ msgstr "Använd den lokala anslutningen"
 msgid "Change Connection…"
 msgstr "Byt anslutning…"
 
-msgid "Change the Connection?"
-msgstr "Byta anslutning?"
-
 msgid "Without an account"
 msgstr "Utan konto"
 
 msgid "The local connection needs OpenSSL and the keytool of Java."
 msgstr "Den lokala anslutningen behöver OpenSSL och keytool från Java."
 
-msgid "This one can only be answered with an account of MyJDownloader. The connection can be changed in Settings → Account Manager."
-msgstr "Den här kan bara besvaras med ett MyJDownloader-konto. Anslutningen kan ändras i Inställningar → Kontohanterare."
+msgid "This one can only be answered with an account of MyJDownloader. The mode can be changed in Settings → Operation Mode and MyJDownloader."
+msgstr "Den här kan bara besvaras med ett MyJDownloader-konto. Läget kan ändras i Inställningar → Driftläge och MyJDownloader."
 
 msgid "Solve"
 msgstr "Lös"
@@ -3499,3 +3496,18 @@ msgstr "Samma som skrivbordet"
 
 msgid "Used from the next time that the window opens"
 msgstr "Används från och med nästa gång fönstret öppnas"
+
+msgid "Operation Mode"
+msgstr "Driftläge"
+
+msgid "Operation Mode and MyJDownloader"
+msgstr "Driftläge och MyJDownloader"
+
+msgid "Change the Operation Mode?"
+msgstr "Byta driftläge?"
+
+msgid "gJDownloader will restart to use “{}”."
+msgstr "gJDownloader startar om för att använda ”{}”."
+
+msgid "The downloads of this computer will wait until you choose another mode."
+msgstr "Hämtningarna på den här datorn väntar tills du väljer ett annat läge."

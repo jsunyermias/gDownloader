@@ -211,43 +211,70 @@ fn connection_title() -> String {
     tr!("Connection with JDownloader").to_string()
 }
 
-/// The ways to connect, of which `chosen` tells the one that is marked.
-fn connections(chosen: &Rc<Cell<Connection>>) -> (adw::PreferencesGroup, gtk4::CheckButton) {
-    let option = |title: &str, note: &str| {
+/// All the ways to connect, each with its row and its mark, of which only one can be active.
+pub fn connection_options() -> [(Connection, adw::ActionRow, gtk4::CheckButton); 4] {
+    let option = |connection: Connection, note: &str| {
         let mark = gtk4::CheckButton::builder().valign(gtk4::Align::Center).build();
+        let title = connection_name(connection);
         let row = adw::ActionRow::builder().title(title).subtitle(note).use_markup(false).build();
         row.add_prefix(&mark);
         row.set_activatable_widget(Some(&mark));
-        (row, mark)
+        (connection, row, mark)
     };
-    let (local, local_mark) = option(
-        &tr!("Local Connection"),
-        &tr!("If you only use it in this computer. There's nothing to sign up for, and captchas with an image can be answered here."),
-    );
+    let options = [
+        option(
+            Connection::Local,
+            &tr!("If you only use it in this computer. There's nothing to sign up for, and captchas with an image can be answered here."),
+        ),
+        option(
+            Connection::MyJDownloader,
+            &tr!("With a free account. It also lets you control JDownloader and answer any captcha from my.jdownloader.org."),
+        ),
+        option(
+            Connection::DeprecatedApi,
+            &tr!("Without an account. JDownloader may remove it at any time, and gJDownloader would stop working."),
+        ),
+        option(
+            Connection::Remote,
+            &tr!("Control a JDownloader running on another computer through MyJDownloader, without Direct Connection."),
+        ),
+    ];
+    let [(_, local, first), others @ ..] = &options;
     let recommended = gtk4::Label::builder()
         .label(tr!("Recommended").to_string())
         .css_classes(["caption-heading", "accent"])
         .valign(gtk4::Align::Center)
         .build();
     local.add_suffix(&recommended);
-    let (account, account_mark) = option(
-        "MyJDownloader",
-        &tr!("With a free account. It also lets you control JDownloader and answer any captcha from my.jdownloader.org."),
-    );
-    let (deprecated, deprecated_mark) = option(
-        &tr!("Deprecated API"),
-        &tr!("Without an account. JDownloader may remove it at any time, and gJDownloader would stop working."),
-    );
-    let (remote, remote_mark) = option(
-        &tr!("MyJDownloader Remote"),
-        &tr!("Control a JDownloader running on another computer through MyJDownloader, without Direct Connection."),
-    );
-    remote_mark.set_group(Some(&local_mark));
     let warning = gtk4::Image::from_icon_name("dialog-warning-symbolic");
     warning.add_css_class("warning");
-    deprecated.add_suffix(&warning);
-    account_mark.set_group(Some(&local_mark));
-    deprecated_mark.set_group(Some(&local_mark));
+    for (connection, row, mark) in others {
+        mark.set_group(Some(first));
+        if *connection == Connection::DeprecatedApi {
+            row.add_suffix(&warning);
+        }
+    }
+    options
+}
+
+pub fn connection_name(connection: Connection) -> String {
+    match connection {
+        Connection::Local => tr!("Local Connection").to_string(),
+        Connection::MyJDownloader => "MyJDownloader".to_string(),
+        Connection::DeprecatedApi => tr!("Deprecated API").to_string(),
+        Connection::Remote => tr!("MyJDownloader Remote").to_string(),
+    }
+}
+
+/// What to know before using the deprecated one.
+pub fn deprecated_warning() -> String {
+    tr!("It asks for no password: any program in this computer can control JDownloader with it. It may stop working with any update of JDownloader.").to_string()
+}
+
+/// The ways to connect, of which `chosen` tells the one that is marked.
+fn connections(chosen: &Rc<Cell<Connection>>) -> (adw::PreferencesGroup, gtk4::CheckButton) {
+    let [(local, local_mark), (account, account_mark), (deprecated, deprecated_mark), (remote, remote_mark)] =
+        connection_options().map(|(_, row, mark)| (row, mark));
     local_mark.set_active(true);
 
     for (mark, connection) in [
@@ -270,7 +297,7 @@ fn connections(chosen: &Rc<Cell<Connection>>) -> (adw::PreferencesGroup, gtk4::C
             }
             let dialog = crate::gui::dialogs::alert(
                 Some(tr!("Use the Deprecated API?").as_ref()),
-                Some(tr!("It asks for no password: any program in this computer can control JDownloader with it. It may stop working with any update of JDownloader.").as_ref()),
+                Some(&deprecated_warning()),
             );
             dialog.add_response("cancel", tr!("Use the Local Connection").as_ref());
             dialog.add_response("use", tr!("Use Anyway").as_ref());

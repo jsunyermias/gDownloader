@@ -3376,17 +3376,14 @@ msgstr "ローカル接続を使う"
 msgid "Change Connection…"
 msgstr "接続を変更…"
 
-msgid "Change the Connection?"
-msgstr "接続を変更しますか？"
-
 msgid "Without an account"
 msgstr "アカウントなし"
 
 msgid "The local connection needs OpenSSL and the keytool of Java."
 msgstr "ローカル接続には OpenSSL と Java の keytool が必要です。"
 
-msgid "This one can only be answered with an account of MyJDownloader. The connection can be changed in Settings → Account Manager."
-msgstr "これは MyJDownloader のアカウントでのみ回答できます。接続は 設定 → アカウントマネージャー で変更できます。"
+msgid "This one can only be answered with an account of MyJDownloader. The mode can be changed in Settings → Operation Mode and MyJDownloader."
+msgstr "これは MyJDownloader のアカウントでのみ回答できます。モードは 設定 → 動作モードと MyJDownloader で変更できます。"
 
 msgid "Solve"
 msgstr "解く"
@@ -3486,3 +3483,18 @@ msgstr "デスクトップと同じ"
 
 msgid "Used from the next time that the window opens"
 msgstr "次にウィンドウを開いたときから使用されます"
+
+msgid "Operation Mode"
+msgstr "動作モード"
+
+msgid "Operation Mode and MyJDownloader"
+msgstr "動作モードと MyJDownloader"
+
+msgid "Change the Operation Mode?"
+msgstr "動作モードを変更しますか？"
+
+msgid "gJDownloader will restart to use “{}”."
+msgstr "gJDownloader が再起動し、「{}」を使用します。"
+
+msgid "The downloads of this computer will wait until you choose another mode."
+msgstr "別のモードを選ぶまで、このコンピューターのダウンロードは待機します。"

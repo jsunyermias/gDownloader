@@ -4,6 +4,20 @@ All notable changes to gJDownloader are documented in this file.
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-31
+
+### Added
+- *Settings → Operation Mode and MyJDownloader* is a new page to change the mode at any time: Local Connection,
+  MyJDownloader, MyJDownloader Remote or the Deprecated API. You no longer have to log out of
+  MyJDownloader to change it, and the account of this computer is kept.
+
+### Changed
+- The account of MyJDownloader, the remote device, *MyJDownloader in Firefox* and the link to
+  my.jdownloader.org are in that page, instead of in *General* and *Account Manager*.
+
+### Fixed
+- The website of the repository links to the installation again.
+
 ## [0.11.0] - 2026-12-31
 
 ### Added

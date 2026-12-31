@@ -3404,17 +3404,14 @@ msgstr "Použít místní připojení"
 msgid "Change Connection…"
 msgstr "Změnit připojení…"
 
-msgid "Change the Connection?"
-msgstr "Změnit připojení?"
-
 msgid "Without an account"
 msgstr "Bez účtu"
 
 msgid "The local connection needs OpenSSL and the keytool of Java."
 msgstr "Místní připojení potřebuje OpenSSL a nástroj keytool z Javy."
 
-msgid "This one can only be answered with an account of MyJDownloader. The connection can be changed in Settings → Account Manager."
-msgstr "Tuto lze vyřešit jen s účtem MyJDownloader. Připojení lze změnit v Nastavení → Správa účtů."
+msgid "This one can only be answered with an account of MyJDownloader. The mode can be changed in Settings → Operation Mode and MyJDownloader."
+msgstr "Tuto lze vyřešit jen s účtem MyJDownloader. Režim lze změnit v Nastavení → Provozní režim a MyJDownloader."
 
 msgid "Solve"
 msgstr "Vyřešit"
@@ -3514,3 +3511,18 @@ msgstr "Stejné jako pracovní plocha"
 
 msgid "Used from the next time that the window opens"
 msgstr "Použije se od příštího otevření okna"
+
+msgid "Operation Mode"
+msgstr "Provozní režim"
+
+msgid "Operation Mode and MyJDownloader"
+msgstr "Provozní režim a MyJDownloader"
+
+msgid "Change the Operation Mode?"
+msgstr "Změnit provozní režim?"
+
+msgid "gJDownloader will restart to use “{}”."
+msgstr "gJDownloader se restartuje, aby použil „{}“."
+
+msgid "The downloads of this computer will wait until you choose another mode."
+msgstr "Stahování v tomto počítači počká, dokud nezvolíte jiný režim."

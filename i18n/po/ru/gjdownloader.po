@@ -3410,17 +3410,14 @@ msgstr "Использовать локальное подключение"
 msgid "Change Connection…"
 msgstr "Изменить подключение…"
 
-msgid "Change the Connection?"
-msgstr "Изменить подключение?"
-
 msgid "Without an account"
 msgstr "Без учётной записи"
 
 msgid "The local connection needs OpenSSL and the keytool of Java."
 msgstr "Для локального подключения нужны OpenSSL и keytool из Java."
 
-msgid "This one can only be answered with an account of MyJDownloader. The connection can be changed in Settings → Account Manager."
-msgstr "Эту капчу можно решить только с учётной записью MyJDownloader. Подключение можно изменить здесь: Настройки → Менеджер учётных записей."
+msgid "This one can only be answered with an account of MyJDownloader. The mode can be changed in Settings → Operation Mode and MyJDownloader."
+msgstr "Эту капчу можно решить только с учётной записью MyJDownloader. Режим можно изменить здесь: Настройки → Режим работы и MyJDownloader."
 
 msgid "Solve"
 msgstr "Решить"
@@ -3520,3 +3517,18 @@ msgstr "Как у рабочего стола"
 
 msgid "Used from the next time that the window opens"
 msgstr "Будет использоваться со следующего открытия окна"
+
+msgid "Operation Mode"
+msgstr "Режим работы"
+
+msgid "Operation Mode and MyJDownloader"
+msgstr "Режим работы и MyJDownloader"
+
+msgid "Change the Operation Mode?"
+msgstr "Изменить режим работы?"
+
+msgid "gJDownloader will restart to use “{}”."
+msgstr "gJDownloader перезапустится, чтобы использовать «{}»."
+
+msgid "The downloads of this computer will wait until you choose another mode."
+msgstr "Загрузки на этом компьютере будут ждать, пока вы не выберете другой режим."

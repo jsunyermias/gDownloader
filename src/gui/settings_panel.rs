@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 use adw::prelude::*;
 
 use crate::gui::components::settings::{
-    advanced_page, scope_banner, Scope, extension_page, link_filter_page, plugins_page, reconnection_page, AccountManagerPage, ExtensionManagerPage, GeneralSettingsPage, NotificationsPage,
+    advanced_page, scope_banner, Scope, extension_page, link_filter_page, my_jdownloader_page, plugins_page, reconnection_page, AccountManagerPage, ExtensionManagerPage, GeneralSettingsPage, NotificationsPage,
     PackageManagerPage,
 };
 use crate::gui::download_limits::DownloadLimitsCache;
@@ -96,6 +96,7 @@ impl SettingsPanel {
         jar_path: Option<PathBuf>,
         download_limits: DownloadLimitsCache,
         jdownloader: &adw::PreferencesGroup,
+        device: &adw::ComboRow,
     ) -> Self {
         let listbox = gtk4::ListBox::new();
         listbox.set_selection_mode(gtk4::SelectionMode::Single);
@@ -129,6 +130,7 @@ impl SettingsPanel {
         use crate::gui::icon_key::*;
         let sections = [
             (ICON_SETTINGS, Self::section(&general, tr!("General").as_ref())),
+            ("network-wired-symbolic", Self::section(&my_jdownloader_page(device), tr!("Operation Mode and MyJDownloader").as_ref())),
             (ICON_NOTIFICATIONS, Self::section(&NotificationsPage::build(), tr!("Notifications").as_ref())),
             (ICON_RECONNECT, reconnection),
             (ICON_LOGINS, accounts),
@@ -152,7 +154,7 @@ impl SettingsPanel {
                 row.set_header(separator.as_ref());
             }
         });
-        let accounts = sections[3].row.clone();
+        let accounts = sections[4].row.clone();
 
         let sidebar_page = Self::section(&listbox, tr!("Settings").as_ref());
 
@@ -234,6 +236,11 @@ impl SettingsPanel {
         let label = gtk4::Label::new(Some(label));
         label.set_xalign(0.0);
         label.set_hexpand(true);
+        // Some names are long.
+        label.set_wrap(true);
+        label.set_lines(2);
+        label.set_margin_top(6);
+        label.set_margin_bottom(6);
         label.set_ellipsize(gtk4::pango::EllipsizeMode::End);
         row_box.append(&label);
 

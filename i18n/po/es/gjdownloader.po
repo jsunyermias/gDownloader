@@ -3393,17 +3393,14 @@ msgstr "Usar la conexión local"
 msgid "Change Connection…"
 msgstr "Cambiar la conexión…"
 
-msgid "Change the Connection?"
-msgstr "¿Cambiar la conexión?"
-
 msgid "Without an account"
 msgstr "Sin cuenta"
 
 msgid "The local connection needs OpenSSL and the keytool of Java."
 msgstr "La conexión local necesita OpenSSL y el keytool de Java."
 
-msgid "This one can only be answered with an account of MyJDownloader. The connection can be changed in Settings → Account Manager."
-msgstr "Este solo se puede responder con una cuenta de MyJDownloader. La conexión se puede cambiar en Ajustes → Gestor de cuentas."
+msgid "This one can only be answered with an account of MyJDownloader. The mode can be changed in Settings → Operation Mode and MyJDownloader."
+msgstr "Este solo se puede responder con una cuenta de MyJDownloader. El modo se puede cambiar en Ajustes → Modo de operación y MyJDownloader."
 
 msgid "Solve"
 msgstr "Resolver"
@@ -3503,3 +3500,18 @@ msgstr "La misma que el escritorio"
 
 msgid "Used from the next time that the window opens"
 msgstr "Se usará a partir de la próxima vez que se abra la ventana"
+
+msgid "Operation Mode"
+msgstr "Modo de operación"
+
+msgid "Operation Mode and MyJDownloader"
+msgstr "Modo de operación y MyJDownloader"
+
+msgid "Change the Operation Mode?"
+msgstr "¿Cambiar el modo de operación?"
+
+msgid "gJDownloader will restart to use “{}”."
+msgstr "gJDownloader se reiniciará para usar «{}»."
+
+msgid "The downloads of this computer will wait until you choose another mode."
+msgstr "Las descargas de este equipo esperarán hasta que elijas otro modo."

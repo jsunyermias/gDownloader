@@ -284,7 +284,7 @@ fn show(
     let task = match kind {
         CaptchaKind::Web if web.is_some() && firefox::is_installed() => tr!("It's solved in a window of its own").to_string(),
         CaptchaKind::Web if web.is_some() => tr!("It's solved in a window of its own. The first time, Firefox and the extension of MyJDownloader are downloaded for it, about 100 MB. They are only used for captchas.").to_string(),
-        CaptchaKind::Web if is_local => tr!("This one can only be answered with an account of MyJDownloader. The connection can be changed in Settings → Account Manager.").to_string(),
+        CaptchaKind::Web if is_local => tr!("This one can only be answered with an account of MyJDownloader. The mode can be changed in Settings → Operation Mode and MyJDownloader.").to_string(),
         CaptchaKind::Web => tr!("This one can only be answered in the site of MyJDownloader").to_string(),
         CaptchaKind::Text => job.explain.clone().filter(|text| !text.trim().is_empty()).unwrap_or_else(|| tr!("Enter the text of the image").to_string()),
         CaptchaKind::Point | CaptchaKind::Points => job.explain.clone().filter(|text| !text.trim().is_empty()).unwrap_or_else(|| tr!("Click where the image tells").to_string()),

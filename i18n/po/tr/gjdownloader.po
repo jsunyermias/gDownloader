@@ -3396,17 +3396,14 @@ msgstr "Yerel Bağlantıyı Kullan"
 msgid "Change Connection…"
 msgstr "Bağlantıyı Değiştir…"
 
-msgid "Change the Connection?"
-msgstr "Bağlantı Değiştirilsin mi?"
-
 msgid "Without an account"
 msgstr "Hesapsız"
 
 msgid "The local connection needs OpenSSL and the keytool of Java."
 msgstr "Yerel bağlantı için OpenSSL ve Java'nın keytool aracı gerekir."
 
-msgid "This one can only be answered with an account of MyJDownloader. The connection can be changed in Settings → Account Manager."
-msgstr "Bu yalnızca bir MyJDownloader hesabıyla yanıtlanabilir. Bağlantı şuradan değiştirilebilir: Ayarlar → Hesap Yöneticisi."
+msgid "This one can only be answered with an account of MyJDownloader. The mode can be changed in Settings → Operation Mode and MyJDownloader."
+msgstr "Bu yalnızca bir MyJDownloader hesabıyla yanıtlanabilir. Mod şuradan değiştirilebilir: Ayarlar → Çalışma Modu ve MyJDownloader."
 
 msgid "Solve"
 msgstr "Çöz"
@@ -3506,3 +3503,18 @@ msgstr "Masaüstüyle aynı"
 
 msgid "Used from the next time that the window opens"
 msgstr "Pencerenin bir sonraki açılışından itibaren kullanılır"
+
+msgid "Operation Mode"
+msgstr "Çalışma Modu"
+
+msgid "Operation Mode and MyJDownloader"
+msgstr "Çalışma Modu ve MyJDownloader"
+
+msgid "Change the Operation Mode?"
+msgstr "Çalışma Modu Değiştirilsin mi?"
+
+msgid "gJDownloader will restart to use “{}”."
+msgstr "gJDownloader, “{}” kullanmak için yeniden başlatılacak."
+
+msgid "The downloads of this computer will wait until you choose another mode."
+msgstr "Siz başka bir mod seçene kadar bu bilgisayardaki indirmeler bekleyecek."

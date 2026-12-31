@@ -3366,17 +3366,14 @@ msgstr "로컬 연결 사용"
 msgid "Change Connection…"
 msgstr "연결 변경…"
 
-msgid "Change the Connection?"
-msgstr "연결을 변경할까요?"
-
 msgid "Without an account"
 msgstr "계정 없음"
 
 msgid "The local connection needs OpenSSL and the keytool of Java."
 msgstr "로컬 연결에는 OpenSSL과 Java의 keytool이 필요합니다."
 
-msgid "This one can only be answered with an account of MyJDownloader. The connection can be changed in Settings → Account Manager."
-msgstr "이 캡차는 MyJDownloader 계정으로만 답할 수 있습니다. 연결은 설정 → 계정 관리자에서 변경할 수 있습니다."
+msgid "This one can only be answered with an account of MyJDownloader. The mode can be changed in Settings → Operation Mode and MyJDownloader."
+msgstr "이 캡차는 MyJDownloader 계정으로만 답할 수 있습니다. 모드는 설정 → 작동 모드 및 MyJDownloader에서 변경할 수 있습니다."
 
 msgid "Solve"
 msgstr "풀기"
@@ -3476,3 +3473,18 @@ msgstr "데스크톱과 동일"
 
 msgid "Used from the next time that the window opens"
 msgstr "다음에 창을 열 때부터 사용됩니다"
+
+msgid "Operation Mode"
+msgstr "작동 모드"
+
+msgid "Operation Mode and MyJDownloader"
+msgstr "작동 모드 및 MyJDownloader"
+
+msgid "Change the Operation Mode?"
+msgstr "작동 모드를 변경할까요?"
+
+msgid "gJDownloader will restart to use “{}”."
+msgstr "gJDownloader가 다시 시작되어 “{}” 모드를 사용합니다."
+
+msgid "The downloads of this computer will wait until you choose another mode."
+msgstr "다른 모드를 선택할 때까지 이 컴퓨터의 다운로드는 대기합니다."

@@ -137,7 +137,7 @@ pub fn build_ui(app: &adw::Application) {
     let core_dot = core_status::CoreDot::new();
     let switcher = devices::Switcher::new(&window);
     let settings =
-        Rc::new(SettingsPanel::build(Arc::clone(&process), jar_path.clone(), download_limits.clone(), &core_dot.settings_group(switcher.row())));
+        Rc::new(SettingsPanel::build(Arc::clone(&process), jar_path.clone(), download_limits.clone(), &core_dot.settings_group(), switcher.row()));
 
     // ── Views + header bar ───────────────────────────────────────────────────
     let stack = adw::ViewStack::builder().enable_transitions(true).build();
@@ -588,14 +588,7 @@ pub fn build_ui(app: &adw::Application) {
         let window = window.clone();
         Box::new(move || {
             if jd::connection::is_remote() {
-                // Use the desktop URI handler, independent of the private captcha browser.
-                gtk4::UriLauncher::new(dialogs::my_jdownloader_dialog::SITE).launch(
-                    Some(&window), gio::Cancellable::NONE, |result| {
-                        if let Err(e) = result {
-                            spawn::failed("opening MyJDownloader", e.to_string());
-                        }
-                    },
-                );
+                dialogs::open_my_jdownloader(window.upcast_ref());
                 return;
             }
             let on_confirm = {

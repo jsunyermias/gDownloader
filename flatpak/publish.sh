@@ -58,8 +58,8 @@ site)
 <!DOCTYPE html>
 <meta charset="utf-8">
 <title>gJDownloader</title>
-<meta http-equiv="refresh" content="0; url=$project#installation">
-<a href="$project#installation">gJDownloader</a>
+<meta http-equiv="refresh" content="0; url=$project#install">
+<a href="$project#install">gJDownloader</a>
 END
     ;;
 esac

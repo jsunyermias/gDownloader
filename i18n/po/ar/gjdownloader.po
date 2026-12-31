@@ -3445,17 +3445,14 @@ msgstr "استخدام الاتصال المحلي"
 msgid "Change Connection…"
 msgstr "تغيير الاتصال…"
 
-msgid "Change the Connection?"
-msgstr "تغيير الاتصال؟"
-
 msgid "Without an account"
 msgstr "بدون حساب"
 
 msgid "The local connection needs OpenSSL and the keytool of Java."
 msgstr "يحتاج الاتصال المحلي إلى OpenSSL وأداة keytool من Java."
 
-msgid "This one can only be answered with an account of MyJDownloader. The connection can be changed in Settings → Account Manager."
-msgstr "لا يمكن حل هذا إلا بحساب MyJDownloader. يمكن تغيير الاتصال من الإعدادات → إدارة الحسابات."
+msgid "This one can only be answered with an account of MyJDownloader. The mode can be changed in Settings → Operation Mode and MyJDownloader."
+msgstr "لا يمكن حل هذا إلا بحساب MyJDownloader. يمكن تغيير الوضع من الإعدادات ← وضع التشغيل وMyJDownloader."
 
 msgid "Solve"
 msgstr "حل"
@@ -3555,3 +3552,18 @@ msgstr "مثل سطح المكتب"
 
 msgid "Used from the next time that the window opens"
 msgstr "يُستخدم ابتداءً من المرة القادمة التي تُفتح فيها النافذة"
+
+msgid "Operation Mode"
+msgstr "وضع التشغيل"
+
+msgid "Operation Mode and MyJDownloader"
+msgstr "وضع التشغيل وMyJDownloader"
+
+msgid "Change the Operation Mode?"
+msgstr "تغيير وضع التشغيل؟"
+
+msgid "gJDownloader will restart to use “{}”."
+msgstr "سيُعاد تشغيل gJDownloader لاستخدام «{}»."
+
+msgid "The downloads of this computer will wait until you choose another mode."
+msgstr "ستنتظر تنزيلات هذا الحاسوب حتى تختار وضعًا آخر."

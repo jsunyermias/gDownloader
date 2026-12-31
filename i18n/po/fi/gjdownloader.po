@@ -3391,17 +3391,14 @@ msgstr "Käytä paikallista yhteyttä"
 msgid "Change Connection…"
 msgstr "Vaihda yhteyttä…"
 
-msgid "Change the Connection?"
-msgstr "Vaihdetaanko yhteyttä?"
-
 msgid "Without an account"
 msgstr "Ilman tiliä"
 
 msgid "The local connection needs OpenSSL and the keytool of Java."
 msgstr "Paikallinen yhteys tarvitsee OpenSSL:n ja Javan keytoolin."
 
-msgid "This one can only be answered with an account of MyJDownloader. The connection can be changed in Settings → Account Manager."
-msgstr "Tämän voi ratkaista vain MyJDownloader-tilillä. Yhteyden voi vaihtaa kohdassa Asetukset → Tilien hallinta."
+msgid "This one can only be answered with an account of MyJDownloader. The mode can be changed in Settings → Operation Mode and MyJDownloader."
+msgstr "Tämän voi ratkaista vain MyJDownloader-tilillä. Tilan voi vaihtaa kohdassa Asetukset → Toimintatila ja MyJDownloader."
 
 msgid "Solve"
 msgstr "Ratkaise"
@@ -3501,3 +3498,18 @@ msgstr "Sama kuin työpöydällä"
 
 msgid "Used from the next time that the window opens"
 msgstr "Käytetään ikkunan seuraavasta avauksesta alkaen"
+
+msgid "Operation Mode"
+msgstr "Toimintatila"
+
+msgid "Operation Mode and MyJDownloader"
+msgstr "Toimintatila ja MyJDownloader"
+
+msgid "Change the Operation Mode?"
+msgstr "Vaihdetaanko toimintatilaa?"
+
+msgid "gJDownloader will restart to use “{}”."
+msgstr "gJDownloader käynnistyy uudelleen ja ottaa käyttöön tilan ”{}”."
+
+msgid "The downloads of this computer will wait until you choose another mode."
+msgstr "Tämän tietokoneen lataukset odottavat, kunnes valitset toisen tilan."

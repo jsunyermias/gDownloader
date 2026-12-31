@@ -17,7 +17,16 @@ enum Step {
 }
 
 /// Where the account is created, and the password recovered.
-pub(crate) const SITE: &str = "https://my.jdownloader.org";
+const SITE: &str = "https://my.jdownloader.org";
+
+/// With the handler of the desktop, independent of the private captcha browser.
+pub fn open_my_jdownloader(parent: &gtk4::Window) {
+    gtk4::UriLauncher::new(SITE).launch(Some(parent), gtk4::gio::Cancellable::NONE, |result| {
+        if let Err(e) = result {
+            crate::gui::spawn::failed("opening MyJDownloader", e.to_string());
+        }
+    });
+}
 
 /// Asks for the account of MyJDownloader, and closes once JDownloader is connected with it.
 /// Without a local JAR the user picks a remote device instead. Only call `on_done` after

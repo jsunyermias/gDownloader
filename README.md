@@ -199,7 +199,7 @@ been tested with GNOME 51.
 | Also from my.jdownloader.org | no | yes | yes | no |
 | Choose it if | you only use it here | you also want it on your phone or the web | it already runs in a server or a NAS | nothing else works |
 
-You can change it in *Settings → Account Manager → Change Connection…*. The one that you choose is the only one that is
+You can change it at any time in *Settings → Operation Mode and MyJDownloader*, which restarts gJDownloader. The one that you choose is the only one that is
 used: if it fails, gJDownloader says so, and never tries another behind your back.
 
 **Another computer is always reached through MyJDownloader.** It's the service that the JDownloader team built and
@@ -240,12 +240,12 @@ user (mode `0600`) and never passes them in a command line, but any backup of th
 There are no ports to open, and neither Java nor JDownloader is needed in this computer. The account and the device are
 asked for each time, as they aren't saved.
 
-- With several devices, *Switch to* in the main menu changes to another, and the extension for GNOME Shell follows it.
+- With several devices, *Switch to* in the main menu or *Device* in the settings changes to another, and the extension for GNOME Shell follows it.
 - Folders are typed as they are in the other computer. What only makes sense for local files isn't offered, such as
   opening them or verifying their hash.
 - JDownloader can't be closed or restarted from here, and goes on when you close gJDownloader.
 - Captchas are solved here, for the other computer. Each account has its own Firefox profile, which doesn't get your
-  password: to sign in to its extension, use *Settings → Account Manager → MyJDownloader in Firefox*.
+  password: to sign in to its extension, use *MyJDownloader in Firefox*, in the same page of the settings.
 
 ### Deprecated API
 

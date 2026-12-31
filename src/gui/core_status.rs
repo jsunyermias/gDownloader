@@ -27,6 +27,7 @@ use gtk4::{gio, glib};
 use adw::prelude::*;
 
 use crate::gui::context_menu::{set_icon, show_icons};
+use crate::gui::welcome::connection_name;
 use crate::gui::window_scale;
 use crate::jd::connection::{self, Connection};
 use crate::jd::{has_update_to_install, JdApi, JdProcess};
@@ -162,9 +163,9 @@ impl CoreDot {
         text.set_label(&status.short_description());
     }
 
-    /// The same in the settings, with what chooses, opens and restarts JDownloader. Only once, as it
+    /// The same in the settings, with what opens and restarts JDownloader. Only once, as it
     /// has the widgets that are kept up to date.
-    pub fn settings_group(&self, device: &adw::ComboRow) -> adw::PreferencesGroup {
+    pub fn settings_group(&self) -> adw::PreferencesGroup {
         let status = adw::ActionRow::builder().title(tr!("Status").to_string()).build();
         let (dot, text) = &self.row;
         let suffix = gtk4::Box::new(gtk4::Orientation::Horizontal, 8);
@@ -180,25 +181,23 @@ impl CoreDot {
             .margin_start(12)
             .margin_end(12)
             .build();
-        let open = gtk4::Button::builder().action_name("win.open-jdownloader").build();
+        let open = gtk4::Button::builder().label(tr!("Open").to_string()).action_name("win.open-jdownloader").build();
         let restart = gtk4::Button::builder().label(tr!("Restart").to_string()).action_name("win.restart-jdownloader").build();
         buttons.append(&open);
         buttons.append(&restart);
-        buttons.connect_map(move |_| {
-            let remote = connection::is_remote();
-            open.set_label(&if remote { tr!("Open MyJDownloader") } else { tr!("Open") });
-            restart.set_visible(!remote);
-        });
         let buttons = adw::PreferencesRow::builder().activatable(false).focusable(false).child(&buttons).build();
-        // The one in another computer has no window here.
+        // The one in another computer has no window here, and can't be restarted.
         let scale = window_scale::row();
 
         let group = adw::PreferencesGroup::builder().title("JDownloader").build();
-        group.add(device);
         group.add(&status);
         group.add(&scale);
         group.add(&buttons);
-        group.connect_map(move |_| scale.set_visible(!connection::is_remote()));
+        group.connect_map(move |_| {
+            let is_here = !connection::is_remote();
+            scale.set_visible(is_here);
+            buttons.set_visible(is_here);
+        });
         group
     }
 
@@ -334,25 +333,17 @@ const MY_JDOWNLOADER: &[u8] = include_bytes!("../../data/resources/jd/images/log
 fn connection_icon() -> gtk4::Image {
     let icon = gtk4::Image::builder().pixel_size(14).margin_start(1).build();
     icon.connect_map(|icon| {
-        let description = match connection::current() {
-            Connection::Local => {
-                icon.set_icon_name(Some("computer-symbolic"));
-                tr!("Local Connection").to_string()
-            }
-            Connection::MyJDownloader => {
-                icon.set_from_gicon(&gio::BytesIcon::new(&glib::Bytes::from_static(MY_JDOWNLOADER)));
-                "MyJDownloader".to_string()
-            }
-            Connection::Remote => {
-                icon.set_icon_name(Some("network-server-symbolic"));
-                tr!("MyJDownloader Remote").to_string()
-            }
+        let current = connection::current();
+        match current {
+            Connection::Local => icon.set_icon_name(Some("computer-symbolic")),
+            Connection::MyJDownloader => icon.set_from_gicon(&gio::BytesIcon::new(&glib::Bytes::from_static(MY_JDOWNLOADER))),
+            Connection::Remote => icon.set_icon_name(Some("network-server-symbolic")),
             Connection::DeprecatedApi => {
                 icon.set_icon_name(Some("gdl-code-symbolic"));
                 icon.add_css_class("deprecated-api");
-                tr!("Deprecated API").to_string()
             }
-        };
+        }
+        let description = connection_name(current);
         icon.set_tooltip_text(Some(&description));
         icon.update_property(&[gtk4::accessible::Property::Label(&description)]);
     });

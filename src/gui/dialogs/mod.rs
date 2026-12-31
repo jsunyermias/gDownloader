@@ -24,7 +24,7 @@ pub use confirm_dialog::{alert, confirm, confirm_open_jdownloader, confirm_reset
 pub use form_dialog::form_dialog;
 pub use limits_dialog::{simultaneous_dialog, speed_dialog};
 pub use link_filter_dialog::link_filter_dialog;
-pub use my_jdownloader_dialog::log_in_dialog;
+pub use my_jdownloader_dialog::{log_in_dialog, open_my_jdownloader};
 pub use newcomers_dialog::{jdownloader_place, newcomers_dialog, newcomers_title};
 pub use passwords_dialog::passwords_dialog;
 pub use hash_dialog::ask_hash;

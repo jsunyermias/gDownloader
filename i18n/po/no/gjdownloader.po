@@ -3390,17 +3390,14 @@ msgstr "Bruk den lokale tilkoblingen"
 msgid "Change Connection…"
 msgstr "Bytt tilkobling…"
 
-msgid "Change the Connection?"
-msgstr "Bytte tilkobling?"
-
 msgid "Without an account"
 msgstr "Uten konto"
 
 msgid "The local connection needs OpenSSL and the keytool of Java."
 msgstr "Den lokale tilkoblingen trenger OpenSSL og keytool fra Java."
 
-msgid "This one can only be answered with an account of MyJDownloader. The connection can be changed in Settings → Account Manager."
-msgstr "Denne kan bare besvares med en MyJDownloader-konto. Tilkoblingen kan endres i Innstillinger → Kontobehandling."
+msgid "This one can only be answered with an account of MyJDownloader. The mode can be changed in Settings → Operation Mode and MyJDownloader."
+msgstr "Denne kan bare besvares med en MyJDownloader-konto. Modusen kan endres i Innstillinger → Driftsmodus og MyJDownloader."
 
 msgid "Solve"
 msgstr "Løs"
@@ -3500,3 +3497,18 @@ msgstr "Samme som skrivebordet"
 
 msgid "Used from the next time that the window opens"
 msgstr "Brukes fra neste gang vinduet åpnes"
+
+msgid "Operation Mode"
+msgstr "Driftsmodus"
+
+msgid "Operation Mode and MyJDownloader"
+msgstr "Driftsmodus og MyJDownloader"
+
+msgid "Change the Operation Mode?"
+msgstr "Bytte driftsmodus?"
+
+msgid "gJDownloader will restart to use “{}”."
+msgstr "gJDownloader startes på nytt for å bruke «{}»."
+
+msgid "The downloads of this computer will wait until you choose another mode."
+msgstr "Nedlastingene på denne datamaskinen venter til du velger en annen modus."

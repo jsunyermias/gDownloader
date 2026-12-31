@@ -3349,17 +3349,14 @@ msgstr "使用本地连接"
 msgid "Change Connection…"
 msgstr "更改连接…"
 
-msgid "Change the Connection?"
-msgstr "更改连接？"
-
 msgid "Without an account"
 msgstr "无需账户"
 
 msgid "The local connection needs OpenSSL and the keytool of Java."
 msgstr "本地连接需要 OpenSSL 和 Java 的 keytool。"
 
-msgid "This one can only be answered with an account of MyJDownloader. The connection can be changed in Settings → Account Manager."
-msgstr "此验证码只能用 MyJDownloader 账户回答。可以在 设置 → 账户管理器 中更改连接。"
+msgid "This one can only be answered with an account of MyJDownloader. The mode can be changed in Settings → Operation Mode and MyJDownloader."
+msgstr "此验证码只能用 MyJDownloader 账户回答。可以在 设置 → 运行模式和 MyJDownloader 中更改模式。"
 
 msgid "Solve"
 msgstr "解答"
@@ -3459,3 +3456,18 @@ msgstr "与桌面相同"
 
 msgid "Used from the next time that the window opens"
 msgstr "从下次打开窗口时开始使用"
+
+msgid "Operation Mode"
+msgstr "运行模式"
+
+msgid "Operation Mode and MyJDownloader"
+msgstr "运行模式和 MyJDownloader"
+
+msgid "Change the Operation Mode?"
+msgstr "更改运行模式？"
+
+msgid "gJDownloader will restart to use “{}”."
+msgstr "gJDownloader 将重新启动以使用“{}”。"
+
+msgid "The downloads of this computer will wait until you choose another mode."
+msgstr "此电脑上的下载将等待，直到您选择其他模式。"

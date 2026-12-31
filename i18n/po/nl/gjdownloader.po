@@ -3392,17 +3392,14 @@ msgstr "Lokale verbinding gebruiken"
 msgid "Change Connection…"
 msgstr "Verbinding wijzigen…"
 
-msgid "Change the Connection?"
-msgstr "Verbinding wijzigen?"
-
 msgid "Without an account"
 msgstr "Zonder account"
 
 msgid "The local connection needs OpenSSL and the keytool of Java."
 msgstr "De lokale verbinding heeft OpenSSL en de keytool van Java nodig."
 
-msgid "This one can only be answered with an account of MyJDownloader. The connection can be changed in Settings → Account Manager."
-msgstr "Deze kan alleen met een MyJDownloader-account worden beantwoord. De verbinding kan worden gewijzigd in Instellingen → Accountbeheer."
+msgid "This one can only be answered with an account of MyJDownloader. The mode can be changed in Settings → Operation Mode and MyJDownloader."
+msgstr "Deze kan alleen met een MyJDownloader-account worden beantwoord. De modus kan worden gewijzigd in Instellingen → Werkingsmodus en MyJDownloader."
 
 msgid "Solve"
 msgstr "Oplossen"
@@ -3502,3 +3499,18 @@ msgstr "Hetzelfde als het bureaublad"
 
 msgid "Used from the next time that the window opens"
 msgstr "Wordt gebruikt vanaf de volgende keer dat het venster wordt geopend"
+
+msgid "Operation Mode"
+msgstr "Werkingsmodus"
+
+msgid "Operation Mode and MyJDownloader"
+msgstr "Werkingsmodus en MyJDownloader"
+
+msgid "Change the Operation Mode?"
+msgstr "Werkingsmodus wijzigen?"
+
+msgid "gJDownloader will restart to use “{}”."
+msgstr "gJDownloader wordt opnieuw gestart om ‘{}’ te gebruiken."
+
+msgid "The downloads of this computer will wait until you choose another mode."
+msgstr "De downloads van deze computer wachten tot u een andere modus kiest."

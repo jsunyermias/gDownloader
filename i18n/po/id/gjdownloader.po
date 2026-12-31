@@ -3374,17 +3374,14 @@ msgstr "Gunakan Koneksi Lokal"
 msgid "Change Connection…"
 msgstr "Ubah Koneksi…"
 
-msgid "Change the Connection?"
-msgstr "Ubah Koneksi?"
-
 msgid "Without an account"
 msgstr "Tanpa akun"
 
 msgid "The local connection needs OpenSSL and the keytool of Java."
 msgstr "Koneksi lokal memerlukan OpenSSL dan keytool dari Java."
 
-msgid "This one can only be answered with an account of MyJDownloader. The connection can be changed in Settings → Account Manager."
-msgstr "Yang ini hanya dapat dijawab dengan akun MyJDownloader. Koneksi dapat diubah di Pengaturan → Manajer Akun."
+msgid "This one can only be answered with an account of MyJDownloader. The mode can be changed in Settings → Operation Mode and MyJDownloader."
+msgstr "Yang ini hanya dapat dijawab dengan akun MyJDownloader. Mode dapat diubah di Pengaturan → Mode Operasi dan MyJDownloader."
 
 msgid "Solve"
 msgstr "Selesaikan"
@@ -3484,3 +3481,18 @@ msgstr "Sama dengan desktop"
 
 msgid "Used from the next time that the window opens"
 msgstr "Digunakan mulai saat jendela dibuka lagi"
+
+msgid "Operation Mode"
+msgstr "Mode Operasi"
+
+msgid "Operation Mode and MyJDownloader"
+msgstr "Mode Operasi dan MyJDownloader"
+
+msgid "Change the Operation Mode?"
+msgstr "Ubah Mode Operasi?"
+
+msgid "gJDownloader will restart to use “{}”."
+msgstr "gJDownloader akan dimulai ulang untuk menggunakan “{}”."
+
+msgid "The downloads of this computer will wait until you choose another mode."
+msgstr "Unduhan di komputer ini akan menunggu sampai Anda memilih mode lain."

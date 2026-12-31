@@ -4,6 +4,8 @@ All notable changes to gJDownloader are documented in this file.
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-31
+
 ### Added
 - *Settings → Operation Mode and MyJDownloader* is a new page to change the mode at any time: Local Connection,
   MyJDownloader, MyJDownloader Remote or the Deprecated API. You no longer have to log out of

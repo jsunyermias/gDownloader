@@ -3499,3 +3499,12 @@ msgstr "A bejelentkezéshez válassza a MyJDownloadert a Firefox eszköztárán,
 
 msgid "The latest changes are still being saved. Try again in a moment."
 msgstr "A legutóbbi módosítások mentése még tart. Próbálja újra egy pillanat múlva."
+
+msgid "Window Scale"
+msgstr "Ablak méretezése"
+
+msgid "Same as the desktop"
+msgstr "Ugyanaz, mint az asztalé"
+
+msgid "Used from the next time that the window opens"
+msgstr "Az ablak következő megnyitásától érvényes"

@@ -3495,3 +3495,12 @@ msgstr "Para iniciar sessão, selecione MyJDownloader na barra de ferramentas do
 
 msgid "The latest changes are still being saved. Try again in a moment."
 msgstr "As últimas alterações ainda estão a ser guardadas. Tente novamente dentro de momentos."
+
+msgid "Window Scale"
+msgstr "Escala da janela"
+
+msgid "Same as the desktop"
+msgstr "A mesma do ambiente de trabalho"
+
+msgid "Used from the next time that the window opens"
+msgstr "Usada a partir da próxima vez que a janela for aberta"

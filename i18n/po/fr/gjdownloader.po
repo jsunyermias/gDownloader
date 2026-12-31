@@ -3535,3 +3535,12 @@ msgstr "Pour vous connecter, sélectionnez MyJDownloader dans la barre d'outils 
 
 msgid "The latest changes are still being saved. Try again in a moment."
 msgstr "Les dernières modifications sont encore en cours d'enregistrement. Réessayez dans un instant."
+
+msgid "Window Scale"
+msgstr "Échelle de la fenêtre"
+
+msgid "Same as the desktop"
+msgstr "La même que celle du bureau"
+
+msgid "Used from the next time that the window opens"
+msgstr "Utilisée à partir de la prochaine ouverture de la fenêtre"

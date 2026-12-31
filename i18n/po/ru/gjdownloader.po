@@ -3511,3 +3511,12 @@ msgstr "Чтобы войти, выберите MyJDownloader на панели 
 
 msgid "The latest changes are still being saved. Try again in a moment."
 msgstr "Последние изменения ещё сохраняются. Повторите попытку чуть позже."
+
+msgid "Window Scale"
+msgstr "Масштаб окна"
+
+msgid "Same as the desktop"
+msgstr "Как у рабочего стола"
+
+msgid "Used from the next time that the window opens"
+msgstr "Будет использоваться со следующего открытия окна"

@@ -3497,3 +3497,12 @@ msgstr "Oturum açmak için Firefox araç çubuğunda MyJDownloader'ı seçin ve
 
 msgid "The latest changes are still being saved. Try again in a moment."
 msgstr "Son değişiklikler hâlâ kaydediliyor. Biraz sonra yeniden deneyin."
+
+msgid "Window Scale"
+msgstr "Pencere Ölçeği"
+
+msgid "Same as the desktop"
+msgstr "Masaüstüyle aynı"
+
+msgid "Used from the next time that the window opens"
+msgstr "Pencerenin bir sonraki açılışından itibaren kullanılır"

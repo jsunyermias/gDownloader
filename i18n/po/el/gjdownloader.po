@@ -3502,3 +3502,12 @@ msgstr "Για να συνδεθείτε, επιλέξτε MyJDownloader στη 
 
 msgid "The latest changes are still being saved. Try again in a moment."
 msgstr "Οι τελευταίες αλλαγές αποθηκεύονται ακόμη. Δοκιμάστε ξανά σε λίγο."
+
+msgid "Window Scale"
+msgstr "Κλίμακα παραθύρου"
+
+msgid "Same as the desktop"
+msgstr "Ίδια με της επιφάνειας εργασίας"
+
+msgid "Used from the next time that the window opens"
+msgstr "Θα χρησιμοποιηθεί από την επόμενη φορά που θα ανοίξει το παράθυρο"

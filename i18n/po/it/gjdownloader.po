@@ -3495,3 +3495,12 @@ msgstr "Per accedere, seleziona MyJDownloader nella barra degli strumenti di Fir
 
 msgid "The latest changes are still being saved. Try again in a moment."
 msgstr "Le ultime modifiche sono ancora in fase di salvataggio. Riprova tra un momento."
+
+msgid "Window Scale"
+msgstr "Scala della finestra"
+
+msgid "Same as the desktop"
+msgstr "La stessa del desktop"
+
+msgid "Used from the next time that the window opens"
+msgstr "Usata dalla prossima apertura della finestra"

@@ -3475,3 +3475,12 @@ msgstr "Untuk masuk, pilih MyJDownloader di bilah alat Firefox dan gunakan akun 
 
 msgid "The latest changes are still being saved. Try again in a moment."
 msgstr "Perubahan terakhir masih disimpan. Coba lagi sebentar lagi."
+
+msgid "Window Scale"
+msgstr "Skala Jendela"
+
+msgid "Same as the desktop"
+msgstr "Sama dengan desktop"
+
+msgid "Used from the next time that the window opens"
+msgstr "Digunakan mulai saat jendela dibuka lagi"

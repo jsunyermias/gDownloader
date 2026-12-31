@@ -3509,3 +3509,12 @@ msgstr "Aby się zalogować, wybierz MyJDownloader na pasku narzędzi Firefoksa 
 
 msgid "The latest changes are still being saved. Try again in a moment."
 msgstr "Ostatnie zmiany są jeszcze zapisywane. Spróbuj ponownie za chwilę."
+
+msgid "Window Scale"
+msgstr "Skala okna"
+
+msgid "Same as the desktop"
+msgstr "Taka sama jak pulpitu"
+
+msgid "Used from the next time that the window opens"
+msgstr "Będzie używana od następnego otwarcia okna"

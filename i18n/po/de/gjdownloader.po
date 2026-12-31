@@ -3503,3 +3503,12 @@ msgstr "Um dich anzumelden, wähle MyJDownloader in der Firefox-Symbolleiste und
 
 msgid "The latest changes are still being saved. Try again in a moment."
 msgstr "Die letzten Änderungen werden noch gespeichert. Versuche es gleich noch einmal."
+
+msgid "Window Scale"
+msgstr "Fensterskalierung"
+
+msgid "Same as the desktop"
+msgstr "Wie der Desktop"
+
+msgid "Used from the next time that the window opens"
+msgstr "Gilt ab dem nächsten Öffnen des Fensters"

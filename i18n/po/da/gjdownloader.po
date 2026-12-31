@@ -3488,3 +3488,12 @@ msgstr "For at logge ind skal du vælge MyJDownloader på Firefox' værktøjslin
 
 msgid "The latest changes are still being saved. Try again in a moment."
 msgstr "De seneste ændringer er stadig ved at blive gemt. Prøv igen om et øjeblik."
+
+msgid "Window Scale"
+msgstr "Vinduets skalering"
+
+msgid "Same as the desktop"
+msgstr "Samme som skrivebordet"
+
+msgid "Used from the next time that the window opens"
+msgstr "Bruges fra næste gang, vinduet åbnes"

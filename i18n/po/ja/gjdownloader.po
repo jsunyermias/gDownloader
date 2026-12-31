@@ -3477,3 +3477,12 @@ msgstr "ログインするには、Firefox のツールバーで MyJDownloader �
 
 msgid "The latest changes are still being saved. Try again in a moment."
 msgstr "最新の変更をまだ保存しています。しばらくしてからもう一度お試しください。"
+
+msgid "Window Scale"
+msgstr "ウィンドウの拡大率"
+
+msgid "Same as the desktop"
+msgstr "デスクトップと同じ"
+
+msgid "Used from the next time that the window opens"
+msgstr "次にウィンドウを開いたときから使用されます"

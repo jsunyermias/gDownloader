@@ -3546,3 +3546,12 @@ msgstr "لتسجيل الدخول، اختر MyJDownloader في شريط أدو�
 
 msgid "The latest changes are still being saved. Try again in a moment."
 msgstr "لا يزال حفظ آخر التغييرات جاريًا. أعد المحاولة بعد لحظات."
+
+msgid "Window Scale"
+msgstr "مقياس النافذة"
+
+msgid "Same as the desktop"
+msgstr "مثل سطح المكتب"
+
+msgid "Used from the next time that the window opens"
+msgstr "يُستخدم ابتداءً من المرة القادمة التي تُفتح فيها النافذة"

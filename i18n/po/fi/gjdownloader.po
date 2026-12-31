@@ -3492,3 +3492,12 @@ msgstr "Kirjaudu sisään valitsemalla MyJDownloader Firefoxin työkalupalkista 
 
 msgid "The latest changes are still being saved. Try again in a moment."
 msgstr "Viimeisimpiä muutoksia tallennetaan vielä. Yritä hetken kuluttua uudelleen."
+
+msgid "Window Scale"
+msgstr "Ikkunan skaalaus"
+
+msgid "Same as the desktop"
+msgstr "Sama kuin työpöydällä"
+
+msgid "Used from the next time that the window opens"
+msgstr "Käytetään ikkunan seuraavasta avauksesta alkaen"

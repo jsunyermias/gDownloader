@@ -3505,3 +3505,12 @@ msgstr "Chcete-li se přihlásit, vyberte MyJDownloader na liště Firefoxu a po
 
 msgid "The latest changes are still being saved. Try again in a moment."
 msgstr "Poslední změny se ještě ukládají. Zkuste to za chvíli znovu."
+
+msgid "Window Scale"
+msgstr "Měřítko okna"
+
+msgid "Same as the desktop"
+msgstr "Stejné jako pracovní plocha"
+
+msgid "Used from the next time that the window opens"
+msgstr "Použije se od příštího otevření okna"

@@ -3493,3 +3493,12 @@ msgstr "Selecteer MyJDownloader in de werkbalk van Firefox om je aan te melden e
 
 msgid "The latest changes are still being saved. Try again in a moment."
 msgstr "De laatste wijzigingen worden nog opgeslagen. Probeer het zo meteen opnieuw."
+
+msgid "Window Scale"
+msgstr "Vensterschaal"
+
+msgid "Same as the desktop"
+msgstr "Hetzelfde als het bureaublad"
+
+msgid "Used from the next time that the window opens"
+msgstr "Wordt gebruikt vanaf de volgende keer dat het venster wordt geopend"

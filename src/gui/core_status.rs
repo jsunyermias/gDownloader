@@ -27,6 +27,7 @@ use gtk4::{gio, glib};
 use adw::prelude::*;
 
 use crate::gui::context_menu::{set_icon, show_icons};
+use crate::gui::window_scale;
 use crate::jd::connection::{self, Connection};
 use crate::jd::{has_update_to_install, JdApi, JdProcess};
 
@@ -189,11 +190,15 @@ impl CoreDot {
             restart.set_visible(!remote);
         });
         let buttons = adw::PreferencesRow::builder().activatable(false).focusable(false).child(&buttons).build();
+        // The one in another computer has no window here.
+        let scale = window_scale::row();
 
         let group = adw::PreferencesGroup::builder().title("JDownloader").build();
         group.add(device);
         group.add(&status);
+        group.add(&scale);
         group.add(&buttons);
+        group.connect_map(move |_| scale.set_visible(!connection::is_remote()));
         group
     }
 

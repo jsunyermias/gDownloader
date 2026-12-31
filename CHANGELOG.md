@@ -4,6 +4,13 @@ All notable changes to gJDownloader are documented in this file.
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-31
+
+### Fixed
+- With the local connection, JDownloader is found if another program takes its port while it starts.
+- The local connection works with a temporary folder that has spaces or colons in its name.
+- If JDownloader can't start, another connection can be chosen there, instead of only trying again.
+
 ## [0.8.0] - 2026-12-31
 
 ### Added

@@ -1,7 +1,7 @@
 {
   "uuid": "gjdownloader@jsunyermias.github.io",
   "name": "gJDownloader",
-  "version-name": "0.8.0",
+  "version-name": "0.8.1",
   "description": "The downloads of gJDownloader in the top bar: how they go, and buttons to start, pause and stop them, and to add links. It reads the clipboard, to capture the links that are copied while its monitoring is on. It needs the gJDownloader application, which is installed separately.",
   "url": "https://github.com/jsunyermias/gJDownloader",
   "gettext-domain": "gjdownloader",

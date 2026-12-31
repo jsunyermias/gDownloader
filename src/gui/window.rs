@@ -117,6 +117,20 @@ impl StartPage {
         let actions = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
         actions.append(&progress);
         actions.append(&retry);
+        // With another one it may start.
+        let change = gtk4::Button::with_label(tr!("Change Connection…").as_ref());
+        change.set_halign(gtk4::Align::Center);
+        change.set_margin_top(12);
+        change.add_css_class("pill");
+        retry.bind_property("visible", &change, "visible").sync_create().build();
+        change.connect_clicked(|button| {
+            let changed = crate::jd::connection::choose_for_next_start(None)
+                .and_then(|()| Ok(button.activate_action("win.restart", None)?));
+            if let Err(e) = changed {
+                log::warn!("the connection couldn't be changed: {e:#}");
+            }
+        });
+        actions.append(&change);
 
         let status = adw::StatusPage::new();
         status.set_child(Some(&actions));

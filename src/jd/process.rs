@@ -141,31 +141,36 @@ fn running_in(folder: &Path, ours: bool) -> Vec<u32> {
         .collect()
 }
 
-/// Which of the processes listens on the port of the API.
+/// Whether JDownloader listens on that port, and not another program.
 pub(super) fn owns_port(folder: &Path, port: u16) -> bool {
-    let processes = running_in(folder, true);
-    let listening = |table: &str| -> Vec<String> {
-        let table = std::fs::read_to_string(table).unwrap_or_default();
-        table.lines().filter_map(|line| listener_at(line, port)).map(|id| format!("socket:[{id}]")).collect()
-    };
-    let sockets = [listening("/proc/net/tcp"), listening("/proc/net/tcp6")].concat();
-    processes.iter().copied().any(|id| {
-        std::fs::read_dir(format!("/proc/{id}/fd")).is_ok_and(|files| {
-            files
-                .flatten()
-                .filter_map(|file| std::fs::read_link(file.path()).ok())
-                .any(|file| sockets.iter().any(|socket| file == Path::new(socket)))
-        })
-    })
+    owned_ports(folder).contains(&port)
 }
 
-/// The socket that a line of `/proc/net/tcp` is about, if it listens on `port`.
-fn listener_at(line: &str, port: u16) -> Option<&str> {
+/// Those where JDownloader listens.
+pub(super) fn owned_ports(folder: &Path) -> Vec<u16> {
+    let tables = ["/proc/net/tcp", "/proc/net/tcp6"].map(|table| std::fs::read_to_string(table).unwrap_or_default());
+    let listeners: Vec<(u16, String)> = tables
+        .iter()
+        .flat_map(|table| table.lines().filter_map(listener))
+        .map(|(port, id)| (port, format!("socket:[{id}]")))
+        .collect();
+    let mut ports = Vec::new();
+    for id in running_in(folder, true) {
+        let Ok(files) = std::fs::read_dir(format!("/proc/{id}/fd")) else { continue };
+        for file in files.flatten().filter_map(|file| std::fs::read_link(file.path()).ok()) {
+            ports.extend(listeners.iter().filter(|(_, socket)| file == Path::new(socket)).map(|(port, _)| *port));
+        }
+    }
+    ports
+}
+
+/// The port and the socket that a line of `/proc/net/tcp` is about, if it listens.
+fn listener(line: &str) -> Option<(u16, &str)> {
     const LISTENING: &str = "0A";
     let fields: Vec<&str> = line.split_whitespace().collect();
-    let (_, own_port) = fields.get(1)?.rsplit_once(':')?;
-    let is_it = u16::from_str_radix(own_port, 16) == Ok(port) && fields.get(3) == Some(&LISTENING);
-    fields.get(9).copied().filter(|_| is_it)
+    let (_, port) = fields.get(1)?.rsplit_once(':')?;
+    let id = fields.get(9).copied().filter(|_| fields.get(3) == Some(&LISTENING))?;
+    Some((u16::from_str_radix(port, 16).ok()?, id))
 }
 
 fn signal(name: &str, processes: &[u32]) {
@@ -529,8 +534,8 @@ mod tests {
     #[test]
     fn finds_who_listens_on_a_port() {
         let line = |state| format!("   3: 0100007F:1408 00000000:0000 {state} 00000000:00000000 00:00000000 00000000  1001        0 987 1");
-        assert_eq!(listener_at(&line("0A"), 5128), Some("987"));
-        assert_eq!(listener_at(&line("0A"), 5129), None);
-        assert_eq!(listener_at(&line("01"), 5128), None);
+        assert_eq!(listener(&line("0A")), Some((5128, "987")));
+        assert_eq!(listener(&line("01")), None);
+        assert_eq!(listener("  sl  local_address rem_address   st tx_queue rx_queue"), None);
     }
 }

@@ -14,11 +14,13 @@ use std::{
     net::{TcpListener, TcpStream},
     os::unix::fs::DirBuilderExt,
     process::Command,
-    sync::atomic::AtomicBool,
+    sync::atomic::{AtomicBool, AtomicU16},
     thread::{self, JoinHandle},
 };
 
 const EMAIL: &str = "local@gjdownloader.invalid";
+/// Where JDownloader listens to the browsers.
+const CLICK_N_LOAD: u16 = 9666;
 /// How many requests are remembered.
 const SEEN: usize = 1024;
 /// The options of JDownloader with the account, that it may have changed meanwhile.
@@ -27,7 +29,8 @@ static ROUTE: RwLock<Option<Arc<Route>>> = RwLock::new(None);
 struct Route {
     client: Session,
     device: String,
-    port: u16,
+    /// JDownloader takes another one if it's in use.
+    port: AtomicU16,
     bound: AtomicBool,
 }
 
@@ -38,11 +41,22 @@ pub(crate) fn request(method: &str, params: &[&str]) -> Result<(Vec<u8>, u64)> {
         .clone()
         .context("Local session is closed")?;
     ensure!(route.bound.load(Ordering::Acquire), "Waiting for device");
-    ensure!(
-        crate::jd::process::owns_port(&route.client.folder, route.port),
-        "Waiting for local engine"
-    );
-    send(&route.client, route.port, &route.device, method, params)
+    let port = route.port.load(Ordering::Acquire);
+    let ports = crate::jd::process::owned_ports(&route.client.folder);
+    let port = if ports.contains(&port) { port } else { route.find(&ports)? };
+    send(&route.client, port, &route.device, method, params)
+}
+
+impl Route {
+    /// Among those where JDownloader listens, the one that answers.
+    fn find(&self, ports: &[u16]) -> Result<u16> {
+        let is_it = |port: &&u16| {
+            **port != CLICK_N_LOAD && send(&self.client, **port, &self.device, "toolbar/getStatus", &[]).is_ok()
+        };
+        let port = *ports.iter().find(is_it).context("Waiting for local engine")?;
+        self.port.store(port, Ordering::Release);
+        Ok(port)
+    }
 }
 
 fn random<const N: usize>() -> Result<[u8; N]> {
@@ -86,7 +100,7 @@ impl Broker {
         let route = Arc::new(Route {
             client,
             device: hex::encode(random::<16>()?),
-            port,
+            port: AtomicU16::new(port),
             bound: AtomicBool::new(false),
         });
         Ok(Self {
@@ -377,10 +391,6 @@ pub(crate) struct Service {
 impl Service {
     pub(crate) fn start(folder: &Path, java: &mut Command) -> Result<Self> {
         let dir = std::env::temp_dir().join(format!("gjd-{}", hex::encode(random::<16>()?)));
-        ensure!(
-            !dir.to_string_lossy().contains([' ', ':', '\n']),
-            "Unsafe temporary directory for local mode"
-        );
         fs::DirBuilder::new().mode(0o700).create(&dir)?;
         let stop = Arc::new(AtomicBool::new(false));
         let mut service = Self {

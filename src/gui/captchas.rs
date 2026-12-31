@@ -31,6 +31,9 @@ const CHECK_FIREFOX: u32 = 60 * 60;
 /// The seconds before each try, as the network may fail for a moment.
 const RETRY_FIREFOX: [u64; 4] = [0, 5, 30, 120];
 
+/// The dedicated browser can only have one owner at a time.
+static CONFIGURING: AtomicBool = AtomicBool::new(false);
+
 /// One to be answered, with what's needed to show it.
 struct Pending {
     job: CaptchaJob,
@@ -57,7 +60,6 @@ struct Announced {
 
 /// Shows the captchas as JDownloader asks for them, one at a time.
 pub fn start(api: Arc<JdApi>, window: adw::ApplicationWindow, notifier: Notifier) {
-    let captchas = JdCaptchas::new(api.clone());
     let shown: Rc<RefCell<Option<Shown>>> = Rc::default();
     // Those that were answered while JDownloader still lists them, or left for later, with
     // until when.
@@ -87,6 +89,21 @@ pub fn start(api: Arc<JdApi>, window: adw::ApplicationWindow, notifier: Notifier
         action.connect_activate(move |_, id| open_announced(id.and_then(|id| id.get())));
         app.add_action(&action);
     }
+    // Captcha IDs are only unique on the device that issued them.
+    crate::gui::devices::on_change({
+        let (shown, done, closed) = (shown.clone(), done.clone(), closed.clone());
+        let (announced, notifier) = (announced.clone(), notifier.clone());
+        move || {
+            announced.take();
+            if let Some(old) = shown.take() {
+                old.answered.set(true);
+                (old.close.borrow())();
+                notifier.withdraw(Kind::Captcha);
+            }
+            done.borrow_mut().clear();
+            closed.borrow_mut().clear();
+        }
+    });
     keep_firefox();
     glib::timeout_add_local(INTERVAL, move || {
         // Without an account there's never any.
@@ -96,7 +113,7 @@ pub fn start(api: Arc<JdApi>, window: adw::ApplicationWindow, notifier: Notifier
         done.borrow_mut().retain(|(_, until)| until.is_none_or(|until| Instant::now() < until));
         let skip: Vec<i64> = done.borrow().iter().map(|(id, _)| *id).chain(shown.borrow().as_ref().map(|shown| shown.id)).collect();
         let is_showing = shown.borrow().is_some();
-        let (api, captchas) = (api.clone(), captchas.clone());
+        let (api, captchas) = (api.clone(), JdCaptchas::new(api.clone()));
         let (window, notifier) = (window.clone(), notifier.clone());
         let (shown, done, closed, checking) = (shown.clone(), done.clone(), closed.clone(), checking.clone());
         let announced = announced.clone();
@@ -128,7 +145,10 @@ pub fn start(api: Arc<JdApi>, window: adw::ApplicationWindow, notifier: Notifier
                         }
                     }
                 }
-                let Some(next) = next.filter(|_| shown.borrow().is_none()) else {
+                // Keep polling for expired jobs and image captchas during browser setup.
+                let Some(next) = next.filter(|next| {
+                    shown.borrow().is_none() && (next.web.is_none() || !CONFIGURING.load(Ordering::Relaxed))
+                }) else {
                     return;
                 };
                 let id = next.job.id;
@@ -358,7 +378,7 @@ enum Step {
     Done(anyhow::Result<Option<web_captcha::Answer>>),
 }
 
-fn look() -> web_captcha::Look {
+fn look(configuring: bool) -> web_captcha::Look {
     let language = glib::language_names().first().map(|name| name.split(['_', '.', '@']).next().unwrap_or_default().to_string());
     let is_reversed = gtk4::Widget::default_direction() == gtk4::TextDirection::Rtl;
     web_captcha::Look {
@@ -377,9 +397,58 @@ fn look() -> web_captcha::Look {
             ("OWN", tr!("It isn't your usual Firefox").to_string()),
             ("OWN_TEXT", tr!("It's another one only for this, with its own cookies and history, and it's kept up to date by itself. Yours isn't touched.").to_string()),
             ("EXTENSIONS", tr!("Its extensions").to_string()),
-            ("EXTENSIONS_TEXT", tr!("MyJDownloader shows the captcha and takes the answer, without logging in. uBlock Origin blocks the ads.").to_string()),
+            ("EXTENSIONS_TEXT", if configuring {
+                tr!("To sign in, select MyJDownloader in the Firefox toolbar and use the same account as in gJDownloader. Close this window when you finish.").to_string()
+            } else {
+                tr!("MyJDownloader shows the captcha and takes the answer, without logging in. uBlock Origin blocks the ads.").to_string()
+            }),
         ],
     }
+}
+
+/// The extension owns its login. Never copy passwords or relay tokens into Firefox preferences.
+pub fn configure_extension(parent: &impl IsA<gtk4::Widget>) {
+    if !connection::is_remote() || CONFIGURING.swap(true, Ordering::Relaxed) {
+        return;
+    }
+    let dialog = crate::gui::dialogs::alert(
+        Some(&tr!("MyJDownloader in Firefox")), Some(&tr!("Preparing Firefox…")),
+    );
+    dialog.add_response("cancel", &tr!("Cancel"));
+    dialog.set_close_response("cancel");
+    let cancelled = Arc::new(AtomicBool::new(false));
+    dialog.connect_response(None, {
+        let cancelled = cancelled.clone();
+        move |_, _| cancelled.store(true, Ordering::Relaxed)
+    });
+    dialog.present(Some(parent));
+    let look = look(true);
+    let (tx, rx) = async_channel::bounded(1);
+    let status = dialog.clone();
+    glib::spawn_future_local(async move {
+        if rx.recv().await.is_ok() {
+            status.set_body(&tr!("Sign in from the MyJDownloader icon in the Firefox toolbar, then close Firefox."));
+            status.set_response_label("cancel", &tr!("Close"));
+        }
+    });
+    crate::gui::spawn::api_call(
+        move || {
+            if !firefox::is_installed() {
+                firefox::install(|_| (), &cancelled)?;
+            }
+            let _ = tx.try_send(());
+            web_captcha::configure_extension(&look, &cancelled)
+        },
+        move |result| {
+            CONFIGURING.store(false, Ordering::Relaxed);
+            if dialog.is_mapped() {
+                dialog.force_close();
+                if let Err(error) = result {
+                    crate::gui::spawn::failed("preparing Firefox", error);
+                }
+            }
+        },
+    );
 }
 
 /// Opens its window. If Firefox is missing it's downloaded before, and only that is told here.
@@ -407,7 +476,7 @@ fn solve(
         dialog.present(Some(window));
     }
 
-    let look = look();
+    let look = look(false);
     let (steps, received) = async_channel::unbounded();
     std::thread::spawn({
         let cancelled = cancelled.clone();

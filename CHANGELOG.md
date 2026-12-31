@@ -4,20 +4,28 @@ All notable changes to gJDownloader are documented in this file.
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-31
+
 ### Added
-- With MyJDownloader Remote, if the account has several JDownloaders, Switch to in the main menu and
-  Device in Settings, General change which one is controlled. The GNOME Shell extension follows it.
-- With MyJDownloader Remote, a loading wheel covers the window, or the panel of the extension, until the
-  other computer confirms each change, so that nothing is done over an outdated list.
-- GNOME Shell extension: Clean Up is also in the Downloads and Links panels, for the whole list.
-- GNOME Shell extension: the icon at the top of a package's links is now a button. It adds collected links
-  to Downloads and starts them, or browses the files of a download.
+- Switch between online JDownloaders on the same MyJDownloader account from *Switch to* in the
+  main menu or *Settings → General → Device*. The GNOME Shell extension follows the selected device.
+- The app and GNOME Shell extension show a spinner while the remote device confirms changes and
+  refreshes its lists.
+- Open MyJDownloader from Settings or the main menu in your default browser.
+- The dedicated captcha browser keeps a separate Firefox profile for each remote account. To sign
+  in to the extension manually, open *Settings → Account Manager → MyJDownloader in Firefox*.
+- In GNOME Shell, use *Clean Up* for the entire Downloads or Links list. The icon above the links
+  in a package can start collected downloads or open a local download folder.
 
 ### Changed
-- GNOME Shell extension: with MyJDownloader Remote there's no Browse in Files, as the files are in another computer.
+- Remote mode hides local file and folder actions, router discovery and local engine maintenance.
+  Type download and extraction paths as they appear on the remote device.
+- Independent remote reads run in parallel.
 
 ### Fixed
-- With MyJDownloader Remote, the settings are read again after signing in, instead of showing the default ones.
+- Settings reload after sign-in and when switching devices.
+- Captchas use the active remote account even when the device cannot report its email address.
+  Switching devices closes the previous challenge and prevents queued answers from reaching another device.
 
 ## [0.9.0] - 2026-12-31
 

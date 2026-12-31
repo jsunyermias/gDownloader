@@ -84,6 +84,15 @@ pub fn usable(text: &str) -> Option<String> {
 
 /// Lets the user choose a folder, from `current` on.
 pub fn choose(parent: &impl IsA<gtk4::Widget>, current: &str, on_chosen: impl FnOnce(String) + 'static) {
+    choose_with_title(parent, current, &tr!("Select Folder"), on_chosen);
+}
+
+pub fn choose_with_title(
+    parent: &impl IsA<gtk4::Widget>,
+    current: &str,
+    title: &str,
+    on_chosen: impl FnOnce(String) + 'static,
+) {
     if crate::jd::connection::is_remote() {
         let callback = std::cell::RefCell::new(Some(on_chosen));
         crate::gui::dialogs::ask_name(parent, &tr!("Remote folder"), &tr!("Save"), current, false, move |path| {
@@ -94,7 +103,7 @@ pub fn choose(parent: &impl IsA<gtk4::Widget>, current: &str, on_chosen: impl Fn
         return;
     }
     let dialog = gtk4::FileDialog::new();
-    dialog.set_title(tr!("Select Folder").as_ref());
+    dialog.set_title(title);
     // The nearest one that there is, as JDownloader creates it with the first download.
     if let Some(folder) = Path::new(current).ancestors().find(|folder| folder.is_dir()) {
         dialog.set_initial_folder(Some(&gio::File::for_path(folder)));

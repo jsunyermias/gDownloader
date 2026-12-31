@@ -587,6 +587,14 @@ pub fn build_ui(app: &adw::Application) {
         let window = window.clone();
         Box::new(move || {
             if jd::connection::is_remote() {
+                // Use the desktop URI handler, independent of the private captcha browser.
+                gtk4::UriLauncher::new(dialogs::my_jdownloader_dialog::SITE).launch(
+                    Some(&window), gio::Cancellable::NONE, |result| {
+                        if let Err(e) = result {
+                            spawn::failed("opening MyJDownloader", e.to_string());
+                        }
+                    },
+                );
                 return;
             }
             let on_confirm = {
@@ -724,7 +732,7 @@ pub fn build_ui(app: &adw::Application) {
                         if let Some(wait) = blocked.take() {
                             wait.close();
                         }
-                        for name in ["restart-jdownloader", "update-jdownloader", "open-jdownloader", "check-updates"] {
+                        for name in ["restart-jdownloader", "update-jdownloader", "check-updates"] {
                             if let Some(action) = window.lookup_action(name).and_downcast::<gio::SimpleAction>() {
                                 action.set_enabled(!jd::connection::is_remote());
                             }

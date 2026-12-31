@@ -101,11 +101,32 @@ pub enum Answer {
     SkipAll,
 }
 
+/// Let the user sign in through the official extension itself. This is the same
+/// account-specific profile used for subsequent challenges, without a running timer.
+pub fn configure_extension(look: &Look, cancelled: &AtomicBool) -> Result<()> {
+    let firefox = firefox::Running::new(cancelled).context("Firefox or remote account unavailable")?;
+    anyhow::ensure!(crate::jd::connection::is_remote(), "Remote account required");
+    if cancelled.load(Ordering::Relaxed) {
+        return Ok(());
+    }
+    firefox.set_up(look)?;
+    let start = reqwest::Url::from_file_path(firefox.profile.join("start.html"))
+        .map_err(|_| anyhow::anyhow!("Invalid Firefox profile"))?;
+    let mut window = Window::open(&firefox, start.as_str())?;
+    while !cancelled.load(Ordering::Relaxed) && !window.is_closed() {
+        std::thread::sleep(CHECK);
+    }
+    Ok(())
+}
+
 /// Shows it and waits until it's answered, or `None` if the window is closed. Blocking.
 pub fn solve(captcha: &WebCaptcha, look: &Look, cancelled: &AtomicBool) -> Result<Option<Answer>> {
-    let firefox = firefox::Running::new().context("Firefox isn't installed")?;
+    let firefox = firefox::Running::new(cancelled).context("Firefox isn't installed")?;
     // Again if it's too old when somebody comes to answer it.
     loop {
+        if cancelled.load(Ordering::Relaxed) {
+            return Ok(None);
+        }
         firefox.set_up(look)?;
         let page = page::Page::open(captcha)?;
         let mut window = Window::open(&firefox, &page.url)?;

@@ -70,27 +70,32 @@ pub enum CaptchaAnswer {
 #[derive(Clone)]
 pub struct JdCaptchas {
     api: Arc<JdApi>,
+    choice: usize,
 }
 
 impl JdCaptchas {
     pub fn new(api: Arc<JdApi>) -> Self {
-        Self { api }
+        Self { api, choice: super::api::direct::remote::choice() }
+    }
+
+    fn call(&self, method: &str, params: &[&str]) -> Result<serde_json::Value> {
+        self.api.call_for_choice(method, params, Some(self.choice))
     }
 
     pub fn list(&self) -> Result<Vec<CaptchaJob>> {
-        Ok(serde_json::from_value(self.api.call("captcha/list", &[])?)?)
+        Ok(serde_json::from_value(self.call("captcha/list", &[])?)?)
     }
 
     /// The file with the image.
     pub fn image(&self, id: i64) -> Result<Vec<u8>> {
-        let value = self.api.call("captcha/get", &[&id.to_string()])?;
+        let value = self.call("captcha/get", &[&id.to_string()])?;
         let (_, data) = value.as_str().and_then(|url| url.split_once(";base64,")).context("it has no image")?;
         Ok(gtk4::glib::base64_decode(data))
     }
 
     /// What's needed to show one of those of [`CaptchaKind::Web`].
     pub fn web(&self, job: &CaptchaJob) -> Result<WebCaptcha> {
-        let value = self.api.call("captcha/get", &[&job.id.to_string(), RAW_TOKEN])?;
+        let value = self.call("captcha/get", &[&job.id.to_string(), RAW_TOKEN])?;
         let mut captcha: WebCaptcha = serde_json::from_value(value)?;
         captcha.is_hcaptcha = job.type_name.as_deref().is_some_and(|name| name.to_lowercase().contains("hcaptcha"));
         captcha.hoster = job.hoster.clone().unwrap_or_default();
@@ -105,17 +110,17 @@ impl JdCaptchas {
             CaptchaAnswer::SkipPackage => return self.skip(&id, "BLOCK_PACKAGE"),
             CaptchaAnswer::SkipAll => return self.skip(&id, "BLOCK_ALL_CAPTCHAS"),
             CaptchaAnswer::Token(token) => {
-                self.api.call("captcha/solve", &[&id, &json!(token).to_string(), RAW_TOKEN])?;
+                self.call("captcha/solve", &[&id, &json!(token).to_string(), RAW_TOKEN])?;
                 return Ok(());
             }
             answer => json!(result_of(answer)).to_string(),
         };
-        self.api.call("captcha/solve", &[&id, &result])?;
+        self.call("captcha/solve", &[&id, &result])?;
         Ok(())
     }
 
     fn skip(&self, id: &str, what: &str) -> Result<()> {
-        self.api.call("captcha/skip", &[id, &json!(what).to_string()])?;
+        self.call("captcha/skip", &[id, &json!(what).to_string()])?;
         Ok(())
     }
 }

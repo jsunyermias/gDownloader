@@ -71,7 +71,7 @@ impl JdApi {
         self.get_config_with_storage(interface, storage, key)
     }
     fn image(&self, method: &str, params: &[&str]) -> Result<Vec<u8>> {
-        let (bytes, _) = super::request(method, params)?;
+        let (bytes, _) = super::request(method, params, None)?;
         ensure!(bytes.starts_with(b"\x89PNG"), "Invalid icon");
         Ok(bytes)
     }

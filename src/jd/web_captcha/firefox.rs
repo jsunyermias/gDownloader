@@ -82,6 +82,14 @@ pub fn is_installed() -> bool {
     installed_in(&folder()).is_some() && folder().join(EXTENSIONS[0].1).is_file()
 }
 
+fn profile_for(folder: &Path, remote: bool, account: Option<&str>) -> Option<PathBuf> {
+    if !remote {
+        return Some(folder.join("mozilla"));
+    }
+    let id = account.filter(|id| id.len() == 64 && id.bytes().all(|c| c.is_ascii_hexdigit()))?;
+    Some(folder.join("accounts").join(id))
+}
+
 /// The one that is going to be used. Nothing else uses it until it's dropped.
 pub struct Running {
     pub program: PathBuf,
@@ -91,13 +99,23 @@ pub struct Running {
 }
 
 impl Running {
-    pub fn new() -> Option<Self> {
-        let in_use = IN_USE.lock().unwrap_or_else(|e| e.into_inner());
+    pub fn new(cancelled: &AtomicBool) -> Option<Self> {
+        let in_use = loop {
+            if cancelled.load(Ordering::Relaxed) {
+                return None;
+            }
+            if let Some(guard) = try_lock() {
+                break guard;
+            }
+            std::thread::sleep(super::CHECK);
+        };
         let folder = folder();
         let version = installed_in(&folder)?;
+        let account = crate::jd::api::direct::remote::captcha_profile();
+        let profile = profile_for(&folder, crate::jd::connection::is_remote(), account.as_deref())?;
         Some(Self {
             program: folder.join(version).join("firefox/firefox"),
-            profile: folder.join("mozilla"),
+            profile,
             folder,
             _in_use: in_use,
         })
@@ -105,6 +123,8 @@ impl Running {
 
     /// Its profile is kept: the sites trust more in one that they know.
     pub fn set_up(&self, look: &Look) -> Result<()> {
+        use std::os::unix::fs::DirBuilderExt;
+        fs::DirBuilder::new().recursive(true).mode(0o700).create(&self.profile)?;
         let extensions = self.profile.join("extensions");
         fs::create_dir_all(&extensions)?;
         for (id, file) in EXTENSIONS {
@@ -439,6 +459,19 @@ mod tests {
     fn styles_and_page_are_filled() {
         let look = Look { is_dark: true, texts: vec![("TITLE", "a <b> & c".into())], colors: vec![("WINDOW", "#123456".into())], icon: "<svg/>" };
         assert_eq!(look.fill("%TITLE% %WINDOW% %ICON% %SCHEME%"), "a &lt;b&gt; &amp; c #123456 <svg/> dark");
+    }
+
+    #[test]
+    fn captcha_profiles_follow_the_account_and_never_fall_back_to_local() {
+        let root = Path::new("/test");
+        let first = "a".repeat(64);
+        let second = "b".repeat(64);
+        assert_eq!(profile_for(root, false, None), Some(root.join("mozilla")));
+        assert_eq!(profile_for(root, true, None), None);
+        assert_eq!(profile_for(root, true, Some("../mozilla")), None);
+        let one = profile_for(root, true, Some(&first)).unwrap();
+        assert_eq!(one, root.join("accounts").join(&first));
+        assert_ne!(one, profile_for(root, true, Some(&second)).unwrap());
     }
 
     #[test]

@@ -168,8 +168,18 @@ The first time, gJDownloader asks how to connect to JDownloader. The first three
   port forwarding is required. The app remembers the mode and asks for the account and device
   each time. Downloads and destination paths belong to the remote computer. Local file browsing,
   checksum verification and engine restarts are unavailable. Quitting leaves the device running.
+  To switch devices, use *Switch to* in the main menu or *Settings → General → Device*. The GNOME
+  Shell extension follows your selection. *Open MyJDownloader* opens the website in your default
+  browser. Enter download and extraction paths as they appear on the remote device.
 
-It can be changed in Settings → Account Manager, with *Change Connection…* or by logging out of
+Remote captcha requests and answers use your active MyJDownloader session. The dedicated Firefox
+keeps a separate profile for each remote account. To sign in to the extension itself, open
+*Settings → Account Manager → MyJDownloader in Firefox*, select the MyJDownloader toolbar icon,
+sign in with the same account and close Firefox. The extension manages its own sign-in. gJDownloader
+does not copy your password or relay session into the browser. Sign out from the same toolbar icon
+to remove the extension's login.
+
+The connection can be changed in Settings → Account Manager, with *Change Connection…* or by logging out of
 MyJDownloader. Those that aren't chosen are never used as a fallback.
 
 Update the GNOME Shell extension together with the app and start a new desktop

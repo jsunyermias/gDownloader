@@ -47,7 +47,12 @@ impl JdApi {
 
     /// Calls a method with its parameters by position, which the caller writes as JSON if needed.
     pub fn call(&self, method: &str, params: &[&str]) -> Result<Value> {
-        let (body, rid) = request(method, params)?;
+        self.call_for_choice(method, params, None)
+    }
+
+    /// Reject a deferred request if its original remote device is no longer selected.
+    pub(super) fn call_for_choice(&self, method: &str, params: &[&str], choice: Option<usize>) -> Result<Value> {
+        let (body, rid) = request(method, params, choice)?;
         let reply: Value = serde_json::from_slice(&body)?;
         if let Some(rid) = rid {
             ensure!(reply["rid"].as_u64() == Some(rid), "Unexpected JDownloader response ID");
@@ -61,11 +66,11 @@ impl JdApi {
 }
 
 /// What it answers, and the number that has to be in it if it's checked.
-fn request(method: &str, params: &[&str]) -> Result<(Vec<u8>, Option<u64>)> {
+fn request(method: &str, params: &[&str], choice: Option<usize>) -> Result<(Vec<u8>, Option<u64>)> {
     match connection::current() {
         Connection::DeprecatedApi => Ok((deprecated::request(method, params)?, None)),
         Connection::Local => direct::local::request(method, params).map(|(body, rid)| (body, Some(rid))),
-        Connection::Remote => direct::remote::request(method, params).map(|(body, rid)| (body, Some(rid))),
+        Connection::Remote => direct::remote::request(method, params, choice).map(|(body, rid)| (body, Some(rid))),
         Connection::MyJDownloader => direct::request(method, params).map(|(body, rid)| (body, Some(rid))),
     }
 }

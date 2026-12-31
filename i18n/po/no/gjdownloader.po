@@ -3443,3 +3443,33 @@ msgstr "Utvidelsene"
 
 msgid "MyJDownloader shows the captcha and takes the answer, without logging in. uBlock Origin blocks the ads."
 msgstr "MyJDownloader viser captchaen og tar imot svaret, uten innlogging. uBlock Origin blokkerer reklamen."
+
+msgid "MyJDownloader Remote"
+msgstr "MyJDownloader eksternt"
+
+msgid "Control a JDownloader running on another computer through MyJDownloader, without Direct Connection."
+msgstr "Styr en JDownloader på en annen datamaskin via MyJDownloader, uten Direct Connection."
+
+msgid "Sign in to choose a running JDownloader. Your password is not saved on this computer."
+msgstr "Logg inn for å velge en JDownloader som kjører. Passordet ditt lagres ikke på denne datamaskinen."
+
+msgid "Device"
+msgstr "Enhet"
+
+msgid "Connect"
+msgstr "Koble til"
+
+msgid "Remote folder"
+msgstr "Ekstern mappe"
+
+msgid "Downloads stay on the selected device."
+msgstr "Nedlastingene blir på den valgte enheten."
+
+msgid "No devices online. Start JDownloader and sign in to the same account there, then try again."
+msgstr "Ingen enheter er tilkoblet. Start JDownloader der, logg inn med samme konto, og prøv igjen."
+
+msgid "Could not reach this device. Choose another device or try again."
+msgstr "Fikk ikke kontakt med enheten. Velg en annen, eller prøv igjen."
+
+msgid "Disconnecting…"
+msgstr "Kobler fra…"

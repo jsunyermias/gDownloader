@@ -3467,3 +3467,33 @@ msgstr "Його розширення"
 
 msgid "MyJDownloader shows the captcha and takes the answer, without logging in. uBlock Origin blocks the ads."
 msgstr "MyJDownloader показує капчу й приймає відповідь без входу в обліковий запис. uBlock Origin блокує рекламу."
+
+msgid "MyJDownloader Remote"
+msgstr "MyJDownloader віддалено"
+
+msgid "Control a JDownloader running on another computer through MyJDownloader, without Direct Connection."
+msgstr "Керування JDownloader на іншому комп'ютері через MyJDownloader, без Direct Connection."
+
+msgid "Sign in to choose a running JDownloader. Your password is not saved on this computer."
+msgstr "Увійдіть, щоб вибрати запущений JDownloader. Пароль не зберігається на цьому комп'ютері."
+
+msgid "Device"
+msgstr "Пристрій"
+
+msgid "Connect"
+msgstr "Під'єднатися"
+
+msgid "Remote folder"
+msgstr "Віддалена тека"
+
+msgid "Downloads stay on the selected device."
+msgstr "Завантаження залишаються на вибраному пристрої."
+
+msgid "No devices online. Start JDownloader and sign in to the same account there, then try again."
+msgstr "Немає пристроїв у мережі. Запустіть там JDownloader, увійдіть у той самий обліковий запис і спробуйте ще раз."
+
+msgid "Could not reach this device. Choose another device or try again."
+msgstr "Не вдалося зв'язатися з пристроєм. Виберіть інший або спробуйте ще раз."
+
+msgid "Disconnecting…"
+msgstr "Від'єднання…"

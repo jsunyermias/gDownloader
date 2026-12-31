@@ -302,7 +302,7 @@ fn starts_link(text: &str) -> bool {
 }
 
 /// Keep commas in paths and queries. A comma separates links when another
-/// supported address follows it, with or without whitespace.
+/// supported address follows it, with or without whitespace. One at the end is of the text around.
 pub fn extract_links(text: &str) -> String {
     let mut links = Vec::new();
     let mut words = text.split_whitespace().peekable();
@@ -311,14 +311,14 @@ pub fn extract_links(text: &str) -> String {
         for (index, _) in word.match_indices(',') {
             let tail = &word[index + 1..];
             if starts_link(tail) || (tail.is_empty() && words.peek().is_some_and(|next| starts_link(next))) {
-                let link = &word[start..index];
+                let link = word[start..index].trim_end_matches(',');
                 if starts_link(link) {
                     links.push(link);
                 }
                 start = index + 1;
             }
         }
-        let link = &word[start..];
+        let link = word[start..].trim_end_matches(',');
         if starts_link(link) {
             links.push(link);
         }
@@ -343,6 +343,7 @@ mod tests {
             assert_eq!(extract_links(&text), links.join("\r\n"));
         }
         assert_eq!(extract_links("abc,https://example.invalid/a,b"), "https://example.invalid/a,b");
+        assert_eq!(extract_links("https://example.invalid/a, thanks"), "https://example.invalid/a");
         assert_eq!(extract_links("example.invalid file:///tmp/a ñ,文字"), "");
     }
 }

@@ -3449,3 +3449,33 @@ msgstr "Uzantıları"
 
 msgid "MyJDownloader shows the captcha and takes the answer, without logging in. uBlock Origin blocks the ads."
 msgstr "MyJDownloader, oturum açmadan captcha'yı gösterir ve yanıtı alır. uBlock Origin reklamları engeller."
+
+msgid "MyJDownloader Remote"
+msgstr "Uzak MyJDownloader"
+
+msgid "Control a JDownloader running on another computer through MyJDownloader, without Direct Connection."
+msgstr "Başka bir bilgisayarda çalışan JDownloader'ı Direct Connection olmadan MyJDownloader üzerinden yönetin."
+
+msgid "Sign in to choose a running JDownloader. Your password is not saved on this computer."
+msgstr "Çalışan bir JDownloader seçmek için oturum açın. Parolanız bu bilgisayara kaydedilmez."
+
+msgid "Device"
+msgstr "Aygıt"
+
+msgid "Connect"
+msgstr "Bağlan"
+
+msgid "Remote folder"
+msgstr "Uzak klasör"
+
+msgid "Downloads stay on the selected device."
+msgstr "İndirmeler seçilen aygıtta kalır."
+
+msgid "No devices online. Start JDownloader and sign in to the same account there, then try again."
+msgstr "Çevrimiçi aygıt yok. Orada JDownloader'ı başlatıp aynı hesapla oturum açın, sonra yeniden deneyin."
+
+msgid "Could not reach this device. Choose another device or try again."
+msgstr "Bu aygıta ulaşılamadı. Başka bir aygıt seçin veya yeniden deneyin."
+
+msgid "Disconnecting…"
+msgstr "Bağlantı kesiliyor…"

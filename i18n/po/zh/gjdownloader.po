@@ -3402,3 +3402,33 @@ msgstr "它的扩展"
 
 msgid "MyJDownloader shows the captcha and takes the answer, without logging in. uBlock Origin blocks the ads."
 msgstr "MyJDownloader 显示验证码并接收答案，无需登录。uBlock Origin 会拦截广告。"
+
+msgid "MyJDownloader Remote"
+msgstr "MyJDownloader 远程"
+
+msgid "Control a JDownloader running on another computer through MyJDownloader, without Direct Connection."
+msgstr "通过 MyJDownloader 控制另一台电脑上运行的 JDownloader，无需 Direct Connection。"
+
+msgid "Sign in to choose a running JDownloader. Your password is not saved on this computer."
+msgstr "登录以选择正在运行的 JDownloader。您的密码不会保存在这台电脑上。"
+
+msgid "Device"
+msgstr "设备"
+
+msgid "Connect"
+msgstr "连接"
+
+msgid "Remote folder"
+msgstr "远程文件夹"
+
+msgid "Downloads stay on the selected device."
+msgstr "下载内容保留在所选设备上。"
+
+msgid "No devices online. Start JDownloader and sign in to the same account there, then try again."
+msgstr "没有在线设备。请在那台设备上启动 JDownloader 并登录同一账户，然后重试。"
+
+msgid "Could not reach this device. Choose another device or try again."
+msgstr "无法连接到此设备。请选择其他设备或重试。"
+
+msgid "Disconnecting…"
+msgstr "正在断开连接…"

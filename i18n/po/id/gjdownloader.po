@@ -3427,3 +3427,33 @@ msgstr "Ekstensinya"
 
 msgid "MyJDownloader shows the captcha and takes the answer, without logging in. uBlock Origin blocks the ads."
 msgstr "MyJDownloader menampilkan captcha dan menerima jawabannya, tanpa masuk akun. uBlock Origin memblokir iklan."
+
+msgid "MyJDownloader Remote"
+msgstr "MyJDownloader Jarak Jauh"
+
+msgid "Control a JDownloader running on another computer through MyJDownloader, without Direct Connection."
+msgstr "Kendalikan JDownloader yang berjalan di komputer lain melalui MyJDownloader, tanpa Direct Connection."
+
+msgid "Sign in to choose a running JDownloader. Your password is not saved on this computer."
+msgstr "Masuk untuk memilih JDownloader yang sedang berjalan. Kata sandi Anda tidak disimpan di komputer ini."
+
+msgid "Device"
+msgstr "Perangkat"
+
+msgid "Connect"
+msgstr "Hubungkan"
+
+msgid "Remote folder"
+msgstr "Folder jarak jauh"
+
+msgid "Downloads stay on the selected device."
+msgstr "Unduhan tetap berada di perangkat yang dipilih."
+
+msgid "No devices online. Start JDownloader and sign in to the same account there, then try again."
+msgstr "Tidak ada perangkat yang daring. Jalankan JDownloader di sana, masuk ke akun yang sama, lalu coba lagi."
+
+msgid "Could not reach this device. Choose another device or try again."
+msgstr "Perangkat ini tidak dapat dijangkau. Pilih perangkat lain atau coba lagi."
+
+msgid "Disconnecting…"
+msgstr "Memutuskan koneksi…"

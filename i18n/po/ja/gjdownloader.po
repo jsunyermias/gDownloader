@@ -3429,3 +3429,33 @@ msgstr "拡張機能"
 
 msgid "MyJDownloader shows the captcha and takes the answer, without logging in. uBlock Origin blocks the ads."
 msgstr "MyJDownloader がログインなしで CAPTCHA を表示し、回答を受け取ります。uBlock Origin は広告をブロックします。"
+
+msgid "MyJDownloader Remote"
+msgstr "MyJDownloader リモート"
+
+msgid "Control a JDownloader running on another computer through MyJDownloader, without Direct Connection."
+msgstr "別のコンピューターで動作中の JDownloader を、Direct Connection なしで MyJDownloader 経由で操作します。"
+
+msgid "Sign in to choose a running JDownloader. Your password is not saved on this computer."
+msgstr "ログインして、動作中の JDownloader を選んでください。パスワードはこのコンピューターに保存されません。"
+
+msgid "Device"
+msgstr "デバイス"
+
+msgid "Connect"
+msgstr "接続"
+
+msgid "Remote folder"
+msgstr "リモートフォルダー"
+
+msgid "Downloads stay on the selected device."
+msgstr "ダウンロードしたファイルは選択したデバイスに残ります。"
+
+msgid "No devices online. Start JDownloader and sign in to the same account there, then try again."
+msgstr "オンラインのデバイスがありません。そのデバイスで JDownloader を起動し、同じアカウントでログインしてから、もう一度お試しください。"
+
+msgid "Could not reach this device. Choose another device or try again."
+msgstr "このデバイスに接続できませんでした。別のデバイスを選ぶか、もう一度お試しください。"
+
+msgid "Disconnecting…"
+msgstr "切断しています…"

@@ -3454,3 +3454,33 @@ msgstr "Οι επεκτάσεις του"
 
 msgid "MyJDownloader shows the captcha and takes the answer, without logging in. uBlock Origin blocks the ads."
 msgstr "Το MyJDownloader εμφανίζει το captcha και παίρνει την απάντηση, χωρίς σύνδεση. Το uBlock Origin αποκλείει τις διαφημίσεις."
+
+msgid "MyJDownloader Remote"
+msgstr "Απομακρυσμένο MyJDownloader"
+
+msgid "Control a JDownloader running on another computer through MyJDownloader, without Direct Connection."
+msgstr "Έλεγχος ενός JDownloader που εκτελείται σε άλλον υπολογιστή μέσω του MyJDownloader, χωρίς Direct Connection."
+
+msgid "Sign in to choose a running JDownloader. Your password is not saved on this computer."
+msgstr "Συνδεθείτε για να επιλέξετε ένα JDownloader που εκτελείται. Ο κωδικός σας δεν αποθηκεύεται σε αυτόν τον υπολογιστή."
+
+msgid "Device"
+msgstr "Συσκευή"
+
+msgid "Connect"
+msgstr "Σύνδεση"
+
+msgid "Remote folder"
+msgstr "Απομακρυσμένος φάκελος"
+
+msgid "Downloads stay on the selected device."
+msgstr "Οι λήψεις παραμένουν στην επιλεγμένη συσκευή."
+
+msgid "No devices online. Start JDownloader and sign in to the same account there, then try again."
+msgstr "Καμία συσκευή σε σύνδεση. Ξεκινήστε εκεί το JDownloader, συνδεθείτε στον ίδιο λογαριασμό και δοκιμάστε ξανά."
+
+msgid "Could not reach this device. Choose another device or try again."
+msgstr "Δεν ήταν δυνατή η επικοινωνία με τη συσκευή. Επιλέξτε άλλη ή δοκιμάστε ξανά."
+
+msgid "Disconnecting…"
+msgstr "Αποσύνδεση…"

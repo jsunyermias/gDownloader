@@ -3442,3 +3442,33 @@ msgstr "Dess tillägg"
 
 msgid "MyJDownloader shows the captcha and takes the answer, without logging in. uBlock Origin blocks the ads."
 msgstr "MyJDownloader visar captchan och tar emot svaret, utan inloggning. uBlock Origin blockerar reklamen."
+
+msgid "MyJDownloader Remote"
+msgstr "MyJDownloader på distans"
+
+msgid "Control a JDownloader running on another computer through MyJDownloader, without Direct Connection."
+msgstr "Styr en JDownloader på en annan dator via MyJDownloader, utan Direct Connection."
+
+msgid "Sign in to choose a running JDownloader. Your password is not saved on this computer."
+msgstr "Logga in för att välja en JDownloader som är igång. Ditt lösenord sparas inte på den här datorn."
+
+msgid "Device"
+msgstr "Enhet"
+
+msgid "Connect"
+msgstr "Anslut"
+
+msgid "Remote folder"
+msgstr "Fjärrmapp"
+
+msgid "Downloads stay on the selected device."
+msgstr "Hämtningarna stannar på den valda enheten."
+
+msgid "No devices online. Start JDownloader and sign in to the same account there, then try again."
+msgstr "Inga enheter är anslutna. Starta JDownloader där, logga in på samma konto och försök igen."
+
+msgid "Could not reach this device. Choose another device or try again."
+msgstr "Det gick inte att nå enheten. Välj en annan eller försök igen."
+
+msgid "Disconnecting…"
+msgstr "Kopplar från…"

@@ -3419,3 +3419,33 @@ msgstr "확장 기능"
 
 msgid "MyJDownloader shows the captcha and takes the answer, without logging in. uBlock Origin blocks the ads."
 msgstr "MyJDownloader가 로그인 없이 캡차를 표시하고 답을 받습니다. uBlock Origin은 광고를 차단합니다."
+
+msgid "MyJDownloader Remote"
+msgstr "MyJDownloader 원격"
+
+msgid "Control a JDownloader running on another computer through MyJDownloader, without Direct Connection."
+msgstr "다른 컴퓨터에서 실행 중인 JDownloader를 Direct Connection 없이 MyJDownloader를 통해 제어합니다."
+
+msgid "Sign in to choose a running JDownloader. Your password is not saved on this computer."
+msgstr "로그인하여 실행 중인 JDownloader를 선택하세요. 비밀번호는 이 컴퓨터에 저장되지 않습니다."
+
+msgid "Device"
+msgstr "기기"
+
+msgid "Connect"
+msgstr "연결"
+
+msgid "Remote folder"
+msgstr "원격 폴더"
+
+msgid "Downloads stay on the selected device."
+msgstr "다운로드한 파일은 선택한 기기에 남습니다."
+
+msgid "No devices online. Start JDownloader and sign in to the same account there, then try again."
+msgstr "온라인 상태인 기기가 없습니다. 해당 기기에서 JDownloader를 시작하고 같은 계정으로 로그인한 후 다시 시도하세요."
+
+msgid "Could not reach this device. Choose another device or try again."
+msgstr "이 기기에 연결할 수 없습니다. 다른 기기를 선택하거나 다시 시도하세요."
+
+msgid "Disconnecting…"
+msgstr "연결을 끊는 중…"

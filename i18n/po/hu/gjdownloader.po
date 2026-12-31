@@ -3451,3 +3451,33 @@ msgstr "A kiegészítői"
 
 msgid "MyJDownloader shows the captcha and takes the answer, without logging in. uBlock Origin blocks the ads."
 msgstr "A MyJDownloader megjeleníti a captchát és átveszi a választ, bejelentkezés nélkül. Az uBlock Origin blokkolja a hirdetéseket."
+
+msgid "MyJDownloader Remote"
+msgstr "Távoli MyJDownloader"
+
+msgid "Control a JDownloader running on another computer through MyJDownloader, without Direct Connection."
+msgstr "Másik számítógépen futó JDownloader vezérlése a MyJDownloaderen keresztül, Direct Connection nélkül."
+
+msgid "Sign in to choose a running JDownloader. Your password is not saved on this computer."
+msgstr "Jelentkezzen be egy futó JDownloader kiválasztásához. A jelszót a program nem menti erre a számítógépre."
+
+msgid "Device"
+msgstr "Eszköz"
+
+msgid "Connect"
+msgstr "Csatlakozás"
+
+msgid "Remote folder"
+msgstr "Távoli mappa"
+
+msgid "Downloads stay on the selected device."
+msgstr "A letöltések a kiválasztott eszközön maradnak."
+
+msgid "No devices online. Start JDownloader and sign in to the same account there, then try again."
+msgstr "Nincs elérhető eszköz. Indítsa el ott a JDownloadert, jelentkezzen be ugyanabba a fiókba, majd próbálja újra."
+
+msgid "Could not reach this device. Choose another device or try again."
+msgstr "Az eszköz nem érhető el. Válasszon másikat, vagy próbálja újra."
+
+msgid "Disconnecting…"
+msgstr "Kapcsolat bontása…"

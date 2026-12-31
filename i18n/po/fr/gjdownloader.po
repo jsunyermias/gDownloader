@@ -3487,3 +3487,33 @@ msgstr "Ses extensions"
 
 msgid "MyJDownloader shows the captcha and takes the answer, without logging in. uBlock Origin blocks the ads."
 msgstr "MyJDownloader affiche le captcha et récupère la réponse, sans connexion à un compte. uBlock Origin bloque les publicités."
+
+msgid "MyJDownloader Remote"
+msgstr "MyJDownloader à distance"
+
+msgid "Control a JDownloader running on another computer through MyJDownloader, without Direct Connection."
+msgstr "Contrôler un JDownloader en cours d'exécution sur un autre ordinateur via MyJDownloader, sans Direct Connection."
+
+msgid "Sign in to choose a running JDownloader. Your password is not saved on this computer."
+msgstr "Connectez-vous pour choisir un JDownloader en cours d'exécution. Votre mot de passe n'est pas enregistré sur cet ordinateur."
+
+msgid "Device"
+msgstr "Appareil"
+
+msgid "Connect"
+msgstr "Se connecter"
+
+msgid "Remote folder"
+msgstr "Dossier distant"
+
+msgid "Downloads stay on the selected device."
+msgstr "Les téléchargements restent sur l'appareil sélectionné."
+
+msgid "No devices online. Start JDownloader and sign in to the same account there, then try again."
+msgstr "Aucun appareil en ligne. Lancez-y JDownloader avec le même compte, puis réessayez."
+
+msgid "Could not reach this device. Choose another device or try again."
+msgstr "Impossible de joindre cet appareil. Choisissez-en un autre ou réessayez."
+
+msgid "Disconnecting…"
+msgstr "Déconnexion…"

@@ -9,6 +9,9 @@ All notable changes to gJDownloader are documented in this file.
   drawn, from 100% to 400%. Until you move it, it follows the scale of your desktop. It isn't shown in
   remote mode.
 
+### Changed
+- The README is rewritten, with more about how gJDownloader works, and all its screenshots are new.
+
 ### Fixed
 - Package rules can only be edited once JDownloader has sent them. A failed read no longer shows an empty
   list that would replace them.

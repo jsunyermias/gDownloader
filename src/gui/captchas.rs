@@ -101,11 +101,12 @@ pub fn start(api: Arc<JdApi>, window: adw::ApplicationWindow, notifier: Notifier
         let (shown, done, closed, checking) = (shown.clone(), done.clone(), closed.clone(), checking.clone());
         let announced = announced.clone();
         let for_answer = captchas.clone();
+        let asked = crate::gui::spawn::Unchanged::since_now();
         crate::gui::spawn::api_call(
             move || check(api, &captchas, &skip, is_showing),
             move |found| {
                 checking.set(false);
-                let Some((jobs, next)) = found else {
+                let Some((jobs, next)) = found.filter(|_| asked.is_current()) else {
                     return;
                 };
                 done.borrow_mut().retain(|(id, _)| jobs.iter().any(|job| job.id == *id));

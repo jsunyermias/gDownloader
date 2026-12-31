@@ -3449,3 +3449,6 @@ msgstr "이 기기에 연결할 수 없습니다. 다른 기기를 선택하거�
 
 msgid "Disconnecting…"
 msgstr "연결을 끊는 중…"
+
+msgid "Switch to"
+msgstr "전환"

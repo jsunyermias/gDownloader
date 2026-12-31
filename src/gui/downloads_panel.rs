@@ -15,6 +15,7 @@ use crate::gui::cells::row_columns::{
 };
 use crate::gui::cells::package_parts::{self, Parts};
 use crate::gui::cells::row_progress::{set_row_progress, setup_view, RowState, SELECTING};
+use crate::gui::busy;
 use crate::gui::capabilities;
 use crate::gui::file_hash;
 use crate::gui::keep_awake::KeepAwake;
@@ -33,6 +34,9 @@ use crate::gui::package_tree::{
     add_second_line, append_expander_column, build_name_column, mark_blocks, row_emblem, set_row_name,
     show_second_line, sync_store_keep_expanded, tree_item, LiveCells, PackageTree, SecondLine,
 };
+use crate::gui::spawn::Unchanged;
+use crate::jd::api::direct::remote;
+use crate::jd::connection::both;
 use crate::jd::{GeneralSettings, JdApi, LinkgrabberSettings};
 
 /// Which of the two lists of packages something is for. Both have the same rows.
@@ -2024,6 +2028,8 @@ impl DownloadsPanel {
         let rows = self.shown.clone();
         let speed_limited = self.speed_limited.clone();
         let watches = Rc::new(RefCell::new(DownloadWatches::default()));
+        // The JDownloader that they watch.
+        let watched = Rc::new(Cell::new(remote::choice()));
         let keep_awake = Rc::new(KeepAwake::new(app));
 
         // How many were started, and which one the table shows.
@@ -2039,6 +2045,8 @@ impl DownloadsPanel {
             let on_speed = on_speed.clone();
             let keep_awake = keep_awake.clone();
             let watches = watches.clone();
+            let watched = watched.clone();
+            let asked = Unchanged::since_now();
             let notifier = notifier.clone();
             let refresh = after_check.clone();
 
@@ -2046,12 +2054,17 @@ impl DownloadsPanel {
             let tracked = file_hash::tracked();
             let api_fetch = api.clone();
             std::thread::spawn(move || {
-                if let Ok((packages, links)) = api_fetch.query_downloads() {
-                    let limit_enabled = GeneralSettings::new(api_fetch.clone())
-                        .get_download_speed_limit_enabled()
-                        .unwrap_or(false);
-                    let stop_mark = api_fetch.stop_mark().ok().flatten();
-                    let status = api_fetch.get_toolbar_status().ok();
+                let settings = GeneralSettings::new(api_fetch.clone());
+                let (lists, (limit_enabled, (stop_mark, status))) = both(
+                    || api_fetch.query_downloads(),
+                    || {
+                        both(
+                            || settings.get_download_speed_limit_enabled().unwrap_or(false),
+                            || both(|| api_fetch.stop_mark().ok().flatten(), || api_fetch.get_toolbar_status().ok()),
+                        )
+                    },
+                );
+                if let Ok((packages, links)) = lists {
                     let paused = status.as_ref().is_some_and(|status| status.pause);
                     let is_running = status.as_ref().is_some_and(|status| status.running);
                     let started = status.is_none_or(|status| status.running);
@@ -2079,6 +2092,13 @@ impl DownloadsPanel {
 
             glib::MainContext::default().spawn_local(async move {
                 let fetched = rx.recv().await;
+                if !asked.is_current() {
+                    return;
+                }
+                // What is in another one isn't news.
+                if watched.replace(remote::choice()) != remote::choice() {
+                    watches.take();
+                }
                 if fetched.is_err() && number >= shown.get() {
                     // JDownloader doesn't answer.
                     keep_awake.update(false);
@@ -2151,12 +2171,16 @@ impl DownloadsPanel {
                     look_for_space(&watches, &notifier, &new_links, is_running);
 
                     rows.set(new_packages, new_links);
+                    busy::updated(busy::Part::Downloads);
                 }
             });
         });
         self.refresh.0.replace(Some(refresh.clone()));
+        busy::on_refresh(busy::Part::Downloads, refresh.clone());
         glib::source::timeout_add_local(Duration::from_secs(2), move || {
-            refresh();
+            if !crate::jd::connection::is_crowded() {
+                refresh();
+            }
             glib::ControlFlow::Continue
         });
     }

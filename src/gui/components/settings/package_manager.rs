@@ -1,5 +1,6 @@
 use adw::prelude::*;
-use gtk4::glib;
+use std::cell::Cell;
+use std::rc::Rc;
 use std::sync::Arc;
 use std::thread;
 use std::time::Duration;
@@ -7,7 +8,7 @@ use std::time::Duration;
 use crate::gui::components::editable_list::ListActions;
 use crate::gui::components::{rows, EditableList};
 use crate::gui::dialogs::PackagizerRuleDialog;
-use crate::gui::spawn::api_save;
+use crate::gui::spawn::{api_call, api_save};
 use crate::jd::{JdApi, PackagizerRule, PackagizerSettings};
 
 fn wait_ready(packagizer: &PackagizerSettings) -> bool {
@@ -66,31 +67,43 @@ impl PackageManagerPage {
         rules.group.set_sensitive(false);
         let page = rows::page(&[&enable_group, &rules.group]);
 
-        let (tx, rx) = async_channel::bounded::<(bool, Vec<PackagizerRule>)>(1);
-        thread::spawn({
-            let packagizer = packagizer.clone();
-            move || {
-                if !wait_ready(&packagizer) {
+        // What's in the row isn't the user's doing while it's being filled.
+        let loading = Rc::new(Cell::new(false));
+        enable.connect_active_notify({
+            let (rules, packagizer, loading) = (rules.clone(), packagizer.clone(), loading.clone());
+            move |row| {
+                if loading.get() {
                     return;
                 }
-                let enabled = packagizer.get_packagizer_enabled().unwrap_or(true);
-                let list = packagizer.get_rule_list().unwrap_or_default();
-                let _ = tx.try_send((enabled, list));
-            }
-        });
-        glib::MainContext::default().spawn_local(async move {
-            let Ok((enabled, list)) = rx.recv().await else { return };
-            enable.set_active(enabled);
-            enable.set_sensitive(true);
-            rules.load(list);
-            rules.group.set_sensitive(enabled);
-            enable.connect_active_notify(move |row| {
                 let active = row.is_active();
                 rules.group.set_sensitive(active);
                 let packagizer = packagizer.clone();
                 api_save("the package manager", move || packagizer.set_packagizer_enabled(active));
-            });
+            }
         });
+        let load = move || {
+            let (packagizer, enable, rules, loading) =
+                (packagizer.clone(), enable.clone(), rules.clone(), loading.clone());
+            api_call(
+                move || {
+                    wait_ready(&packagizer).then(|| {
+                        let enabled = packagizer.get_packagizer_enabled().unwrap_or(true);
+                        (enabled, packagizer.get_rule_list().unwrap_or_default())
+                    })
+                },
+                move |found| {
+                    let Some((enabled, list)) = found else { return };
+                    loading.set(true);
+                    enable.set_active(enabled);
+                    loading.set(false);
+                    enable.set_sensitive(true);
+                    rules.load(list);
+                    rules.group.set_sensitive(enabled);
+                },
+            );
+        };
+        load();
+        crate::gui::devices::on_change(load);
         page
     }
 }

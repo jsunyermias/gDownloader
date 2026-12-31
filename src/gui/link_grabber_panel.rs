@@ -15,6 +15,7 @@ use gtk4::gio;
 use gtk4::glib;
 use serde_json::Value;
 
+use crate::gui::busy;
 use crate::gui::clipboard;
 use crate::gui::events::CollectorWatch;
 use crate::gui::notifications::{list_names, Button, Kind, Notifier};
@@ -34,6 +35,8 @@ use crate::gui::list_sort::{ListSort, Sorters};
 use crate::gui::details_panel::{Details, Item, Source};
 use crate::gui::package_info::{show_values, DetailValue, MediaButtons, PackageActions, PackageExtras, PackageInfo};
 use crate::gui::package_tree::{append_expander_column, tree_item, LiveCells, PackageTree, SecondLine};
+use crate::gui::spawn::Unchanged;
+use crate::jd::api::direct::remote;
 use crate::jd::{AddLinksOptions, JdApi, LinkFilterSettings, LinkgrabberSettings};
 
 /// How many hosters fit in a row with their names, and just with their icons.
@@ -594,6 +597,8 @@ impl LinkGrabberPanel {
     /// variants and of the hosters.
     pub fn start_refresh(&self, api: Arc<JdApi>, notifier: Notifier) {
         let watch = Rc::new(RefCell::new(CollectorWatch::default()));
+        // The JDownloader that it watches.
+        let watched = Rc::new(Cell::new(remote::choice()));
         let rows = self.shown.clone();
         let fetching: Arc<Mutex<HashSet<String>>> = Arc::default();
         // How many were started, and which one the table shows.
@@ -603,7 +608,8 @@ impl LinkGrabberPanel {
             started_count.set(number);
             let (rows, shown) = (rows.clone(), shown.clone());
             let fetching = fetching.clone();
-            let (watch, notifier) = (watch.clone(), notifier.clone());
+            let (watch, watched, notifier) = (watch.clone(), watched.clone(), notifier.clone());
+            let asked = Unchanged::since_now();
             let (api, fetch_api) = (api.clone(), api.clone());
             crate::gui::spawn::api_call(
                 move || {
@@ -619,6 +625,13 @@ impl LinkGrabberPanel {
                     let Ok((packages, links)) = result else {
                         return;
                     };
+                    if !asked.is_current() {
+                        return;
+                    }
+                    // What is in another one isn't news.
+                    if watched.replace(remote::choice()) != remote::choice() {
+                        watch.take();
+                    }
                     // They may take more or less.
                     if number < shown.replace(number.max(shown.get())) {
                         return;
@@ -649,12 +662,16 @@ impl LinkGrabberPanel {
                     let news = watch.borrow_mut().update(&checked);
                     tell_of_links(&notifier, &links.iter().filter(|link| news.contains(&link.uuid)).collect::<Vec<_>>());
                     rows.set(packages, links);
+                    busy::updated(busy::Part::Links);
                 },
             );
         });
         self.refresh.0.replace(Some(refresh.clone()));
+        busy::on_refresh(busy::Part::Links, refresh.clone());
         glib::source::timeout_add_local(Duration::from_secs(2), move || {
-            refresh();
+            if !crate::jd::connection::is_crowded() {
+                refresh();
+            }
             glib::ControlFlow::Continue
         });
     }
@@ -725,7 +742,7 @@ fn confirm_actions(api: &Arc<JdApi>, refresh: &Refresh, rows: &Rc<ShownRows>) ->
 
 /// What JDownloader does with the links it finds, for the menu of this view.
 fn view_options(api: &Arc<JdApi>) -> crate::gui::menus::Toggles {
-    type Read = Box<dyn Fn() -> bool + Send>;
+    type Read = Box<dyn Fn() -> bool + Send + Sync>;
     type Write = Arc<dyn Fn(bool) -> anyhow::Result<()> + Send + Sync>;
 
     let options = crate::gui::menus::Toggles::new("collector-view");
@@ -780,15 +797,22 @@ fn view_options(api: &Arc<JdApi>) -> crate::gui::menus::Toggles {
         checks.push(check);
         reads.push(read);
     }
-    crate::gui::spawn::api_call(
-        move || reads.iter().map(|read| read()).collect::<Vec<_>>(),
-        move |values| {
-            for (check, value) in checks.iter().zip(values) {
-                check.set_active(value);
-            }
-            loading.set(false);
-        },
-    );
+    let (checks, reads) = (Rc::new(checks), Arc::new(reads));
+    let load = move || {
+        let (checks, reads, loading) = (checks.clone(), reads.clone(), loading.clone());
+        crate::gui::spawn::api_call(
+            move || reads.iter().map(|read| read()).collect::<Vec<_>>(),
+            move |values| {
+                loading.set(true);
+                for (check, value) in checks.iter().zip(values) {
+                    check.set_active(value);
+                }
+                loading.set(false);
+            },
+        );
+    };
+    load();
+    crate::gui::devices::on_change(load);
     options
 }
 

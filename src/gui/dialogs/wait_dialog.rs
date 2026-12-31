@@ -7,10 +7,16 @@ pub struct WaitDialog {
 }
 
 impl WaitDialog {
+    /// Without any text, for what is usually over in a moment.
+    pub fn show_spinner(parent: &impl IsA<gtk4::Widget>) -> Self {
+        Self::show(parent, "")
+    }
+
     pub fn show(parent: &impl IsA<gtk4::Widget>, message: &str) -> Self {
         let spinner = adw::Spinner::new();
         spinner.set_size_request(32, 32);
         let label = gtk4::Label::new(Some(message));
+        label.set_visible(!message.is_empty());
         label.set_wrap(true);
         label.set_justify(gtk4::Justification::Center);
 
@@ -30,7 +36,8 @@ impl WaitDialog {
         content.append(&detail);
 
         let dialog = adw::Dialog::builder()
-            .title(message)
+            // What tells it to those who can't see it.
+            .title(if message.is_empty() { "JDownloader" } else { message })
             .can_close(false)
             .presentation_mode(adw::DialogPresentationMode::Floating)
             .child(&content)

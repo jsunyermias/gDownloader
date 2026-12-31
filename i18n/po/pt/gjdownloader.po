@@ -3477,3 +3477,6 @@ msgstr "Não foi possível contactar este dispositivo. Escolha outro ou tente no
 
 msgid "Disconnecting…"
 msgstr "A desligar…"
+
+msgid "Switch to"
+msgstr "Mudar para"

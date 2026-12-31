@@ -14,6 +14,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+use crate::jd::connection::both;
 use std::collections::HashMap;
 
 use anyhow::Result;
@@ -154,8 +155,8 @@ impl JdApi {
     /// the package-level rows in the tree); `links` are merged with their
     /// package's `saveTo`/`name`.
     pub fn query_collector(&self) -> Result<(Vec<Value>, Vec<Value>)> {
-        let links = self.query_linkcollector_links()?;
-        let packages = self.query_linkcollector_packages()?;
+        let (links, packages) = both(|| self.query_linkcollector_links(), || self.query_linkcollector_packages());
+        let (links, packages) = (links?, packages?);
 
         let mut save_to_by_package: HashMap<u64, String> = HashMap::new();
         let mut name_by_package: HashMap<u64, String> = HashMap::new();

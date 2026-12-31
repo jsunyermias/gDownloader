@@ -161,9 +161,9 @@ impl CoreDot {
         text.set_label(&status.short_description());
     }
 
-    /// The same in the settings, with what opens and restarts JDownloader. Only once, as it
+    /// The same in the settings, with what chooses, opens and restarts JDownloader. Only once, as it
     /// has the widgets that are kept up to date.
-    pub fn settings_group(&self) -> adw::PreferencesGroup {
+    pub fn settings_group(&self, device: &adw::ComboRow) -> adw::PreferencesGroup {
         let status = adw::ActionRow::builder().title(tr!("Status").to_string()).build();
         let (dot, text) = &self.row;
         let suffix = gtk4::Box::new(gtk4::Orientation::Horizontal, 8);
@@ -185,6 +185,7 @@ impl CoreDot {
         let buttons = adw::PreferencesRow::builder().activatable(false).focusable(false).child(&buttons).build();
 
         let group = adw::PreferencesGroup::builder().title("JDownloader").build();
+        group.add(device);
         group.add(&status);
         group.add(&buttons);
         group

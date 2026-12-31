@@ -9,7 +9,7 @@ use gtk4::glib;
 
 use crate::gui::events::NewsWatch;
 use crate::gui::notifications::{list_names, Button, Kind, Notifier};
-use crate::gui::spawn::api_call;
+use crate::gui::spawn::{api_call, Unchanged};
 use crate::jd::{AccountQuery, AccountStorable, JdAccounts, JdApi};
 
 /// JDownloader itself doesn't check them often.
@@ -18,11 +18,17 @@ const INTERVAL: Duration = Duration::from_secs(120);
 pub fn start(api: Arc<JdApi>, notifier: Notifier) {
     let accounts = JdAccounts::new(api);
     let watch = Rc::new(RefCell::new(NewsWatch::default()));
+    // What is wrong in another JDownloader isn't news.
+    super::devices::on_change({
+        let watch = watch.clone();
+        move || drop(watch.take())
+    });
     glib::timeout_add_local(INTERVAL, move || {
         if !Kind::Account.is_enabled() {
             return glib::ControlFlow::Continue;
         }
         let (accounts, watch, notifier) = (accounts.clone(), watch.clone(), notifier.clone());
+        let asked = Unchanged::since_now();
         api_call(
             move || {
                 accounts.list_accounts(&AccountQuery {
@@ -39,7 +45,7 @@ pub fn start(api: Arc<JdApi>, notifier: Notifier) {
                 })
             },
             move |found| {
-                let Ok(found) = found else {
+                let Some(found) = found.ok().filter(|_| asked.is_current()) else {
                     return;
                 };
                 let wrong: Vec<(String, &AccountStorable)> =

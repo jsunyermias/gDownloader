@@ -3477,3 +3477,6 @@ msgstr "Impossibile raggiungere questo dispositivo. Scegline un altro o riprova.
 
 msgid "Disconnecting…"
 msgstr "Disconnessione…"
+
+msgid "Switch to"
+msgstr "Passa a"

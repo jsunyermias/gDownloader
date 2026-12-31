@@ -3487,3 +3487,6 @@ msgstr "Zařízení není dostupné. Vyberte jiné nebo to zkuste znovu."
 
 msgid "Disconnecting…"
 msgstr "Odpojování…"
+
+msgid "Switch to"
+msgstr "Přepnout na"

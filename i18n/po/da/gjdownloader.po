@@ -3470,3 +3470,6 @@ msgstr "Enheden kunne ikke nås. Vælg en anden, eller prøv igen."
 
 msgid "Disconnecting…"
 msgstr "Afbryder forbindelsen…"
+
+msgid "Switch to"
+msgstr "Skift til"

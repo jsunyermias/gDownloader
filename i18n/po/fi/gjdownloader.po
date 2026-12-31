@@ -3474,3 +3474,6 @@ msgstr "Laitteeseen ei saatu yhteyttä. Valitse toinen tai yritä uudelleen."
 
 msgid "Disconnecting…"
 msgstr "Katkaistaan yhteyttä…"
+
+msgid "Switch to"
+msgstr "Vaihda"

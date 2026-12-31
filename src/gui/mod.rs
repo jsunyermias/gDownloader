@@ -6,6 +6,7 @@ pub mod autostart;
 pub mod captchas;
 pub mod cells;
 mod background;
+mod busy;
 mod capabilities;
 pub mod clipboard;
 pub mod components;
@@ -16,6 +17,7 @@ pub mod details_panel;
 mod details_place;
 mod editable_title;
 pub mod dialogs;
+mod devices;
 mod dlc;
 pub mod donate;
 pub mod download_limits;
@@ -132,8 +134,9 @@ pub fn build_ui(app: &adw::Application) {
     ));
     let collector = Rc::new(LinkGrabberPanel::build(Arc::clone(&api)));
     let core_dot = core_status::CoreDot::new();
+    let switcher = devices::Switcher::new(&window);
     let settings =
-        Rc::new(SettingsPanel::build(Arc::clone(&process), jar_path.clone(), download_limits.clone(), &core_dot.settings_group()));
+        Rc::new(SettingsPanel::build(Arc::clone(&process), jar_path.clone(), download_limits.clone(), &core_dot.settings_group(switcher.row())));
 
     // ── Views + header bar ───────────────────────────────────────────────────
     let stack = adw::ViewStack::builder().enable_transitions(true).build();
@@ -161,6 +164,7 @@ pub fn build_ui(app: &adw::Application) {
         &downloads.search.bar,
         &collector,
         &download_limits,
+        &switcher,
     );
 
     // ── Window actions ───────────────────────────────────────────────────────
@@ -424,12 +428,17 @@ pub fn build_ui(app: &adw::Application) {
     // `GeneralSettings::set_delay_write_mode`.
     {
         let general_settings = GeneralSettings::new(Arc::clone(&api));
-        std::thread::spawn(move || {
-            // However long it takes to start.
-            while !general_settings.is_ready() || general_settings.set_delay_write_mode("OFF").is_err() {
-                std::thread::sleep(Duration::from_millis(500));
-            }
-        });
+        let load = move || {
+            let general_settings = general_settings.clone();
+            std::thread::spawn(move || {
+                // However long it takes to start.
+                while !general_settings.is_ready() || general_settings.set_delay_write_mode("OFF").is_err() {
+                    std::thread::sleep(Duration::from_millis(500));
+                }
+            });
+        };
+        load();
+        devices::on_change(load);
     }
 
     // Restore clipboard monitoring state from JD config on startup.
@@ -537,6 +546,10 @@ pub fn build_ui(app: &adw::Application) {
             }
         }
     };
+    busy::set_up(&window, {
+        let app = app.clone();
+        move |is_blocked| set_accels(&app, !is_blocked)
+    });
     let restart_jd = {
         let (api, process, block) = (Arc::clone(&api), Arc::clone(&process), block.clone());
         let blocked = blocked.clone();
@@ -642,6 +655,23 @@ pub fn build_ui(app: &adw::Application) {
             }
         }
     });
+    switcher.connect_switched({
+        let (app, api, limits) = (app.clone(), Arc::clone(&api), download_limits.clone());
+        let lists = [
+            downloads.shown.clone(),
+            collector.shown.clone(),
+        ];
+        move || {
+            for shown in &lists {
+                shown.set(Vec::new(), Vec::new());
+            }
+            crate::jd::my_jdownloader::forget_account();
+            limits.reload();
+            let api = Arc::clone(&api);
+            std::thread::spawn(move || capabilities::refresh(&api));
+            shell_api::tell_device_changed(&app);
+        }
+    });
     let choose_connection = {
         let (content, launch) = (content.downgrade(), launch.clone());
         move || {
@@ -705,6 +735,12 @@ pub fn build_ui(app: &adw::Application) {
                         crate::jd::my_jdownloader::forget_account();
                         limits.reload();
                         open_waiting();
+                        if jd::connection::is_remote() {
+                            // Logging in may take longer than what is waited for at the start.
+                            devices::changed();
+                            switcher.refresh();
+                            busy::until_updated(|| ());
+                        }
                     }
                     JdMessage::Error(text) => {
                         if let Some(wait) = blocked.take() {

@@ -3482,3 +3482,6 @@ msgstr "No s'ha pogut contactar amb aquest dispositiu. Tria'n un altre o torna-h
 
 msgid "Disconnecting…"
 msgstr "S'està desconnectant…"
+
+msgid "Switch to"
+msgstr "Canvia a"

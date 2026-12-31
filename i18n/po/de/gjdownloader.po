@@ -3485,3 +3485,6 @@ msgstr "Dieses Gerät ist nicht erreichbar. Wähle ein anderes oder versuche es 
 
 msgid "Disconnecting…"
 msgstr "Verbindung wird getrennt…"
+
+msgid "Switch to"
+msgstr "Wechseln zu"

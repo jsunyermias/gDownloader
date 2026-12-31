@@ -82,6 +82,8 @@
 .gjdownloader-light.gjdownloader-light.gjdownloader-light.gjdownloader-light .gjdownloader-links:focus, .gjdownloader-light.gjdownloader-light.gjdownloader-light.gjdownloader-light .gjdownloader-links:hover { background-color: transparent; border: none; box-shadow: none; }
 .gjdownloader-light.gjdownloader-light.gjdownloader-light.gjdownloader-light .gjdownloader-priority:checked, .gjdownloader-light.gjdownloader-light.gjdownloader-light.gjdownloader-light .gjdownloader-priority:checked:focus { background-color: -st-accent-color; color: -st-accent-fg-color; }
 .gjdownloader-light.gjdownloader-light.gjdownloader-light.gjdownloader-light .gjdownloader-contents-icon { background-color: rgba(128, 128, 128, 0.22); }
+.gjdownloader-light.gjdownloader-light.gjdownloader-light.gjdownloader-light .gjdownloader-contents-icon:hover, .gjdownloader-light.gjdownloader-light.gjdownloader-light.gjdownloader-light .gjdownloader-contents-icon:focus { background-color: rgba(128, 128, 128, 0.35); }
+.gjdownloader-light.gjdownloader-light.gjdownloader-light.gjdownloader-light .gjdownloader-contents-icon:active { background-color: rgba(128, 128, 128, 0.55); }
 .gjdownloader-light.gjdownloader-light.gjdownloader-light.gjdownloader-light .gjdownloader-answer.destructive, .gjdownloader-light.gjdownloader-light.gjdownloader-light.gjdownloader-light .gjdownloader-answer.destructive:focus { background-color: rgba(224, 69, 60, 0.25); }
 .gjdownloader-light.gjdownloader-light.gjdownloader-light.gjdownloader-light .gjdownloader-answer.destructive:hover { background-color: rgba(224, 69, 60, 0.38); }
 .gjdownloader-light.gjdownloader-light.gjdownloader-light.gjdownloader-light .gjdownloader-answer.destructive:active { background-color: rgba(224, 69, 60, 0.5); }
@@ -184,6 +186,8 @@
 .gjdownloader-dark.gjdownloader-dark.gjdownloader-dark.gjdownloader-dark .gjdownloader-links:focus, .gjdownloader-dark.gjdownloader-dark.gjdownloader-dark.gjdownloader-dark .gjdownloader-links:hover { background-color: transparent; border: none; box-shadow: none; }
 .gjdownloader-dark.gjdownloader-dark.gjdownloader-dark.gjdownloader-dark .gjdownloader-priority:checked, .gjdownloader-dark.gjdownloader-dark.gjdownloader-dark.gjdownloader-dark .gjdownloader-priority:checked:focus { background-color: -st-accent-color; color: -st-accent-fg-color; }
 .gjdownloader-dark.gjdownloader-dark.gjdownloader-dark.gjdownloader-dark .gjdownloader-contents-icon { background-color: rgba(128, 128, 128, 0.22); }
+.gjdownloader-dark.gjdownloader-dark.gjdownloader-dark.gjdownloader-dark .gjdownloader-contents-icon:hover, .gjdownloader-dark.gjdownloader-dark.gjdownloader-dark.gjdownloader-dark .gjdownloader-contents-icon:focus { background-color: rgba(128, 128, 128, 0.35); }
+.gjdownloader-dark.gjdownloader-dark.gjdownloader-dark.gjdownloader-dark .gjdownloader-contents-icon:active { background-color: rgba(128, 128, 128, 0.55); }
 .gjdownloader-dark.gjdownloader-dark.gjdownloader-dark.gjdownloader-dark .gjdownloader-answer.destructive, .gjdownloader-dark.gjdownloader-dark.gjdownloader-dark.gjdownloader-dark .gjdownloader-answer.destructive:focus { background-color: rgba(224, 69, 60, 0.25); }
 .gjdownloader-dark.gjdownloader-dark.gjdownloader-dark.gjdownloader-dark .gjdownloader-answer.destructive:hover { background-color: rgba(224, 69, 60, 0.38); }
 .gjdownloader-dark.gjdownloader-dark.gjdownloader-dark.gjdownloader-dark .gjdownloader-answer.destructive:active { background-color: rgba(224, 69, 60, 0.5); }

@@ -3491,3 +3491,6 @@ msgstr "Nie można połączyć się z tym urządzeniem. Wybierz inne albo sprób
 
 msgid "Disconnecting…"
 msgstr "Rozłączanie…"
+
+msgid "Switch to"
+msgstr "Przełącz na"

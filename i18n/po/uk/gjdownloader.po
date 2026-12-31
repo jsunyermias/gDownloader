@@ -3497,3 +3497,6 @@ msgstr "Не вдалося зв'язатися з пристроєм. Вибе�
 
 msgid "Disconnecting…"
 msgstr "Від'єднання…"
+
+msgid "Switch to"
+msgstr "Перемкнутися на"

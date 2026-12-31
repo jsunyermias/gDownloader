@@ -174,6 +174,10 @@ impl ExtensionManagerPage {
             }
         };
         load(Duration::from_secs(25));
+        crate::gui::devices::on_change({
+            let load = load.clone();
+            move || load(Duration::from_secs(25))
+        });
 
         let load_c = load.clone();
         refresh_btn.connect_clicked(move |_| load_c(Duration::from_secs(3)));

@@ -1,5 +1,5 @@
 use adw::prelude::*;
-use gtk4::glib;
+use crate::jd::connection::both;
 use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -74,39 +74,53 @@ fn load_settings_from_api(
         return None;
     }
 
-    let mut d = GeneralSettingsData::default();
-
-    if let Ok(v) = general.get_default_download_folder() {
-        d.download_folder = v;
-    }
-    if let Ok(v) = general.get_cleanup_after_download_action() {
-        d.cleanup_after_download = v;
-    }
-    if let Ok(v) = general.get_if_file_exists_action() {
-        d.if_file_exists = v;
-    }
-    if let Ok(v) = general.get_auto_start_download_option() {
-        d.auto_start = v;
-    }
-    if let Ok(v) = general.get_show_countdown_on_auto_start_downloads() {
-        d.countdown_enabled = v;
-    }
-    if let Ok(v) = general.get_auto_start_countdown_seconds() {
-        d.countdown = v;
-    }
-    if let Ok(v) = general.get_hash_check_enabled() {
-        d.hash_check = v;
-    }
-    if let Ok(v) = general.get_hash_retry_enabled() {
-        d.hash_retry = v;
-    }
-    if let Ok(v) = general.get_auto_open_container_after_download() {
-        d.open_container = v;
-    }
-    if let Ok(v) = linkgrabber.get_various_package_enabled() {
-        d.various_package = v;
-    }
-
+    let (folder, (texts, (countdown, (hashes, links)))) = both(
+        || general.get_default_download_folder(),
+        || {
+            both(
+                || {
+                    both(
+                        || general.get_cleanup_after_download_action(),
+                        || both(|| general.get_if_file_exists_action(), || general.get_auto_start_download_option()),
+                    )
+                },
+                || {
+                    both(
+                        || {
+                            both(
+                                || general.get_show_countdown_on_auto_start_downloads(),
+                                || general.get_auto_start_countdown_seconds(),
+                            )
+                        },
+                        || {
+                            both(
+                                || both(|| general.get_hash_check_enabled(), || general.get_hash_retry_enabled()),
+                                || {
+                                    both(
+                                        || general.get_auto_open_container_after_download(),
+                                        || linkgrabber.get_various_package_enabled(),
+                                    )
+                                },
+                            )
+                        },
+                    )
+                },
+            )
+        },
+    );
+    let default = GeneralSettingsData::default();
+    let d = GeneralSettingsData {
+        download_folder: folder.unwrap_or(default.download_folder),
+        cleanup_after_download: texts.0.unwrap_or(default.cleanup_after_download),
+        if_file_exists: texts.1.0.unwrap_or(default.if_file_exists),
+        auto_start: texts.1.1.unwrap_or(default.auto_start),
+        countdown_enabled: countdown.0.unwrap_or(default.countdown_enabled),
+        countdown: countdown.1.unwrap_or(default.countdown),
+        hash_check: hashes.0.unwrap_or(default.hash_check),
+        hash_retry: hashes.1.unwrap_or(default.hash_retry),
+        open_container: links.0.unwrap_or(default.open_container),
+        various_package: links.1.unwrap_or(default.various_package),
+    };
     Some(d)
 }
 
@@ -421,36 +435,37 @@ impl GeneralSettingsPage {
             }
         });
 
-        // Loads the remaining settings from the internal JDownloader API
-        // once (JDownloader never changes these on its own, and nothing
-        // else in gDownloader edits them, so a single one-time load is
-        // enough — unlike chunks/parallel downloads/parallel per host
-        // above, which the Downloads list's Quick Settings menu can also
-        // change and so need the shared, always-current cache instead).
-        let (tx, rx) = async_channel::bounded::<GeneralSettingsData>(1);
-        let general_for_load = general.clone();
-        let linkgrabber_for_load = linkgrabber.clone();
-        thread::spawn(move || {
-            if let Some(settings) = load_settings_from_api(&general_for_load, &linkgrabber_for_load) {
-                let _ = tx.try_send(settings);
-            }
+        // JDownloader never changes the rest on its own, and nothing else edits them, so they
+        // are only read again when there's another JDownloader. The limits above can also be
+        // changed from the list, so they are in a shared cache.
+        let show = Rc::new(move |settings: GeneralSettingsData| {
+            loading.set(true);
+            download_folder.set_text(&settings.download_folder);
+            rows::select_value(&remove_combo, &CLEANUP_VALUES, &settings.cleanup_after_download);
+            rows::select_value(&exists_combo, &EXISTS_VALUES, &settings.if_file_exists);
+            rows::select_value(&auto_combo, &AUTOSTART_VALUES, &settings.auto_start);
+            countdown.set_enable_expansion(settings.countdown_enabled);
+            countdown_spin.set_value(settings.countdown as f64);
+            various_package.set_active(settings.various_package);
+            auto_crc.set_active(settings.hash_check);
+            restart_crc.set_active(settings.hash_retry);
+            open_container.set_active(settings.open_container);
+            loading.set(false);
         });
-
-        glib::MainContext::default().spawn_local(async move {
-            if let Ok(settings) = rx.recv().await {
-                download_folder.set_text(&settings.download_folder);
-                rows::select_value(&remove_combo, &CLEANUP_VALUES, &settings.cleanup_after_download);
-                rows::select_value(&exists_combo, &EXISTS_VALUES, &settings.if_file_exists);
-                rows::select_value(&auto_combo, &AUTOSTART_VALUES, &settings.auto_start);
-                countdown.set_enable_expansion(settings.countdown_enabled);
-                countdown_spin.set_value(settings.countdown as f64);
-                various_package.set_active(settings.various_package);
-                auto_crc.set_active(settings.hash_check);
-                restart_crc.set_active(settings.hash_retry);
-                open_container.set_active(settings.open_container);
-                loading.set(false);
-            }
-        });
+        let load = move || {
+            let (general, linkgrabber, show) = (general.clone(), linkgrabber.clone(), show.clone());
+            api_call(
+                move || load_settings_from_api(&general, &linkgrabber),
+                move |settings| {
+                    if let Some(settings) = settings {
+                        show(settings);
+                        crate::gui::busy::updated(crate::gui::busy::Part::Settings);
+                    }
+                },
+            );
+        };
+        load();
+        crate::gui::devices::on_change(load);
 
         Self { widget }
     }

@@ -3475,3 +3475,6 @@ msgstr "Dit apparaat is niet bereikbaar. Kies een ander of probeer het opnieuw."
 
 msgid "Disconnecting…"
 msgstr "Verbinding verbreken…"
+
+msgid "Switch to"
+msgstr "Wisselen naar"

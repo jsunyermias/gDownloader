@@ -3473,3 +3473,6 @@ msgstr "Fikk ikke kontakt med enheten. Velg en annen, eller prøv igjen."
 
 msgid "Disconnecting…"
 msgstr "Kobler fra…"
+
+msgid "Switch to"
+msgstr "Bytt til"

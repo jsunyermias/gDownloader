@@ -2,13 +2,19 @@
 use gtk4::{gio, prelude::*};
 use std::{cell::RefCell, rc::Rc};
 
+const PATH: &str = "/io/github/jsunyermias/gjdownloader/Shell";
+const INTERFACE: &str = "io.github.jsunyermias.gjdownloader.Shell";
+/// Not of JDownloader: whether it's in another computer, where its files can't be opened from here.
+const IS_REMOTE: &str = "gjdownloader/isRemote";
 const XML: &str = r#"<node><interface name="io.github.jsunyermias.gjdownloader.Shell">
 <method name="Call"><arg type="s" direction="in"/><arg type="as" direction="in"/><arg type="s" direction="out"/></method>
+<signal name="DeviceChanged"/>
 </interface></node>"#;
 
 fn allowed(method: &str, params: &[String]) -> bool {
     match method {
-        "toolbar/getStatus"
+        IS_REMOTE
+        | "toolbar/getStatus"
         | "toolbar/startDownloads"
         | "toolbar/stopDownloads"
         | "toolbar/togglePauseDownloads" => params.is_empty(),
@@ -66,13 +72,18 @@ pub fn register(app: &adw::Application) -> anyhow::Result<()> {
     );
     let node = gio::DBusNodeInfo::for_xml(XML)?;
     bus.register_object(
-        "/io/github/jsunyermias/gjdownloader/Shell",
+        PATH,
         &node.interfaces()[0],
     )
     .method_call(move |_, sender, _, _, _, args, invocation| {
         let (method, params) = args.get::<(String, Vec<String>)>().unwrap();
         if sender.is_none() || sender != owner.borrow().as_deref() || !allowed(&method, &params) {
             invocation.return_dbus_error("org.freedesktop.DBus.Error.AccessDenied", "Denied");
+            return;
+        }
+        if method == IS_REMOTE {
+            let is_remote = crate::jd::connection::is_remote();
+            invocation.return_value(Some(&(is_remote.to_string(),).to_variant()));
             return;
         }
         super::spawn::api_call(
@@ -91,6 +102,15 @@ pub fn register(app: &adw::Application) -> anyhow::Result<()> {
     })
     .build()?;
     Ok(())
+}
+
+/// Tells the extension that the lists that it has are those of another JDownloader.
+pub fn tell_device_changed(app: &adw::Application) {
+    if let Some(bus) = app.dbus_connection() {
+        if let Err(e) = bus.emit_signal(None, PATH, INTERFACE, "DeviceChanged", None) {
+            log::debug!("the extension wasn't told: {e}");
+        }
+    }
 }
 
 #[cfg(test)]
@@ -115,6 +135,7 @@ mod tests {
     #[test]
     fn restrict_shell_operations() {
         assert!(super::allowed("toolbar/getStatus", &[]));
+        assert!(super::allowed("gjdownloader/isRemote", &[]));
         assert!(!super::allowed("system/exitJD", &[]));
         assert!(!super::allowed(
             "config/get",

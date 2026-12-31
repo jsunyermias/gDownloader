@@ -3476,3 +3476,6 @@ msgstr "No se pudo conectar con este dispositivo. Elige otro o vuelve a intentar
 
 msgid "Disconnecting…"
 msgstr "Desconectando…"
+
+msgid "Switch to"
+msgstr "Cambiar a"

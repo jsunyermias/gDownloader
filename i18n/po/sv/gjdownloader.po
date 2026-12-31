@@ -3472,3 +3472,6 @@ msgstr "Det gick inte att nå enheten. Välj en annan eller försök igen."
 
 msgid "Disconnecting…"
 msgstr "Kopplar från…"
+
+msgid "Switch to"
+msgstr "Byt till"

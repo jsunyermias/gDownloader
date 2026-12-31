@@ -3432,3 +3432,6 @@ msgstr "无法连接到此设备。请选择其他设备或重试。"
 
 msgid "Disconnecting…"
 msgstr "正在断开连接…"
+
+msgid "Switch to"
+msgstr "切换到"

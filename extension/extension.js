@@ -13,6 +13,7 @@ import Shell from "gi://Shell";
 import St from "gi://St";
 
 import {Extension, gettext as tr} from "resource:///org/gnome/shell/extensions/extension.js";
+import {Spinner} from "resource:///org/gnome/shell/ui/animation.js";
 import {ensureActorVisibleInScrollView} from "resource:///org/gnome/shell/misc/animationUtils.js";
 import * as Main from "resource:///org/gnome/shell/ui/main.js";
 import * as ModalDialog from "resource:///org/gnome/shell/ui/modalDialog.js";
@@ -366,13 +367,13 @@ class GjdownloaderGrowingButton extends St.Button {
     }
 });
 
-/** The one to see the other list: as wide as that to open, in any language, unless it tells its name. */
+/** The one to see the other list: as wide as that to open, in any language, unless it tells its name or it's round. */
 const SwitchButton = GObject.registerClass(
 class GjdownloaderSwitchButton extends St.Button {
     _init(gicon) {
         super._init({
             style_class: "button gjdownloader-title-button gjdownloader-switch", can_focus: true,
-            x_expand: true, x_align: Clutter.ActorAlign.START, y_align: Clutter.ActorAlign.CENTER,
+            y_align: Clutter.ActorAlign.CENTER,
         });
         this._space = label("", {text: tr("Open"), opacity: 0});
         this._text = label("", {visible: false});
@@ -394,6 +395,14 @@ class GjdownloaderSwitchButton extends St.Button {
     grow(isGrown) {
         this._text.visible = isGrown;
         this._space.visible = !isGrown;
+        this.remove_style_class_name("gjdownloader-circle");
+    }
+
+    /** With only its icon, for a line without space for more. */
+    shrink() {
+        this.grow(false);
+        this._space.hide();
+        this.add_style_class_name("gjdownloader-circle");
     }
 });
 
@@ -506,14 +515,16 @@ class GjdownloaderProgress extends St.Widget {
 /** The state of a package, which turns into a button with another icon when it's pointed at. */
 const StateButton = GObject.registerClass(
 class GjdownloaderStateButton extends St.Button {
-    _init(icon, name, action) {
+    /** `style` is what it has in any state. */
+    _init(icon, name, action, style = "gjdownloader-state") {
         super._init({
-            style_class: "gjdownloader-state",
+            style_class: style,
             child: new St.Icon(),
             accessible_name: name,
             can_focus: true,
             y_align: Clutter.ActorAlign.CENTER,
         });
+        this._style = style;
         this._action = icon;
         this.connect("clicked", action);
         explain(this, () => name, true);
@@ -523,6 +534,7 @@ class GjdownloaderStateButton extends St.Button {
         this.connect("key-focus-out", () => this._update());
     }
 
+    /** `icon` is its name or itself. */
     show(icon, state) {
         this._state = [icon, state];
         this._update();
@@ -531,8 +543,8 @@ class GjdownloaderStateButton extends St.Button {
     _update() {
         const isButton = this.hover || this.pressed || this.has_key_focus();
         const [icon, state] = isButton ? [this._action, ""] : this._state;
-        this.child.icon_name = icon;
-        this.style_class = `gjdownloader-state ${state}`;
+        this.child.gicon = typeof icon === "string" ? new Gio.ThemedIcon({name: icon}) : icon;
+        this.style_class = `${this._style} ${state}`;
     }
 });
 
@@ -1072,7 +1084,7 @@ class GjdownloaderMoreItem extends PopupMenu.PopupMenuItem {
     }
 });
 
-/** Those of a package that are cleaned up at once, as in the application: which are, and whether also among the links. */
+/** Those of a package or a list that are cleaned up at once, as in the application: which are, and whether also among the links. */
 const CLEANUPS = [
     ["Delete finished", file => file.enabled && file.finished && !file.failed, false],
     ["Delete failed", file => file.enabled && file.failed, false],
@@ -1081,11 +1093,77 @@ const CLEANUPS = [
     ["Delete All", () => true, true],
 ];
 
-/** What cleans up a package: `button` opens the menu to choose what, and here it asks before doing it. */
-const CleanUp = GObject.registerClass(
+/**
+ * What `content` is in, for nothing to be done in it while a JDownloader in another computer makes a change: what is
+ * done meanwhile would be about what isn't there anymore.
+ */
+const Coverable = GObject.registerClass(
+class GjdownloaderCoverable extends St.Widget {
+    _init(content) {
+        super._init({layout_manager: new Clutter.BinLayout(), x_expand: true});
+        this._count = 0;
+        this._spinner = new Spinner(32);
+        this._cover = new St.Bin({
+            child: this._spinner, x_expand: true, y_expand: true, visible: false, reactive: true,
+        });
+        this._content = content;
+        this.add_child(content);
+        this.add_child(this._cover);
+        this.connect("captured-event", (_, event) => {
+            const isEscape = event.type() === Clutter.EventType.KEY_PRESS && event.get_key_symbol() === Clutter.KEY_Escape;
+            return this._count > 0 && !isEscape && [
+                Clutter.EventType.BUTTON_PRESS, Clutter.EventType.BUTTON_RELEASE, Clutter.EventType.KEY_PRESS,
+                Clutter.EventType.TOUCH_BEGIN, Clutter.EventType.TOUCH_END, Clutter.EventType.SCROLL,
+            ].includes(event.type()) ? Clutter.EVENT_STOP : Clutter.EVENT_PROPAGATE;
+        });
+    }
+
+    /** Covers it, if it `isNeeded`, until `work` is over. */
+    async during(isNeeded, work, onCovered = null) {
+        if (!isNeeded)
+            return work();
+        this._count++;
+        this._show();
+        onCovered?.();
+        try {
+            return await work();
+        } finally {
+            this._count--;
+            if (!this._isGone)
+                this._show();
+        }
+    }
+
+    get isCovered() {
+        return this._count > 0;
+    }
+
+    _show() {
+        const {isCovered} = this;
+        this._cover.visible = isCovered;
+        // Otherwise it isn't told of the events of what it has
+        this.reactive = isCovered;
+        this._content.opacity = isCovered ? 90 : 255;
+        if (isCovered)
+            this._spinner.play();
+        else
+            this._spinner.stop();
+    }
+
+    destroy() {
+        this._isGone = true;
+        super.destroy();
+    }
+});
+
+/** What cleans up a package or a list: `button` opens the menu to choose what, and here it asks before doing it. */
+const CleanUp = GObject.registerClass({Signals: {"asked": {}}},
 class GjdownloaderCleanUp extends St.BoxLayout {
-    /** `change` does what changes its height, and `clean` removes the files it's given. */
-    _init(name, isLinks, change, clean) {
+    /**
+     * `name` is that of the package, or null for the whole list. `change` does what changes its height, and `clean`
+     * removes the files it's given.
+     */
+    _init(name, isLinks, change, clean, style = "gjdownloader-close") {
         super._init({
             style_class: "gjdownloader-clean-up", orientation: Clutter.Orientation.VERTICAL, x_expand: true, visible: false,
         });
@@ -1095,7 +1173,7 @@ class GjdownloaderCleanUp extends St.BoxLayout {
         this._clean = clean;
         this._files = [];
         this.button = new St.Button({
-            style_class: "button gjdownloader-close", child: new St.Icon({icon_name: "user-trash-full-symbolic"}),
+            style_class: `button ${style}`, child: new St.Icon({icon_name: "user-trash-full-symbolic"}),
             accessible_name: tr("Clean Up"), can_focus: true, y_align: Clutter.ActorAlign.CENTER,
         });
         explain(this.button);
@@ -1105,11 +1183,18 @@ class GjdownloaderCleanUp extends St.BoxLayout {
         Main.uiGroup.add_child(this._menu.actor);
         this._menus = new PopupMenu.PopupMenuManager(this.button);
         this._menus.addMenu(this._menu);
-        this.button.connect("clicked", () => {
-            this._fill();
-            this._menu.toggle();
-        });
+        this.button.connect("clicked", () => this.emit("asked"));
         this.connect("destroy", () => this._menu.destroy());
+    }
+
+    /** Opens the menu, or closes it. */
+    toggle() {
+        this._fill();
+        this._menu.toggle();
+    }
+
+    closeMenu() {
+        this._menu.close();
     }
 
     update(files) {
@@ -1143,7 +1228,7 @@ class GjdownloaderCleanUp extends St.BoxLayout {
             [tr("Move to Trash"), "destructive", () => finish(true)], [tr("Keep Files"), "", () => finish(false)]);
         const next = loaded > 0 ? askFiles : () => finish(false);
         // Without files, the package goes away too
-        if (files.length === this._files.length)
+        if (this._name !== null && files.length === this._files.length)
             this._ask(fill(tr("Delete the Package “{}”?"), this._name), details, [tr("Delete"), "destructive", next]);
         else if (loaded > 0)
             askFiles();
@@ -1162,6 +1247,9 @@ class GjdownloaderCleanUp extends St.BoxLayout {
             const buttons = new St.BoxLayout({style_class: "gjdownloader-answers", x_expand: true});
             // Three with the same width may not have space for their texts
             buttons.layout_manager.homogeneous = answers.length === 1;
+            // Nor in one line of the panel
+            if (this._name === null && answers.length > 1)
+                buttons.orientation = Clutter.Orientation.VERTICAL;
             for (const [text, style, action] of [[tr("Cancel"), "", () => this.cancel()], ...answers]) {
                 const button = new St.Button({
                     style_class: `button gjdownloader-text-button gjdownloader-answer ${style}`, label: text,
@@ -1192,13 +1280,15 @@ const ContentsDialog = GObject.registerClass(
 class GjdownloaderContentsDialog extends ModalDialog.ModalDialog {
     /**
      * `contents` is what `read` gave: both have the files and whether the downloads are paused. `clean` removes
-     * files.
+     * files. `action` is what the icon does, if it can do anything: its own icon, its name and what it runs.
+     * `isRemote` is whether JDownloader is in another computer.
      */
-    _init(name, icon, isLinks, contents, read, clean) {
+    _init(name, icon, isLinks, contents, read, clean, action, isRemote) {
         super._init({styleClass: "gjdownloader-contents", destroyOnClose: true});
         appearance.add(this);
         this.buttonLayout.hide();
         this._isLinks = isLinks;
+        this._isRemote = isRemote;
         this._read = read;
         this._shown = SHOWN;
         this._rows = new Map();
@@ -1218,9 +1308,13 @@ class GjdownloaderContentsDialog extends ModalDialog.ModalDialog {
         titles.add_child(title);
         titles.add_child(this._summary);
         // It tells which list it's in
-        const listIcon = new St.Bin({
-            style_class: "gjdownloader-contents-icon", child: new St.Icon({gicon: icon}), y_align: Clutter.ActorAlign.CENTER,
-        });
+        const listIcon = action
+            ? new StateButton(action.icon, action.name, () => action.run(this), "gjdownloader-contents-icon")
+            : new St.Bin({
+                style_class: "gjdownloader-contents-icon", child: new St.Icon({gicon: icon}), y_align: Clutter.ActorAlign.CENTER,
+            });
+        if (action)
+            listIcon.show(icon, "");
         const close = new St.Button({
             style_class: "button gjdownloader-close", child: new St.Icon({icon_name: "window-close-symbolic"}),
             accessible_name: tr("Close"), can_focus: true, y_align: Clutter.ActorAlign.CENTER,
@@ -1230,15 +1324,8 @@ class GjdownloaderContentsDialog extends ModalDialog.ModalDialog {
         const top = new St.BoxLayout({style_class: "gjdownloader-contents-top", x_expand: true});
         top.add_child(listIcon);
         top.add_child(titles);
-        this._cleanUp = new CleanUp(name, isLinks, change => resize(this._box, this._scroll, change), async (files, isTrashed) => {
-            try {
-                await clean(files, isTrashed);
-            } catch (error) {
-                failed(error);
-            }
-            if (!this._stopped)
-                this._load();
-        });
+        this._cleanUp = new CleanUp(name, isLinks, change => resize(this._box, this._scroll, change), (files, isTrashed) => this.change(() => clean(files, isTrashed)));
+        this._cleanUp.connect("asked", () => this._cleanUp.toggle());
         top.add_child(this._cleanUp.button);
         top.add_child(close);
         this._list = new St.BoxLayout({
@@ -1254,7 +1341,8 @@ class GjdownloaderContentsDialog extends ModalDialog.ModalDialog {
         box.add_child(top);
         box.add_child(this._scroll);
         box.add_child(this._cleanUp);
-        this.contentLayout.add_child(box);
+        this._coverable = new Coverable(box);
+        this.contentLayout.add_child(this._coverable);
         this.dialogLayout.accessible_name = `${name}, ${isLinks ? tr("Links") : tr("Download")}`;
 
         this.connect("key-press-event", (_, event) => {
@@ -1300,10 +1388,33 @@ class GjdownloaderContentsDialog extends ModalDialog.ModalDialog {
         this._timer = 0;
     }
 
-    async _load() {
-        if (this._loading)
-            return;
-        this._loading = true;
+    get files() {
+        return this._contents.files;
+    }
+
+    /** Runs what changes the files, and shows how they are then. */
+    async change(work) {
+        await this._coverable.during(this._isRemote, async () => {
+            try {
+                await work();
+            } catch (error) {
+                failed(error);
+            }
+            // What was being read may be from before
+            await this._loading;
+            if (!this._stopped)
+                await this._load();
+        });
+    }
+
+    _load() {
+        this._loading ??= this._readAgain().finally(() => {
+            this._loading = null;
+        });
+        return this._loading;
+    }
+
+    async _readAgain() {
         try {
             const contents = await this._read();
             if (this._stopped)
@@ -1315,8 +1426,6 @@ class GjdownloaderContentsDialog extends ModalDialog.ModalDialog {
                 this._draw(contents);
         } catch (error) {
             console.debug(`${NAME}: ${error.message}`);
-        } finally {
-            this._loading = false;
         }
     }
 
@@ -1475,10 +1584,12 @@ class Panels {
         this._isShown = isShown;
         this.menu = button.menu;
         appearance.add(this.menu.actor);
-        this._jd = new JDownloader();
+        this._jd = new JDownloader(() => this._changeDevice());
         this._picker = new ContainerPicker();
         this._shown = SHOWN;
         this._data = null; // not read yet
+        this._isRemote = false; // JDownloader is in another computer
+        this._changes = 0; // what is being read when there's one is old
         this._isOpen = false; // the application
         this._view = "downloads";
 
@@ -1511,9 +1622,17 @@ class Panels {
         open.grow = isGrown => {
             open.label = isGrown ? tr("Open gJDownloader") : tr("Open");
         };
+        /** What cleans up each list. */
+        this._cleanUps = {};
+        const start = new St.BoxLayout({style_class: "gjdownloader-title-buttons", x_expand: true, x_align: Clutter.ActorAlign.START});
+        start.add_child(this._switch);
+        for (const view of ["downloads", "links"]) {
+            this._cleanUps[view] = this._newCleanUp(view === "links");
+            start.add_child(this._cleanUps[view].button);
+        }
         // One over the other, for the name to be in the middle whatever the buttons measure
         const title = new St.Widget({layout_manager: new Clutter.BinLayout(), x_expand: true});
-        for (const actor of [name, this._switch, open])
+        for (const actor of [name, start, open])
             title.add_child(actor);
         this._title = new PopupMenu.PopupBaseMenuItem({reactive: false, can_focus: false, style_class: "gjdownloader-title"});
         this._title.add_child(title);
@@ -1537,9 +1656,14 @@ class Panels {
 
         // It's what changes its size: the menu has a shadow, which would be cut
         this._content = new PopupMenu.PopupMenuSection();
+        this._coverable = new Coverable(this._content.box);
+        this._content.actor = this._coverable;
+        this._coverable._delegate = this._content;
         this.menu.addMenuItem(this._content);
         for (const item of [this._title, this._header, this._list, ...Object.values(this._buttons)])
             this._content.addMenuItem(item);
+        for (const cleanUp of Object.values(this._cleanUps))
+            this._content.box.insert_child_above(cleanUp, this._scroll);
         this._form = new AddForm(path, what => this._addLinks(what), () => this._pickContainers(), () => this._showForm(false));
         this._content.addMenuItem(this._form);
         this._form.actor.hide();
@@ -1558,9 +1682,10 @@ class Panels {
             inARow(backButton, priorityButton, this._form.sendButton),
             // The name is in the middle
             line([this._switch, open], (width, scale) => {
+                const cleanUp = naturalWidth(this._cleanUps[this._view].button) + start.get_theme_node().get_length("spacing");
                 const sides = [true, false].map(isToLinks => {
                     this._switch.lead(isToLinks);
-                    return naturalWidth(this._switch);
+                    return naturalWidth(this._switch) + cleanUp;
                 });
                 return 2 * (Math.max(...sides, naturalWidth(open)) + 10 * scale) + naturalWidth(name) <= width;
             }),
@@ -1587,6 +1712,7 @@ class Panels {
             this._stopTimer();
             if (!isOpen) {
                 this._form.closePanels();
+                this._cancelCleanUps();
                 settle(this._content.actor, this._scroll);
                 return;
             }
@@ -1594,7 +1720,7 @@ class Panels {
             this._shown = SHOWN;
             this._scroll.vadjustment.value = 0;
             this._redraw(); // what it had, until the answer arrives
-            this._load();
+            this._loadFirst();
             this._timer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, INTERVAL, () => {
                 this._load();
                 return GLib.SOURCE_CONTINUE;
@@ -1625,6 +1751,8 @@ class Panels {
                 if (fits.buttons.includes(button))
                     button.grow(false);
             }
+            if (fits.buttons.includes(this._switch) && !fits(width - 40 * scaleFactor, scaleFactor))
+                this._switch.shrink();
         }
         this._switch.lead(this._view !== "links");
     }
@@ -1639,6 +1767,7 @@ class Panels {
         this._contents?.destroy();
         this._jd.destroy();
         this._form.closePanels();
+        this._cancelCleanUps();
         this._picker.destroy();
         this._button.destroy();
     }
@@ -1698,7 +1827,52 @@ class Panels {
             this._draw();
     }
 
+    /** What cleans up a list, whose questions take the place of the buttons. */
+    _newCleanUp(isLinks) {
+        const change = then => resize(this._content.actor, this._scroll, () => {
+            then();
+            this._showParts();
+        });
+        const cleanUp = new CleanUp(null, isLinks, change, (files, isTrashed) => this._do(this._jd.clean(files, isLinks, isTrashed)),
+            "gjdownloader-title-button gjdownloader-switch gjdownloader-circle");
+        cleanUp.add_style_class_name("gjdownloader-list-clean-up");
+        cleanUp.connect("asked", async () => {
+            if (cleanUp.visible)
+                cleanUp.cancel();
+            try {
+                // What the panel has of them isn't enough to tell which are
+                const read = () => this._jd.readFiles(null, isLinks);
+                cleanUp.update((await this._coverable.during(this._isRemote, read)).files);
+                if (!this._destroyed && this.menu.isOpen && cleanUp.button.mapped)
+                    cleanUp.toggle();
+            } catch (error) {
+                failed(error);
+            }
+        });
+        return cleanUp;
+    }
+
+    _cancelCleanUps() {
+        for (const cleanUp of Object.values(this._cleanUps)) {
+            cleanUp.closeMenu();
+            if (cleanUp.visible)
+                cleanUp.cancel();
+        }
+    }
+
+    /** What is known is of another JDownloader. */
+    _changeDevice() {
+        this._changes++;
+        this._contents?.close();
+        this._cancelCleanUps();
+        this._data = null;
+        if (this.menu.isOpen)
+            this._draw();
+        this._loadFirst();
+    }
+
     _showView(view) {
+        this._cancelCleanUps();
         this._view = view;
         this._shown = SHOWN;
         this._scroll.vadjustment.value = 0;
@@ -1727,7 +1901,12 @@ class Panels {
         const isListed = this._data !== null && !this._form.actor.visible;
         this._header.visible = isListed;
         for (const [view, buttons] of Object.entries(this._buttons))
-            buttons.visible = isListed && view === this._view;
+            buttons.visible = isListed && view === this._view && !this._cleanUps[view].visible;
+        for (const [view, {button}] of Object.entries(this._cleanUps)) {
+            button.visible = view === this._view;
+            const isUsable = isListed && this._data[view].length > 0;
+            button.set({opacity: isUsable ? 255 : 130, reactive: isUsable, can_focus: isUsable});
+        }
     }
 
     /** What was copied has already been added if the clipboard is monitored. */
@@ -1735,7 +1914,11 @@ class Panels {
         this._form.begin(!this._data?.monitored);
     }
 
-    async _monitorClipboard(active) {
+    _monitorClipboard(active) {
+        return this._change(() => this._setMonitored(active));
+    }
+
+    async _setMonitored(active) {
         try {
             await this._jd.monitorClipboard(active);
             // It would take a while to notice, and would miss what is copied now
@@ -1745,8 +1928,6 @@ class Panels {
         } catch (error) {
             failed(error);
         }
-        if (!this._destroyed)
-            this._load();
     }
 
     /** The application adds the links, if it has to: in Wayland it only sees what is copied when it has the focus. */
@@ -1759,17 +1940,18 @@ class Panels {
     }
 
     async _addLinks(what) {
-        try {
-            await this._jd.add(what);
-        } catch (error) {
-            failed(error);
-            return false;
-        }
-        if (!this._destroyed) {
+        let isAdded = false;
+        await this._change(async () => {
+            try {
+                await this._jd.add(what);
+                isAdded = true;
+            } catch (error) {
+                failed(error);
+            }
+        });
+        if (isAdded && !this._destroyed)
             this._showForm(false);
-            this._load();
-        }
-        return true;
+        return isAdded;
     }
 
     _pickContainers() {
@@ -1789,33 +1971,67 @@ class Panels {
         activate("show");
     }
 
-    async _load() {
-        if (!this._isOpen || this._loading)
-            return;
-        this._loading = true;
-        let data = null;
-        try {
-            data = await this._jd.read();
-        } catch (error) {
-            // It takes a while to start
-            console.debug(`${NAME}: ${error.message}`);
+    /** From another computer it takes a while. */
+    async _loadFirst() {
+        if (!this._data) {
+            const isRemote = await this._jd.isRemote();
+            if (this._destroyed)
+                return;
+            this._isRemote = isRemote === true;
         }
-        this._loading = false;
-        if (this._destroyed)
-            return;
+        await this._coverable.during(this._isRemote && !this._data, () => this._load(), () => this._redraw());
+        if (!this._destroyed && this.menu.isOpen && !this._data)
+            this._draw();
+    }
+
+    /** Only once at a time. */
+    _load() {
+        if (!this._isOpen)
+            return Promise.resolve();
+        this._loading ??= this._read().finally(() => {
+            this._loading = null;
+        });
+        return this._loading;
+    }
+
+    async _read() {
+        let data = null, changes;
+        do {
+            changes = this._changes;
+            data = null;
+            try {
+                data = await this._jd.read();
+            } catch (error) {
+                // It takes a while to start
+                console.debug(`${NAME}: ${error.message}`);
+            }
+            if (this._destroyed)
+                return;
+        } while (changes !== this._changes && this._isOpen);
         this._data = this._isOpen ? data : null;
+        this._isRemote = data?.isRemote ?? this._isRemote;
         this._draw();
     }
 
     /** Asks JDownloader for something, and shows how the downloads are then. */
-    async _do(request) {
-        try {
-            await request;
-        } catch (error) {
-            failed(error);
-        }
-        if (!this._destroyed)
-            this._load();
+    _do(request) {
+        return this._change(async () => {
+            try {
+                await request;
+            } catch (error) {
+                failed(error);
+            }
+        });
+    }
+
+    /** Runs what changes something, and shows how all is then. In another computer it takes long: meanwhile nothing can be done. */
+    async _change(work) {
+        await this._coverable.during(this._isRemote, async () => {
+            await work();
+            this._changes++;
+            if (!this._destroyed)
+                await this._load();
+        });
     }
 
     _draw() {
@@ -1830,7 +2046,7 @@ class Panels {
             : [false, true].flatMap(finished => (data?.downloads ?? []).filter(each => each.finished === finished));
         // The rows are only made again if they aren't the same, not to lose the one in use
         const layout = JSON.stringify([
-            this._isOpen, !data, this._view, packages.length, packages.slice(0, this._shown).map(each => each.uuid),
+            this._isOpen, !data, this._isRemote, !data && this._coverable.isCovered, this._view, packages.length, packages.slice(0, this._shown).map(each => each.uuid),
         ]);
         if (layout !== this._layout) {
             this._layout = layout;
@@ -1852,7 +2068,9 @@ class Panels {
         this._rows = new Map();
         this._scroll.style = null;
         if (!this._data) {
-            this._note(tr("Starting JDownloader…"));
+            // The wheel tells it's loading
+            this._note(!this._isRemote ? tr("Starting JDownloader…")
+                : this._coverable.isCovered ? "" : tr("JDownloader is not responding"));
             return;
         }
         const isLinks = this._view === "links";
@@ -1877,7 +2095,8 @@ class Panels {
 
     _downloadRow(uuid) {
         const explore = () => this._explore(this._data?.downloads.find(each => each.uuid === uuid)?.saveTo);
-        return new PackageItem(new StateButton("folder-symbolic", tr("Browse in Files"), explore), new Progress(), () => this._showContents(uuid));
+        const state = this._isRemote ? new StateIcon() : new StateButton("folder-symbolic", tr("Browse in Files"), explore);
+        return new PackageItem(state, new Progress(), () => this._showContents(uuid));
     }
 
     _linksRow(uuid) {
@@ -1918,17 +2137,35 @@ class Panels {
     /** The files of a package, in the middle of the screen. */
     async _showContents(uuid) {
         const isLinks = this._view === "links";
-        const name = this._data?.[this._view].find(each => each.uuid === uuid)?.name;
-        const read = () => this._jd.readPackage(uuid, isLinks);
-        this._button.close();
+        const {name, saveTo} = this._data?.[this._view].find(each => each.uuid === uuid) ?? {};
+        const read = () => this._jd.readFiles(uuid, isLinks);
+        const action = isLinks ? {
+            icon: "folder-download-symbolic", name: tr("Add to Downloads and Start"),
+            run: async dialog => {
+                const links = dialog.files.filter(each => each.enabled).map(each => each.uuid);
+                // It closes once there are none left
+                if (links.length > 0)
+                    await dialog.change(() => this._jd.download(links));
+            },
+        } : this._isRemote ? null : {
+            icon: "folder-symbolic", name: tr("Browse in Files"),
+            run: dialog => {
+                dialog.close();
+                this._explore(saveTo);
+            },
+        };
+        // It takes longer from another computer, and nothing would tell that it's coming
+        if (!this._isRemote)
+            this._button.close();
         try {
             // Not empty at first, or it would change its size
-            const contents = await read();
+            const contents = await this._coverable.during(this._isRemote, read);
+            this._button.close();
             if (this._destroyed || !this._isOpen || contents.files.length === 0)
                 return;
             this._contents?.close();
             const dialog = new ContentsDialog(name, this._listIcons[isLinks ? "links" : "downloads"], isLinks, contents, read,
-                (files, isTrashed) => this._jd.clean(files, isLinks, isTrashed));
+                (files, isTrashed) => this._jd.clean(files, isLinks, isTrashed), action, this._isRemote);
             this._contents = dialog;
             dialog.connect("destroy", () => {
                 if (this._contents === dialog)

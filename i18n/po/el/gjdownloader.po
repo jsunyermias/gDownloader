@@ -3484,3 +3484,6 @@ msgstr "Δεν ήταν δυνατή η επικοινωνία με τη συσ�
 
 msgid "Disconnecting…"
 msgstr "Αποσύνδεση…"
+
+msgid "Switch to"
+msgstr "Μετάβαση σε"

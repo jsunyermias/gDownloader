@@ -101,6 +101,10 @@ impl AccountList {
             }
         });
         reload();
+        crate::gui::devices::on_change({
+            let reload = reload.clone();
+            move || reload()
+        });
 
         // By hoster, as it may take a while to get them.
         let icons: Rc<RefCell<Vec<(String, gtk4::Image)>>> = Rc::default();

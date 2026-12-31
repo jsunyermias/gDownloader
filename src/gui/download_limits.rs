@@ -1,4 +1,5 @@
 use std::cell::RefCell;
+use crate::jd::connection::both;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -96,16 +97,19 @@ impl DownloadLimitsCache {
                 std::thread::sleep(std::time::Duration::from_millis(500));
             }
             // After what is yet to be written.
-            super::spawn::api_fire(move || {
+            super::spawn::api_after(move || {
                 let _ = tx.try_send(read(&api));
             });
         });
         let this = self.clone();
         let changes = self.inner.borrow().changes;
+        let asked = super::spawn::Unchanged::since_now();
         glib::MainContext::default().spawn_local(async move {
             let state = match rx.recv().await {
                 // Unless one has been changed meanwhile, and this may be from before.
-                Ok(Ok(state)) => (this.inner.borrow().changes == changes).then_some(state),
+                Ok(Ok(state)) => {
+                    (this.inner.borrow().changes == changes && asked.is_current()).then_some(state)
+                },
                 Ok(Err(e)) => {
                     log::warn!("the limits couldn't be read: {e:#}");
                     None
@@ -124,6 +128,7 @@ impl DownloadLimitsCache {
                 std::mem::take(&mut inner.waiting)
             };
             this.notify_observers(state);
+            super::busy::updated(super::busy::Part::Limits);
             for change in waiting {
                 this.update(change);
             }
@@ -198,13 +203,32 @@ impl DownloadLimitsCache {
 }
 
 fn read(api: &GeneralSettings) -> anyhow::Result<DownloadLimits> {
+    let (max_chunks, (max_simultaneous, (per_host, speed))) = both(
+        || api.get_max_chunks_per_file(),
+        || {
+            both(
+                || api.get_max_simultane_downloads(),
+                || {
+                    both(
+                        || both(|| api.get_max_downloads_per_host_enabled(), || api.get_max_simultane_downloads_per_host()),
+                        || {
+                            both(
+                                || api.get_download_speed_limit_enabled(),
+                                || both(|| api.get_download_speed_limit(), || api.get_pause_speed()),
+                            )
+                        },
+                    )
+                },
+            )
+        },
+    );
     Ok(DownloadLimits {
-        max_chunks: api.get_max_chunks_per_file()?,
-        max_simultaneous: api.get_max_simultane_downloads()?,
-        max_simultaneous_per_host_enabled: api.get_max_downloads_per_host_enabled()?,
-        max_simultaneous_per_host: api.get_max_simultane_downloads_per_host()?,
-        speed_limit_enabled: api.get_download_speed_limit_enabled()?,
-        speed_limit: api.get_download_speed_limit()?,
-        pause_speed: api.get_pause_speed()?,
+        max_chunks: max_chunks?,
+        max_simultaneous: max_simultaneous?,
+        max_simultaneous_per_host_enabled: per_host.0?,
+        max_simultaneous_per_host: per_host.1?,
+        speed_limit_enabled: speed.0?,
+        speed_limit: speed.1.0?,
+        pause_speed: speed.1.1?,
     })
 }

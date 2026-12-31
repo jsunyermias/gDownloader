@@ -179,6 +179,15 @@ impl SettingsPanel {
             }
         });
 
+        // What is seen is read again as if it was just opened.
+        crate::gui::devices::on_change({
+            let split = split.clone();
+            move || if split.is_mapped() {
+                split.set_visible(false);
+                split.set_visible(true);
+            }
+        });
+
         let dialog = adw::Dialog::new();
         dialog.set_title(tr!("Settings").as_ref());
         dialog.set_size_request(360, 294);

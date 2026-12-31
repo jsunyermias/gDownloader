@@ -3528,3 +3528,6 @@ msgstr "تعذّر الوصول إلى هذا الجهاز. اختر جهازً�
 
 msgid "Disconnecting…"
 msgstr "جارٍ قطع الاتصال…"
+
+msgid "Switch to"
+msgstr "التبديل إلى"

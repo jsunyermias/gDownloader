@@ -4,6 +4,7 @@
 import Gio from "gi://Gio";
 import GLib from "gi://GLib";
 const APP = "io.github.jsunyermias.gjdownloader";
+const PATH = "/io/github/jsunyermias/gjdownloader/Shell";
 
 const PACKAGES = {
     startAt: 0, maxResults: -1, packageUUIDs: [], enabled: true, bytesTotal: true, bytesLoaded: true, eta: true, saveTo: true,
@@ -20,11 +21,15 @@ const AUTO_CONFIRM = "org.jdownloader.gui.views.linkgrabber.addlinksdialog.Linkg
 const COLLECTED = {startAt: 0, maxResults: -1, packageUUIDs: [], bytesTotal: true};
 
 export class JDownloader {
-    constructor() {
+    /** `onDeviceChanged` is called when the application controls another JDownloader. */
+    constructor(onDeviceChanged) {
         this._cancellable = new Gio.Cancellable();
+        this._changed = Gio.DBus.session.signal_subscribe(APP, `${APP}.Shell`, "DeviceChanged", PATH, null,
+            Gio.DBusSignalFlags.NONE, onDeviceChanged);
     }
 
     destroy() {
+        Gio.DBus.session.signal_unsubscribe(this._changed);
         this._cancellable.cancel();
     }
 
@@ -38,7 +43,7 @@ export class JDownloader {
 
     _request(method, args) {
         return new Promise((resolve, reject) => {
-            Gio.DBus.session.call(APP, "/io/github/jsunyermias/gjdownloader/Shell",
+            Gio.DBus.session.call(APP, PATH,
                 APP + ".Shell", "Call", new GLib.Variant("(sas)", [method, args]),
                 new GLib.VariantType("(s)"), Gio.DBusCallFlags.NO_AUTO_START, 16000,
                 this._cancellable, (bus, result) => {
@@ -60,13 +65,14 @@ export class JDownloader {
     }
 
     async read() {
-        const [status, downloads, downloadLinks, collected, collectedLinks, confirmed] = await Promise.all([
+        const [status, downloads, downloadLinks, collected, collectedLinks, confirmed, isRemote] = await Promise.all([
             this._call("toolbar/getStatus"),
             this._query("downloadsV2/queryPackages", PACKAGES),
             this._query("downloadsV2/queryLinks", {...LINKS, advancedStatus: true}),
             this._query("linkgrabberv2/queryPackages", COLLECTED),
             this._query("linkgrabberv2/queryLinks", {...LINKS, availability: true}),
             this._ask("config/get", AUTO_CONFIRM),
+            this.isRemote(),
         ]);
         const describeAll = (packages, links, describe) => {
             const linksOf = Map.groupBy(links ?? [], link => link.packageUUID);
@@ -77,9 +83,16 @@ export class JDownloader {
             paused: status?.pause ?? false,
             monitored: status?.clipboard ?? false,
             confirmed: confirmed === true,
+            // Its files aren't in this computer
+            isRemote: isRemote === true,
             downloads: describeAll(downloads, downloadLinks, describeDownload),
             links: describeAll(collected, collectedLinks, describeCollected),
         };
+    }
+
+    /** Whether JDownloader is in another computer. An application from before doesn't tell. */
+    isRemote() {
+        return this._call("gjdownloader/isRemote").catch(() => false);
     }
 
     /** In bytes per second, or null if it isn't downloading. */
@@ -88,17 +101,18 @@ export class JDownloader {
         return status?.running ? status.speed ?? 0 : null;
     }
 
-    /** The files of a package, collected or among the downloads. */
-    async readPackage(uuid, isCollected) {
+    /** The files of a package, or of all of them if it's null, collected or among the downloads. */
+    async readFiles(uuid, isCollected) {
+        const packageUUIDs = uuid === null ? [] : [uuid];
         const [status, links] = await Promise.all([
             this._call("toolbar/getStatus"),
             isCollected
-                ? this._query("linkgrabberv2/queryLinks", {...LINKS, packageUUIDs: [uuid], availability: true, bytesTotal: true, host: true})
-                : this._query("downloadsV2/queryLinks", {...LINKS, ...FILES, packageUUIDs: [uuid]}),
+                ? this._query("linkgrabberv2/queryLinks", {...LINKS, packageUUIDs, availability: true, bytesTotal: true, host: true})
+                : this._query("downloadsV2/queryLinks", {...LINKS, ...FILES, packageUUIDs}),
         ]);
         return {
             paused: status?.pause ?? false,
-            files: (links ?? []).filter(link => link.packageUUID === uuid).map(describeFile),
+            files: (links ?? []).filter(link => uuid === null || link.packageUUID === uuid).map(describeFile),
         };
     }
 

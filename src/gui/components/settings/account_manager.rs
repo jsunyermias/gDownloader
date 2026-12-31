@@ -1,6 +1,6 @@
 use adw::prelude::*;
 use gtk4::glib;
-use std::cell::OnceCell;
+use std::cell::{Cell, OnceCell};
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
 use std::thread;
@@ -33,33 +33,41 @@ impl AccountManagerPage {
         let page = rows::page(&[&use_group, &list, &logins.group, &my_jdownloader_group(&api)]);
         load_when_shown(&page, move || accounts.web_logins(), move |list| logins.load(list));
 
-        let (tx, rx) = async_channel::bounded::<bool>(1);
-        let general_for_load = general.clone();
-        thread::spawn(move || {
-            let start = std::time::Instant::now();
-            while start.elapsed() < Duration::from_secs(60) {
-                if general_for_load.is_ready() {
-                    break;
+        // What's in the row isn't the user's doing until it's read.
+        let loading = Rc::new(Cell::new(true));
+        use_accounts.connect_active_notify({
+            let (general, loading) = (general.clone(), loading.clone());
+            move |row| {
+                if !loading.get() {
+                    let (general, active) = (general.clone(), row.is_active());
+                    api_save("premium accounts", move || general.set_use_available_accounts(active));
                 }
-                thread::sleep(Duration::from_millis(500));
-            }
-            if !general_for_load.is_ready() {
-                return;
-            }
-            if let Ok(value) = general_for_load.get_use_available_accounts() {
-                let _ = tx.try_send(value);
             }
         });
-
-        glib::MainContext::default().spawn_local(async move {
-            if let Ok(value) = rx.recv().await {
-                use_accounts.set_active(value);
-            }
-            use_accounts.connect_active_notify(move |row| {
-                let (general, active) = (general.clone(), row.is_active());
-                api_save("premium accounts", move || general.set_use_available_accounts(active));
-            });
-        });
+        let load = move || {
+            let (general, use_accounts, loading) = (general.clone(), use_accounts.clone(), loading.clone());
+            api_call(
+                move || {
+                    let start = std::time::Instant::now();
+                    while !general.is_ready() {
+                        if start.elapsed() >= Duration::from_secs(60) {
+                            return None;
+                        }
+                        thread::sleep(Duration::from_millis(500));
+                    }
+                    general.get_use_available_accounts().ok()
+                },
+                move |value| {
+                    if let Some(value) = value {
+                        loading.set(true);
+                        use_accounts.set_active(value);
+                        loading.set(false);
+                    }
+                },
+            );
+        };
+        load();
+        crate::gui::devices::on_change(load);
 
         page
     }

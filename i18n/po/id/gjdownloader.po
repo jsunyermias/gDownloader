@@ -3457,3 +3457,6 @@ msgstr "Perangkat ini tidak dapat dijangkau. Pilih perangkat lain atau coba lagi
 
 msgid "Disconnecting…"
 msgstr "Memutuskan koneksi…"
+
+msgid "Switch to"
+msgstr "Beralih ke"

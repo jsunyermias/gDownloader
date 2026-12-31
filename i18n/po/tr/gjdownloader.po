@@ -3479,3 +3479,6 @@ msgstr "Bu aygıta ulaşılamadı. Başka bir aygıt seçin veya yeniden deneyin
 
 msgid "Disconnecting…"
 msgstr "Bağlantı kesiliyor…"
+
+msgid "Switch to"
+msgstr "Şuna geç"

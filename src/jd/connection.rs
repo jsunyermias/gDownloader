@@ -79,6 +79,25 @@ pub fn log_out_for_next_start() -> anyhow::Result<()> {
     config::try_set_strings(&[FORGET_ACCOUNT, (KEY, "")])
 }
 
+/// Whether what is asked from time to time should wait for the next one, as JDownloader is in another
+/// computer and has yet to answer a lot.
+pub fn is_crowded() -> bool {
+    is_remote() && crate::jd::api::direct::remote::is_crowded()
+}
+
+/// Runs both at once if JDownloader is in another computer, as each answer takes a while to come,
+/// and otherwise one after the other.
+pub fn both<A: Send, B: Send>(first: impl FnOnce() -> A, second: impl FnOnce() -> B + Send) -> (A, B) {
+    if !is_remote() {
+        return (first(), second());
+    }
+    std::thread::scope(|scope| {
+        let second = scope.spawn(second);
+        let first = first();
+        (first, second.join().unwrap_or_else(|panic| std::panic::resume_unwind(panic)))
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::Connection;

@@ -14,11 +14,16 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+use super::direct::remote;
 use super::JdApi;
+use crate::jd::connection;
 use anyhow::Result;
 
 impl JdApi {
     pub fn is_ready(&self) -> bool {
+        if connection::is_remote() && remote::has_just_answered() {
+            return true;
+        }
         self.call("toolbar/getStatus", &[])
             .is_ok_and(|v| v.is_object())
     }

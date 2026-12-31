@@ -4,6 +4,21 @@ All notable changes to gJDownloader are documented in this file.
 
 ## [Unreleased]
 
+### Added
+- With MyJDownloader Remote, if the account has several JDownloaders, Switch to in the main menu and
+  Device in Settings, General change which one is controlled. The GNOME Shell extension follows it.
+- With MyJDownloader Remote, a loading wheel covers the window, or the panel of the extension, until the
+  other computer confirms each change, so that nothing is done over an outdated list.
+- GNOME Shell extension: Clean Up is also in the Downloads and Links panels, for the whole list.
+- GNOME Shell extension: the icon at the top of a package's links is now a button. It adds collected links
+  to Downloads and starts them, or browses the files of a download.
+
+### Changed
+- GNOME Shell extension: with MyJDownloader Remote there's no Browse in Files, as the files are in another computer.
+
+### Fixed
+- With MyJDownloader Remote, the settings are read again after signing in, instead of showing the default ones.
+
 ## [0.9.0] - 2026-12-31
 
 ### Added

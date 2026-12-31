@@ -14,6 +14,9 @@
 .gjdownloader-name-and-icon StIcon { icon-size: 18px; }
 .gjdownloader-switch StIcon { icon-size: 14px; }
 .gjdownloader-title-button { height: 24px; min-height: 0; padding: 0 10px; border-radius: 99px; font-size: 0.85em; font-weight: bold; }
+/* As wide as it's high */
+.gjdownloader-title-button.gjdownloader-circle { width: 24px; padding: 0; }
+.gjdownloader-title-buttons { spacing: 6px; }
 
 .popup-menu-item.gjdownloader-header { padding-top: 2px; padding-bottom: 2px; min-height: 22px; }
 .gjdownloader-header .gjdownloader-figures { color: #ffffff; }
@@ -93,10 +96,13 @@
 .gjdownloader-contents-name { font-size: 1.2em; font-weight: bold; }
 .gjdownloader-contents-icon { width: 42px; height: 42px; border-radius: 99px; background-color: rgba(128, 128, 128, 0.22); }
 .gjdownloader-contents-icon StIcon { icon-size: 20px; }
+.gjdownloader-contents-icon:hover, .gjdownloader-contents-icon:focus { background-color: rgba(128, 128, 128, 0.35); }
+.gjdownloader-contents-icon:active { background-color: rgba(128, 128, 128, 0.55); }
 .gjdownloader-close { width: 30px; height: 30px; min-height: 0; padding: 0; border-radius: 99px; }
 .gjdownloader-close StIcon { icon-size: 16px; }
 .gjdownloader-contents-list { spacing: 20px; }
 .gjdownloader-clean-up { spacing: 4px; padding: 24px 0 0 0; }
+.gjdownloader-clean-up.gjdownloader-list-clean-up { padding: 8px 12px 4px 12px; }
 .gjdownloader-question { font-weight: bold; }
 .gjdownloader-answers { spacing: 8px; padding: 12px 0 0 0; }
 .gjdownloader-clean-up .gjdownloader-answer { padding: 0 10px; }

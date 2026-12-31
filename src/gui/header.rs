@@ -6,10 +6,11 @@ use adw::prelude::*;
 use gtk4::gio;
 use gtk4::glib;
 
-use crate::gui::{appearance, language};
+use crate::gui::{appearance, busy, language};
 use crate::gui::components::rows::label_icon;
 use crate::gui::context_menu::{close_on_outside_clicks, go_back_from_submenus, restore_marks, set_icon, show_icons};
 use crate::gui::dialogs::{simultaneous_dialog, speed_dialog};
+use crate::gui::devices::Switcher;
 use crate::gui::download_limits::DownloadLimitsCache;
 use crate::gui::details_panel::Item;
 use crate::gui::downloads_panel::{format_size_jd, DownloadsPanel, PackageRow, ShownRows};
@@ -90,14 +91,13 @@ fn icon_button(icon: &str, tooltip: &str) -> gtk4::Button {
     btn
 }
 
-/// The main menu, the same in both views.
-fn main_menu() -> gio::Menu {
+/// The main menu, the same in both views. `jdownloader` is its part about it.
+fn main_menu(jdownloader: &gio::Menu) -> gio::Menu {
     let settings = gio::Menu::new();
     // Whether closing the window does it or not.
     settings.append(Some(tr!("Close gJDownloader").as_ref()), Some("win.exit"));
     settings.append(Some(tr!("Settings").as_ref()), Some("win.settings"));
 
-    let jdownloader = gio::Menu::new();
     // In case there's something that can't be done from here.
     jdownloader.append(Some(tr!("Open").as_ref()), Some("win.open-jdownloader"));
     jdownloader.append(Some(tr!("Check for updates").as_ref()), Some("win.check-updates"));
@@ -111,7 +111,7 @@ fn main_menu() -> gio::Menu {
 
     let menu = gio::Menu::new();
     menu.append_section(None, &settings);
-    menu.append_section(Some("JDownloader"), &jdownloader);
+    menu.append_section(Some("JDownloader"), jdownloader);
     menu.append_section(None, &app);
     menu
 }
@@ -318,6 +318,7 @@ impl HeaderBar {
         downloads_search: &gtk4::SearchBar,
         collector: &LinkGrabberPanel,
         limits: &DownloadLimitsCache,
+        devices: &Switcher,
     ) -> Self {
         let widget = adw::HeaderBar::new();
 
@@ -415,12 +416,13 @@ impl HeaderBar {
         menu_btn.set_icon_name("open-menu-symbolic");
         label_icon(&menu_btn, tr!("Main Menu").as_ref());
         menu_btn.set_primary(true);
-        menu_btn.set_menu_model(Some(&main_menu()));
+        menu_btn.set_menu_model(Some(&main_menu(devices.section())));
         if let Some(popover) = menu_btn.popover() {
             popover.add_css_class("main-menu");
             popover.set_halign(gtk4::Align::End);
             popover.connect_map(show_icons);
             popover.connect_closed(restore_marks);
+            devices.set_popover(&popover);
         }
         widget.pack_end(&menu_btn);
         keep_above_list_buttons(&widget, &menu_btn);
@@ -680,7 +682,7 @@ impl HeaderBar {
             let auto_reconnect = self.auto_reconnect.clone();
             let reconnect = self.reconnect.clone();
 
-            glib::source::timeout_add_local(Duration::from_secs(2), move || {
+            let refresh = Rc::new(move || {
                 let api = api.clone();
                 let reconnect_settings = reconnect_settings.clone();
                 let start_btn = start_btn.clone();
@@ -692,18 +694,13 @@ impl HeaderBar {
                 let auto_reconnect = auto_reconnect.clone();
                 let reconnect = reconnect.clone();
 
+                let (rest_api, rest_reconnect) = (api.clone(), auto_reconnect.clone());
                 spawn::api_call(
                     move || {
                         let unchanged = spawn::Unchanged::since_now();
-                        let status = api.get_toolbar_status();
-                        let update_available = api.is_update_available().unwrap_or(false);
-                        let reconnect_configured = reconnect_settings
-                            .get_active_plugin_id()
-                            .map(|id| id != crate::jd::settings::reconnect_settings::DUMMY_ROUTER_PLUGIN_ID)
-                            .unwrap_or(false);
-                        (status, unchanged, update_available, reconnect_configured)
+                        (api.get_toolbar_status(), unchanged)
                     },
-                    move |(status, unchanged, update_available, reconnect_configured)| {
+                    move |(status, unchanged)| {
                         // Without an answer nothing is known, instead of being all off. And what
                         // has been changed meanwhile will be read the next time.
                         let Some(status) = status.ok().filter(|_| unchanged.is_true()) else {
@@ -717,11 +714,36 @@ impl HeaderBar {
                         clipboard.set_state(&status.clipboard_monitored.to_variant());
                         premium.set_state(&status.use_premium_accounts.to_variant());
                         auto_reconnect.set_state(&status.auto_reconnect.to_variant());
+                        busy::updated(busy::Part::Status);
+                    },
+                );
+                // Apart, as nothing waits for it.
+                let (api, auto_reconnect) = (rest_api, rest_reconnect);
+                spawn::api_call(
+                    move || {
+                        let asked = spawn::Unchanged::since_now();
+                        let update_available = api.is_update_available().unwrap_or(false);
+                        let reconnect_configured = reconnect_settings
+                            .get_active_plugin_id()
+                            .map(|id| id != crate::jd::settings::reconnect_settings::DUMMY_ROUTER_PLUGIN_ID)
+                            .unwrap_or(false);
+                        (asked, update_available, reconnect_configured)
+                    },
+                    move |(asked, update_available, reconnect_configured)| {
+                        if !asked.is_current() {
+                            return;
+                        }
                         auto_reconnect.set_enabled(reconnect_configured);
                         reconnect.set_enabled(reconnect_configured);
                         update_btn.set_visible(update_available);
                     },
                 );
+            });
+            busy::on_refresh(busy::Part::Status, refresh.clone());
+            glib::source::timeout_add_local(Duration::from_secs(2), move || {
+                if !crate::jd::connection::is_crowded() {
+                    refresh();
+                }
                 glib::ControlFlow::Continue
             });
         }

@@ -3493,3 +3493,6 @@ msgstr "Не удалось связаться с устройством. Выб
 
 msgid "Disconnecting…"
 msgstr "Отключение…"
+
+msgid "Switch to"
+msgstr "Переключиться на"

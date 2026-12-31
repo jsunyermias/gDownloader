@@ -3481,3 +3481,6 @@ msgstr "Az eszköz nem érhető el. Válasszon másikat, vagy próbálja újra."
 
 msgid "Disconnecting…"
 msgstr "Kapcsolat bontása…"
+
+msgid "Switch to"
+msgstr "Váltás erre"

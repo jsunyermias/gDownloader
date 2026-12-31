@@ -14,6 +14,8 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+use crate::jd::api::direct::remote;
+use crate::jd::connection;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{mpsc, OnceLock};
 use std::time::{Duration, Instant};
@@ -29,16 +31,26 @@ fn pending() -> &'static AtomicUsize {
 /// How many times [`api_fire`] has been called.
 static FIRED: AtomicUsize = AtomicUsize::new(0);
 
-/// Tells whether something is written meanwhile, so that what was read may be old.
-pub struct Unchanged(usize);
+/// Tells whether something is written meanwhile, or another JDownloader is chosen, so that what was read may be old.
+pub struct Unchanged {
+    fired: usize,
+    device: usize,
+    step: usize,
+}
 
 impl Unchanged {
     pub fn since_now() -> Self {
-        Self(FIRED.load(Ordering::SeqCst))
+        Self { fired: FIRED.load(Ordering::SeqCst), device: remote::choice(), step: remote::step() }
     }
 
     pub fn is_true(&self) -> bool {
-        pending().load(Ordering::SeqCst) == 0 && FIRED.load(Ordering::SeqCst) == self.0
+        self.is_current() && pending().load(Ordering::SeqCst) == 0 && FIRED.load(Ordering::SeqCst) == self.fired
+    }
+
+    /// Whether it's still about the same JDownloader and, if it's in another computer, without a
+    /// change since then.
+    pub fn is_current(&self) -> bool {
+        self.device == remote::choice() && self.step == remote::step()
     }
 }
 
@@ -50,6 +62,28 @@ pub fn api_fire<F>(work: F)
 where
     F: FnOnce() + Send + 'static,
 {
+    pending().fetch_add(1, Ordering::SeqCst);
+    FIRED.fetch_add(1, Ordering::SeqCst);
+    let is_queued = api_after(move || {
+        // Also if it panics.
+        let _done = Done;
+        work();
+    });
+    if !is_queued {
+        pending().fetch_sub(1, Ordering::SeqCst);
+    }
+}
+
+struct Done;
+
+impl Drop for Done {
+    fn drop(&mut self) {
+        pending().fetch_sub(1, Ordering::SeqCst);
+    }
+}
+
+/// Runs what only reads after the changes that are yet to be made. Tells whether it will.
+pub fn api_after(work: impl FnOnce() + Send + 'static) -> bool {
     type Work = Box<dyn FnOnce() + Send>;
     static QUEUE: OnceLock<mpsc::Sender<Work>> = OnceLock::new();
     let queue = QUEUE.get_or_init(|| {
@@ -59,16 +93,11 @@ where
                 if std::panic::catch_unwind(std::panic::AssertUnwindSafe(work)).is_err() {
                     log::error!("a change couldn't be made");
                 }
-                pending().fetch_sub(1, Ordering::SeqCst);
             }
         });
         queue
     });
-    pending().fetch_add(1, Ordering::SeqCst);
-    FIRED.fetch_add(1, Ordering::SeqCst);
-    if queue.send(Box::new(work)).is_err() {
-        pending().fetch_sub(1, Ordering::SeqCst);
-    }
+    queue.send(Box::new(work)).is_ok()
 }
 
 /// What JDownloader answers to a change.
@@ -91,10 +120,15 @@ impl Answer for bool {
 
 /// Like [`api_fire`], for what the user does, who is told if it fails. `what` is for the log.
 pub fn api_save<A: Answer>(what: &'static str, work: impl FnOnce() -> anyhow::Result<A> + Send + 'static) {
-    api_fire(move || match work() {
-        Ok(answer) if answer.is_done() => {}
-        Ok(_) => failed(what, "JDownloader refused it"),
-        Err(e) => failed(what, format!("{e:#}")),
+    // From now, as it may read something first.
+    let changing = connection::is_remote().then(|| remote::Changing::begin(false));
+    api_fire(move || {
+        match work() {
+            Ok(answer) if answer.is_done() => {}
+            Ok(_) => failed(what, "JDownloader refused it"),
+            Err(e) => failed(what, format!("{e:#}")),
+        }
+        drop(changing);
     });
 }
 

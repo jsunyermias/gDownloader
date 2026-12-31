@@ -3517,3 +3517,6 @@ msgstr "Impossible de joindre cet appareil. Choisissez-en un autre ou réessayez
 
 msgid "Disconnecting…"
 msgstr "Déconnexion…"
+
+msgid "Switch to"
+msgstr "Passer à"

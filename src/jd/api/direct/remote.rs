@@ -2,11 +2,107 @@
 use super::{send_to, server_request, Account, Expired, Session};
 use anyhow::{ensure, Context, Result};
 use serde_json::Value;
-use std::sync::{Arc, Mutex, RwLock};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Condvar, LazyLock, Mutex, RwLock};
 use std::time::{Duration, Instant};
 
 const RELAY: &str = "https://api.jdownloader.org";
 static ACTIVE: RwLock<Option<Arc<Remote>>> = RwLock::new(None);
+/// How many times a device has been chosen.
+static CHOICES: AtomicUsize = AtomicUsize::new(0);
+/// How many changes have begun or ended.
+static STEPS: AtomicUsize = AtomicUsize::new(0);
+static CHANGES: LazyLock<(async_channel::Sender<Change>, async_channel::Receiver<Change>)> =
+    LazyLock::new(async_channel::unbounded);
+
+/// What is told of each change.
+pub(crate) enum Change {
+    Begun,
+    /// `is_shown` if it was of the lists or of how the downloads are.
+    Ended { is_shown: bool },
+}
+
+/// Tells of a change for as long as it's there.
+pub(crate) struct Changing {
+    is_shown: bool,
+}
+
+impl Changing {
+    pub(crate) fn begin(is_shown: bool) -> Self {
+        STEPS.fetch_add(1, Ordering::SeqCst);
+        let _ = CHANGES.0.try_send(Change::Begun);
+        Self { is_shown }
+    }
+}
+
+impl Drop for Changing {
+    fn drop(&mut self) {
+        STEPS.fetch_add(1, Ordering::SeqCst);
+        let _ = CHANGES.0.try_send(Change::Ended { is_shown: self.is_shown });
+    }
+}
+
+/// How many requests can be waiting for their answer, not to be too many for the relay: as a browser does.
+const MOST: usize = 10;
+static WAITING: (Mutex<usize>, Condvar) = (Mutex::new(0), Condvar::new());
+
+struct Place;
+
+impl Place {
+    fn take() -> Self {
+        let mut waiting = WAITING.1.wait_while(WAITING.0.lock().unwrap(), |waiting| *waiting >= MOST).unwrap();
+        *waiting += 1;
+        Self
+    }
+}
+
+impl Drop for Place {
+    fn drop(&mut self) {
+        *WAITING.0.lock().unwrap() -= 1;
+        WAITING.1.notify_one();
+    }
+}
+
+/// Whether it's better not to ask what will be asked again soon.
+pub(crate) fn is_crowded() -> bool {
+    *WAITING.0.lock().unwrap() >= MOST / 2
+}
+
+/// When it last answered, and to which choice of device.
+static ANSWERED: Mutex<Option<(usize, Instant)>> = Mutex::new(None);
+
+/// Whether it has just answered, so there's no need to ask if it does.
+pub(crate) fn has_just_answered() -> bool {
+    let answered = *ANSWERED.lock().unwrap();
+    answered.is_some_and(|(choice, at)| choice == self::choice() && at.elapsed() < Duration::from_secs(3))
+}
+
+/// The changes that are made to the device.
+pub(crate) fn changes() -> &'static async_channel::Receiver<Change> {
+    &CHANGES.1
+}
+
+/// It's different after a change, when what was asked before is old.
+pub(crate) fn step() -> usize {
+    STEPS.load(Ordering::SeqCst)
+}
+
+/// Whether the user has to wait for it: what only reads doesn't change anything, and what
+/// answers JDownloader or is done by the program itself doesn't get in the way.
+fn is_change(method: &str, params: &[&str]) -> bool {
+    let (space, name) = method.trim_start_matches('/').split_once('/').unwrap_or_default();
+    let is_read = ["get", "query", "list", "is"].iter().any(|verb| name.starts_with(verb));
+    !is_read && !matches!(space, "captcha" | "dialogs") && params.get(2) != Some(&"DelayWriteMode")
+}
+
+/// Whether it's seen in the lists or in the buttons above them.
+fn is_shown(method: &str) -> bool {
+    let space = method.trim_start_matches('/').split('/').next().unwrap_or_default();
+    matches!(
+        space,
+        "downloadsV2" | "linkgrabberv2" | "linkcollector" | "downloadcontroller" | "toolbar" | "extraction"
+    )
+}
 
 struct Device {
     id: String,
@@ -16,12 +112,15 @@ struct Device {
 pub(crate) struct Devices {
     account: Arc<Account>,
     session: Arc<Session>,
+    /// Signs what is asked to the server with this session.
+    server: [u8; 32],
     devices: Vec<Device>,
 }
 
 pub(crate) struct Remote {
     account: Arc<Account>,
     session: Arc<Session>,
+    server: [u8; 32],
     id: String,
     name: String,
     renewed: Mutex<Option<Instant>>,
@@ -52,12 +151,36 @@ fn parse_list(reply: &Value) -> Result<Vec<Device>> {
 
 pub(crate) fn devices(email: &str, password: &str) -> Result<Devices> {
     let account = Arc::new(Account::new(&email.trim().to_lowercase(), password)?);
-    let (session, server_key) = account.connect()?;
-    let reply = server_request(list_url(&session.token)?, &server_key)?;
-    Ok(Devices { account, session: Arc::new(session), devices: parse_list(&reply)? })
+    let (session, server) = account.connect()?;
+    Devices::ask(account, Arc::new(session), server)
+}
+
+/// Those that are online now in the account in use, without asking for its password again.
+pub(crate) fn others() -> Result<Devices> {
+    let ask = || {
+        let remote = ACTIVE.read().unwrap().clone().context("Choose a MyJDownloader device")?;
+        let devices = Devices::ask(remote.account.clone(), remote.session.clone(), remote.server);
+        anyhow::Ok((remote, devices))
+    };
+    let (remote, devices) = ask()?;
+    if devices.is_ok() {
+        return devices;
+    }
+    // The session may have expired.
+    remote.renew();
+    ask()?.1
 }
 
 impl Devices {
+    fn ask(account: Arc<Account>, session: Arc<Session>, server: [u8; 32]) -> Result<Self> {
+        let reply = server_request(list_url(&session.token)?, &server)?;
+        Ok(Self { account, session, server, devices: parse_list(&reply)? })
+    }
+
+    pub(crate) fn ids(&self) -> Vec<String> {
+        self.devices.iter().map(|device| device.id.clone()).collect()
+    }
+
     pub(crate) fn names(&self) -> Vec<String> {
         self.devices
             .iter()
@@ -80,6 +203,7 @@ impl Devices {
         Ok(Remote {
             account: self.account.clone(),
             session: self.session.clone(),
+            server: self.server,
             id: device.id.clone(),
             name: device.name.clone(),
             renewed: Mutex::new(None),
@@ -89,7 +213,9 @@ impl Devices {
 
 impl Remote {
     pub(crate) fn activate(self) {
-        *ACTIVE.write().unwrap() = Some(Arc::new(self));
+        let mut active = ACTIVE.write().unwrap();
+        *active = Some(Arc::new(self));
+        CHOICES.fetch_add(1, Ordering::SeqCst);
     }
 
     // Only future requests use the new token. Never replay a command or switch devices.
@@ -99,11 +225,12 @@ impl Remote {
             return;
         }
         *last = Some(Instant::now());
-        let Ok((session, _)) = self.account.connect() else { return };
+        let Ok((session, server)) = self.account.connect() else { return };
         let mut active = ACTIVE.write().unwrap();
         if active.as_ref().is_some_and(|old| Arc::ptr_eq(old, self)) {
             *active = Some(Arc::new(Self {
                 session: Arc::new(session),
+                server,
                 account: self.account.clone(),
                 id: self.id.clone(),
                 name: self.name.clone(),
@@ -117,14 +244,31 @@ pub(crate) fn device_name() -> Option<String> {
     ACTIVE.read().unwrap().as_ref().map(|remote| remote.name.clone())
 }
 
+pub(crate) fn device_id() -> Option<String> {
+    ACTIVE.read().unwrap().as_ref().map(|remote| remote.id.clone())
+}
+
+/// Changes when another device is chosen: what was asked before may be from the previous one.
+pub(crate) fn choice() -> usize {
+    CHOICES.load(Ordering::SeqCst)
+}
+
 pub(crate) fn clear() {
     *ACTIVE.write().unwrap() = None;
 }
 
 pub(crate) fn request(method: &str, params: &[&str]) -> Result<(Vec<u8>, u64)> {
     ensure!(method.trim_start_matches('/') != "system/exitJD", "The remote engine is not managed locally");
+    let choice = choice();
     let remote = ACTIVE.read().unwrap().clone().context("Choose a MyJDownloader device")?;
-    let result = send_to(&remote.session, RELAY, &remote.id, method, params);
+    let _changing = is_change(method, params).then(|| Changing::begin(is_shown(method)));
+    let result = {
+        let _place = Place::take();
+        send_to(&remote.session, RELAY, &remote.id, method, params)
+    };
+    if result.is_ok() {
+        *ANSWERED.lock().unwrap() = Some((choice, Instant::now()));
+    }
     if result.as_ref().is_err_and(|e| e.is::<Expired>()) {
         remote.renew();
     }
@@ -151,16 +295,30 @@ mod tests {
     }
 
     #[test]
+    fn tells_changes_from_what_only_reads() {
+        for method in ["toolbar/getStatus", "/downloadsV2/queryLinks", "config/get", "extensions/isEnabled", "captcha/solve"] {
+            assert!(!is_change(method, &[]), "{method}");
+        }
+        for method in ["downloadsV2/setEnabled", "/linkgrabberv2/addLinks", "toolbar/startDownloads", "downloadsV2/cleanup"] {
+            assert!(is_change(method, &[]) && is_shown(method), "{method}");
+        }
+        assert!(is_change("config/set", &["a", "null", "MaxSimultaneDownloads", "3"]) && !is_shown("config/set"));
+        assert!(!is_change("config/set", &["a", "null", "DelayWriteMode", "OFF"]));
+    }
+
+    #[test]
     fn identical_names_can_be_told_apart_before_connecting() {
         let list = Devices {
             account: Arc::new(Account::new("test@example.invalid", "example").unwrap()),
             session: Arc::new(Session { token: "abcd".into(), key: [32; 32] }),
+            server: [0; 32],
             devices: parse_list(&json!({"list":[
                 {"id":"a","name":"Server"}, {"id":"b","name":"Server"}, {"id":"c","name":"Laptop"}
             ]}))
             .unwrap(),
         };
         assert_eq!(list.names(), ["Server (a)", "Server (b)", "Laptop"]);
+        assert_eq!(list.ids(), ["a", "b", "c"]);
         assert!(list.connect(3).is_err());
     }
 

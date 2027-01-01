@@ -189,11 +189,11 @@ pub fn start(api: Arc<JdApi>, window: adw::ApplicationWindow, notifier: Notifier
 /// interface at all — `IfFileExistsDialog.getNewName()` only exists on the
 /// concrete Swing class, so a remote answer's `action: AUTO_RENAME` always
 /// gets JDownloader's own computed name regardless of what's sent).
-/// gDownloader can still reconstruct all of this, since it always runs
-/// alongside a local JDownloader instance sharing the same filesystem and
-/// the same download queue.
+/// Only local connections share the filesystem. For remote downloads,
+/// use the queue and leave the existing size and rename suggestion blank.
 #[derive(Debug, Clone, Default)]
 struct FileExistsDetails {
+    file_name: String,
     /// Total size of the incoming download, matched against
     /// `downloadsV2/queryLinks` by filename + package name. Only resolves
     /// for a download conflict — an extraction conflict's `filepath` is a
@@ -219,11 +219,29 @@ impl FileExistsDetails {
             .query_downloads()
             .map(|(_, links)| links)
             .unwrap_or_default();
+        Self::from_queue(&links, info, crate::jd::connection::is_remote())
+    }
+
+    fn from_queue(links: &[Value], info: &PendingDialogInfo, remote: bool) -> Self {
+        let path = info.file_path();
+        // Windows drive paths and UNC shares can be reported by remote devices.
+        let windows = remote && (path.starts_with(r"\\") || path.get(1..3) == Some(":\\"));
+        let file_name = if windows {
+            path.rsplit(['/', '\\']).next().unwrap_or(path)
+        } else {
+            std::path::Path::new(path).file_name().and_then(|name| name.to_str()).unwrap_or(path)
+        };
+        let (existing, suggested_name) = if remote {
+            (None, String::new())
+        } else {
+            (Self::existing_size(path), suggest_new_name(path))
+        };
         Self {
-            incoming: Self::incoming_size(&links, info),
-            existing: Self::existing_size(info.file_path()),
-            archive_name: Self::archive_name(&links, info),
-            suggested_name: suggest_new_name(info.file_path()),
+            file_name: file_name.to_owned(),
+            incoming: Self::incoming_size(links, info, file_name),
+            existing,
+            archive_name: Self::archive_name(links, info),
+            suggested_name,
         }
     }
 
@@ -237,8 +255,10 @@ impl FileExistsDetails {
             .map(|m| m.len())
     }
 
-    fn incoming_size(links: &[Value], info: &PendingDialogInfo) -> Option<i64> {
-        let file_name = std::path::Path::new(info.file_path()).file_name()?.to_str()?;
+    fn incoming_size(links: &[Value], info: &PendingDialogInfo, file_name: &str) -> Option<i64> {
+        if file_name.is_empty() {
+            return None;
+        }
         links
             .iter()
             .find(|link| {
@@ -286,9 +306,6 @@ fn suggest_new_name(path: &str) -> String {
             Some(ext) => format!("{stem}_{i}.{ext}"),
             None => format!("{stem}_{i}"),
         };
-        if crate::jd::connection::is_remote() {
-            return candidate;
-        }
         let exists = match dir {
             Some(dir) => dir.join(&candidate).exists(),
             None => std::path::Path::new(&candidate).exists(),
@@ -538,10 +555,7 @@ fn show_file_exists(
     };
     let dialog = question(&title, &message, tr!("Cancel").as_ref(), tr!("Continue").as_ref());
 
-    let file_name = std::path::Path::new(info.file_path())
-        .file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_else(|| info.file_path().to_string());
+    let file_name = &details.file_name;
 
     // The same as `IfFileExistsDialog.layoutDialogContent()` shows for whichever
     // variant this is: they only differ in the last one.
@@ -584,7 +598,7 @@ fn show_file_exists(
     // JDownloader's RemoteAPI has no way to receive a custom name back (see
     // `FileExistsDetails`'s doc comment). It's still exactly the name
     // JDownloader itself will pick, since `suggest_new_name` mirrors its own
-    // algorithm.
+    // algorithm for local files. The remote device chooses its own free name.
     let new_name = if is_download { "" } else { details.suggested_name.as_str() };
     let rename = choice_row(&choices_list, tr!("Rename file").as_ref(), new_name, Some(&skip));
     skip.set_active(true);
@@ -694,5 +708,34 @@ mod tests {
         assert!(info("48").is_notice());
         assert!(!info("36").is_notice());
         assert!(!PendingDialogInfo::default().is_notice());
+    }
+
+    #[test]
+    fn remote_conflicts_never_borrow_local_file_details() {
+        let path = std::env::current_exe().unwrap();
+        let info = PendingDialogInfo {
+            properties: [("filepath".into(), path.to_str().unwrap().into())].into(),
+            ..Default::default()
+        };
+        let local = FileExistsDetails::from_queue(&[], &info, false);
+        assert_eq!(local.existing, Some(path.metadata().unwrap().len()));
+        assert!(!local.suggested_name.is_empty());
+        let remote = FileExistsDetails::from_queue(&[], &info, true);
+        assert_eq!(remote.existing, None);
+        assert!(remote.suggested_name.is_empty());
+    }
+
+    #[test]
+    fn remote_conflicts_match_the_download_on_windows_and_unix() {
+        let links = [serde_json::json!({"name":"file.zip","packageName":"Files","bytesTotal":123})];
+        for path in [r"C:\Downloads\file.zip", r"\\server\share\file.zip", "/home/downloads/file.zip"] {
+            let info = PendingDialogInfo {
+                properties: [("filepath".into(), path.into()), ("packagename".into(), "Files".into())].into(),
+                ..Default::default()
+            };
+            let details = FileExistsDetails::from_queue(&links, &info, true);
+            assert_eq!(details.file_name, "file.zip");
+            assert_eq!(details.incoming, Some(123));
+        }
     }
 }

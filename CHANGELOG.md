@@ -4,6 +4,8 @@ All notable changes to gJDownloader are documented in this file.
 
 ## [Unreleased]
 
+## [0.12.1] - 2027-01-01
+
 ### Fixed
 - When a site asks for a captcha that JDownloader can't offer without its own window, such as the Cloudflare
   Turnstile of Rapidgator, a notification says that the download was skipped by it. Until now nothing was

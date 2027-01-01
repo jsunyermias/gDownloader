@@ -2925,6 +2925,10 @@ impl DownloadWatches {
             !link.uuid.parse().is_ok_and(|uuid| crate::gui::captchas::was_offered(uuid, &link.host, &ids_of(&package)))
         });
         tell_of_captchas(notifier, &skipped);
+        crate::gui::captchas::retain_waiting(
+            links.iter().filter(|link| !link.downloading && !link.finished && !link.skipped && link.state != RowState::Failed)
+                .filter_map(|link| link.uuid.parse().ok()),
+        );
         let not_extracted = rows_of(&self.not_extracted.update(that_are(is_not_extracted)));
         tell_of_archives(notifier, Kind::ExtractionFailed, &not_extracted);
         let extracted = rows_of(&self.extracted.update(that_are(is_extracted)));

@@ -151,27 +151,30 @@ pub struct DialogAnswer {
 #[derive(Clone)]
 pub struct JdDialogs {
     api: Arc<JdApi>,
+    choice: usize,
 }
 
 impl JdDialogs {
-    pub fn new(api: Arc<JdApi>) -> Self {
-        Self { api }
+    pub fn new(api: Arc<JdApi>, choice: usize) -> Self {
+        Self { api, choice }
+    }
+
+    fn call(&self, method: &str, params: &[&str]) -> Result<serde_json::Value> {
+        self.api.call_for_choice(method, params, Some(self.choice))
     }
 
     /// IDs of dialogs currently waiting for an answer, newest first.
     /// JDownloader requires dialogs to be answered in this order — see
     /// [`Self::answer`].
     pub fn list(&self) -> Result<Vec<i64>> {
-        let value = self.api.call("dialogs/list", &[])?;
+        let value = self.call("dialogs/list", &[])?;
         let mut ids: Vec<i64> = serde_json::from_value(value).unwrap_or_default();
         ids.sort_unstable_by(|a, b| b.cmp(a));
         Ok(ids)
     }
 
     pub fn get(&self, id: i64) -> Result<PendingDialogInfo> {
-        let value = self
-            .api
-            .call("dialogs/get", &[&id.to_string(), "false", "true"])?;
+        let value = self.call("dialogs/get", &[&id.to_string(), "false", "true"])?;
         Ok(serde_json::from_value(value)?)
     }
 
@@ -186,7 +189,7 @@ impl JdDialogs {
         if let Some(action) = answer.action {
             data["action"] = action.as_jd_value().into();
         }
-        self.api.call("dialogs/answer", &[&id.to_string(), &data.to_string()])?;
+        self.call("dialogs/answer", &[&id.to_string(), &data.to_string()])?;
         Ok(())
     }
 }

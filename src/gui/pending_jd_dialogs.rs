@@ -8,6 +8,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use crate::gui::notifications::{Kind, Notifier};
+use crate::jd::api::direct::remote;
 use crate::jd::{DialogAnswer, FileExistsAction, JdApi, JdDialogs, PendingDialogInfo};
 
 /// The time that is shown when JDownloader doesn't tell it.
@@ -29,6 +30,21 @@ type Answers = Arc<Mutex<HashMap<i64, DialogAnswer>>>;
 /// The notices the user doesn't want to see again, with their answer. It's JDownloader who
 /// remembers it, but there may already be more like them waiting.
 type Silenced = Arc<Mutex<Vec<(PendingDialogInfo, DialogAnswer)>>>;
+
+/// Replace both queues on a switch. Workers and callbacks already running keep
+/// their own copies, so they cannot write back into the new device's queues.
+struct DialogState {
+    choice: usize,
+    answers: Answers,
+    silenced: Silenced,
+    checking: Rc<Cell<bool>>,
+}
+
+impl DialogState {
+    fn new(choice: usize) -> Self {
+        Self { choice, answers: Answers::default(), silenced: Silenced::default(), checking: Rc::default() }
+    }
+}
 
 /// What a check of the pending dialogs finds.
 struct Pending {
@@ -84,30 +100,41 @@ fn check(api: &JdApi, dialogs: &JdDialogs, answers: &Answers, silenced: &Silence
 /// Only one is shown at a time. As JDownloader only takes the answer to the newest one,
 /// what the user answers is kept until it does.
 pub fn start(api: Arc<JdApi>, window: adw::ApplicationWindow, notifier: Notifier) {
-    let dialogs = JdDialogs::new(api.clone());
-    let (answers, silenced) = (Answers::default(), Silenced::default());
+    let state = Rc::new(RefCell::new(DialogState::new(remote::choice())));
     // The one currently shown, if any. A dialog can be resolved server-side
     // without ever going through our own answer (e.g. the download or
     // extraction it was blocking on got cancelled, or otherwise completed, while
     // the user was still deciding), so it's dismissed once it's no longer listed.
     let current: Rc<RefCell<Option<(i64, ShownDialog)>>> = Rc::default();
-    let checking = Rc::new(Cell::new(false));
+    crate::gui::devices::on_change({
+        let (state, current, notifier) = (state.clone(), current.clone(), notifier.clone());
+        move || {
+            state.replace(DialogState::new(remote::choice()));
+            if let Some((_, shown)) = current.take() {
+                shown.answered.set(true);
+                shown.dialog.force_close();
+                notifier.withdraw(Kind::Question);
+            }
+        }
+    });
 
     glib::source::timeout_add_local(Duration::from_millis(1500), move || {
-        if checking.replace(true) {
+        let state = state.borrow();
+        let choice = state.choice;
+        if choice != remote::choice() || state.checking.replace(true) {
             return glib::ControlFlow::Continue;
         }
         let shown = current.borrow().as_ref().filter(|(_, shown)| !shown.answered.get()).map(|(id, _)| *id);
-        let (api, dialogs) = (api.clone(), dialogs.clone());
-        let (current, checking, window) = (current.clone(), checking.clone(), window.clone());
+        let (api, dialogs) = (api.clone(), JdDialogs::new(api.clone(), choice));
+        let (current, checking, window) = (current.clone(), state.checking.clone(), window.clone());
         let notifier = notifier.clone();
+        let (answers, silenced) = (state.answers.clone(), state.silenced.clone());
         let (on_answers, on_silenced) = (answers.clone(), silenced.clone());
-        let (answers, silenced) = (answers.clone(), silenced.clone());
         crate::gui::spawn::api_call(
             move || check(&api, &dialogs, &answers, &silenced, shown),
             move |pending| {
                 checking.set(false);
-                let Some(Pending { ids, next }) = pending else {
+                let Some(Pending { ids, next }) = pending.filter(|_| choice == remote::choice()) else {
                     return;
                 };
                 let stale = current.borrow().as_ref().is_some_and(|(id, _)| !ids.contains(id));
@@ -131,6 +158,9 @@ pub fn start(api: Arc<JdApi>, window: adw::ApplicationWindow, notifier: Notifier
                 let on_answer = {
                     let info = info.clone();
                     move |answer: DialogAnswer| {
+                        if choice != remote::choice() {
+                            return;
+                        }
                         if info.is_notice() && answer.dont_show_again {
                             on_silenced.lock().unwrap().push((info.clone(), answer));
                         }
@@ -631,6 +661,19 @@ fn choice_row(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_late_dialog_answer_and_silenced_notice_stay_with_the_old_device() {
+        let mut state = DialogState::new(1);
+        state.checking.set(true);
+        let old = std::mem::replace(&mut state, DialogState::new(2));
+        let answer = DialogAnswer { allow: true, dont_show_again: true, action: Some(FileExistsAction::Overwrite) };
+        old.answers.lock().unwrap().insert(42, answer);
+        old.silenced.lock().unwrap().push((PendingDialogInfo::default(), answer));
+        assert!(!state.answers.lock().unwrap().contains_key(&42));
+        assert!(state.silenced.lock().unwrap().is_empty());
+        assert!(!state.checking.get());
+    }
 
     #[test]
     fn keeps_the_links_of_a_message() {

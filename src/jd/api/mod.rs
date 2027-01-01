@@ -34,11 +34,18 @@ use super::connection::{self, Connection};
 
 #[derive(Clone)]
 /// Talks to JDownloader in the way that was chosen: [`Connection`].
-pub struct JdApi;
+pub struct JdApi {
+    choice: Option<usize>,
+}
 
 impl JdApi {
     pub fn new() -> Self {
-        Self
+        Self { choice: None }
+    }
+
+    /// Keep a deferred action and all its follow-up requests on the original device.
+    pub(crate) fn for_choice(&self, choice: usize) -> Self {
+        Self { choice: Some(choice) }
     }
 
     pub(super) fn get_v2(&self, endpoint: &str, _query_key: &str, params: Value) -> Result<Value> {
@@ -47,7 +54,7 @@ impl JdApi {
 
     /// Calls a method with its parameters by position, which the caller writes as JSON if needed.
     pub fn call(&self, method: &str, params: &[&str]) -> Result<Value> {
-        self.call_for_choice(method, params, None)
+        self.call_for_choice(method, params, self.choice)
     }
 
     /// Reject a deferred request if its original remote device is no longer selected.

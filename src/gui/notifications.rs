@@ -18,7 +18,7 @@
 //! system otherwise.
 
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 
 use adw::prelude::*;
 use gtk4::{gio, glib};
@@ -27,6 +27,7 @@ use tr::tr;
 use crate::config;
 use crate::gui::header::{PAGE_COLLECTOR, PAGE_DOWNLOADS};
 use crate::gui::{package_info, spawn};
+use crate::jd::api::direct::remote;
 use crate::jd::JdApi;
 
 /// Of the settings.
@@ -250,11 +251,32 @@ impl Button {
             | Self::Remove(ids)
             | Self::Retry(ids)
             | Self::DownloadAgain(ids)
-            | Self::ExtractAgain(ids) => Some(ids.to_variant()),
-            Self::SolveCaptcha(id) => Some(id.to_variant()),
-            Self::Start | Self::Stop | Self::Accounts | Self::RestartJDownloader => None,
+            | Self::ExtractAgain(ids) => Some(device_target(ids)),
+            Self::SolveCaptcha(id) => Some(device_target(&[*id])),
+            Self::Start | Self::Stop => Some(device_target(&[])),
+            Self::Accounts | Self::RestartJDownloader => None,
         }
     }
+}
+
+// Desktop notifications can outlive the app. A device counter alone restarts at zero.
+static INSTANCE: LazyLock<String> = LazyLock::new(|| glib::uuid_string_random().to_string());
+type DeviceTarget = (String, u64, Vec<i64>);
+
+fn device_target(ids: &[i64]) -> glib::Variant {
+    (INSTANCE.as_str(), remote::choice() as u64, ids).to_variant()
+}
+
+pub(super) fn device_action(name: &str, run: impl Fn(usize, Vec<i64>) + 'static) -> gio::SimpleAction {
+    let action = gio::SimpleAction::new(name, Some(&DeviceTarget::static_variant_type()));
+    action.connect_activate(move |_, target| {
+        let Some((instance, choice, ids)) = target.and_then(|v| v.get::<DeviceTarget>()) else { return };
+        let current = remote::choice();
+        if instance == *INSTANCE && choice == current as u64 {
+            run(current, ids);
+        }
+    });
+    action
 }
 
 #[derive(Clone)]
@@ -366,23 +388,21 @@ pub fn setup(
         (EXTRACT_AGAIN, |api, ids| api.start_extraction_now(ids, &[]).map(|_| ())),
     ];
     for (name, run) in on_links {
-        let action = gio::SimpleAction::new(name, Some(&Vec::<i64>::static_variant_type()));
         let api = api.clone();
-        action.connect_activate(move |_, ids| {
+        let action = device_action(name, move |choice, ids| {
             // For JDownloader, none could be all of them.
-            let Some(ids) = ids.and_then(|ids| ids.get::<Vec<i64>>()).filter(|ids| !ids.is_empty()) else {
+            if ids.is_empty() {
                 return;
-            };
-            let api = api.clone();
+            }
+            let api = api.for_choice(choice);
             spawn::api_save(name, move || run(&api, &ids));
         });
         app.add_action(&action);
     }
     for (name, starts) in [(START, true), (STOP, false)] {
-        let action = gio::SimpleAction::new(name, None);
         let api = api.clone();
-        action.connect_activate(move |_, _| {
-            let api = api.clone();
+        let action = device_action(name, move |choice, _| {
+            let api = api.for_choice(choice);
             spawn::api_save(name, move || {
                 if starts { api.start_all_downloads() } else { api.stop_all_downloads() }.map(|_| ())
             });
@@ -412,6 +432,14 @@ pub fn setup(
     app.add_action(&restart);
 
     let withdraw_all = |app: &adw::Application| Kind::all().for_each(|kind| app.withdraw_notification(kind.id()));
+    super::devices::on_change({
+        let app = app.downgrade();
+        move || {
+            if let Some(app) = app.upgrade() {
+                withdraw_all(&app);
+            }
+        }
+    });
     window.connect_is_active_notify({
         let app = app.downgrade();
         move |window| {
@@ -433,7 +461,24 @@ fn download_now(api: &JdApi, ids: &[i64]) -> anyhow::Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::{list_names, Kind};
+    use super::*;
+
+    #[test]
+    fn only_the_original_device_can_handle_a_notification() {
+        use std::{cell::RefCell, rc::Rc};
+        for button in [Button::Stop, Button::Retry(vec![1, 2]), Button::SolveCaptcha(42)] {
+            let received = Rc::new(RefCell::new(Vec::new()));
+            let calls = received.clone();
+            let action = device_action(button.action(), move |choice, ids| calls.borrow_mut().push((choice, ids)));
+            let target = button.target().unwrap();
+            let (instance, choice, ids) = target.get::<DeviceTarget>().unwrap();
+            action.activate(Some(&("previous session", choice, &ids).to_variant()));
+            action.activate(Some(&(instance, choice.wrapping_add(1), &ids).to_variant()));
+            assert!(received.borrow().is_empty());
+            action.activate(Some(&target));
+            assert_eq!(*received.borrow(), [(remote::choice(), ids)]);
+        }
+    }
 
     #[test]
     fn only_some_names_are_listed() {

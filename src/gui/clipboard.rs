@@ -54,7 +54,7 @@ pub fn setup(
     app: &adw::Application,
     toast_overlay: &adw::ToastOverlay,
 ) {
-    let (toast_tx, toast_rx) = async_channel::unbounded::<(usize, Vec<i64>, String)>();
+    let (toast_tx, toast_rx) = async_channel::unbounded::<(usize, usize, Vec<i64>, String)>();
     let last_clipboard = Rc::new(RefCell::new(String::new()));
     let display = gtk4::gdk::Display::default();
 
@@ -90,7 +90,8 @@ pub fn setup(
                 return;
             }
             let host = notification_host(&links).unwrap_or_default();
-            let (api, toast_tx) = (api.clone(), toast_tx.clone());
+            let choice = crate::jd::api::direct::remote::choice();
+            let (api, toast_tx) = (api.for_choice(choice), toast_tx.clone());
             std::thread::spawn(move || {
                 let _capture = Capture::new();
                 let job_id = match api.add_links(&links) {
@@ -132,7 +133,7 @@ pub fn setup(
                     return;
                 }
                 log::info!("Clipboard added {} link(s)", added);
-                if let Err(e) = toast_tx.try_send((added, usable, host)) {
+                if let Err(e) = toast_tx.try_send((choice, added, usable, host)) {
                     log::warn!("toast send failed: {}", e);
                 }
             });
@@ -235,7 +236,10 @@ pub fn setup(
         let window = window.clone();
         let notifier = Notifier::new(&window, app, toast_overlay);
         glib::MainContext::default().spawn_local(async move {
-            while let Ok((count, usable, host)) = toast_rx.recv().await {
+            while let Ok((choice, count, usable, host)) = toast_rx.recv().await {
+                if choice != crate::jd::api::direct::remote::choice() {
+                    continue;
+                }
                 let title = if host.is_empty() {
                     tr!("New links from clipboard")
                 } else {

@@ -36,7 +36,7 @@ static CONFIGURING: AtomicBool = AtomicBool::new(false);
 
 static OFFERED: Mutex<Option<Offered>> = Mutex::new(None);
 
-/// What JDownloader has asked for, to tell the downloads that it skips without asking.
+/// Only count challenges that reached the user. Other jobs can expire in the queue.
 #[derive(Default)]
 struct Offered {
     links: HashSet<i64>,
@@ -48,6 +48,15 @@ struct Offered {
 }
 
 impl Offered {
+    /// The browser can become busy while the background request is in flight.
+    fn offer(&mut self, next: Option<Pending>, showing: bool, configuring: bool) -> Option<Pending> {
+        let next = next.filter(|next| !showing && (next.web.is_none() || !configuring))?;
+        if next.job.link > 0 {
+            self.links.insert(next.job.link);
+        }
+        Some(next)
+    }
+
     fn note(&mut self, job: &CaptchaJob, answer: &CaptchaAnswer) {
         match answer {
             CaptchaAnswer::SkipHoster => {
@@ -62,8 +71,9 @@ impl Offered {
     }
 
     /// `package` has all the links that are with it.
-    fn has(&self, link: i64, hoster: &str, package: &[i64]) -> bool {
-        self.all || self.links.contains(&link) || self.hosters.contains(hoster) || package.iter().any(|link| self.packages.contains(link))
+    fn take(&mut self, link: i64, hoster: &str, package: &[i64]) -> bool {
+        // A later retry of this link can fail on a different, unsupported challenge.
+        self.links.remove(&link) || self.all || self.hosters.contains(hoster) || package.iter().any(|link| self.packages.contains(link))
     }
 }
 
@@ -73,7 +83,17 @@ fn with_offered<T>(act: impl FnOnce(&mut Offered) -> T) -> T {
 
 /// Whether the captcha of a download could be answered, or the user had chosen to skip it.
 pub fn was_offered(link: i64, hoster: &str, package: &[i64]) -> bool {
-    with_offered(|offered| offered.has(link, hoster, package))
+    with_offered(|offered| offered.take(link, hoster, package))
+}
+
+/// Drop single-attempt markers when a transfer starts, finishes or disappears.
+pub fn retain_waiting(waiting: impl Iterator<Item = i64>) {
+    with_offered(|offered| {
+        if !offered.links.is_empty() {
+            let waiting: HashSet<_> = waiting.collect();
+            offered.links.retain(|id| waiting.contains(id));
+        }
+    });
 }
 
 /// One to be answered, with what's needed to show it.
@@ -169,7 +189,6 @@ pub fn start(api: Arc<JdApi>, window: adw::ApplicationWindow, notifier: Notifier
                 let Some((jobs, next)) = found.filter(|_| asked.is_current()) else {
                     return;
                 };
-                with_offered(|offered| offered.links.extend(jobs.iter().map(|job| job.link)));
                 done.borrow_mut().retain(|(id, _)| jobs.iter().any(|job| job.id == *id));
                 closed.borrow_mut().retain(|id| jobs.iter().any(|job| job.id == *id));
                 let current = shown.borrow().as_ref().map(|shown| shown.id);
@@ -189,9 +208,8 @@ pub fn start(api: Arc<JdApi>, window: adw::ApplicationWindow, notifier: Notifier
                         }
                     }
                 }
-                // The browser setup may have begun meanwhile.
-                let Some(next) = next.filter(|next| {
-                    shown.borrow().is_none() && (next.web.is_none() || !CONFIGURING.load(Ordering::Relaxed))
+                let Some(next) = with_offered(|offered| {
+                    offered.offer(next, shown.borrow().is_some(), CONFIGURING.load(Ordering::Relaxed))
                 }) else {
                     return;
                 };
@@ -713,19 +731,37 @@ mod tests {
     fn those_that_were_offered_are_known() {
         let job = |link, hoster: &str| CaptchaJob { link, hoster: Some(hoster.to_string()), ..Default::default() };
         let mut offered = Offered::default();
-        assert!(!offered.has(1, "a.com", &[1, 2]));
+        assert!(!offered.take(1, "a.com", &[1, 2]));
         offered.links.insert(1);
         offered.note(&job(1, "a.com"), &CaptchaAnswer::Skip);
-        assert!(offered.has(1, "a.com", &[1, 2]));
-        assert!(!offered.has(2, "a.com", &[1, 2]));
+        assert!(offered.take(1, "a.com", &[1, 2]));
+        assert!(!offered.take(2, "a.com", &[1, 2]));
         offered.note(&job(1, "a.com"), &CaptchaAnswer::SkipPackage);
-        assert!(offered.has(2, "a.com", &[1, 2]));
-        assert!(!offered.has(3, "a.com", &[3]));
+        assert!(offered.take(2, "a.com", &[1, 2]));
+        assert!(!offered.take(3, "a.com", &[3]));
         offered.note(&job(1, "a.com"), &CaptchaAnswer::SkipHoster);
-        assert!(offered.has(3, "a.com", &[3]));
-        assert!(!offered.has(4, "b.com", &[4]));
+        assert!(offered.take(3, "a.com", &[3]));
+        assert!(!offered.take(4, "b.com", &[4]));
         offered.note(&job(1, "a.com"), &CaptchaAnswer::SkipAll);
-        assert!(offered.has(4, "b.com", &[4]));
+        assert!(offered.take(4, "b.com", &[4]));
+    }
+
+    #[test]
+    fn skipped_alerts_only_suppress_the_attempt_that_was_shown() {
+        let jobs = [
+            CaptchaJob { id: 1, link: 101, ..Default::default() },
+            CaptchaJob { id: 2, link: 102, type_name: Some("HCaptchaChallenge".into()), ..Default::default() },
+        ];
+        let next = || next_pending(&jobs, &[], true, |_| Ok(vec![0]), |_| Some(WebCaptcha::default()), |_| None);
+        let mut offered = Offered::default();
+        assert!(offered.offer(next(), true, false).is_none());
+        assert!(offered.offer(next(), false, true).is_none());
+        assert!(offered.links.is_empty());
+        assert_eq!(offered.offer(next(), false, false).unwrap().job.id, 2);
+        // The first job was listed but its image could not be decoded.
+        assert!(!offered.take(101, "a.com", &[101, 102]));
+        assert!(offered.take(102, "a.com", &[101, 102]));
+        assert!(!offered.take(102, "a.com", &[101, 102]));
     }
 
     #[test]

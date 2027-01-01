@@ -391,10 +391,14 @@ python3 flatpak/cargo-sources.py --check   # without --check, after changing Car
 <summary><strong>How a release is made</strong></summary>
 
 1. A tag `vX.Y.Z` has to match the version in `Cargo.toml`, the AppStream metadata, the changelog and the extension.
-2. [`release.yml`](.github/workflows/release.yml) builds the Flatpak of each architecture and the extension, and leaves them
-   in a draft.
-3. Publishing the draft runs [`publish.yml`](.github/workflows/publish.yml), which updates the GPG-signed OSTree repository
-   in GitHub Pages. From then on, `flatpak update` finds it.
+2. Push the tag and wait for [`release.yml`](.github/workflows/release.yml) to finish. It prepares a draft with the
+   two signed Flatpaks, the Flatpak reference, the GNOME Shell extension and the notes from the changelog.
+3. Publish that draft. [`publish.yml`](.github/workflows/publish.yml) checks the files and updates the signed
+   OSTree repository on GitHub Pages. From then on, `flatpak update` finds it.
+
+If GitHub already created a release with the tag, the build fills in the missing files and notes on that release.
+It leaves existing files intact. Publication waits up to 30 minutes for the build. If the wait expires, check
+the build and run **publish** manually for the latest stable release.
 
 </details>
 

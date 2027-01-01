@@ -4,6 +4,20 @@ All notable changes to gJDownloader are documented in this file.
 
 ## [Unreleased]
 
+## [0.12.2] - 2027-01-01
+
+### Fixed
+- After switching remote devices, old notification buttons and pending clipboard actions can no
+  longer change downloads on the newly selected JDownloader.
+- Switching devices dismisses old dialogs and keeps queued answers and silenced notices on the
+  device they belong to.
+- When a captcha cannot be shown, the skipped download notification now appears even if the
+  challenge was listed but never displayed. A previous attempt no longer hides the warning on retry.
+- File conflict dialogs recognize Windows drive and network paths on remote devices. They no longer
+  use a local file's size or suggest a rename based on this computer's files.
+- Release builds reuse an existing release for the same tag. The Flatpak repository waits for all
+  four files and verifies both Flatpak downloads before deployment.
+
 ## [0.12.1] - 2027-01-01
 
 ### Fixed

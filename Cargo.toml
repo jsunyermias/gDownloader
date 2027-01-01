@@ -1,6 +1,6 @@
 [package]
 name = "gjdownloader"
-version = "0.12.1"
+version = "0.12.2"
 edition = "2021"
 description = "A JDownloader-like GTK4 download manager"
 authors = ["Xavier Fuentes <xfuentes-dev@serviam.cc>"]

@@ -4,6 +4,12 @@ All notable changes to gJDownloader are documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+- When a site asks for a captcha that JDownloader can't offer without its own window, such as the Cloudflare
+  Turnstile of Rapidgator, a notification says that the download was skipped by it. Until now nothing was
+  shown. These captchas still can't be solved in gJDownloader. The notification can be turned off in
+  *Settings → Notifications*.
+
 ## [0.12.0] - 2026-12-31
 
 ### Added

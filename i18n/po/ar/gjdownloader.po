@@ -3567,3 +3567,6 @@ msgstr "سيُعاد تشغيل gJDownloader لاستخدام «{}»."
 
 msgid "The downloads of this computer will wait until you choose another mode."
 msgstr "ستنتظر تنزيلات هذا الحاسوب حتى تختار وضعًا آخر."
+
+msgid "Skipped: Captcha Not Supported"
+msgstr "تم التخطي: كابتشا غير مدعومة"

@@ -3512,3 +3512,6 @@ msgstr "gJDownloader startes på nytt for å bruke «{}»."
 
 msgid "The downloads of this computer will wait until you choose another mode."
 msgstr "Nedlastingene på denne datamaskinen venter til du velger en annen modus."
+
+msgid "Skipped: Captcha Not Supported"
+msgstr "Hoppet over: captcha støttes ikke"

@@ -3496,3 +3496,6 @@ msgstr "gJDownloader akan dimulai ulang untuk menggunakan “{}”."
 
 msgid "The downloads of this computer will wait until you choose another mode."
 msgstr "Unduhan di komputer ini akan menunggu sampai Anda memilih mode lain."
+
+msgid "Skipped: Captcha Not Supported"
+msgstr "Dilewati: captcha tidak didukung"

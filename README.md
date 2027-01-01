@@ -120,6 +120,9 @@ set up twice. *Window Scale*, in the same place, is how big it's drawn: as your 
   MyJDownloader and uBlock Origin. It opens when there is one to solve and closes by itself afterwards. Your own
   browser and its profile are never touched.
 
+Others, such as **Cloudflare Turnstile**, can't be solved here: JDownloader has no way to ask for them without its own
+window, and skips the download. A notification tells you when that happens.
+
 Closing the window before solving it leaves the captcha for later. If gJDownloader is in the background, a notification
 tells you.
 

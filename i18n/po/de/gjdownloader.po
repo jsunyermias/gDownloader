@@ -3524,3 +3524,6 @@ msgstr "gJDownloader wird neu gestartet, um „{}“ zu verwenden."
 
 msgid "The downloads of this computer will wait until you choose another mode."
 msgstr "Die Downloads dieses Computers warten, bis ein anderer Modus gewählt wird."
+
+msgid "Skipped: Captcha Not Supported"
+msgstr "Übersprungen: Captcha nicht unterstützt"

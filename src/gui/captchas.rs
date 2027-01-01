@@ -127,8 +127,11 @@ pub fn start(api: Arc<JdApi>, window: adw::ApplicationWindow, notifier: Notifier
         }
     });
     if let Some(app) = window.application() {
-        let action = gio::SimpleAction::new(SOLVE_CAPTCHA, Some(glib::VariantTy::INT64));
-        action.connect_activate(move |_, id| open_announced(id.and_then(|id| id.get())));
+        let action = crate::gui::notifications::device_action(SOLVE_CAPTCHA, move |_, ids| {
+            if let [id] = ids.as_slice() {
+                open_announced(Some(*id));
+            }
+        });
         app.add_action(&action);
     }
     // Captcha IDs are only unique on the device that issued them.

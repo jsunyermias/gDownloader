@@ -29,16 +29,18 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends flatpak ostree
 
+      - name: Wait for the complete release and verify both downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ github.event.release.id }}
+        run: python3 flatpak/release.py download
+
       - name: Make the repository
         env:
           FLATPAK_GPG_KEY: ${{ secrets.FLATPAK_GPG_KEY }}
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name }}
         run: |
           printf '%s' "$FLATPAK_GPG_KEY" | gpg --batch --import
           export GPG_KEY=$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr/ {print $10; exit}')
-          # Without a tag, the latest one.
-          gh release download $TAG --pattern '*.flatpak' --dir bundles
           flatpak/publish.sh site site bundles/*.flatpak
           du -sh site
 

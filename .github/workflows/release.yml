@@ -2,6 +2,9 @@
 # It isn't seen by anybody until it's published, which updates the repository: publish.yml.
 name: release
 
+concurrency:
+  group: release-${{ github.ref }}
+
 on:
   push:
     tags:
@@ -57,7 +60,7 @@ jobs:
 
   draft:
     needs: build
-    if: github.ref_type == 'tag'
+    if: github.event_name == 'push' && github.ref_type == 'tag'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -83,12 +86,11 @@ jobs:
           flatpak/publish.sh bundles out unsigned/*.flatpak
           extension/pack.sh out
 
-      - name: Leave the draft
+      - name: Complete the existing release or prepare a draft
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=${GITHUB_REF_NAME#v}
           awk -v title="## [$version]" 'index($0, "## [") == 1 {here = index($0, title) == 1; next} here' \
             CHANGELOG.md > notes.md
-          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "gJDownloader $version" \
-            --notes-file notes.md out/*
+          python3 flatpak/release.py stage
